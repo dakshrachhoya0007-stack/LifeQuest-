@@ -121,6 +121,17 @@ export interface UserAccount {
   legendAchievementId?: string | null;
 }
 
+export interface ExerciseCounterEntry {
+  exerciseType: ExerciseType;
+  label: string;
+  reps: number;
+  sessions: number;
+  durationMinutes: number;
+  verifiedReps: number;
+  verifiedSessions: number;
+  lastUpdatedAt?: string;
+}
+
 export interface PlayerStats {
   level: number;
   playerXP: number;
@@ -136,6 +147,7 @@ export interface PlayerStats {
   aetherRank: AetherRankStage;
   aetherPoints: number;
   aetherPointsNextRank: number;
+  exerciseCounters?: Record<string, ExerciseCounterEntry>;
 }
 
 export type HabitFrequency = 'daily' | 'weekly' | 'once' | 'weekdays' | 'weekends' | 'custom';

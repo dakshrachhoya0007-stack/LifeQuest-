@@ -247,6 +247,14 @@ import {
 } from '../data/initialData';
 import { getRarityStyle } from '../utils/rarityStyles';
 import { sound } from '../utils/audio';
+import {
+  applyPlayerXpProgression,
+  reconcileLoadedStatsProgression,
+} from '../utils/levelProgression';
+import {
+  incrementExerciseCounterMap,
+  reconcileExerciseCounters,
+} from '../utils/exerciseCounters';
 import { characterWarriorAvatarImg, getHeroArtwork, getRpgAvatarForClass } from '../assets/images';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import { getOAuthRedirectUrl, sanitizeAuthErrorMessage } from '../lib/authRedirect';
@@ -268,6 +276,7 @@ import {
   createHabitServer,
   archiveHabitServer,
   logWorkoutServer,
+  fetchWorkoutStateServer,
   fetchNutritionStateServer,
   logNutritionServer,
   deleteNutritionMealServer,
@@ -395,8 +404,6 @@ interface GameContextType {
   ) => void;
   characterSubTab: 'overview' | 'trophies';
   setCharacterSubTab: (subTab: 'overview' | 'trophies') => void;
-  storeSubTab: 'bazaar' | 'marketplace';
-  setStoreSubTab: (subTab: 'bazaar' | 'marketplace') => void;
   guildsSubTab: 'directory' | 'territory-wars';
   setGuildsSubTab: (subTab: 'directory' | 'territory-wars') => void;
   eventsSubTab: 'events' | 'decisions';
@@ -794,8 +801,8 @@ interface GameContextType {
     };
   }>;
   deleteMeal: (mealId: string) => Promise<{ success: boolean; error?: string }>;
-  addWaterGlass: () => void;
-  resetWaterGlasses: () => void;
+  addWaterGlass: () => Promise<{ success: boolean; error?: string }>;
+  resetWaterGlasses: () => Promise<{ success: boolean; error?: string }>;
   // Boss Battle Actions
   startBossBattle: (kingdomId: string) => Promise<{
     success: boolean;
@@ -1131,7 +1138,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     | 'friendships'
   >('leaderboard');
   const [characterSubTab, setCharacterSubTabState] = useState<'overview' | 'trophies'>('overview');
-  const [storeSubTab, setStoreSubTabState] = useState<'bazaar' | 'marketplace'>('bazaar');
   const [guildsSubTab, setGuildsSubTabState] = useState<'directory' | 'territory-wars'>('directory');
   const [eventsSubTab, setEventsSubTabState] = useState<'events' | 'decisions'>('events');
   const [progressionSubTab, setProgressionSubTabState] = useState<'quests' | 'skill-tree'>('quests');
@@ -1433,11 +1439,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCharacterSubTabState(subTab);
   };
 
-  const setStoreSubTab = (subTab: 'bazaar' | 'marketplace') => {
-    sound.playClick();
-    setStoreSubTabState(subTab);
-  };
-
   const setGuildsSubTab = (subTab: 'directory' | 'territory-wars') => {
     sound.playClick();
     setGuildsSubTabState(subTab);
@@ -1510,6 +1511,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (tab === 'rivals') {
       setActiveTabState('rivals');
     } else if (tab === 'social') {
+      if (socialSubTab === 'battle-pass') {
+        setSocialSubTabState('leaderboard');
+      }
       setActiveTabState('social');
     } else if (tab === 'hall-of-legends') {
       setActiveTabState('hall-of-legends');
@@ -1699,21 +1703,38 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const applyServerProfileToStats = (prof: any) => {
     if (!prof) return;
-    setStats(prev => ({
-      ...prev,
-      level: typeof prof.level === 'number' ? prof.level : prev.level,
-      playerXP: typeof prof.player_xp === 'number' ? prof.player_xp : prev.playerXP,
-      playerXPNextLevel: typeof prof.player_xp_next_level === 'number' ? prof.player_xp_next_level : prev.playerXPNextLevel,
-      gold: typeof prof.gold_balance === 'number' ? prof.gold_balance : prev.gold,
-      aetherRank: (prof.aether_rank || prev.aetherRank) as AetherRankStage,
-      aetherPoints: typeof prof.aether_points === 'number' ? prof.aether_points : prev.aetherPoints,
-      aetherPointsNextRank: typeof prof.aether_points_next_rank === 'number' ? prof.aether_points_next_rank : prev.aetherPointsNextRank,
-      currentStreak: typeof prof.current_streak === 'number' ? prof.current_streak : prev.currentStreak,
-      totalWorkoutsCompleted: typeof prof.total_workouts_completed === 'number' ? prof.total_workouts_completed : prev.totalWorkoutsCompleted,
-      totalVerifiedReps: typeof prof.total_verified_reps === 'number' ? prof.total_verified_reps : prev.totalVerifiedReps,
-      totalBossesDefeated: typeof prof.total_bosses_defeated === 'number' ? prof.total_bosses_defeated : prev.totalBossesDefeated,
-      currentKingdomId: prof.current_kingdom_id || prev.currentKingdomId,
-    }));
+    setStats(prev =>
+      reconcileLoadedStatsProgression({
+        ...prev,
+        level: typeof prof.level === 'number' ? prof.level : prev.level,
+        playerXP: typeof prof.player_xp === 'number' ? prof.player_xp : prev.playerXP,
+        playerXPNextLevel:
+          typeof prof.player_xp_next_level === 'number'
+            ? prof.player_xp_next_level
+            : prev.playerXPNextLevel,
+        gold: typeof prof.gold_balance === 'number' ? prof.gold_balance : prev.gold,
+        aetherRank: (prof.aether_rank || prev.aetherRank) as AetherRankStage,
+        aetherPoints: typeof prof.aether_points === 'number' ? prof.aether_points : prev.aetherPoints,
+        aetherPointsNextRank:
+          typeof prof.aether_points_next_rank === 'number'
+            ? prof.aether_points_next_rank
+            : prev.aetherPointsNextRank,
+        currentStreak: typeof prof.current_streak === 'number' ? prof.current_streak : prev.currentStreak,
+        totalWorkoutsCompleted:
+          typeof prof.total_workouts_completed === 'number'
+            ? prof.total_workouts_completed
+            : prev.totalWorkoutsCompleted,
+        totalVerifiedReps:
+          typeof prof.total_verified_reps === 'number'
+            ? prof.total_verified_reps
+            : prev.totalVerifiedReps,
+        totalBossesDefeated:
+          typeof prof.total_bosses_defeated === 'number'
+            ? prof.total_bosses_defeated
+            : prev.totalBossesDefeated,
+        currentKingdomId: prof.current_kingdom_id || prev.currentKingdomId,
+      })
+    );
   };
 
   const refreshSocialAndShopData = async (uid: string) => {
@@ -2506,8 +2527,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localSnap = null;
     }
 
+    const localSessions: FitnessSession[] = Array.isArray(localSnap?.fitnessSessions)
+      ? localSnap.fitnessSessions
+      : [];
+    if (localSessions.length > 0) setFitnessSessions(localSessions);
     if (localSnap?.stats) {
-      setStats({ ...INITIAL_PLAYER_STATS, ...localSnap.stats });
+      setStats(
+        reconcileLoadedStatsProgression({
+          ...INITIAL_PLAYER_STATS,
+          ...localSnap.stats,
+          exerciseCounters: reconcileExerciseCounters(
+            localSnap.stats.exerciseCounters,
+            localSessions
+          ),
+        })
+      );
     }
     if (Array.isArray(localSnap?.habits)) setHabits(localSnap.habits);
     if (Array.isArray(localSnap?.quests)) setQuests(localSnap.quests);
@@ -2522,7 +2556,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (localSnap?.reclaimHonorQuest) setReclaimHonorQuest(localSnap.reclaimHonorQuest);
     if (localSnap?.campaignProgress) setCampaignProgress(localSnap.campaignProgress);
     if (localSnap?.attributeBonuses) setAttributeBonuses(localSnap.attributeBonuses);
-    if (Array.isArray(localSnap?.fitnessSessions)) setFitnessSessions(localSnap.fitnessSessions);
     if (Array.isArray(localSnap?.meals)) setMeals(localSnap.meals);
     if (typeof localSnap?.waterGlasses === 'number') setWaterGlasses(localSnap.waterGlasses);
     if (localSnap?.tutorialState) {
@@ -2552,6 +2585,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       walletRes,
       claimsRes,
       nutritionRes,
+      workoutRes,
       dungeonRes,
       mentorRes,
       rivalRes,
@@ -2568,6 +2602,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .then(r => r.json())
         .catch(() => null),
       fetchNutritionStateServer(account.id, tz).catch(() => ({ ok: false as const })),
+      fetchWorkoutStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchDungeonStateServer(account.id).catch(() => ({ ok: false as const })),
       fetchAiMentorStateServer(account.id).catch(() => ({ ok: false as const })),
       fetchRivalsArenaStateServer({
@@ -2602,12 +2637,49 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if ('ok' in nutritionRes && nutritionRes.ok && (nutritionRes as any).data) {
       const nData = (nutritionRes as any).data;
-      if (Array.isArray(nData.meals) && nData.meals.length > 0) {
+      if (Array.isArray(nData.meals)) {
         setMeals(nData.meals);
       }
       if (typeof nData.waterGlasses === 'number') {
         setWaterGlasses(nData.waterGlasses);
       }
+    }
+    if ('ok' in workoutRes && workoutRes.ok && (workoutRes as any).data) {
+      const wData = (workoutRes as any).data;
+      const serverSessions: FitnessSession[] = Array.isArray(wData.sessions)
+        ? wData.sessions.map((s: any) => ({
+            id: String(s.id),
+            exerciseType: s.exerciseType,
+            exerciseName: String(s.exerciseName || 'Workout'),
+            durationMinutes: Number(s.durationMinutes || 1),
+            repetitions: typeof s.repetitions === 'number' && s.repetitions > 0 ? s.repetitions : undefined,
+            distanceKm: typeof s.distanceKm === 'number' ? s.distanceKm : undefined,
+            verifiedWithAetherVision: Boolean(s.verifiedWithAetherVision),
+            notes: s.notes,
+            timestamp: String(s.created_at || new Date().toISOString()),
+            playerXpEarned: Number(s.xp_awarded || 0),
+            goldEarned: Number(s.gold_awarded || 0),
+            aetherPointsEarned: Number(s.aether_points_awarded || 0),
+          }))
+        : [];
+      const seenIds = new Set<string>();
+      const mergedSessions = [...serverSessions, ...localSessions].filter(s => {
+        if (!s?.id || seenIds.has(s.id)) return false;
+        seenIds.add(s.id);
+        return true;
+      });
+      if (mergedSessions.length > 0) {
+        setFitnessSessions(mergedSessions);
+      }
+      setStats(prev =>
+        reconcileLoadedStatsProgression({
+          ...prev,
+          exerciseCounters: reconcileExerciseCounters(
+            wData.exerciseCounters || prev.exerciseCounters,
+            mergedSessions
+          ),
+        })
+      );
     }
     if ('ok' in dungeonRes && dungeonRes.ok && (dungeonRes as any).data?.success !== false) {
       setDungeonState((dungeonRes as any).data as DungeonStatePayload);
@@ -3225,7 +3297,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           colors: ['#FFD978', '#00D9FF', '#38D9F5', '#35D69A'],
         });
       }
-      return {
+      return reconcileLoadedStatsProgression({
         ...prev,
         level: nextLevel,
         playerXP: typeof prof.player_xp === 'number' ? prof.player_xp : prev.playerXP,
@@ -3239,7 +3311,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         totalVerifiedReps: typeof prof.total_verified_reps === 'number' ? prof.total_verified_reps : prev.totalVerifiedReps,
         totalBossesDefeated: typeof prof.total_bosses_defeated === 'number' ? prof.total_bosses_defeated : prev.totalBossesDefeated,
         currentKingdomId: prof.current_kingdom_id || prev.currentKingdomId,
-      };
+      });
     });
   };
 
@@ -3488,19 +3560,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (res.data?.isFallbackLedger || res.data?.wallet) {
         const walletGold = typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
         setStats(prev => {
-          let nextXp = prev.playerXP + xpAwarded;
-          let nextLevel = prev.level;
-          let nextReq = prev.playerXPNextLevel;
-          while (nextXp >= nextReq) {
-            nextXp -= nextReq;
-            nextLevel += 1;
-            nextReq = Math.floor(nextReq * 1.25);
-          }
+          const prog = applyPlayerXpProgression(
+            prev.level,
+            prev.playerXP,
+            prev.playerXPNextLevel,
+            xpAwarded
+          );
           return {
             ...prev,
-            level: nextLevel,
-            playerXP: nextXp,
-            playerXPNextLevel: nextReq,
+            level: prog.level,
+            playerXP: prog.playerXP,
+            playerXPNextLevel: prog.playerXPNextLevel,
             gold: walletGold ?? prev.gold + goldAwarded,
           };
         });
@@ -3615,6 +3685,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const { idempotencyKey, ...sessionPayload } = session;
+    const tz = user.timezone || getUserTimezone();
     const res = await logWorkoutServer({
       exerciseType: sessionPayload.exerciseType,
       exerciseName: sessionPayload.exerciseName,
@@ -3625,6 +3696,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       notes: sessionPayload.notes,
       idempotencyKey,
       userId: user.id,
+      timezone: tz,
     });
 
     if (!res.ok || res.data?.success === false) {
@@ -3636,31 +3708,61 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!deduplicated) {
       sound.playVictory();
     }
+    const serverCounters = res.data?.exerciseCounters;
     if (res.data?.profile) {
       syncProfileWithCelebration(res.data.profile);
+      if (!deduplicated) {
+        setStats(prev => ({
+          ...prev,
+          exerciseCounters:
+            serverCounters ||
+            incrementExerciseCounterMap(prev.exerciseCounters, {
+              exerciseType: sessionPayload.exerciseType,
+              exerciseName: sessionPayload.exerciseName,
+              repetitions: sessionPayload.repetitions,
+              durationMinutes: sessionPayload.durationMinutes,
+              verifiedWithAetherVision: sessionPayload.verifiedWithAetherVision,
+            }),
+        }));
+      }
     } else if (!deduplicated) {
       const addXp = Number(res.data?.session?.xp_awarded ?? 0);
       const addGold = Number(res.data?.session?.gold_awarded ?? 0);
+      const addAether = Number(res.data?.session?.aether_points_awarded ?? 0);
       const addReps = Number(sessionPayload.repetitions ?? 0);
+      const walletGold =
+        typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
       setStats(prev => {
-        let nextLevel = prev.level;
-        let nextXp = prev.playerXP + addXp;
-        let nextReq = prev.playerXPNextLevel;
-        while (nextXp >= nextReq) {
-          nextXp -= nextReq;
-          nextLevel += 1;
-          nextReq = Math.round(nextReq * 1.25);
-        }
+        const prog = applyPlayerXpProgression(
+          prev.level,
+          prev.playerXP,
+          prev.playerXPNextLevel,
+          addXp
+        );
         return {
           ...prev,
-          level: nextLevel,
-          playerXP: nextXp,
-          playerXPNextLevel: nextReq,
-          gold: prev.gold + addGold,
+          level: prog.level,
+          playerXP: prog.playerXP,
+          playerXPNextLevel: prog.playerXPNextLevel,
+          gold: walletGold ?? prev.gold + addGold,
+          aetherPoints: prev.aetherPoints + addAether,
           totalWorkoutsCompleted: prev.totalWorkoutsCompleted + 1,
-          totalVerifiedReps: prev.totalVerifiedReps + (sessionPayload.verifiedWithAetherVision ? addReps : 0),
+          totalVerifiedReps:
+            prev.totalVerifiedReps + (sessionPayload.verifiedWithAetherVision ? addReps : 0),
+          exerciseCounters:
+            serverCounters ||
+            incrementExerciseCounterMap(prev.exerciseCounters, {
+              exerciseType: sessionPayload.exerciseType,
+              exerciseName: sessionPayload.exerciseName,
+              repetitions: sessionPayload.repetitions,
+              durationMinutes: sessionPayload.durationMinutes,
+              verifiedWithAetherVision: sessionPayload.verifiedWithAetherVision,
+            }),
         };
       });
+      if (res.data?.wallet) {
+        setWalletState(res.data.wallet);
+      }
     }
 
     const srv = res.data.session;
@@ -3835,19 +3937,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const walletGold =
         typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
       setStats(prev => {
-        let nextLevel = prev.level;
-        let nextXp = prev.playerXP + playerXp;
-        let nextReq = prev.playerXPNextLevel;
-        while (nextXp >= nextReq) {
-          nextXp -= nextReq;
-          nextLevel += 1;
-          nextReq = Math.round(nextReq * 1.25);
-        }
+        const prog = applyPlayerXpProgression(
+          prev.level,
+          prev.playerXP,
+          prev.playerXPNextLevel,
+          playerXp
+        );
         return {
           ...prev,
-          level: nextLevel,
-          playerXP: nextXp,
-          playerXPNextLevel: nextReq,
+          level: prog.level,
+          playerXP: prog.playerXP,
+          playerXPNextLevel: prog.playerXPNextLevel,
           gold: walletGold ?? prev.gold + gold,
         };
       });
@@ -3944,47 +4044,49 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true };
   };
 
-  const addWaterGlass = () => {
-    if (!user) return;
+  const addWaterGlass = async (): Promise<{ success: boolean; error?: string }> => {
+    if (!user) return { success: false, error: 'Please sign in to log hydration.' };
     sound.playClick();
     const tz = user.timezone || getUserTimezone();
-    logWaterGlassServer(user.id, tz).then(res => {
-      if (res.ok && res.data?.success) {
-        if (typeof res.data.glassesCount === 'number') {
-          setWaterGlasses(res.data.glassesCount);
-        }
-        if (res.data.goalNewlyClaimed) {
-          sound.playVictory();
-          setBuffs(buffList =>
-            buffList.map(b => (b.id === 'buff-4' ? { ...b, active: true, usesRemaining: 2 } : b))
-          );
-          if (!res.data.profile) {
-            applyCentralRewardGrant('Daily Hydration Goal (8/8)', 25, 15);
-          }
-          const todayKey = getPeriodKeyForFrequency('daily', tz);
-          void awardVerifiedSkillActivityInternal({
-            activityType: 'recovery_habit',
-            idempotencyKey: `water_goal:${todayKey}`,
-            sourceType: 'hydration_goal',
-            sourceId: todayKey,
-            metadata: { subAction: 'hydration_goal' },
-          });
-        }
-        if (res.data.profile) syncProfileWithCelebration(res.data.profile);
-        advanceDynamicQuestsByEvidence(['water_glasses'], 1);
+    const res = await logWaterGlassServer(user.id, tz);
+    if (!res.ok || res.data?.success === false) {
+      return { success: false, error: res.data?.error || res.error || 'Could not log water glass.' };
+    }
+    if (typeof res.data?.glassesCount === 'number') {
+      setWaterGlasses(res.data.glassesCount);
+    }
+    if (res.data?.goalNewlyClaimed) {
+      sound.playVictory();
+      setBuffs(buffList =>
+        buffList.map(b => (b.id === 'buff-4' ? { ...b, active: true, usesRemaining: 2 } : b))
+      );
+      if (!res.data.profile) {
+        applyCentralRewardGrant('Daily Hydration Goal (8/8)', 25, 15);
       }
-    });
+      const todayKey = getPeriodKeyForFrequency('daily', tz);
+      void awardVerifiedSkillActivityInternal({
+        activityType: 'recovery_habit',
+        idempotencyKey: `water_goal:${todayKey}`,
+        sourceType: 'hydration_goal',
+        sourceId: todayKey,
+        metadata: { subAction: 'hydration_goal' },
+      });
+    }
+    if (res.data?.profile) syncProfileWithCelebration(res.data.profile);
+    advanceDynamicQuestsByEvidence(['water_glasses'], 1);
+    return { success: true };
   };
 
-  const resetWaterGlasses = () => {
-    if (!user) return;
+  const resetWaterGlasses = async (): Promise<{ success: boolean; error?: string }> => {
+    if (!user) return { success: false, error: 'Please sign in to reset hydration.' };
     sound.playClick();
     const tz = user.timezone || getUserTimezone();
-    resetWaterDailyServer(user.id, tz).then(res => {
-      if (res.ok && res.data?.success) {
-        setWaterGlasses(0);
-      }
-    });
+    const res = await resetWaterDailyServer(user.id, tz);
+    if (!res.ok || res.data?.success === false) {
+      return { success: false, error: res.data?.error || res.error || 'Could not reset hydration.' };
+    }
+    setWaterGlasses(0);
+    return { success: true };
   };
 
   // Boss Weakness Discovery
@@ -4390,19 +4492,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (res.data?.isFallbackLedger || res.data?.wallet) {
         const walletGold = typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
         setStats(prev => {
-          let nextXp = prev.playerXP + xpAwarded;
-          let nextLevel = prev.level;
-          let nextReq = prev.playerXPNextLevel;
-          while (nextXp >= nextReq) {
-            nextXp -= nextReq;
-            nextLevel += 1;
-            nextReq = Math.floor(nextReq * 1.25);
-          }
+          const prog = applyPlayerXpProgression(
+            prev.level,
+            prev.playerXP,
+            prev.playerXPNextLevel,
+            xpAwarded
+          );
           return {
             ...prev,
-            level: nextLevel,
-            playerXP: nextXp,
-            playerXPNextLevel: nextReq,
+            level: prog.level,
+            playerXP: prog.playerXP,
+            playerXPNextLevel: prog.playerXPNextLevel,
             gold: walletGold ?? prev.gold + goldAwarded,
           };
         });
@@ -5686,19 +5786,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         // Pre-migration fallback: update client stats directly and persist claimed state via client_preferences
         setStats(prev => {
-          let nextXp = prev.playerXP + rewardPx;
-          let nextLevel = prev.level;
-          let nextReq = prev.playerXPNextLevel;
-          while (nextXp >= nextReq) {
-            nextXp -= nextReq;
-            nextLevel += 1;
-            nextReq = Math.floor(nextReq * 1.25);
-          }
+          const prog = applyPlayerXpProgression(
+            prev.level,
+            prev.playerXP,
+            prev.playerXPNextLevel,
+            rewardPx
+          );
           return {
             ...prev,
-            level: nextLevel,
-            playerXP: nextXp,
-            playerXPNextLevel: nextReq,
+            level: prog.level,
+            playerXP: prog.playerXP,
+            playerXPNextLevel: prog.playerXPNextLevel,
             gold: prev.gold + rewardGold,
           };
         });
@@ -5791,19 +5889,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         syncProfileWithCelebration(rpcRes.data.profile);
       } else if (!rpcRes.ok || rpcRes.schemaMissing) {
         setStats(prev => {
-          let nextXp = prev.playerXP + ch.rewards.playerXp;
-          let nextLevel = prev.level;
-          let nextReq = prev.playerXPNextLevel;
-          while (nextXp >= nextReq) {
-            nextXp -= nextReq;
-            nextLevel += 1;
-            nextReq = Math.floor(nextReq * 1.25);
-          }
+          const prog = applyPlayerXpProgression(
+            prev.level,
+            prev.playerXP,
+            prev.playerXPNextLevel,
+            ch.rewards.playerXp
+          );
           return {
             ...prev,
-            level: nextLevel,
-            playerXP: nextXp,
-            playerXPNextLevel: nextReq,
+            level: prog.level,
+            playerXP: prog.playerXP,
+            playerXPNextLevel: prog.playerXPNextLevel,
             gold: prev.gold + ch.rewards.gold,
           };
         });
@@ -6142,19 +6238,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!creditedViaRpc) {
         setStats(prev => {
-          let nextXp = prev.playerXP + resolvedXp;
-          let nextLevel = prev.level;
-          let nextReq = prev.playerXPNextLevel;
-          while (nextXp >= nextReq) {
-            nextXp -= nextReq;
-            nextLevel += 1;
-            nextReq = Math.floor(nextReq * 1.25);
-          }
+          const prog = applyPlayerXpProgression(
+            prev.level,
+            prev.playerXP,
+            prev.playerXPNextLevel,
+            resolvedXp
+          );
           return {
             ...prev,
-            level: nextLevel,
-            playerXP: nextXp,
-            playerXPNextLevel: nextReq,
+            level: prog.level,
+            playerXP: prog.playerXP,
+            playerXPNextLevel: prog.playerXPNextLevel,
             gold: resolvedWalletGold ?? prev.gold + resolvedGold,
           };
         });
@@ -7251,15 +7345,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const applyCentralRewardGrant = (sourceLabel: string, xp: number, gold: number) => {
     if (xp <= 0 && gold <= 0) return;
     setStats(prev => {
-      let nextLevel = prev.level;
-      let nextXp = prev.playerXP + xp;
-      let nextThreshold = prev.playerXPNextLevel;
-      while (nextXp >= nextThreshold) {
-        nextXp -= nextThreshold;
-        nextLevel += 1;
-        nextThreshold = Math.round(nextThreshold * 1.25);
-      }
-      if (nextLevel > prev.level) {
+      const prog = applyPlayerXpProgression(
+        prev.level,
+        prev.playerXP,
+        prev.playerXPNextLevel,
+        xp
+      );
+      if (prog.levelsGained > 0) {
         sound.playVictory();
         confetti({
           particleCount: 90,
@@ -7270,9 +7362,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return {
         ...prev,
-        level: nextLevel,
-        playerXP: nextXp,
-        playerXPNextLevel: nextThreshold,
+        level: prog.level,
+        playerXP: prog.playerXP,
+        playerXPNextLevel: prog.playerXPNextLevel,
         gold: prev.gold + gold,
       };
     });
@@ -8904,8 +8996,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSocialSubTab,
         characterSubTab,
         setCharacterSubTab,
-        storeSubTab,
-        setStoreSubTab,
         guildsSubTab,
         setGuildsSubTab,
         eventsSubTab,

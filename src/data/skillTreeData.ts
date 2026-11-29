@@ -326,7 +326,7 @@ export const SKILL_TREE_ATTRIBUTES: SkillTreeAttributeDefinition[] = [
         tagline: 'Cardiovascular longevity.',
         description: 'Build an enduring aerobic base that supports daily energy and focus.',
         realLifePractice: 'Reach Endurance Level 7 and log 9 verified cardio sessions.',
-        masteryTitle: 'Heartlands Runner',
+        masteryTitle: 'Vanguard Runner',
         requirements: { minAttributeLevel: 7, prerequisiteNodeIds: ['end-1b'], minVerifiedActivities: 9 },
       },
       {

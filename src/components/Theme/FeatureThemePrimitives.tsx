@@ -15,7 +15,6 @@ export function useActiveFeatureTheme(explicitId?: FeatureThemeId): FeatureTheme
     progressionSubTab,
     socialSubTab,
     characterSubTab,
-    storeSubTab,
     eventsSubTab,
     guildsSubTab,
   } = useGame();
@@ -27,7 +26,6 @@ export function useActiveFeatureTheme(explicitId?: FeatureThemeId): FeatureTheme
       progressionSubTab,
       socialSubTab,
       characterSubTab,
-      storeSubTab,
       eventsSubTab,
       guildsSubTab,
     });
@@ -37,7 +35,6 @@ export function useActiveFeatureTheme(explicitId?: FeatureThemeId): FeatureTheme
     progressionSubTab,
     socialSubTab,
     characterSubTab,
-    storeSubTab,
     eventsSubTab,
     guildsSubTab,
   ]);
@@ -170,7 +167,7 @@ export function FeatureTabBar<T extends string>({
               <span>{tab.label}</span>
               {tab.badge !== undefined && tab.badge > 0 && (
                 <span
-                  className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold tabular-nums"
+                  className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums"
                   style={{
                     backgroundColor: isActive ? '#061225' : theme.secondaryHex,
                     color: isActive ? '#00D9FF' : '#061225',

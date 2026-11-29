@@ -1016,7 +1016,7 @@ export const COLLECTION_COMPLETION_MILESTONES: Array<{
   {
     thresholdPercent: 75,
     id: 'col_ms_75',
-    title: 'Grand Treasury Keeper',
+    title: 'Grand Vault Keeper',
     rewardLabel: 'Prismatic Aether Halo + 220 Cosmetic Fragments',
     rewardTitleId: 'title_grand_curator',
     rewardCosmeticId: 'aura_mythic_prism',

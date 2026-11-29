@@ -217,7 +217,7 @@ export const INITIAL_USER: UserAccount = {
 export const INITIAL_PLAYER_STATS: PlayerStats = {
   level: 1,
   playerXP: 0,
-  playerXPNextLevel: 100,
+  playerXPNextLevel: 150,
   gold: 100,
   currentKingdomId: 'kingdom-forest',
   currentChapterId: 'ch-1',
@@ -229,6 +229,7 @@ export const INITIAL_PLAYER_STATS: PlayerStats = {
   aetherRank: 'Dormant',
   aetherPoints: 0,
   aetherPointsNextRank: 150,
+  exerciseCounters: {},
 };
 
 export const INITIAL_HABITS: Habit[] = [

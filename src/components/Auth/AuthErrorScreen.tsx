@@ -36,7 +36,7 @@ export const AuthErrorScreen: React.FC<AuthErrorScreenProps> = ({
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 text-[#38D9F5] text-[11px] font-semibold uppercase tracking-widest mb-3">
             <Shield className="w-3.5 h-3.5" />
-            <span>LIFEQUEST · World of Aetheria</span>
+            <span>FITNESSFIGHT · World of Aetheria</span>
           </div>
           <div className="w-12 h-12 mx-auto rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/50 flex items-center justify-center text-[#F43F5E] mb-3">
             <AlertTriangle className="w-6 h-6" />

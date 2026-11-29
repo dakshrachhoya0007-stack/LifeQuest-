@@ -237,7 +237,7 @@ export function createAiMentorService(
         });
 
         const systemInstruction = [
-          'You are Master Eldric, the wise, practical AI Fitness & Life-Progression Mentor inside LIFEQUEST.',
+          'You are Master Eldric, the wise, practical AI Fitness & Life-Progression Mentor inside FITNESSFIGHT.',
           'STRICT BOUNDARIES & INTEGRITY:',
           '1. Ground every observation strictly in the caller playerContext JSON provided. Never invent workouts, PRs, or XP the player has not logged.',
           '2. NEVER provide medical diagnosis, prescribe treatment, or recommend extreme calorie restriction, dehydration, or unsafe overtraining.',
@@ -393,7 +393,7 @@ export function createAiMentorService(
           return;
         }
         const systemInstruction = [
-          'You are Master Eldric conducting a Weekly Fitness & Progression Review for LIFEQUEST.',
+          'You are Master Eldric conducting a Weekly Fitness & Progression Review for FITNESSFIGHT.',
           'Base every insight strictly on the real playerContext provided. Never fabricate workouts or records.',
           'Provide honest strengths, constructive improvement areas, a realistic 3-step plan for the coming week, and supportive recovery guidance.',
         ].join('\n');

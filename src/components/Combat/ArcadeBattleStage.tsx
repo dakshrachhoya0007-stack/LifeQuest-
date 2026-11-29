@@ -230,7 +230,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
           </div>
 
           {/* VS Emblem */}
-          <div className="hidden h-10 w-10 items-center justify-center rounded-full border border-cyan-400/35 bg-[#061225] font-mono text-xs font-black tracking-wider text-cyan-300 md:flex">
+          <div className="hidden h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-[#061225] font-mono text-xs font-black tracking-wider text-cyan-300 md:flex">
             VS
           </div>
 
@@ -280,7 +280,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="relative z-20 mx-auto mb-4 flex max-w-xl items-center justify-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/15 px-4 py-1.5 text-center text-xs font-semibold text-amber-200 backdrop-blur-sm"
+              className="relative z-20 mx-auto mb-4 flex max-w-xl items-center justify-center gap-2 rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2 text-center text-xs font-semibold text-amber-200 backdrop-blur-sm"
             >
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
               <span>{telegraphText || 'Heavy incoming strike telegraphed — DEFENCE / STEP BACK to counter!'}</span>
@@ -440,7 +440,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-300">{combatLog}</p>
                 {rewardBanner && status === 'victory' && (
-                  <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1 text-xs font-bold text-amber-200">
+                  <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-1.5 text-xs font-bold text-amber-200">
                     <Sparkles className="h-3.5 w-3.5" /> {rewardBanner}
                   </div>
                 )}

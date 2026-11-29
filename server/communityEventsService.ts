@@ -85,7 +85,7 @@ const DEFAULT_LIMITED_CHALLENGES: CommunityEventChallenge[] = [
   },
   {
     id: 'cec_habits_4',
-    title: 'Heartlands Daily Oath',
+    title: 'Aetheria Daily Oath',
     description: 'Complete 4 verified daily habits or recovery actions while the festival burns.',
     metric: 'habits',
     targetCount: 4,

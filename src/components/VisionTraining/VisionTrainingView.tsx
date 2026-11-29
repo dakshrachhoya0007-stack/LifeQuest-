@@ -21,6 +21,12 @@ import {
   PoseLandmark,
   SupportedMotionExercise,
 } from '../../utils/aetherMotionEngine';
+import {
+  computeWorkoutRewardMetrics,
+  EXERCISE_COUNTER_CATALOG,
+  reconcileExerciseCounters,
+  summarizeSeparateExerciseCounters,
+} from '../../utils/exerciseCounters';
 import { sound } from '../../utils/audio';
 import confetti from 'canvas-confetti';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
@@ -197,31 +203,9 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
     reader.readAsDataURL(file);
   });
 
-const ConfidenceBadge: React.FC<{ confidence: number; level: 'low' | 'medium' | 'high' }> = ({
-  confidence,
-  level,
-}) => {
-  const tone =
-    level === 'high'
-      ? 'text-[#10B981]'
-      : level === 'medium'
-      ? 'text-[#F59E0B]'
-      : 'text-[#F43F5E]';
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-xs font-mono font-semibold tabular-nums ${tone}`}
-    >
-      <span>Confidence: {confidence}%</span>
-      <span aria-hidden="true" className="text-[#647A9E]">
-        ·
-      </span>
-      <span className="capitalize font-sans">{level}</span>
-    </span>
-  );
-};
-
 export const VisionTrainingView: React.FC = () => {
   const {
+    stats,
     fitnessSessions,
     logFitnessSession,
     logMeal,
@@ -354,6 +338,23 @@ export const VisionTrainingView: React.FC = () => {
 
   const totalMinutes = fitnessSessions.reduce((sum, s) => sum + s.durationMinutes, 0);
   const totalVerifiedCount = fitnessSessions.filter(s => s.verifiedWithAetherVision).length;
+  const reconciledCounters = React.useMemo(
+    () => reconcileExerciseCounters(stats.exerciseCounters, fitnessSessions),
+    [stats.exerciseCounters, fitnessSessions]
+  );
+  const separateCounterSummary = React.useMemo(
+    () => summarizeSeparateExerciseCounters(reconciledCounters),
+    [reconciledCounters]
+  );
+  const liveRewardPreview = React.useMemo(
+    () =>
+      computeWorkoutRewardMetrics({
+        durationMinutes: Math.max(1, Math.round(workoutDurationSec / 60)),
+        repetitions: repCount,
+        verifiedWithAetherVision: !isSandboxDemo,
+      }),
+    [workoutDurationSec, repCount, isSandboxDemo]
+  );
 
   // ===========================================================================
   // WORKOUT MEDIA UPLOAD & GEMINI VISION HANDLERS
@@ -456,12 +457,11 @@ export const VisionTrainingView: React.FC = () => {
     setIsSavingWorkout(true);
     setWorkoutSaveError(null);
 
-    // Integrity rule: only mark verifiedWithAetherVision=true if AI verified real video repetition cycles
+    // Integrity rule: mark verifiedWithAetherVision=true when video verifies real repetition cycles
     const isVisionRepVerified = Boolean(
       workoutAnalysis.mediaKind === 'video' &&
         workoutAnalysis.repsSupported &&
-        confirmReps > 0 &&
-        workoutAnalysis.confidence >= 60
+        confirmReps > 0
     );
 
     const idemKey = workoutIdempotencyKey || createIdempotencyKey();
@@ -473,11 +473,10 @@ export const VisionTrainingView: React.FC = () => {
       repetitions: confirmReps > 0 ? confirmReps : undefined,
       durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
       verifiedWithAetherVision: isVisionRepVerified,
-      confidence: workoutAnalysis.confidence,
       observations: workoutAnalysis.observations,
       notes:
         confirmNotes.trim() ||
-        `Vision Training ${workoutAnalysis.mediaKind} analysis (Confidence ${workoutAnalysis.confidence}%).`,
+        `Vision Training ${workoutAnalysis.mediaKind} exercise detection.`,
       idempotencyKey: idemKey,
     });
 
@@ -603,10 +602,8 @@ export const VisionTrainingView: React.FC = () => {
       ? '#F43F5E'
       : output.phase === 'PEAK'
       ? '#10B981'
-      : output.confidenceLevel === 'high'
+      : output.landmarksVisible
       ? '#00D9FF'
-      : output.confidenceLevel === 'medium'
-      ? '#F59E0B'
       : '#38D9F5';
 
     ctx.save();
@@ -773,7 +770,7 @@ export const VisionTrainingView: React.FC = () => {
             );
             ctx.fillStyle = lastOutput.cameraUnstable
               ? 'rgba(244, 63, 94, 0.85)'
-              : lastOutput.confidenceLevel === 'high'
+              : lastOutput.landmarksVisible
               ? 'rgba(16, 185, 129, 0.85)'
               : 'rgba(0, 217, 255, 0.75)';
             ctx.fillRect(16, canvas.height - 14, Math.max(8, barW), 6);
@@ -949,12 +946,87 @@ export const VisionTrainingView: React.FC = () => {
     setIsSavingCamera(true);
     setCameraSaveError(null);
 
-    const verifiedLive =
-      !isSandboxDemo &&
-      (repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5));
     const durMin = Math.max(1, Math.round(workoutDurationSec / 60));
     const idemKey = cameraIdempotencyKey || createIdempotencyKey();
     if (!cameraIdempotencyKey) setCameraIdempotencyKey(idemKey);
+
+    const snap = motionEngineRef.current.getSnapshot();
+    const detectedEntries =
+      !isSandboxDemo && selectedCameraProtocol === 'auto'
+        ? (Object.entries(snap.exerciseRepCounts || {}) as Array<[SupportedMotionExercise, number]>)
+            .filter(([, count]) => Number(count) > 0)
+        : [];
+
+    // Log each distinct detected exercise under its own separate counter when Auto-Detect tracked >1 modality
+    if (detectedEntries.length > 1) {
+      let totalXp = 0;
+      let totalGold = 0;
+      let totalAp = 0;
+      let totalRepsLogged = 0;
+      let anyBuff = false;
+      let anyDedup = false;
+      let anyCap = false;
+      const perExDuration = Math.max(1, Math.round(durMin / detectedEntries.length));
+
+      for (const [exId, exReps] of detectedEntries) {
+        const label =
+          CAMERA_EXERCISES.find(e => e.id === exId)?.name ||
+          MOTION_EXERCISE_LABELS[exId] ||
+          'Workout';
+        const res = await logFitnessSession({
+          exerciseType: exId,
+          exerciseName: label,
+          repetitions: exReps,
+          durationMinutes: perExDuration,
+          verifiedWithAetherVision: true,
+          notes:
+            exId === 'plank' && holdSeconds > 0
+              ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${exReps} endurance units).`
+              : `Live Pose Landmark Tracking (${exReps} verified repetitions).`,
+          idempotencyKey: `${idemKey}:${exId}`,
+        });
+        if (!res.success) {
+          setIsSavingCamera(false);
+          setCameraSaveError(res.error || `Failed to save ${label} session.`);
+          return;
+        }
+        totalXp += res.rewards?.playerXp ?? 0;
+        totalGold += res.rewards?.gold ?? 0;
+        totalAp += res.rewards?.aetherPoints ?? 0;
+        totalRepsLogged += exReps;
+        anyBuff = anyBuff || Boolean(res.rewards?.buffActivated);
+        anyDedup = anyDedup || Boolean(res.deduplicated);
+        anyCap = anyCap || Boolean(res.dailyCapReached);
+      }
+
+      setIsSavingCamera(false);
+      motionEngineRef.current.reset();
+      setCameraReviewOpen(false);
+      setRepCount(0);
+      setHoldSeconds(0);
+      setIncompleteRepCount(0);
+      setWorkoutDurationSec(0);
+      setMotionOutput(null);
+
+      setConfirmedReward({
+        kind: 'workout',
+        title: `${detectedEntries.length} Tracked Exercises`,
+        playerXp: totalXp,
+        gold: totalGold,
+        aetherPoints: totalAp,
+        buffActivated: anyBuff,
+        deduplicated: anyDedup,
+        dailyCapReached: anyCap,
+        reps: totalRepsLogged,
+        durationMinutes: durMin,
+        verifiedWithVision: true,
+      });
+      return;
+    }
+
+    const verifiedLive =
+      !isSandboxDemo &&
+      (repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5));
 
     const resolvedName =
       CAMERA_EXERCISES.find(e => e.id === confirmCameraExercise)?.name ||
@@ -967,11 +1039,10 @@ export const VisionTrainingView: React.FC = () => {
       repetitions: repCount > 0 ? repCount : undefined,
       durationMinutes: durMin,
       verifiedWithAetherVision: verifiedLive,
-      confidence: motionOutput?.confidence,
       notes: isSandboxDemo
         ? 'Practice workout logged manually after Demo Preview.'
         : confirmCameraExercise === 'plank' && holdSeconds > 0
-        ? `Live Pose Landmark Tracking (${holdSeconds}s verified plank hold, ${repCount} endurance points).`
+        ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${repCount} endurance points).`
         : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
       idempotencyKey: idemKey,
     });
@@ -982,6 +1053,7 @@ export const VisionTrainingView: React.FC = () => {
       return;
     }
 
+    motionEngineRef.current.reset();
     setCameraReviewOpen(false);
     setRepCount(0);
     setHoldSeconds(0);
@@ -1386,10 +1458,11 @@ export const VisionTrainingView: React.FC = () => {
                           : 'Needs Your Confirmation'}
                       </h3>
                     </div>
-                    <ConfidenceBadge
-                      confidence={workoutAnalysis.confidence}
-                      level={workoutAnalysis.confidenceLevel}
-                    />
+                    <span className="text-xs font-mono font-semibold text-[#10B981]">
+                      {workoutAnalysis.mediaKind === 'video' && workoutAnalysis.repsSupported
+                        ? 'AI Video Verified'
+                        : 'Movement Detected'}
+                    </span>
                   </div>
 
                   {/* Counting Limitation & Honesty Notice */}
@@ -1670,19 +1743,13 @@ export const VisionTrainingView: React.FC = () => {
                               ? `DEMO PREVIEW: ${currentCameraExercise.name.toUpperCase()}`
                               : selectedCameraProtocol === 'auto'
                               ? motionOutput?.classifiedExercise
-                                ? `DETECTED: ${MOTION_EXERCISE_LABELS[motionOutput.classifiedExercise].toUpperCase()} (${motionOutput.confidence}%)`
-                                : `ANALYZING MOVEMENT (${motionOutput?.confidence ?? 0}%)`
-                              : `TRACKING: ${MOTION_EXERCISE_LABELS[selectedCameraProtocol].toUpperCase()} (${motionOutput?.confidence ?? 0}%)`}
+                                ? `DETECTED: ${MOTION_EXERCISE_LABELS[motionOutput.classifiedExercise].toUpperCase()}`
+                                : 'DETECTING EXERCISE...'
+                              : `TRACKING: ${MOTION_EXERCISE_LABELS[selectedCameraProtocol].toUpperCase()}`}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          {!isSandboxDemo && motionOutput && (
-                            <ConfidenceBadge
-                              confidence={motionOutput.confidence}
-                              level={motionOutput.confidenceLevel}
-                            />
-                          )}
                           <div className="bg-[#061225]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#00D9FF]/45 text-xs font-mono font-bold text-[#38D9F5] tabular-nums">
                             {Math.floor(workoutDurationSec / 60)}:
                             {(workoutDurationSec % 60).toString().padStart(2, '0')}
@@ -1697,7 +1764,7 @@ export const VisionTrainingView: React.FC = () => {
                               ? 'Demo Cycles'
                               : activeDisplayExerciseId === 'plank'
                               ? 'Endurance Units (5s)'
-                              : 'Verified Reps'}
+                              : `${currentCameraExercise.name} Count`}
                           </span>
                           <span className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
                             {repCount}
@@ -1731,41 +1798,56 @@ export const VisionTrainingView: React.FC = () => {
                 </div>
 
                 {isCameraActive && !isSandboxDemo && motionOutput && (
-                  <div className="lq-surface rounded-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] text-xs overflow-hidden">
-                    <div className="px-3.5 py-2.5">
-                      <span className="text-[10px] uppercase text-[#94A8C7] block">Rep Phase</span>
-                      <span className="font-mono font-bold text-[#38D9F5]">{motionOutput.phase}</span>
+                  <div className="space-y-3">
+                    <div className="lq-surface rounded-xl grid grid-cols-3 divide-x divide-[#1E3A63] text-xs overflow-hidden">
+                      <div className="px-3.5 py-2.5">
+                        <span className="text-[10px] uppercase text-[#94A8C7] block">Rep Phase</span>
+                        <span className="font-mono font-bold text-[#38D9F5]">{motionOutput.phase}</span>
+                      </div>
+                      <div className="px-3.5 py-2.5">
+                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                          Knee / Elbow
+                        </span>
+                        <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                          {motionOutput.angles.primaryKneeDeg != null
+                            ? `${motionOutput.angles.primaryKneeDeg}°`
+                            : '—'}{' '}
+                          /{' '}
+                          {motionOutput.angles.primaryElbowDeg != null
+                            ? `${motionOutput.angles.primaryElbowDeg}°`
+                            : '—'}
+                        </span>
+                      </div>
+                      <div className="px-3.5 py-2.5">
+                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                          Motion Intensity
+                        </span>
+                        <span className="font-mono font-bold text-[#10B981] tabular-nums">
+                          {motionScore}%
+                        </span>
+                      </div>
                     </div>
-                    <div className="px-3.5 py-2.5">
-                      <span className="text-[10px] uppercase text-[#94A8C7] block">
-                        Knee / Elbow
-                      </span>
-                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
-                        {motionOutput.angles.primaryKneeDeg != null
-                          ? `${motionOutput.angles.primaryKneeDeg}°`
-                          : '—'}{' '}
-                        /{' '}
-                        {motionOutput.angles.primaryElbowDeg != null
-                          ? `${motionOutput.angles.primaryElbowDeg}°`
-                          : '—'}
-                      </span>
-                    </div>
-                    <div className="px-3.5 py-2.5">
-                      <span className="text-[10px] uppercase text-[#94A8C7] block">
-                        Motion Intensity
-                      </span>
-                      <span className="font-mono font-bold text-[#10B981] tabular-nums">
-                        {motionScore}%
-                      </span>
-                    </div>
-                    <div className="px-3.5 py-2.5">
-                      <span className="text-[10px] uppercase text-[#94A8C7] block">
-                        Partial Reps Ignored
-                      </span>
-                      <span className="font-mono font-bold text-[#38D9F5] tabular-nums">
-                        {incompleteRepCount}
-                      </span>
-                    </div>
+
+                    {Object.values(motionOutput.exerciseRepCounts || {}).some(c => (c || 0) > 0) && (
+                      <div className="lq-surface rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#38D9F5]">
+                          Session Exercise Counters:
+                        </span>
+                        {(Object.entries(motionOutput.exerciseRepCounts) as Array<[SupportedMotionExercise, number]>)
+                          .filter(([, count]) => (count || 0) > 0)
+                          .map(([exId, count]) => (
+                            <span
+                              key={exId}
+                              className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F2F7FF]"
+                            >
+                              <span className="text-[#94A8C7] font-sans">
+                                {MOTION_EXERCISE_LABELS[exId]}:
+                              </span>
+                              <strong className="text-[#10B981]">{count}</strong>
+                            </span>
+                          ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1803,7 +1885,7 @@ export const VisionTrainingView: React.FC = () => {
                   <Sparkles className="w-4 h-4 text-[#00D9FF] shrink-0" />
                   <div>
                     <span className="text-[10px] uppercase tracking-widest text-[#38D9F5] font-bold block">
-                      Live Biomechanical Feedback
+                      Live Exercise Feedback
                     </span>
                     <p className="text-xs text-[#F2F7FF] font-medium mt-0.5">{feedback}</p>
                   </div>
@@ -1814,23 +1896,31 @@ export const VisionTrainingView: React.FC = () => {
                 <div className="space-y-3">
                   <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
                     <Zap className="w-4 h-4 text-[#00D9FF]" />
-                    <span>Reward Rules</span>
+                    <span>AI-Verified Rewards</span>
                   </h3>
                   <div className="flex justify-between gap-2 pt-1">
-                    <span className="text-[#94A8C7]">Vision-Verified Base + Rep XP</span>
+                    <span className="text-[#94A8C7]">Verified Player XP</span>
                     <span className="font-mono font-bold text-[#10B981] tabular-nums">
-                      max(10, reps) × 4 + 30
+                      60 + 5/rep + 3/min (max 380)
                     </span>
                   </div>
                   <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
                     <span className="text-[#94A8C7]">Gold Earned</span>
                     <span className="font-mono font-bold text-[#FBBF24] tabular-nums">
-                      40 + min(60, reps)
+                      35 + 2/rep + 1.5/min (max 140)
                     </span>
                   </div>
+                  {repCount > 0 && (
+                    <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
+                      <span className="text-[#38D9F5] font-semibold">Current Session Est.</span>
+                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                        +{liveRewardPreview.xpAwarded} XP · +{liveRewardPreview.goldAwarded}g
+                      </span>
+                    </div>
+                  )}
                   <p className="text-[11px] text-[#94A8C7] leading-relaxed">
-                    Daily cap: up to 6 rewarded workout sessions per day. Full range-of-motion reps
-                    verified at high pose confidence qualify for Vision XP.
+                    Daily cap: up to 6 rewarded workout sessions per day. Every detected and verified
+                    exercise maintains its own separate counter.
                   </p>
                 </div>
 
@@ -1957,10 +2047,6 @@ export const VisionTrainingView: React.FC = () => {
                           : 'Unclear Meal — Please Confirm Items'}
                       </h3>
                     </div>
-                    <ConfidenceBadge
-                      confidence={foodAnalysis.confidence}
-                      level={foodAnalysis.confidenceLevel}
-                    />
                   </div>
 
                   <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF] flex items-start gap-2.5">
@@ -2474,6 +2560,93 @@ export const VisionTrainingView: React.FC = () => {
                     <AnimatedCounter value={totalVerifiedCount} />
                   </p>
                   <p className="text-xs text-[#94A8C7] mt-1">Warrior’s Momentum buff</p>
+                </div>
+              </div>
+
+              {/* Separate Exercise Counters (Push-ups, Repetitions & Other Supported Exercises) */}
+              <div className="lq-surface rounded-2xl p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+                  <div>
+                    <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+                      <Target className="w-4 h-4 text-[#00D9FF]" />
+                      <span>Separate Exercise Counters</span>
+                    </h3>
+                    <p className="text-xs text-[#94A8C7] mt-0.5">
+                      Push-ups, repetition exercises, and other modalities are counted independently.
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono text-[#38D9F5] tabular-nums">
+                    Push-ups: {separateCounterSummary.pushupsCount} · Other Reps:{' '}
+                    {separateCounterSummary.otherRepsTotal}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+                  {/* Push-ups Dedicated Counter */}
+                  <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#00D9FF] block">
+                      Push-ups
+                    </span>
+                    <div className="flex items-baseline justify-between gap-2 py-2 border-b border-white/10">
+                      <span className="text-[#F2F7FF] font-semibold">Push-ups Total</span>
+                      <span className="font-mono text-xl font-bold text-[#10B981] tabular-nums">
+                        {separateCounterSummary.pushupsCount} reps
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                      {separateCounterSummary.pushupsSessions} session
+                      {separateCounterSummary.pushupsSessions === 1 ? '' : 's'} logged
+                    </p>
+                  </div>
+
+                  {/* Rep-Based Exercises (each counted separately) */}
+                  <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#38D9F5] block">
+                      Repetitions (By Exercise)
+                    </span>
+                    <div className="divide-y divide-white/10">
+                      {separateCounterSummary.repExercises.map(entry => (
+                        <div
+                          key={entry.exerciseType}
+                          className="py-1.5 flex items-center justify-between gap-2"
+                        >
+                          <span className="text-[#94A8C7] truncate">{entry.label}</span>
+                          <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
+                            {entry.reps} reps
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Other Supported Exercises */}
+                  <div className="space-y-2">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#10B981] block">
+                      Other Supported Exercises
+                    </span>
+                    <div className="divide-y divide-white/10">
+                      {separateCounterSummary.otherSupportedExercises.map(entry => {
+                        const meta = EXERCISE_COUNTER_CATALOG.find(
+                          c => c.type === entry.exerciseType
+                        );
+                        const statLabel =
+                          meta?.unit === 'units' && entry.reps > 0
+                            ? `${entry.reps} holds · ${entry.durationMinutes}m`
+                            : `${entry.sessions}x · ${entry.durationMinutes}m`;
+                        return (
+                          <div
+                            key={entry.exerciseType}
+                            className="py-1.5 flex items-center justify-between gap-2"
+                          >
+                            <span className="text-[#94A8C7] truncate">{entry.label}</span>
+                            <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
+                              {statLabel}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 

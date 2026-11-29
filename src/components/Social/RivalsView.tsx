@@ -541,6 +541,29 @@ export const RivalsView: React.FC = () => {
     }
   };
 
+  const resetDuelBout = (matchIdOverride?: string) => {
+    const targetId = matchIdOverride ?? selectedDuelMatchId;
+    const nextMax = 260 + stats.level * 14 + (targetId !== 'sparring' ? 35 : 0);
+    setDuelPlayerHp(playerDuelMaxHp);
+    setDuelOppHp(nextMax);
+    setDuelOppMaxHp(nextMax);
+    setDuelStamina(100);
+    setDuelTurn(1);
+    setDuelCombo(0);
+    setDuelTelegraph(false);
+    setDuelStatus('active');
+    setDuelRewardBanner(null);
+    setDuelOutcome(null);
+    setDuelLog('2D Rival Bout Ready — strike with Punch, Leg Attack, or Defence / Step Back!');
+    setDuelRecentLogs([]);
+  };
+
+  const launchDuelForMatch = (matchId: string) => {
+    setSelectedDuelMatchId(matchId);
+    resetDuelBout(matchId);
+    setArenaTab('duel');
+  };
+
   const playerRating = profile?.rating ?? 1200;
   const playerTier: CompetitiveTier = profile?.tier ?? 'Silver';
   const playerDivision = computeRankedDivision(playerRating);
@@ -620,56 +643,58 @@ export const RivalsView: React.FC = () => {
         </div>
 
         {/* Rating & Competitive Metrics Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4 border-t border-[#1E3A63]">
-          <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5">
-            <span className="text-[11px] text-[#94A8C7] block">Arena Elo &amp; Division</span>
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-xl font-black font-mono text-[#F2F7FF] tabular-nums">
-                <AnimatedCounter value={playerRating} />
-              </span>
-              <span className="text-xs font-bold uppercase" style={{ color: tierHex }}>
-                {playerDivision}
+        <div className="pt-4 border-t border-[#1E3A63]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] rounded-xl bg-[#061225]/70 border border-[#1E3A63] overflow-hidden">
+            <div className="p-3.5">
+              <span className="text-[11px] text-[#94A8C7] block">Arena Elo &amp; Division</span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span className="text-xl font-black font-mono text-[#F2F7FF] tabular-nums">
+                  <AnimatedCounter value={playerRating} />
+                </span>
+                <span className="text-xs font-bold uppercase" style={{ color: tierHex }}>
+                  {playerDivision}
+                </span>
+              </div>
+              <span className="text-[10px] text-[#647A9E] tabular-nums block mt-0.5">
+                {placementDone
+                  ? demotionShieldRemaining > 0
+                    ? `Shield: ${demotionShieldRemaining} games`
+                    : `${playerTier} Bracket`
+                  : `Placement ${Math.min(placementPlayed, PLACEMENT_MATCHES_REQUIRED)}/${PLACEMENT_MATCHES_REQUIRED}`}
               </span>
             </div>
-            <span className="text-[10px] text-[#647A9E] tabular-nums block mt-0.5">
-              {placementDone
-                ? demotionShieldRemaining > 0
-                  ? `Shield: ${demotionShieldRemaining} games`
-                  : `${playerTier} Bracket`
-                : `Placement ${Math.min(placementPlayed, PLACEMENT_MATCHES_REQUIRED)}/${PLACEMENT_MATCHES_REQUIRED}`}
-            </span>
-          </div>
-          <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5">
-            <span className="text-[11px] text-[#94A8C7] block">Match Record</span>
-            <span className="text-xl font-bold font-mono text-[#FBBF24] tabular-nums mt-0.5 block">
-              {wins}-{losses}-{ties}
-            </span>
-          </div>
-          <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5">
-            <span className="text-[11px] text-[#94A8C7] block">Win Rate</span>
-            <span className="text-xl font-bold font-mono text-[#F2F7FF] tabular-nums mt-0.5 block">
-              {winRate}%
-            </span>
-          </div>
-          <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5">
-            <span className="text-[11px] text-[#94A8C7] block">Win Streak</span>
-            <span className="text-xl font-bold font-mono text-[#10B981] tabular-nums mt-0.5 flex items-center gap-1.5">
-              <Flame className="w-4 h-4 text-[#F59E0B]" />
-              {currentStreak}
-            </span>
-          </div>
-          <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5">
-            <span className="text-[11px] text-[#94A8C7] block">Peak Rating</span>
-            <span className="text-xl font-bold font-mono text-[#FBBF24] tabular-nums mt-0.5 block">
-              {peakRating}
-            </span>
-          </div>
-          <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5">
-            <span className="text-[11px] text-[#94A8C7] block">Active Matches</span>
-            <span className="text-xl font-bold font-mono text-[#F2F7FF] tabular-nums mt-0.5 block">
-              {activeDuels.length}
-              {incomingInvites.length > 0 ? ` (${incomingInvites.length} pending)` : ''}
-            </span>
+            <div className="p-3.5">
+              <span className="text-[11px] text-[#94A8C7] block">Match Record</span>
+              <span className="text-xl font-bold font-mono text-[#FBBF24] tabular-nums mt-0.5 block">
+                {wins}-{losses}-{ties}
+              </span>
+            </div>
+            <div className="p-3.5">
+              <span className="text-[11px] text-[#94A8C7] block">Win Rate</span>
+              <span className="text-xl font-bold font-mono text-[#F2F7FF] tabular-nums mt-0.5 block">
+                {winRate}%
+              </span>
+            </div>
+            <div className="p-3.5">
+              <span className="text-[11px] text-[#94A8C7] block">Win Streak</span>
+              <span className="text-xl font-bold font-mono text-[#10B981] tabular-nums mt-0.5 flex items-center gap-1.5">
+                <Flame className="w-4 h-4 text-[#F59E0B]" />
+                {currentStreak}
+              </span>
+            </div>
+            <div className="p-3.5">
+              <span className="text-[11px] text-[#94A8C7] block">Peak Rating</span>
+              <span className="text-xl font-bold font-mono text-[#FBBF24] tabular-nums mt-0.5 block">
+                {peakRating}
+              </span>
+            </div>
+            <div className="p-3.5">
+              <span className="text-[11px] text-[#94A8C7] block">Active Matches</span>
+              <span className="text-xl font-bold font-mono text-[#F2F7FF] tabular-nums mt-0.5 block">
+                {activeDuels.length}
+                {incomingInvites.length > 0 ? ` (${incomingInvites.length} pending)` : ''}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -805,23 +830,6 @@ export const RivalsView: React.FC = () => {
           const oppBadge = activeMatch ? 'Live Rival' : `Lv.${Math.max(1, stats.level)} Sparring`;
           const oppImage = getRpgAvatarForClass(activeMatch ? 'Guardian' : 'Ranger');
 
-          const resetBout = (matchIdOverride?: string) => {
-            const targetId = matchIdOverride ?? selectedDuelMatchId;
-            const nextMax = 260 + stats.level * 14 + (targetId !== 'sparring' ? 35 : 0);
-            setDuelPlayerHp(playerDuelMaxHp);
-            setDuelOppHp(nextMax);
-            setDuelOppMaxHp(nextMax);
-            setDuelStamina(100);
-            setDuelTurn(1);
-            setDuelCombo(0);
-            setDuelTelegraph(false);
-            setDuelStatus('active');
-            setDuelRewardBanner(null);
-            setDuelOutcome(null);
-            setDuelLog('2D Rival Bout Ready — strike with Punch, Leg Attack, or Defence / Step Back!');
-            setDuelRecentLogs([]);
-          };
-
           const handleDuelAction = (action: DungeonCombatAction) => {
             if (duelStatus !== 'active' || duelRecording) return;
             setDuelLastAction(action);
@@ -955,7 +963,7 @@ export const RivalsView: React.FC = () => {
                     onChange={e => {
                       const val = e.target.value;
                       setSelectedDuelMatchId(val);
-                      resetBout(val);
+                      resetDuelBout(val);
                     }}
                     className="rounded-lg border border-white/15 bg-[#061225] px-3 py-1.5 text-xs font-semibold text-white focus:border-cyan-400 focus:outline-none"
                   >
@@ -1009,10 +1017,10 @@ export const RivalsView: React.FC = () => {
                 lastOutcome={duelOutcome}
                 onAction={handleDuelAction}
                 victoryActionLabel="Fight Another Bout"
-                onVictoryAction={() => resetBout()}
+                onVictoryAction={() => resetDuelBout()}
                 defeatActionLabel="Rematch Bout"
-                onDefeatAction={() => resetBout()}
-                onReset={() => resetBout()}
+                onDefeatAction={() => resetDuelBout()}
+                onReset={() => resetDuelBout()}
                 rewardBanner={duelRewardBanner}
               />
             </div>
@@ -1487,7 +1495,14 @@ export const RivalsView: React.FC = () => {
                           <span>
                             {m.rules.allowRestDays ? 'Rest-day safe scoring' : 'Full active output'}
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => launchDuelForMatch(m.id)}
+                              className="lq-btn lq-btn-primary px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                            >
+                              <Swords className="w-3 h-3" /> Fight 2D Duel
+                            </button>
                             <button
                               type="button"
                               onClick={() => void endActiveRivalry(m.id)}
@@ -1701,7 +1716,7 @@ export const RivalsView: React.FC = () => {
                     Community Tournaments
                   </h2>
                   <p className="text-xs text-[#94A8C7] mt-0.5">
-                    Multi-round brackets composed strictly of real verified LIFEQUEST competitors (zero AI bots or simulated opponents).
+                    Multi-round brackets composed strictly of real verified FITNESSFIGHT competitors (zero AI bots or simulated opponents).
                   </p>
                 </div>
                 <button

@@ -200,7 +200,6 @@ export interface FeatureRoutingContext {
   progressionSubTab?: string;
   socialSubTab?: string;
   characterSubTab?: string;
-  storeSubTab?: string;
   eventsSubTab?: string;
   guildsSubTab?: string;
 }

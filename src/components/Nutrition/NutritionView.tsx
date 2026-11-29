@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
 import {
   AgeGroup,
@@ -97,6 +97,60 @@ export const NutritionView: React.FC = () => {
   const [inlineWeight, setInlineWeight] = useState<string>(user?.weight || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSaveMsg, setProfileSaveMsg] = useState<string | null>(null);
+  const [deletingMealId, setDeletingMealId] = useState<string | null>(null);
+  const [waterActionPending, setWaterActionPending] = useState(false);
+  const [nutritionActionError, setNutritionActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.dietaryPreference) setDietaryCategory(user.dietaryPreference);
+    if (user.ageYears) setInlineAgeYears(String(user.ageYears));
+    if (user.ageGroup) setInlineAgeGroup(user.ageGroup);
+    if (user.biologicalSex) setInlineSex(user.biologicalSex);
+    if (user.height) setInlineHeight(user.height);
+    if (user.weight) setInlineWeight(user.weight);
+  }, [
+    user?.id,
+    user?.dietaryPreference,
+    user?.ageYears,
+    user?.ageGroup,
+    user?.biologicalSex,
+    user?.height,
+    user?.weight,
+  ]);
+
+  const handleDeleteMeal = async (mealId: string) => {
+    if (deletingMealId) return;
+    setDeletingMealId(mealId);
+    setNutritionActionError(null);
+    const res = await deleteMeal(mealId);
+    setDeletingMealId(null);
+    if (!res.success) {
+      setNutritionActionError(res.error || 'Could not remove meal right now. Please try again.');
+    }
+  };
+
+  const handleAddWater = async () => {
+    if (waterActionPending) return;
+    setWaterActionPending(true);
+    setNutritionActionError(null);
+    const res = await addWaterGlass();
+    setWaterActionPending(false);
+    if (!res.success) {
+      setNutritionActionError(res.error || 'Could not update hydration right now.');
+    }
+  };
+
+  const handleResetWater = async () => {
+    if (waterActionPending) return;
+    setWaterActionPending(true);
+    setNutritionActionError(null);
+    const res = await resetWaterGlasses();
+    setWaterActionPending(false);
+    if (!res.success) {
+      setNutritionActionError(res.error || 'Could not reset hydration right now.');
+    }
+  };
 
   const dailyPlan = React.useMemo(() => computeDailyNutritionPlan(user), [user]);
   const dailySummary = React.useMemo(
@@ -328,6 +382,22 @@ export const NutritionView: React.FC = () => {
           </div>
         </div>
       </FeatureBanner>
+
+      {nutritionActionError && (
+        <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#FB7185] flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{nutritionActionError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setNutritionActionError(null)}
+            className="text-xs font-semibold text-[#F2F7FF] hover:text-[#38D9F5] cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Inline Missing Profile Fields Prompt */}
       {dailyPlan.missingFields.length > 0 && (
@@ -584,8 +654,9 @@ export const NutritionView: React.FC = () => {
                         )}
                         <button
                           type="button"
-                          onClick={() => void deleteMeal(m.id)}
-                          className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors cursor-pointer"
+                          disabled={deletingMealId === m.id}
+                          onClick={() => void handleDeleteMeal(m.id)}
+                          className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors cursor-pointer disabled:opacity-40"
                           title="Remove meal"
                           aria-label={`Remove ${m.title}`}
                         >
@@ -621,11 +692,11 @@ export const NutritionView: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#1E3A63] rounded-xl border border-[#1E3A63] overflow-hidden">
             {dailyPlan.nutrients.map(item => (
               <div
                 key={item.id}
-                className="p-4 rounded-xl bg-[#061225] border border-[#1E3A63] space-y-1.5 text-xs"
+                className="p-4 bg-[#061225] space-y-1.5 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -687,16 +758,18 @@ export const NutritionView: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={addWaterGlass}
-                className="lq-btn lq-btn-primary px-4 py-2 text-xs whitespace-nowrap"
+                disabled={waterActionPending || waterGlasses >= 8}
+                onClick={() => void handleAddWater()}
+                className="lq-btn lq-btn-primary px-4 py-2 text-xs whitespace-nowrap disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Drink Glass</span>
+                <span>{waterActionPending ? 'Updating...' : 'Drink Glass'}</span>
               </button>
               <button
                 type="button"
-                onClick={resetWaterGlasses}
-                className="lq-btn lq-btn-secondary p-2"
+                disabled={waterActionPending || waterGlasses === 0}
+                onClick={() => void handleResetWater()}
+                className="lq-btn lq-btn-secondary p-2 disabled:opacity-50"
                 title="Reset Daily Hydration"
                 aria-label="Reset Daily Hydration"
               >
@@ -708,13 +781,18 @@ export const NutritionView: React.FC = () => {
           <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
             {Array.from({ length: 8 }).map((_, i) => {
               const filled = i < waterGlasses;
+              const canDrink = !filled && !waterActionPending && waterGlasses < 8;
               return (
-                <div
+                <button
                   key={i}
+                  type="button"
+                  disabled={!canDrink}
+                  onClick={() => void handleAddWater()}
+                  aria-label={filled ? `Glass ${i + 1} completed` : `Drink glass ${i + 1}`}
                   className={`p-3 rounded-xl border text-center transition-all ${
                     filled
-                      ? 'bg-[#10B981]/12 border-[#10B981]/50 text-[#10B981]'
-                      : 'bg-[#061225] border-[#1E3A63] text-[#647A9E]'
+                      ? 'bg-[#10B981]/12 border-[#10B981]/50 text-[#10B981] cursor-default'
+                      : 'bg-[#061225] border-[#1E3A63] text-[#647A9E] hover:border-[#00D9FF]/60 hover:text-[#38D9F5] cursor-pointer disabled:opacity-60'
                   }`}
                 >
                   <Droplets
@@ -725,7 +803,7 @@ export const NutritionView: React.FC = () => {
                   <span className="text-[10px] font-mono font-semibold block tabular-nums">
                     Glass {i + 1}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -957,8 +1035,9 @@ export const NutritionView: React.FC = () => {
                       </div>
                       <button
                         type="button"
-                        onClick={() => void deleteMeal(m.id)}
-                        className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors shrink-0 cursor-pointer"
+                        disabled={deletingMealId === m.id}
+                        onClick={() => void handleDeleteMeal(m.id)}
+                        className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors shrink-0 cursor-pointer disabled:opacity-40"
                         title="Delete meal"
                         aria-label={`Delete ${m.title}`}
                       >

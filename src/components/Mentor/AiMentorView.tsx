@@ -40,6 +40,7 @@ export const AiMentorView: React.FC = () => {
   } = useGame();
 
   const [input, setInput] = useState('');
+  const [failedPrompt, setFailedPrompt] = useState<string | null>(null);
   const [questFeedback, setQuestFeedback] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -56,8 +57,14 @@ export const AiMentorView: React.FC = () => {
   const handleSend = async (promptText?: string) => {
     const clean = (promptText ?? input).trim();
     if (!clean || mentorLoading) return;
-    if (!promptText) setInput('');
-    await sendAiMentorMessage(clean);
+    const isTypedInput = !promptText;
+    setFailedPrompt(null);
+    const res = await sendAiMentorMessage(clean);
+    if (res.success) {
+      if (isTypedInput) setInput('');
+    } else {
+      setFailedPrompt(clean);
+    }
   };
 
   const handleAcceptQuest = async (questId: string) => {
@@ -119,18 +126,40 @@ export const AiMentorView: React.FC = () => {
       </FeatureBanner>
 
       {mentorError && (
-        <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#F43F5E] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{mentorError}</span>
+        <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#F2F7FF] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#F43F5E]" />
+            <div className="space-y-0.5">
+              <p className="text-[#FB7185] font-medium">{mentorError}</p>
+              {(mentorError.toLowerCase().includes('gemini_api_key') ||
+                mentorError.toLowerCase().includes('503') ||
+                mentorError.toLowerCase().includes('unavailable')) && (
+                <p className="text-[11px] text-[#94A8C7]">
+                  Verify that <code className="font-mono text-[#38D9F5]">GEMINI_API_KEY</code> is
+                  configured in AI Studio Secrets so Master Eldric can generate live responses.
+                </p>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void refreshAiMentorState()}
-            className="text-xs font-bold text-[#F2F7FF] hover:text-[#38D9F5] shrink-0 cursor-pointer"
-          >
-            Retry Sync
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            {failedPrompt && (
+              <button
+                type="button"
+                disabled={mentorLoading}
+                onClick={() => void handleSend(failedPrompt)}
+                className="text-xs font-bold text-[#38D9F5] hover:text-[#F2F7FF] cursor-pointer whitespace-nowrap disabled:opacity-50"
+              >
+                Retry Message
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void refreshAiMentorState()}
+              className="text-xs font-bold text-[#F2F7FF] hover:text-[#38D9F5] cursor-pointer whitespace-nowrap"
+            >
+              Retry Sync
+            </button>
+          </div>
         </div>
       )}
 
@@ -224,6 +253,37 @@ export const AiMentorView: React.FC = () => {
                         Recovery Note: {msg.recoveryAdvice}
                       </div>
                     )}
+
+                    {msg.role === 'mentor' && msg.recommendedQuest && (() => {
+                      const syncedQuest =
+                        mentorQuests.find(q => q.id === msg.recommendedQuest?.id) ||
+                        msg.recommendedQuest;
+                      return (
+                        <div className="mt-2 pt-2.5 border-t border-white/10 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#FBBF24]">
+                              Proposed Quest: {syncedQuest.title}
+                            </span>
+                            <span className="text-[10px] font-mono text-[#38D9F5] tabular-nums shrink-0">
+                              +{syncedQuest.playerXpReward} XP · +{syncedQuest.goldReward}g
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#94A8C7]">{syncedQuest.description}</p>
+                          <button
+                            type="button"
+                            disabled={syncedQuest.accepted}
+                            onClick={() => void handleAcceptQuest(syncedQuest.id)}
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                              syncedQuest.accepted
+                                ? 'bg-[#10B981]/12 text-[#10B981] border border-[#10B981]/45 cursor-default'
+                                : 'lq-btn lq-btn-primary cursor-pointer'
+                            }`}
+                          >
+                            {syncedQuest.accepted ? 'Added to Quest Board' : 'Accept Quest to Board'}
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               ))
@@ -238,6 +298,23 @@ export const AiMentorView: React.FC = () => {
             )}
             <div ref={messagesEndRef} />
           </div>
+
+          {mentorMessages.length > 0 && (
+            <div className="px-4 py-2 border-t border-[#1E3A63]/70 bg-[#061225]/70 flex flex-wrap gap-1.5">
+              {SUGGESTED_PROMPTS.map(prompt => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={mentorLoading}
+                  onClick={() => void handleSend(prompt)}
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-[#0A1930] hover:bg-[#102440] border border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF] transition-colors cursor-pointer truncate max-w-[260px] disabled:opacity-50"
+                  title={prompt}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
 
           <form
             onSubmit={e => {

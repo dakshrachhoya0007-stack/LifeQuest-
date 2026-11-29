@@ -2,6 +2,11 @@ import React from 'react';
 import { useGame } from '../../context/GameContext';
 import { getHeroById, RPG_ATTRIBUTE_META } from '../../data/heroesData';
 import {
+  EXERCISE_COUNTER_CATALOG,
+  reconcileExerciseCounters,
+  summarizeSeparateExerciseCounters,
+} from '../../utils/exerciseCounters';
+import {
   Dumbbell,
   Flame,
   Footprints,
@@ -51,7 +56,13 @@ export const CharacterView: React.FC = () => {
     museumData,
     rivalsState,
     skillTreeState,
+    fitnessSessions,
   } = useGame();
+
+  const separateCounterSummary = React.useMemo(() => {
+    const reconciled = reconcileExerciseCounters(stats.exerciseCounters, fitnessSessions);
+    return summarizeSeparateExerciseCounters(reconciled);
+  }, [stats.exerciseCounters, fitnessSessions]);
 
   const authoritativePrCount =
     museumData?.personalBestCount ??
@@ -586,6 +597,104 @@ export const CharacterView: React.FC = () => {
                   <span className="mx-1.5 text-[#647A9E]" aria-hidden="true">·</span>
                   <span className="uppercase">{user?.preferredUnits || 'Metric'} Units</span>
                 </p>
+              </section>
+            </RpgScrollReveal>
+
+            {/* 2B. SEPARATE EXERCISE COUNTERS — Independent Push-up, Rep & Modality Tracking */}
+            <RpgScrollReveal>
+              <section className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-[#1E3A63]">
+                  <div>
+                    <h3 className="font-['Cinzel'] font-bold text-base sm:text-lg text-[#F2F7FF] flex items-center gap-2">
+                      <Dumbbell className="w-4 h-4 text-[#00D9FF]" />
+                      Separate Exercise Counters
+                    </h3>
+                    <p className="text-xs text-[#94A8C7] mt-0.5">
+                      Each exercise maintains its own independent record synchronized with your workouts.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('vision-training')}
+                    className="text-xs font-semibold text-[#38D9F5] hover:text-[#F2F7FF] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    Open Vision Training
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="lq-surface rounded-2xl p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+                  {/* Push-ups */}
+                  <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-5">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#00D9FF] font-bold block">
+                      Push-ups
+                    </span>
+                    <div className="flex items-baseline justify-between gap-2 py-2 border-b border-white/10">
+                      <span className="text-[#F2F7FF] font-semibold">Push-ups Logged</span>
+                      <span className="font-mono text-2xl font-black text-[#10B981] tabular-nums">
+                        <AnimatedCounter value={separateCounterSummary.pushupsCount} />
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                      {separateCounterSummary.pushupsSessions} session
+                      {separateCounterSummary.pushupsSessions === 1 ? '' : 's'} · tracked separately
+                    </p>
+                  </div>
+
+                  {/* Repetitions (Squats, Lunges, etc.) */}
+                  <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-[#38D9F5] font-bold">
+                        Repetitions (Reps)
+                      </span>
+                      <span className="font-mono text-[11px] text-[#94A8C7] tabular-nums">
+                        {separateCounterSummary.otherRepsTotal} total
+                      </span>
+                    </div>
+                    <div className="divide-y divide-white/10">
+                      {separateCounterSummary.repExercises.map(entry => (
+                        <div
+                          key={entry.exerciseType}
+                          className="py-1.5 flex items-center justify-between gap-2"
+                        >
+                          <span className="text-[#94A8C7]">{entry.label}</span>
+                          <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                            {entry.reps} reps
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Other Supported Exercises */}
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#10B981] font-bold block">
+                      Other Supported Exercises
+                    </span>
+                    <div className="divide-y divide-white/10">
+                      {separateCounterSummary.otherSupportedExercises.map(entry => {
+                        const meta = EXERCISE_COUNTER_CATALOG.find(
+                          c => c.type === entry.exerciseType
+                        );
+                        const statLabel =
+                          meta?.unit === 'units' && entry.reps > 0
+                            ? `${entry.reps} holds · ${entry.durationMinutes}m`
+                            : `${entry.sessions}x · ${entry.durationMinutes}m`;
+                        return (
+                          <div
+                            key={entry.exerciseType}
+                            className="py-1.5 flex items-center justify-between gap-2"
+                          >
+                            <span className="text-[#94A8C7]">{entry.label}</span>
+                            <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                              {statLabel}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </section>
             </RpgScrollReveal>
 

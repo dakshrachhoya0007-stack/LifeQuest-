@@ -206,7 +206,7 @@ export const PLAYER_TITLES_CATALOG: PlayerTitleDefinition[] = [
   },
   {
     id: 'title_grand_curator',
-    name: 'Grand Treasury Keeper',
+    name: 'Grand Vault Keeper',
     rarity: 'Legendary',
     description: 'Steward of 75% of all permanent artifacts and cards across the realm.',
     unlockRequirement: 'Reach 75% Overall Collection Completion',
@@ -763,7 +763,7 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
       rewardGold: isFragTier ? undefined : 55 + tier * 2,
       track: 'free' as const,
       eliteRewardType: isFragTier ? ('gold' as const) : ('fragments' as const),
-      eliteRewardLabel: isFragTier ? `+${60 + tier * 2} Gold Treasury Cache` : `+${35 + (tier % 4) * 10} Cosmetic Fragments`,
+      eliteRewardLabel: isFragTier ? `+${60 + tier * 2} Gold Reward Cache` : `+${35 + (tier % 4) * 10} Cosmetic Fragments`,
       eliteGold: isFragTier ? 60 + tier * 2 : undefined,
       eliteFragments: isFragTier ? undefined : 35 + (tier % 4) * 10,
     };
@@ -830,7 +830,7 @@ export const buildInitialSeasonsCatalog = (now: Date = new Date()): SeasonDefini
         {
           id: 'sc_season_community',
           cadence: 'season',
-          title: 'Heartlands Fellowship',
+          title: 'Aetheria Fellowship',
           description: 'Contribute 120 verified points to Community Events.',
           metric: 'community_points',
           targetCount: 120,

@@ -37,6 +37,7 @@ export interface MotionEngineOutput {
   protocolMismatch: boolean;
   activeProtocol: SupportedMotionExercise | 'auto';
   repCount: number;
+  exerciseRepCounts: Partial<Record<SupportedMotionExercise, number>>;
   incompleteRepCount: number;
   holdSeconds: number;
   phase: MotionRepPhase;
@@ -243,6 +244,7 @@ export class AetherMotionEngine {
     shoulder_press: 0,
   };
   private repCount = 0;
+  private exerciseRepCounts: Partial<Record<SupportedMotionExercise, number>> = {};
   private incompleteRepCount = 0;
   private holdSeconds = 0;
   private cycle: CycleState = initialCycleState();
@@ -271,6 +273,7 @@ export class AetherMotionEngine {
       this.scoresEma[k] = 0;
     });
     this.repCount = 0;
+    this.exerciseRepCounts = {};
     this.incompleteRepCount = 0;
     this.holdSeconds = 0;
     this.cycle = initialCycleState();
@@ -292,6 +295,7 @@ export class AetherMotionEngine {
       protocolMismatch: false,
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
+      exerciseRepCounts: { ...this.exerciseRepCounts },
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
       phase: this.cycle.phase,
@@ -942,7 +946,7 @@ export class AetherMotionEngine {
         activeExec
       );
       if (confidenceLevel === 'medium' && this.targetProtocol === 'auto') {
-        this.feedback = `Analyzing movement pattern (${MOTION_EXERCISE_LABELS[topEx]} ~${confidence}%) — perform clean full-range reps.`;
+        this.feedback = `Detecting ${MOTION_EXERCISE_LABELS[topEx]} — perform clear full-range reps.`;
       }
     } else if (protocolMismatch && classifiedExercise) {
       this.cycle.phase = 'WAIT_START';
@@ -971,6 +975,7 @@ export class AetherMotionEngine {
       protocolMismatch,
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
+      exerciseRepCounts: { ...this.exerciseRepCounts },
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
       phase: this.cycle.phase,
@@ -1090,8 +1095,10 @@ export class AetherMotionEngine {
           if (returnedTop) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 650 && nowMs - c.activeEnteredAtMs >= 350) {
               this.repCount++;
+              const nextSquats = (this.exerciseRepCounts.squat || 0) + 1;
+              this.exerciseRepCounts.squat = nextSquats;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `Squat Rep #${this.repCount} verified (peak depth ${Math.round(c.minKneeSeen)}°).`;
+              this.feedback = `Squat #${nextSquats} verified (depth ${Math.round(c.minKneeSeen)}°).`;
             }
             c.phase = 'READY';
             c.minKneeSeen = knee;
@@ -1168,8 +1175,10 @@ export class AetherMotionEngine {
           if (elbow >= 146) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 600 && nowMs - c.activeEnteredAtMs >= 320) {
               this.repCount++;
+              const nextPushups = (this.exerciseRepCounts.pushup || 0) + 1;
+              this.exerciseRepCounts.pushup = nextPushups;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `Push-up Rep #${this.repCount} verified (peak elbow ${Math.round(c.minElbowSeen)}°).`;
+              this.feedback = `Push-up #${nextPushups} verified (elbow ${Math.round(c.minElbowSeen)}°).`;
             }
             c.phase = 'READY';
             c.minElbowSeen = elbow;
@@ -1246,8 +1255,10 @@ export class AetherMotionEngine {
           if (minKnee >= 148) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 650 && nowMs - c.activeEnteredAtMs >= 350) {
               this.repCount++;
+              const nextLunges = (this.exerciseRepCounts.lunge || 0) + 1;
+              this.exerciseRepCounts.lunge = nextLunges;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `Lunge Rep #${this.repCount} verified (knee angle ${Math.round(c.minKneeSeen)}°).`;
+              this.feedback = `Lunge #${nextLunges} verified (knee ${Math.round(c.minKneeSeen)}°).`;
             }
             c.phase = 'READY';
             c.minKneeSeen = minKnee;
@@ -1317,8 +1328,10 @@ export class AetherMotionEngine {
           if (atRest) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 420 && nowMs - c.activeEnteredAtMs >= 180) {
               this.repCount++;
+              const nextJacks = (this.exerciseRepCounts.jumping_jack || 0) + 1;
+              this.exerciseRepCounts.jumping_jack = nextJacks;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `Jumping Jack #${this.repCount} verified!`;
+              this.feedback = `Jumping Jack #${nextJacks} verified!`;
             }
             c.phase = 'READY';
           }
@@ -1342,9 +1355,9 @@ export class AetherMotionEngine {
             const newHoldSec = Math.floor(c.plankHoldAccumMs / 1000);
             if (newHoldSec > this.holdSeconds) {
               this.holdSeconds = newHoldSec;
-              // Count every 5 verified isometric hold seconds cleanly as 1 endurance unit only if high confidence
               if (canCountRep && newHoldSec > 0 && newHoldSec % 5 === 0) {
                 this.repCount = Math.floor(newHoldSec / 5);
+                this.exerciseRepCounts.plank = Math.floor(newHoldSec / 5);
               }
             }
           }
@@ -1401,15 +1414,19 @@ export class AetherMotionEngine {
           if (switchedSide) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 260) {
               this.repCount++;
+              const nextKnees = (this.exerciseRepCounts.knee_raise || 0) + 1;
+              this.exerciseRepCounts.knee_raise = nextKnees;
               c.lastCountedAtMs = nowMs;
               c.lastHighKneeSide = c.lastHighKneeSide === 'left' ? 'right' : 'left';
-              this.feedback = `High Knees stride #${this.repCount} verified! Keep chest tall.`;
+              this.feedback = `High Knees #${nextKnees} verified! Keep chest tall.`;
             }
           } else if (bothDown) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 320) {
               this.repCount++;
+              const nextKnees = (this.exerciseRepCounts.knee_raise || 0) + 1;
+              this.exerciseRepCounts.knee_raise = nextKnees;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `High Knee #${this.repCount} verified!`;
+              this.feedback = `High Knee #${nextKnees} verified!`;
             }
             c.phase = 'READY';
             c.lastHighKneeSide = null;
@@ -1487,8 +1504,10 @@ export class AetherMotionEngine {
           if (armExtended) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 550 && nowMs - c.activeEnteredAtMs >= 300) {
               this.repCount++;
+              const nextCurls = (this.exerciseRepCounts.bicep_curl || 0) + 1;
+              this.exerciseRepCounts.bicep_curl = nextCurls;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `Bicep Curl Rep #${this.repCount} verified (peak ${Math.round(c.minElbowSeen)}°).`;
+              this.feedback = `Bicep Curl #${nextCurls} verified (elbow ${Math.round(c.minElbowSeen)}°).`;
             }
             c.phase = 'READY';
             c.minElbowSeen = elbow;
@@ -1560,8 +1579,10 @@ export class AetherMotionEngine {
           if (atRackStart) {
             if (canCountRep && nowMs - c.lastCountedAtMs >= 580 && nowMs - c.activeEnteredAtMs >= 320) {
               this.repCount++;
+              const nextPress = (this.exerciseRepCounts.shoulder_press || 0) + 1;
+              this.exerciseRepCounts.shoulder_press = nextPress;
               c.lastCountedAtMs = nowMs;
-              this.feedback = `Shoulder Press Rep #${this.repCount} verified!`;
+              this.feedback = `Shoulder Press #${nextPress} verified!`;
             }
             c.phase = 'READY';
           }
@@ -1604,6 +1625,7 @@ export class AetherMotionEngine {
       protocolMismatch: false,
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
+      exerciseRepCounts: { ...this.exerciseRepCounts },
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
       phase: this.cycle.phase,

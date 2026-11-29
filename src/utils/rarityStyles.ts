@@ -47,7 +47,7 @@ export const RARITY_STYLE_MAP: Record<ItemRarity, RarityVisualStyle> = {
     pipActive: 'bg-[#C4C9DB] border-[#F2F7FF] text-[#061225]',
     orb: 'bg-[#C4C9DB]/20',
     frameAnimationClass: '',
-    unlockTierHint: 'Starter / Basic Treasury',
+    unlockTierHint: 'Starter / Basic Vault',
   },
   Uncommon: {
     tierIndex: 2,
@@ -64,7 +64,7 @@ export const RARITY_STYLE_MAP: Record<ItemRarity, RarityVisualStyle> = {
     pipActive: 'bg-[#10B981] border-emerald-200 text-[#061225]',
     orb: 'bg-[#10B981]/25',
     frameAnimationClass: '',
-    unlockTierHint: 'Treasury & Early Quests',
+    unlockTierHint: 'Vault & Early Quests',
   },
   Rare: {
     tierIndex: 3,
@@ -81,7 +81,7 @@ export const RARITY_STYLE_MAP: Record<ItemRarity, RarityVisualStyle> = {
     pipActive: 'bg-[#65A9FF] border-sky-200 text-[#061225]',
     orb: 'bg-[#65A9FF]/25',
     frameAnimationClass: '',
-    unlockTierHint: 'Treasury & Realm Trials',
+    unlockTierHint: 'Vault & Realm Trials',
   },
   Epic: {
     tierIndex: 4,
@@ -98,7 +98,7 @@ export const RARITY_STYLE_MAP: Record<ItemRarity, RarityVisualStyle> = {
     pipActive: 'bg-[#00D9FF] border-[#F2F7FF] text-[#061225]',
     orb: 'bg-[#00D9FF]/30',
     frameAnimationClass: '',
-    unlockTierHint: 'Masterwork Vault & Treasury',
+    unlockTierHint: 'Masterwork Vault & Progression',
   },
   Legendary: {
     tierIndex: 5,

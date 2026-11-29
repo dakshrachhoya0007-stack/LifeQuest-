@@ -7,21 +7,22 @@ import {
   resolveFeatureThemeId,
 } from '../src/theme/featureTheme.ts';
 
-test('GLOBAL_BRAND defines the obsidian, royal purple, antique gold, and semantic tokens', () => {
-  assert.equal(GLOBAL_BRAND.bgBase, '#100D18');
-  assert.equal(GLOBAL_BRAND.bgSecondary, '#171220');
-  assert.equal(GLOBAL_BRAND.bgSurface, '#21152F');
-  assert.equal(GLOBAL_BRAND.bgDeepPurple, '#362B45');
-  assert.equal(GLOBAL_BRAND.brandPrimary, '#7045A0');
-  assert.equal(GLOBAL_BRAND.brandBright, '#9A72CC');
-  assert.equal(GLOBAL_BRAND.brandSecondary, '#D6A84B');
-  assert.equal(GLOBAL_BRAND.brandGoldGlow, '#E8C777');
-  assert.equal(GLOBAL_BRAND.accentEmerald, '#49B88A');
-  assert.equal(GLOBAL_BRAND.accentRuby, '#D65C66');
-  assert.equal(GLOBAL_BRAND.accentAmber, '#D6A84B');
+test('GLOBAL_BRAND defines the midnight blue, electric blue, cyan, and semantic tokens', () => {
+  assert.equal(GLOBAL_BRAND.bgBase, '#061225');
+  assert.equal(GLOBAL_BRAND.bgSecondary, '#0A1930');
+  assert.equal(GLOBAL_BRAND.bgSurface, '#102440');
+  assert.equal(GLOBAL_BRAND.bgDeepNavy, '#1E3A63');
+  assert.equal(GLOBAL_BRAND.brandPrimary, '#1677FF');
+  assert.equal(GLOBAL_BRAND.brandBright, '#00D9FF');
+  assert.equal(GLOBAL_BRAND.brandSecondary, '#00D9FF');
+  assert.equal(GLOBAL_BRAND.brandGold, '#F59E0B');
+  assert.equal(GLOBAL_BRAND.brandGoldGlow, '#FBBF24');
+  assert.equal(GLOBAL_BRAND.accentEmerald, '#10B981');
+  assert.equal(GLOBAL_BRAND.accentRuby, '#F43F5E');
+  assert.equal(GLOBAL_BRAND.accentAmber, '#F59E0B');
 });
 
-test('All 12 feature themes define valid hex palettes without legacy navy/cyan slop', () => {
+test('All 12 feature themes define valid hex palettes in the midnight blue / cyan / semantic system', () => {
   const expectedIds = [
     'dashboard',
     'fitness',
@@ -39,39 +40,48 @@ test('All 12 feature themes define valid hex palettes without legacy navy/cyan s
 
   assert.deepEqual(Object.keys(FEATURE_THEMES), expectedIds);
 
-  const bannedLegacyHexes = new Set(['#061225', '#0A1930', '#102440', '#1677FF', '#00D9FF']);
   for (const theme of Object.values(FEATURE_THEMES)) {
     assert.ok(/^#[0-9A-Fa-f]{6}$/.test(theme.primaryHex), `${theme.id} primaryHex valid`);
     assert.ok(/^#[0-9A-Fa-f]{6}$/.test(theme.secondaryHex), `${theme.id} secondaryHex valid`);
-    assert.equal(bannedLegacyHexes.has(theme.primaryHex.toUpperCase()), false);
-    assert.equal(bannedLegacyHexes.has(theme.secondaryHex.toUpperCase()), false);
   }
 });
 
 test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their assigned color identities', () => {
   assert.equal(resolveFeatureThemeId({ activeTab: 'dashboard' }), 'dashboard');
-  assert.equal(resolveFeatureThemeId({ activeTab: 'fitness' }), 'fitness');
+  assert.equal(resolveFeatureThemeId({ activeTab: 'vision-training' }), 'dashboard');
+  assert.equal(resolveFeatureThemeId({ activeTab: 'fitness' }), 'dashboard');
   assert.equal(resolveFeatureThemeId({ activeTab: 'nutrition' }), 'fitness');
-  assert.equal(resolveFeatureThemeId({ activeTab: 'aether-vision' }), 'fitness');
+  assert.equal(resolveFeatureThemeId({ activeTab: 'aether-vision' }), 'dashboard');
   assert.equal(resolveFeatureThemeId({ activeTab: 'skill-tree' }), 'skill-tree');
   assert.equal(resolveFeatureThemeId({ activeTab: 'quests' }), 'quests');
   assert.equal(resolveFeatureThemeId({ activeTab: 'achievements' }), 'achievements');
-  assert.equal(resolveFeatureThemeId({ activeTab: 'progression', progressionSubTab: 'skill-tree' }), 'skill-tree');
-  assert.equal(resolveFeatureThemeId({ activeTab: 'progression', progressionSubTab: 'achievements' }), 'quests');
-  assert.equal(resolveFeatureThemeId({ activeTab: 'progression', progressionSubTab: 'quests' }), 'quests');
+  assert.equal(
+    resolveFeatureThemeId({ activeTab: 'progression', progressionSubTab: 'skill-tree' }),
+    'skill-tree'
+  );
+  assert.equal(
+    resolveFeatureThemeId({ activeTab: 'progression', progressionSubTab: 'achievements' }),
+    'quests'
+  );
+  assert.equal(
+    resolveFeatureThemeId({ activeTab: 'progression', progressionSubTab: 'quests' }),
+    'quests'
+  );
+  assert.equal(resolveFeatureThemeId({ activeTab: 'dungeons' }), 'boss-battles');
   assert.equal(resolveFeatureThemeId({ activeTab: 'boss-battles' }), 'boss-battles');
   assert.equal(resolveFeatureThemeId({ activeTab: 'rivals' }), 'rivals');
   assert.equal(resolveFeatureThemeId({ activeTab: 'social' }), 'social');
+  assert.equal(resolveFeatureThemeId({ activeTab: 'battle-pass' }), 'social');
   assert.equal(resolveFeatureThemeId({ activeTab: 'activity-feed' }), 'social');
   assert.equal(resolveFeatureThemeId({ activeTab: 'events' }), 'events');
   assert.equal(resolveFeatureThemeId({ activeTab: 'mentor' }), 'mentor');
   assert.equal(resolveFeatureThemeId({ activeTab: 'museum' }), 'museum');
   assert.equal(resolveFeatureThemeId({ activeTab: 'character' }), 'character');
 
-  assert.equal(resolveFeatureTheme({ activeTab: 'dashboard' }).primaryHex, '#7045A0');
-  assert.equal(resolveFeatureTheme({ activeTab: 'boss-battles' }).primaryHex, '#D65C66');
-  assert.equal(resolveFeatureTheme({ activeTab: 'fitness' }).primaryHex, '#49B88A');
-  assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#7045A0');
-  assert.equal(resolveFeatureTheme({ activeTab: 'social' }).primaryHex, '#7045A0');
-  assert.equal(resolveFeatureTheme({ activeTab: 'quests' }).primaryHex, '#D6A84B');
+  assert.equal(resolveFeatureTheme({ activeTab: 'dashboard' }).primaryHex, '#1677FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'dungeons' }).primaryHex, '#F43F5E');
+  assert.equal(resolveFeatureTheme({ activeTab: 'nutrition' }).primaryHex, '#10B981');
+  assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#1677FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'social' }).primaryHex, '#1677FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'quests' }).primaryHex, '#00D9FF');
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AetherRankStage, WeaponRarity } from '../types/game';
+import { AetherRankStage, ItemRarity } from '../types/game';
 import { getRarityStyle } from '../utils/rarityStyles';
 import {
   NEW_WEAPON_ARTWORK_IDS,
@@ -144,7 +144,7 @@ export const resolveArtworkId = (itemId: string): ArtworkItemId => {
 
 interface EquipmentIllustrationProps {
   itemId: string;
-  rarity?: WeaponRarity;
+  rarity?: ItemRarity;
   level?: number;
   evolutionStage?: AetherRankStage;
   className?: string;

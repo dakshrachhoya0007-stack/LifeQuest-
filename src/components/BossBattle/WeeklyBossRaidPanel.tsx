@@ -188,30 +188,30 @@ export const WeeklyBossRaidPanel: React.FC = () => {
             }
           />
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-            <div className="lq-surface rounded-xl p-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] rounded-xl bg-[#061225]/70 border border-[#1E3A63] overflow-hidden mt-1">
+            <div className="p-3.5">
               <span className="text-[11px] text-[#94A8C7] block">Your Raid Damage</span>
               <span className="text-lg font-bold font-mono text-[#F2F7FF] tabular-nums">
                 <AnimatedCounter value={summary.totalDamage} />
               </span>
             </div>
-            <div className="lq-surface rounded-xl p-3">
+            <div className="p-3.5">
               <span className="text-[11px] text-[#94A8C7] block">Verified Strikes</span>
               <span className="text-lg font-bold font-mono text-[#38D9F5] tabular-nums">
                 <AnimatedCounter value={summary.contributionsCount} />
               </span>
             </div>
-            <div className="lq-surface rounded-xl p-3">
+            <div className="p-3.5">
               <span className="text-[11px] text-[#94A8C7] block">Daily Safety Budget</span>
               <span className="text-lg font-bold font-mono text-[#10B981] tabular-nums">
                 {summary.dailyDamageDealt}/{summary.dailyDamageCap}
               </span>
             </div>
-            <div className="lq-surface rounded-xl p-3">
+            <div className="p-3.5">
               <span className="text-[11px] text-[#94A8C7] block">How to Strike</span>
               <button
                 type="button"
-                onClick={() => setActiveTab('fitness')}
+                onClick={() => setActiveTab('vision-training')}
                 className="text-xs font-semibold text-[#38D9F5] hover:text-[#F2F7FF] hover:underline mt-1 text-left cursor-pointer"
               >
                 Log Verified Activity →

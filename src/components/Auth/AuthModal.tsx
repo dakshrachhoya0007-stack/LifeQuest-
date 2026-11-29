@@ -153,7 +153,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (res.success) {
           if (res.requiresEmailConfirmation) {
             setSuccessMessage(
-              'Your LifeQuest account was created! An email verification link has been sent to ' +
+              'Your FITNESSFIGHT account was created! An email verification link has been sent to ' +
                 email +
                 '. Confirm your email to finalize activation, or log in if confirmation is disabled.'
             );
@@ -215,7 +215,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 text-[#38D9F5] text-[11px] font-semibold uppercase tracking-widest mb-3">
             <GoldenWorldTreeEmblem className="w-4 h-4" />
-            <span className="font-['Cinzel'] text-[#F2F7FF]">LIFEQUEST</span>
+            <span className="font-['Cinzel'] text-[#F2F7FF]">FITNESSFIGHT</span>
             <span aria-hidden="true" className="text-[#647A9E]">·</span>
             <span>World of Aetheria</span>
           </div>
@@ -227,7 +227,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             className="text-xl sm:text-2xl font-bold font-['Cinzel'] text-[#F2F7FF]"
           >
             {mode === 'login'
-              ? 'Sign In to LifeQuest'
+              ? 'Sign In to FITNESSFIGHT'
               : mode === 'register'
               ? 'Enlist in Aetheria'
               : 'Restore Passkey'}

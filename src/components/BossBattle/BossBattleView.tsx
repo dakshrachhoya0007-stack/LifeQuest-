@@ -370,9 +370,11 @@ export const BossBattleView: React.FC = () => {
               <div className="relative overflow-hidden rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#0A1930] via-[#0B2042] to-[#061225] p-6 sm:p-8">
                 <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_auto]">
                   <div className="space-y-3">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-cyan-300">
                       <Sparkles className="h-3.5 w-3.5" />
-                      Floor {selectedLevel} Ready · {tierTemplate.tierNumber ? `Tier ${tierTemplate.tierNumber}` : 'Tier 1'}
+                      <span>
+                        Floor {selectedLevel} Ready · {tierTemplate.tierNumber ? `Tier ${tierTemplate.tierNumber}` : 'Tier 1'}
+                      </span>
                     </div>
                     <h3 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
                       Face {tierTemplate.bossName}

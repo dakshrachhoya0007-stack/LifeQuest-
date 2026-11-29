@@ -623,9 +623,9 @@ export const SeasonalProgressionView: React.FC = () => {
               </h4>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] rounded-xl bg-[#061225]/80 border border-[#1E3A63] overflow-hidden shrink-0">
               {/* Free Preview Summary */}
-              <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#061225] border border-[#1677FF]/50">
+              <div className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-[#102440] border border-[#00D9FF]/35 flex items-center justify-center shrink-0">
                     <FreePreviewIcon className="w-4 h-4 text-[#00D9FF]" />
@@ -657,7 +657,7 @@ export const SeasonalProgressionView: React.FC = () => {
 
               {/* Elite Preview Summary */}
               {activePreviewMilestone.eliteRewardLabel && (
-                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#061225] border border-[#F59E0B]/45">
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#F59E0B]/[0.05]">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-[#102440] border border-[#F59E0B]/40 flex items-center justify-center shrink-0">
                       <ElitePreviewIcon className="w-4 h-4 text-[#FBBF24]" />
@@ -785,28 +785,26 @@ export const SeasonalProgressionView: React.FC = () => {
                     </div>
 
                     {/* Middle Row: Free Pass Reward Cell */}
-                    <div className="h-[164px] p-3 border-b border-[#1E3A63] flex flex-col justify-between">
-                      <div className="space-y-2">
-                        <div
-                          className={`rounded-xl p-2.5 border bg-gradient-to-br ${freeMeta.bgTint} ${
-                            unlocked && !freeClaimed
-                              ? 'border-[#00D9FF]/55 shadow-[0_0_16px_-6px_rgba(0,217,255,0.4)]'
-                              : 'border-[#1E3A63]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-mono uppercase font-bold text-[#38D9F5] truncate">
-                              {freeMeta.label}
-                            </span>
-                            <FreeIcon
-                              className="w-4 h-4 shrink-0"
-                              style={{ color: freeMeta.accentHex }}
-                            />
-                          </div>
-                          <p className="text-xs font-semibold text-[#F2F7FF] leading-snug line-clamp-2 mt-1.5 min-h-[32px]">
-                            {ms.rewardLabel}
-                          </p>
+                    <div
+                      className={`h-[156px] p-3.5 border-b border-[#1E3A63] flex flex-col justify-between transition-colors ${
+                        unlocked && !freeClaimed
+                          ? 'bg-gradient-to-b from-[#1677FF]/18 to-transparent'
+                          : ''
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono uppercase font-bold text-[#38D9F5] truncate">
+                            {freeMeta.label}
+                          </span>
+                          <FreeIcon
+                            className="w-4 h-4 shrink-0"
+                            style={{ color: freeMeta.accentHex }}
+                          />
                         </div>
+                        <p className="text-xs font-semibold text-[#F2F7FF] leading-snug line-clamp-2 min-h-[32px]">
+                          {ms.rewardLabel}
+                        </p>
                       </div>
 
                       {freeClaimed ? (
@@ -827,7 +825,7 @@ export const SeasonalProgressionView: React.FC = () => {
                           {freeBusy ? '...' : 'Claim Free'}
                         </button>
                       ) : (
-                        <div className="py-1.5 px-2.5 rounded-lg bg-[#0A1930] border border-[#1E3A63] text-[10px] font-mono text-[#647A9E] flex items-center justify-center gap-1">
+                        <div className="py-1.5 text-[10px] font-mono text-[#647A9E] flex items-center justify-center gap-1">
                           <Lock className="w-3 h-3" />
                           Tier {ms.tier}
                         </div>
@@ -835,23 +833,23 @@ export const SeasonalProgressionView: React.FC = () => {
                     </div>
 
                     {/* Bottom Row: Elite Pass Reward Cell */}
-                    <div className="h-[164px] p-3 bg-gradient-to-b from-[#F59E0B]/[0.05] to-transparent flex flex-col justify-between">
+                    <div
+                      className={`h-[156px] p-3.5 flex flex-col justify-between transition-colors ${
+                        unlocked && eliteUnlocked && !eliteClaimed
+                          ? 'bg-gradient-to-b from-[#F59E0B]/18 to-[#F59E0B]/[0.03]'
+                          : 'bg-gradient-to-b from-[#F59E0B]/[0.05] to-transparent'
+                      }`}
+                    >
                       {ms.eliteRewardLabel ? (
                         <>
-                          <div
-                            className={`rounded-xl p-2.5 border bg-gradient-to-br from-[#F59E0B]/15 via-[#102440] to-[#061225] ${
-                              unlocked && eliteUnlocked && !eliteClaimed
-                                ? 'border-[#FBBF24]/65 shadow-[0_0_16px_-6px_rgba(251,191,36,0.42)]'
-                                : 'border-[#F59E0B]/25'
-                            }`}
-                          >
+                          <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[10px] font-mono uppercase font-bold text-[#FBBF24] truncate">
                                 {eliteMeta.label}
                               </span>
                               <EliteIcon className="w-4 h-4 text-[#FBBF24] shrink-0" />
                             </div>
-                            <p className="text-xs font-semibold text-[#F2F7FF] leading-snug line-clamp-2 mt-1.5 min-h-[32px]">
+                            <p className="text-xs font-semibold text-[#F2F7FF] leading-snug line-clamp-2 min-h-[32px]">
                               {ms.eliteRewardLabel}
                             </p>
                           </div>
@@ -874,7 +872,7 @@ export const SeasonalProgressionView: React.FC = () => {
                               {eliteBusy ? '...' : 'Claim Elite'}
                             </button>
                           ) : (
-                            <div className="py-1.5 px-2.5 rounded-lg bg-[#0A1930] border border-[#F59E0B]/25 text-[10px] font-mono text-[#FBBF24]/75 flex items-center justify-center gap-1">
+                            <div className="py-1.5 text-[10px] font-mono text-[#FBBF24]/75 flex items-center justify-center gap-1">
                               <Lock className="w-3 h-3" />
                               {eliteUnlocked ? `Tier ${ms.tier}` : 'Elite Pass'}
                             </div>

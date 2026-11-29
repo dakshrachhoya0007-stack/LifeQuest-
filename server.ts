@@ -31,6 +31,7 @@ import { createSocialEngagementService } from './server/socialEngagementService.
 import { createQuestsClaimService } from './server/questsClaimService.ts';
 import { createNutritionService } from './server/nutritionService.ts';
 import { createDungeonService } from './server/dungeonService.ts';
+import { createWorkoutService } from './server/workoutService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1869,6 +1870,11 @@ async function startServer() {
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
   });
 
+  const workoutService = createWorkoutService(__dirname, {
+    creditGold: (userId, amount, source, key) =>
+      aaaEconomyCardsService.creditGold(userId, amount, source, key),
+  });
+
   weeklyBossService.registerRoutes(app);
   rivalService.registerRoutes(app);
   communityEventsService.registerRoutes(app);
@@ -1889,58 +1895,7 @@ async function startServer() {
   questsClaimService.registerRoutes(app);
   nutritionService.registerRoutes(app);
   dungeonService.registerRoutes(app);
-
-  // Server-authoritative workout logging fallback for local realm mode
-  app.post('/api/workouts/log', async (req: Request, res: Response) => {
-    const auth = await resolveVerifiedCaller(req);
-    if (!auth.ok || !auth.userId) {
-      res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
-      return;
-    }
-    const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const exerciseType = VALID_EXERCISE_TYPES.has(String(body.exerciseType || ''))
-      ? String(body.exerciseType)
-      : 'unknown';
-    const exerciseName = String(body.exerciseName || 'Bodyweight Training').trim().slice(0, 80);
-    const durationMinutes = Math.min(180, Math.max(1, Math.round(Number(body.durationMinutes || 15))));
-    const repetitions = Math.min(500, Math.max(0, Math.round(Number(body.repetitions || 0))));
-    const verifiedWithAetherVision = Boolean(body.verifiedWithAetherVision);
-
-    const xpAwarded = Math.min(
-      140,
-      Math.round(18 + durationMinutes * 1.4 + Math.min(35, Math.floor(repetitions / 3)) + (verifiedWithAetherVision ? 20 : 0))
-    );
-    const goldAwarded = Math.min(100, Math.round(12 + durationMinutes * 0.8 + (verifiedWithAetherVision ? 15 : 0)));
-    const aetherPointsAwarded = Math.round(10 + durationMinutes * 0.5);
-
-    const workoutId = `fit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    if (goldAwarded > 0) {
-      await aaaEconomyCardsService.creditGold(
-        auth.userId,
-        goldAwarded,
-        `Workout: ${exerciseName}`,
-        `workout_gold:${body.idempotencyKey || workoutId}`
-      );
-    }
-
-    res.json({
-      success: true,
-      deduplicated: false,
-      dailyCapReached: false,
-      session: {
-        id: workoutId,
-        exerciseType,
-        exerciseName,
-        durationMinutes,
-        repetitions,
-        verifiedWithAetherVision,
-        created_at: new Date().toISOString(),
-        xp_awarded: xpAwarded,
-        gold_awarded: goldAwarded,
-        aether_points_awarded: aetherPointsAwarded,
-      },
-    });
-  });
+  workoutService.registerRoutes(app);
 
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,

@@ -352,7 +352,9 @@ export const logWorkoutServer = async (params: {
   notes?: string;
   idempotencyKey?: string;
   userId?: string;
+  timezone?: string;
 }): Promise<RpcResult<any>> => {
+  const idemKey = params.idempotencyKey || createIdempotencyKey();
   const res = await callRpc<any>('rpc_log_workout', {
     p_exercise_type: params.exerciseType,
     p_exercise_name: params.exerciseName,
@@ -361,7 +363,7 @@ export const logWorkoutServer = async (params: {
     p_distance_km: params.distanceKm ?? null,
     p_verified_with_vision: params.verifiedWithAetherVision,
     p_notes: params.notes ?? null,
-    p_idempotency_key: params.idempotencyKey || createIdempotencyKey(),
+    p_idempotency_key: idemKey,
   });
   if (res.ok || (!res.schemaMissing && getSupabase())) return res;
   try {
@@ -369,7 +371,7 @@ export const logWorkoutServer = async (params: {
     const httpRes = await fetchWithTimeout('/api/workouts/log', {
       method: 'POST',
       headers,
-      body: JSON.stringify(params),
+      body: JSON.stringify({ ...params, idempotencyKey: idemKey }),
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
@@ -378,6 +380,24 @@ export const logWorkoutServer = async (params: {
     return { ok: true, data: payload };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Unable to log workout.' };
+  }
+};
+
+export const fetchWorkoutStateServer = async (
+  userId?: string,
+  timezone?: string
+): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const qs = timezone ? `?timezone=${encodeURIComponent(timezone)}` : '';
+    const httpRes = await fetchWithTimeout(`/api/workouts/state${qs}`, { headers });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Unable to load workout state.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to load workout state.' };
   }
 };
 

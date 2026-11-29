@@ -43,7 +43,6 @@ const MainAppContent: React.FC = () => {
     progressionSubTab,
     socialSubTab,
     characterSubTab,
-    storeSubTab,
     eventsSubTab,
     guildsSubTab,
     showAuthModal,
@@ -72,7 +71,6 @@ const MainAppContent: React.FC = () => {
     progressionSubTab,
     socialSubTab,
     characterSubTab,
-    storeSubTab,
     eventsSubTab,
     guildsSubTab,
   });
