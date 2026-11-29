@@ -470,6 +470,10 @@ export const deleteNutritionMealServer = async (
   userId?: string
 ): Promise<RpcResult<any>> => {
   try {
+    const supabase = getSupabase();
+    if (supabase && userId && /^[0-9a-f-]{36}$/i.test(mealId)) {
+      await (supabase as any).from('meals').delete().eq('id', mealId).eq('user_id', userId);
+    }
     const headers = await getLifequestAuthHeaders(userId, false);
     const httpRes = await fetchWithTimeout(
       `/api/nutrition/meal/${encodeURIComponent(mealId)}`,

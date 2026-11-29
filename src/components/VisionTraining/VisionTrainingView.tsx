@@ -1276,7 +1276,7 @@ export const VisionTrainingView: React.FC = () => {
     setManualLogFeedback(null);
   };
 
-  const handleManualWorkoutLog = (e: React.FormEvent) => {
+  const handleManualWorkoutLog = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsedDist = manualDistanceInput ? parseFloat(manualDistanceInput) : undefined;
     const distanceKm =
@@ -1286,7 +1286,7 @@ export const VisionTrainingView: React.FC = () => {
           : parsedDist
         : undefined;
 
-    logFitnessSession({
+    const res = await logFitnessSession({
       exerciseType: manualExerciseType,
       exerciseName: manualExerciseName,
       durationMinutes: manualDurationMinutes,
@@ -1294,6 +1294,10 @@ export const VisionTrainingView: React.FC = () => {
       verifiedWithAetherVision: false,
       notes: manualNotes || 'Logged routine workout in Aetheria.',
     });
+    if (!res.success) {
+      setManualLogFeedback(res.error || 'Could not save workout session right now.');
+      return;
+    }
     setManualDistanceInput('');
     setManualNotes('');
     setManualLogFeedback(`Saved "${manualExerciseName || 'Workout Session'}" (${manualDurationMinutes} mins).`);

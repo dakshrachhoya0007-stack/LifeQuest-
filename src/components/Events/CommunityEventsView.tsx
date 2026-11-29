@@ -167,7 +167,7 @@ export const CommunityEventsView: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('fitness')}
+                  onClick={() => setActiveTab('vision-training')}
                   className="lq-btn lq-btn-gold px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
                 >
                   Contribute Activity

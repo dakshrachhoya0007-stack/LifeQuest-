@@ -396,7 +396,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   return (
     <div className={`space-y-6 ${embedded ? '' : 'pb-12'}`}>
       {/* Unified Quest Board Sub-Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#0A1930] border border-[#1E3A63] p-3 sm:px-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E3A63]">
         <FeatureTabBar
           tabs={hubSubTabs}
           activeId={questHubSubTab}
@@ -614,7 +614,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             </section>
 
             {/* Classic Realm Bounties Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0A1930] border border-[#1E3A63] rounded-2xl p-4 shadow-[0_12px_30px_-14px_rgba(3,10,24,0.85)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 pb-3 border-b border-[#1E3A63]">
               <div>
                 <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
                   <Scroll className="w-4 h-4 text-[#38D9F5]" />

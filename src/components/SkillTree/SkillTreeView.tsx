@@ -330,7 +330,7 @@ export const SkillTreeView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('fitness')}
+              onClick={() => setActiveTab('vision-training')}
               className="lq-btn lq-btn-primary px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0"
             >
               <Compass className="w-3.5 h-3.5" />

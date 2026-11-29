@@ -221,7 +221,7 @@ export const FitnessCommandCenter: React.FC = () => {
     { type: 'pushup', label: 'Push-ups' },
   ];
 
-  const handleLogWorkout = (e: React.FormEvent) => {
+  const handleLogWorkout = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsedDist = distanceInput ? parseFloat(distanceInput) : undefined;
     const distanceKm =
@@ -231,7 +231,7 @@ export const FitnessCommandCenter: React.FC = () => {
           : parsedDist
         : undefined;
 
-    logFitnessSession({
+    const res = await logFitnessSession({
       exerciseType,
       exerciseName: exerciseName.trim() || 'Training Session',
       durationMinutes: Math.max(1, Math.min(300, durationMinutes)),
@@ -239,6 +239,15 @@ export const FitnessCommandCenter: React.FC = () => {
       verifiedWithAetherVision: false,
       notes: notes.trim() || 'Logged from Fitness Command Center.',
     });
+
+    if (!res.success) {
+      setNotice({
+        type: 'error',
+        text: res.error || 'Could not record workout session right now.',
+      });
+      setTimeout(() => setNotice(null), 4000);
+      return;
+    }
 
     setShowLogModal(false);
     setDistanceInput('');

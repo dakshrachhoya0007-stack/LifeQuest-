@@ -459,7 +459,7 @@ export function createDungeonService(
           enc.playerStamina = Math.min(100, enc.playerStamina + 16);
           enc.comboCount = Math.min(4, enc.comboCount + 1);
         } else if (rawAction === 'leg_attack') {
-          actionLabel = 'LEG ATTACK';
+          actionLabel = 'KICK';
           const hasStamina = enc.playerStamina >= legAttackCost;
           if (hasStamina) {
             enc.playerStamina = Math.max(0, enc.playerStamina - legAttackCost);

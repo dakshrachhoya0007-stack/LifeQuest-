@@ -2556,8 +2556,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (localSnap?.reclaimHonorQuest) setReclaimHonorQuest(localSnap.reclaimHonorQuest);
     if (localSnap?.campaignProgress) setCampaignProgress(localSnap.campaignProgress);
     if (localSnap?.attributeBonuses) setAttributeBonuses(localSnap.attributeBonuses);
-    if (Array.isArray(localSnap?.meals)) setMeals(localSnap.meals);
-    if (typeof localSnap?.waterGlasses === 'number') setWaterGlasses(localSnap.waterGlasses);
+    const localMeals: Meal[] = Array.isArray(localSnap?.meals) ? localSnap.meals : [];
+    const localWater = typeof localSnap?.waterGlasses === 'number' ? localSnap.waterGlasses : 0;
+    if (localMeals.length > 0) setMeals(localMeals);
+    if (typeof localSnap?.waterGlasses === 'number') setWaterGlasses(localWater);
     if (localSnap?.tutorialState) {
       setTutorialState(prev => ({ ...prev, ...localSnap.tutorialState }));
     }
@@ -2637,10 +2639,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if ('ok' in nutritionRes && nutritionRes.ok && (nutritionRes as any).data) {
       const nData = (nutritionRes as any).data;
-      if (Array.isArray(nData.meals)) {
+      if (Array.isArray(nData.meals) && nData.meals.length > 0) {
         setMeals(nData.meals);
       }
-      if (typeof nData.waterGlasses === 'number') {
+      if (typeof nData.waterGlasses === 'number' && (nData.waterGlasses > 0 || localWater === 0)) {
         setWaterGlasses(nData.waterGlasses);
       }
     }

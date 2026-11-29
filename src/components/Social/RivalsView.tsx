@@ -896,7 +896,7 @@ export const RivalsView: React.FC = () => {
                 ? `Stepped back & countered ${oppName}'s surge for ${pDmg} DMG (blocked down to ${oDmg} DMG)!`
                 : `Defended & stepped back (+24 Stamina), mitigating impact to ${oDmg} DMG.`;
             } else {
-              logText = `${action === 'leg_attack' ? 'LEG ATTACK' : 'PUNCH'} hit ${oppName} for ${pDmg} DMG${
+              logText = `${action === 'leg_attack' ? 'KICK' : 'PUNCH'} hit ${oppName} for ${pDmg} DMG${
                 isCrit ? ' (CRIT!)' : ''
               }. Countered for ${oDmg} DMG.`;
             }
@@ -987,6 +987,7 @@ export const RivalsView: React.FC = () => {
                   name: user?.characterName || user?.username || 'Champion',
                   subtitle: user?.characterClass || 'Warrior',
                   badgeText: `${playerDivision} · ${playerRating} Elo`,
+                  levelLabel: `Lv.${stats.level}`,
                   imageUrl: getHeroArtwork(selectedHeroId, user?.characterClass),
                   hp: duelPlayerHp,
                   maxHp: playerDuelMaxHp,
@@ -997,6 +998,7 @@ export const RivalsView: React.FC = () => {
                   name: oppName,
                   subtitle: oppSubtitle,
                   badgeText: oppBadge,
+                  levelLabel: activeMatch ? 'RIVAL' : `Lv.${Math.max(1, stats.level)}`,
                   imageUrl: oppImage,
                   hp: duelOppHp,
                   maxHp: duelOppMaxHp,
@@ -1022,6 +1024,11 @@ export const RivalsView: React.FC = () => {
                 onDefeatAction={() => resetDuelBout()}
                 onReset={() => resetDuelBout()}
                 rewardBanner={duelRewardBanner}
+                progressionRewards={{
+                  totalTurns: duelTurn,
+                  maxCombo: duelCombo,
+                  bonusNote: duelRewardBanner || undefined,
+                }}
               />
             </div>
           );

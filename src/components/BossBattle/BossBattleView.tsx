@@ -1,13 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ChevronRight,
   Flame,
   Lock,
-  Shield,
-  Sparkles,
   Swords,
   Trophy,
-  Zap,
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import {
@@ -51,7 +47,7 @@ export const BossBattleView: React.FC = () => {
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
   const [turnBusy, setTurnBusy] = useState<boolean>(false);
   const [combatLog, setCombatLog] = useState<string>(
-    'Enter the Dungeon floor and engage using Punch, Leg Attack, or Defence / Step Back.'
+    'Stage ready — fight using Punch, Kick, or Defence / Step Back.'
   );
   const [recentLogs, setRecentLogs] = useState<string[]>([]);
   const [lastAction, setLastAction] = useState<DungeonCombatAction | null>(null);
@@ -64,6 +60,12 @@ export const BossBattleView: React.FC = () => {
     seq: number;
   } | null>(null);
   const [lastRewardBanner, setLastRewardBanner] = useState<string | null>(null);
+  const [lastRewards, setLastRewards] = useState<{
+    xp: number;
+    gold: number;
+    firstTimeLevelClear?: boolean;
+  } | null>(null);
+  const [peakCombo, setPeakCombo] = useState<number>(0);
   const [arenaError, setArenaError] = useState<string | null>(null);
   const seqRef = useRef<number>(1);
 
@@ -76,6 +78,12 @@ export const BossBattleView: React.FC = () => {
       setSelectedLevel(dungeonState.activeEncounter?.level || dungeonState.dungeonLevel);
     }
   }, [dungeonState?.dungeonLevel, dungeonState?.activeEncounter?.level]);
+
+  useEffect(() => {
+    if (dungeonState?.activeEncounter?.comboCount) {
+      setPeakCombo(prev => Math.max(prev, dungeonState.activeEncounter?.comboCount ?? 0));
+    }
+  }, [dungeonState?.activeEncounter?.comboCount]);
 
   const heroDef = getHeroById(selectedHeroId);
   const heroPortrait = getHeroArtwork(selectedHeroId, user?.characterClass);
@@ -120,7 +128,9 @@ export const BossBattleView: React.FC = () => {
   const handleStartEncounter = async (levelToEnter: number) => {
     setArenaError(null);
     setLastRewardBanner(null);
+    setLastRewards(null);
     setLastOutcome(null);
+    setPeakCombo(0);
     const res = await startDungeonBattle(levelToEnter);
     if (!res.success) {
       setArenaError(res.error || 'Could not enter Dungeon floor.');
@@ -128,7 +138,7 @@ export const BossBattleView: React.FC = () => {
     }
     const started = res.state?.activeEncounter;
     const msg = started
-      ? `Entered Dungeon Level ${started.level} — ${started.bossName} stands before you!`
+      ? `FIGHT! Dungeon Level ${started.level} — ${started.bossName} confronts you!`
       : `Dungeon Level ${levelToEnter} engaged!`;
     setCombatLog(msg);
     setRecentLogs([msg]);
@@ -157,6 +167,7 @@ export const BossBattleView: React.FC = () => {
       setCombatLog(outcome.combatLog);
       setRecentLogs(prev => [outcome.combatLog, ...prev].slice(0, 6));
       if (outcome.bossDefeated && outcome.rewards) {
+        setLastRewards(outcome.rewards);
         setLastRewardBanner(
           `+${outcome.rewards.xp} XP · +${outcome.rewards.gold} Gold${
             outcome.rewards.firstTimeLevelClear ? ' · Next Floor Unlocked!' : ''
@@ -171,6 +182,12 @@ export const BossBattleView: React.FC = () => {
   const activeBossArt =
     BOSS_ARTWORK_MAP[activeEnc?.artworkKey || tierTemplate.artworkKey] || bossVoidStalkerImg;
 
+  const estimatedPlayerMaxHp = Math.max(
+    120,
+    110 + stats.level * 14 + Math.round(rpgAttributes.resilience * 2.2)
+  );
+  const estimatedBossMaxHp = bossSpec?.bossMaxHp ?? Math.round(145 + displayLevel * 38);
+
   return (
     <div className="space-y-6 pb-8">
       <FeatureBanner themeId="boss-battles">
@@ -183,7 +200,7 @@ export const BossBattleView: React.FC = () => {
               DUNGEONS
             </h1>
             <p className="mt-1 max-w-xl text-xs text-[#94A8C7] sm:text-sm">
-              Battle ascending 10-level dungeon bosses in real-time 2D arcade combat powered by your training attributes.
+              Battle ascending 10-level dungeon bosses in 2D arcade combat powered by your training attributes.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-right font-mono text-xs">
@@ -221,10 +238,10 @@ export const BossBattleView: React.FC = () => {
         {mode === 'weekly' ? (
           <WeeklyBossRaidPanel />
         ) : (
-          <div className="space-y-6">
-            {/* Clean 10-Level Tier Progression Strip (Minimal, No Nested Card Clutter) */}
+          <div className="space-y-5">
+            {/* Compact Tier & Floor Selector Strip */}
             <div className="rounded-2xl border border-cyan-400/20 bg-[#0A1930]/80 p-4 sm:p-5">
-              <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 md:flex-row md:items-center">
+              <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-3.5 md:flex-row md:items-center">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
                     <Flame className="h-3.5 w-3.5" />
@@ -234,11 +251,11 @@ export const BossBattleView: React.FC = () => {
                     <span className="text-slate-500">·</span>
                     <span className="text-amber-300">{tierTemplate.difficulty}</span>
                   </div>
-                  <h2 className="mt-1 text-xl font-black tracking-tight text-white">
+                  <h2 className="mt-1 text-lg font-black tracking-tight text-white sm:text-xl">
                     {activeEnc?.bossName || tierTemplate.bossName}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    {tierTemplate.bossTitle} — {tierTemplate.realmName} · Same boss persists across Levels {tierStart}–{tierEnd}; next boss unlocks at Level {tierEnd + 1}.
+                    {tierTemplate.bossTitle} — {tierTemplate.realmName}
                   </p>
                 </div>
 
@@ -274,10 +291,10 @@ export const BossBattleView: React.FC = () => {
               </div>
 
               {/* 10-Stage Progress Pip Rail */}
-              <div className="mt-4">
+              <div className="mt-3.5">
                 <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
                   <span>
-                    Boss Tier Progress: Stage <strong className="text-white">{stageInTier}</strong> / 10
+                    Stage <strong className="text-white">{stageInTier}</strong> / 10 in Tier {currentTierIdx + 1}
                   </span>
                   <span className="font-mono text-cyan-300">
                     {10 - stageInTier === 0
@@ -325,107 +342,76 @@ export const BossBattleView: React.FC = () => {
               </div>
             )}
 
-            {/* Main 2D Arcade Combat Stage OR Pre-Battle Launch Hero */}
-            {activeEnc ? (
-              <ArcadeBattleStage
-                arenaLabel="DUNGEON ARENA"
-                roundOrLevelBadge={`Level ${activeEnc.level} · Tier ${activeEnc.tierNumber} (${activeEnc.tierRangeLabel})`}
-                player={{
-                  name: user?.characterName || user?.username || 'Champion',
-                  subtitle: heroDef.name,
-                  badgeText: `Hero Lv.${stats.level}`,
-                  imageUrl: heroPortrait,
-                  hp: activeEnc.playerHp,
-                  maxHp: activeEnc.playerMaxHp,
-                  stamina: activeEnc.playerStamina,
-                  maxStamina: 100,
-                }}
-                opponent={{
-                  name: activeEnc.bossName,
-                  subtitle: `${activeEnc.bossTitle} · ${activeEnc.realmName}`,
-                  badgeText: `Dungeon Lv.${activeEnc.level}`,
-                  imageUrl: activeBossArt,
-                  hp: activeEnc.bossHp,
-                  maxHp: activeEnc.bossMaxHp,
-                }}
-                turnCount={activeEnc.turnCount}
-                comboCount={activeEnc.comboCount}
-                telegraphActive={activeEnc.telegraphActive}
-                telegraphText={activeEnc.telegraphText}
-                status={activeEnc.status}
-                busy={turnBusy}
-                combatLog={combatLog}
-                recentLogs={recentLogs}
-                lastAction={lastAction}
-                lastOutcome={lastOutcome}
-                onAction={action => void handleCombatAction(action)}
-                victoryActionLabel={`Advance to Level ${activeEnc.level + 1}`}
-                onVictoryAction={() => void handleStartEncounter(activeEnc.level + 1)}
-                defeatActionLabel={`Retry Level ${activeEnc.level}`}
-                onDefeatAction={() => void handleStartEncounter(activeEnc.level)}
-                onReset={() => void resetDungeonBattle()}
-                rewardBanner={lastRewardBanner}
-              />
-            ) : (
-              <div className="relative overflow-hidden rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#0A1930] via-[#0B2042] to-[#061225] p-6 sm:p-8">
-                <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_auto]">
-                  <div className="space-y-3">
-                    <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-cyan-300">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>
-                        Floor {selectedLevel} Ready · {tierTemplate.tierNumber ? `Tier ${tierTemplate.tierNumber}` : 'Tier 1'}
-                      </span>
-                    </div>
-                    <h3 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-                      Face {tierTemplate.bossName}
-                    </h3>
-                    <p className="max-w-xl text-sm text-slate-300">
-                      {bossSpec?.lore || 'Test your real-world Strength, Agility, and Resilience in turn-based 2D arcade combat.'}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-300">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Zap className="h-3.5 w-3.5 text-cyan-300" />
-                        STR <strong className="font-mono text-white">{rpgAttributes.strength}</strong>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Shield className="h-3.5 w-3.5 text-emerald-300" />
-                        RES <strong className="font-mono text-white">{rpgAttributes.resilience}</strong>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-amber-200">
-                        Reward: +{bossSpec?.rewardXp ?? 88} XP · +{bossSpec?.rewardGold ?? 57} Gold
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
-                      <button
-                        type="button"
-                        disabled={dungeonLoading}
-                        onClick={() => void handleStartEncounter(selectedLevel)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1677FF] to-[#00D9FF] px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-50"
-                      >
-                        <Swords className="h-4 w-4" />
-                        Start Dungeon Level {selectedLevel}
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('vision-training')}
-                        className="rounded-xl border border-white/15 bg-[#061225]/70 px-4 py-3 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/50 hover:text-white"
-                      >
-                        Train in Vision Training
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mx-auto h-48 w-48 overflow-hidden rounded-2xl border-2 border-cyan-400/40 shadow-[0_0_40px_rgba(0,217,255,0.18)]">
-                    <img
-                      src={activeBossArt}
-                      alt={tierTemplate.bossName}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* ALWAYS-ON 2D ARCADE BATTLE STAGE (Ready / Active / Victory / Defeat) */}
+            <ArcadeBattleStage
+              arenaLabel="DUNGEON ARENA"
+              roundOrLevelBadge={
+                activeEnc
+                  ? `Level ${activeEnc.level} · Tier ${activeEnc.tierNumber} (${activeEnc.tierRangeLabel})`
+                  : `Level ${selectedLevel} · Tier ${currentTierIdx + 1} (${tierStart}–${tierEnd})`
+              }
+              player={{
+                name: user?.characterName || user?.username || 'Champion',
+                subtitle: heroDef.name,
+                badgeText: `STR ${rpgAttributes.strength} · RES ${rpgAttributes.resilience}`,
+                levelLabel: `Lv.${stats.level}`,
+                imageUrl: heroPortrait,
+                hp: activeEnc ? activeEnc.playerHp : estimatedPlayerMaxHp,
+                maxHp: activeEnc ? activeEnc.playerMaxHp : estimatedPlayerMaxHp,
+                stamina: activeEnc ? activeEnc.playerStamina : 100,
+                maxStamina: 100,
+              }}
+              opponent={{
+                name: activeEnc?.bossName || tierTemplate.bossName,
+                subtitle: activeEnc
+                  ? `${activeEnc.bossTitle} · ${activeEnc.realmName}`
+                  : `${tierTemplate.bossTitle} · ${tierTemplate.realmName}`,
+                badgeText: tierTemplate.difficulty,
+                levelLabel: `Lv.${activeEnc?.level ?? selectedLevel}`,
+                imageUrl: activeBossArt,
+                hp: activeEnc ? activeEnc.bossHp : estimatedBossMaxHp,
+                maxHp: activeEnc ? activeEnc.bossMaxHp : estimatedBossMaxHp,
+              }}
+              turnCount={activeEnc?.turnCount ?? 0}
+              comboCount={activeEnc?.comboCount ?? 0}
+              telegraphActive={activeEnc?.telegraphActive ?? false}
+              telegraphText={activeEnc?.telegraphText ?? null}
+              status={activeEnc ? activeEnc.status : 'ready'}
+              busy={turnBusy || dungeonLoading}
+              combatLog={combatLog}
+              recentLogs={recentLogs}
+              lastAction={lastAction}
+              lastOutcome={lastOutcome}
+              onAction={action => void handleCombatAction(action)}
+              readyActionLabel={`FIGHT LEVEL ${selectedLevel}`}
+              onReadyAction={() => void handleStartEncounter(selectedLevel)}
+              victoryActionLabel={`Advance to Level ${(activeEnc?.level ?? selectedLevel) + 1}`}
+              onVictoryAction={() => void handleStartEncounter((activeEnc?.level ?? selectedLevel) + 1)}
+              defeatActionLabel={`Retry Level ${activeEnc?.level ?? selectedLevel}`}
+              onDefeatAction={() => void handleStartEncounter(activeEnc?.level ?? selectedLevel)}
+              secondaryDefeatLabel="Train in Vision Training"
+              onSecondaryDefeatAction={() => setActiveTab('vision-training')}
+              onReset={() => void resetDungeonBattle()}
+              rewardBanner={lastRewardBanner}
+              progressionRewards={
+                activeEnc?.status === 'victory'
+                  ? {
+                      xp: lastRewards?.xp ?? bossSpec?.rewardXp,
+                      gold: lastRewards?.gold ?? bossSpec?.rewardGold,
+                      levelCleared: activeEnc.level,
+                      nextLevelUnlocked: activeEnc.level + 1,
+                      firstTimeLevelClear: lastRewards?.firstTimeLevelClear,
+                      maxCombo: Math.max(peakCombo, activeEnc.comboCount),
+                      totalTurns: activeEnc.turnCount,
+                    }
+                  : !activeEnc
+                  ? {
+                      xp: bossSpec?.rewardXp ?? 88,
+                      gold: bossSpec?.rewardGold ?? 57,
+                    }
+                  : null
+              }
+            />
 
             {/* 5-Boss Tier Roadmap (Hairline Separated, Zero Box Clutter) */}
             {bossTiers.length > 0 && (
