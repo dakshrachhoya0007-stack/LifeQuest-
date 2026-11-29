@@ -11,6 +11,7 @@ import {
   getBossSpecForDungeonLevel,
 } from '../server/dungeonService.ts';
 import { createNutritionService } from '../server/nutritionService.ts';
+import { resolveUnifiedCombatTurn } from '../src/utils/combatEngine.ts';
 
 const ROOT = process.cwd();
 
@@ -252,4 +253,183 @@ test('Navigation structure, 3 combat actions, and removal of Store/Aethens hold 
 
   const gameContextSrc = fs.readFileSync(path.join(ROOT, 'src/context/GameContext.tsx'), 'utf8');
   assert.ok(gameContextSrc.includes("setActiveTab('seasons')"));
+});
+
+test('resolveUnifiedCombatTurn handles Guard Break, Telegraph Counter, Anti-Spam Adaptation, and Level 100 Phase 2 Enrage', () => {
+  const baseInput = {
+    opponentName: 'Astral Overlord Vesperon',
+    tierOrDifficulty: 10,
+    combatLevel: 100,
+    playerHp: 1200,
+    playerMaxHp: 1200,
+    playerStamina: 100,
+    opponentHp: 5000,
+    opponentMaxHp: 5000,
+    opponentAtk: 140,
+    opponentDef: 40,
+    turnCount: 1,
+    comboCount: 0,
+    telegraphActive: false,
+    telegraphText: null,
+    signatureTelegraphText: 'Singularity Overdrive incoming!',
+    opponentGuarding: true,
+    phase: 1 as const,
+    lastPlayerAction: null,
+    consecutiveActionCount: 0,
+    heroLevel: 40,
+    strAttr: 60,
+    agiAttr: 50,
+    resAttr: 40,
+    enablePhase2Enrage: true,
+    phase2Title: 'PHASE 2 ENRAGE!',
+  };
+
+  // 1. Punch vs Guarding boss gets blocked
+  const punchBlocked = resolveUnifiedCombatTurn({ ...baseInput, action: 'punch' });
+  assert.equal(punchBlocked.opponentBlocked, true);
+  assert.equal(punchBlocked.guardBroken, false);
+
+  // 2. Leg attack vs Guarding boss triggers Guard Break and deals significantly higher damage
+  const legGuardBreak = resolveUnifiedCombatTurn({ ...baseInput, action: 'leg_attack' });
+  assert.equal(legGuardBreak.guardBroken, true);
+  assert.equal(legGuardBreak.opponentBlocked, false);
+  assert.ok(legGuardBreak.playerDamage > punchBlocked.playerDamage);
+
+  // 3. Defence / Step Back counters a telegraphed special attack with minimal graze damage
+  const countered = resolveUnifiedCombatTurn({
+    ...baseInput,
+    action: 'defence_step_back',
+    telegraphActive: true,
+    opponentGuarding: false,
+  });
+  assert.equal(countered.isDefended, true);
+  assert.equal(countered.isCountered, true);
+  assert.equal(countered.isSpecialAttack, true);
+  assert.ok(countered.playerDamage > 0);
+  assert.ok(countered.opponentDamage < 40);
+
+  // 4. Tier 7+ Anti-spam adaptation triggers on 2nd consecutive same offensive strike
+  const adapted = resolveUnifiedCombatTurn({
+    ...baseInput,
+    action: 'punch',
+    opponentGuarding: false,
+    lastPlayerAction: 'punch',
+    consecutiveActionCount: 1,
+  });
+  assert.equal(adapted.adaptedStrike, 'punch');
+
+  // 5. Phase 2 Enrage triggers when HP drops to <= 50%
+  const enraged = resolveUnifiedCombatTurn({
+    ...baseInput,
+    action: 'leg_attack',
+    opponentHp: 2600,
+    opponentMaxHp: 5000,
+    opponentGuarding: false,
+  });
+  assert.equal(enraged.phase2Triggered, true);
+  assert.equal(enraged.nextPhase, 2);
+  assert.ok(enraged.nextOpponentAtk > baseInput.opponentAtk);
+  assert.equal(enraged.nextTelegraphActive, true);
+});
+
+test('Unified 2D Fighting Engine connects Dungeons, Rivals, and preserves Chat/Battle Pass separation', () => {
+  const canvasSrc = fs.readFileSync(
+    path.join(ROOT, 'src/components/Combat/UnifiedFightCanvas.tsx'),
+    'utf8'
+  );
+  for (const pose of ['walk_forward', 'walk_backward', 'defence', 'special']) {
+    assert.ok(canvasSrc.includes(pose), `UnifiedFightCanvas missing pose ${pose}`);
+  }
+  assert.ok(canvasSrc.includes('bossGuarding'));
+  assert.ok(canvasSrc.includes('dungeonLevel'));
+
+  const rivalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/Social/RivalsView.tsx'), 'utf8');
+  assert.ok(rivalsSrc.includes('resolveUnifiedCombatTurn'));
+
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes("case 'chat':"));
+  assert.ok(appSrc.includes('<ChatView'));
+  assert.ok(appSrc.includes("case 'seasons':"));
+  assert.ok(appSrc.includes('<SeasonalProgressionView'));
+});
+
+test('dungeonService Level 100 Final Boss starts as Tier 10 and supports guard/special turn responses', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-lv100-test-'));
+  const prevUrl = process.env.VITE_SUPABASE_URL;
+  const prevKey = process.env.VITE_SUPABASE_ANON_KEY;
+  const prevSrvUrl = process.env.SUPABASE_URL;
+  const prevSrvKey = process.env.SUPABASE_ANON_KEY;
+  delete process.env.VITE_SUPABASE_URL;
+  delete process.env.VITE_SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_ANON_KEY;
+
+  // Seed user ledger at frontier level 100 so Level 100 Final Boss can be entered cleanly
+  const ledgerPath = path.join(tmpDir, '.lifequest_dungeons.json');
+  fs.writeFileSync(
+    ledgerPath,
+    JSON.stringify({
+      players: {
+        'lv100-hero': {
+          userId: 'lv100-hero',
+          dungeonLevel: 100,
+          highestClearedLevel: 99,
+          totalWins: 99,
+          updatedAt: new Date().toISOString(),
+          activeEncounter: null,
+        },
+      },
+    })
+  );
+
+  const svc = createDungeonService(tmpDir);
+  const app = express();
+  app.use(express.json());
+  svc.registerRoutes(app);
+
+  const server = await new Promise<http.Server>(resolve => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+
+  try {
+    const addr = server.address() as { port: number };
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+    const headers = {
+      'Content-Type': 'application/json',
+      'x-lifequest-user-id': 'lv100-hero',
+    };
+
+    const startRes = await fetch(`${baseUrl}/api/dungeons/start`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ targetLevel: 100, playerStats: { level: 60 } }),
+    });
+    assert.equal(startRes.status, 200);
+    const startJson = (await startRes.json()) as any;
+    assert.equal(startJson.activeEncounter.level, 100);
+    assert.equal(startJson.activeEncounter.tierNumber, 10);
+    assert.equal(startJson.activeEncounter.bossGuarding, false);
+
+    const turnRes = await fetch(`${baseUrl}/api/dungeons/turn`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        action: 'leg_attack',
+        attributes: { level: 60, strength: 80, agility: 60, resilience: 50 },
+      }),
+    });
+    assert.equal(turnRes.status, 200);
+    const turnJson = (await turnRes.json()) as any;
+    assert.equal(typeof turnJson.guardBroken, 'boolean');
+    assert.equal(typeof turnJson.bossBlocked, 'boolean');
+    assert.equal(typeof turnJson.isSpecialAttack, 'boolean');
+    assert.equal(typeof turnJson.bossGuardingNext, 'boolean');
+  } finally {
+    server.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    if (prevUrl !== undefined) process.env.VITE_SUPABASE_URL = prevUrl;
+    if (prevKey !== undefined) process.env.VITE_SUPABASE_ANON_KEY = prevKey;
+    if (prevSrvUrl !== undefined) process.env.SUPABASE_URL = prevSrvUrl;
+    if (prevSrvKey !== undefined) process.env.SUPABASE_ANON_KEY = prevSrvKey;
+  }
 });

@@ -2917,6 +2917,7 @@ export interface DungeonEncounterState {
   telegraphText: string | null;
   phase?: 1 | 2;
   adaptedStrike?: DungeonCombatAction | null;
+  bossGuarding?: boolean;
   status: 'active' | 'victory' | 'defeat';
   startedAt: string;
 }
@@ -2939,6 +2940,10 @@ export interface DungeonTurnOutcome {
   isCrit: boolean;
   isDefended: boolean;
   isCountered: boolean;
+  guardBroken?: boolean;
+  bossBlocked?: boolean;
+  isSpecialAttack?: boolean;
+  bossGuardingNext?: boolean;
   bossDefeated: boolean;
   playerDefeated: boolean;
   combatLog: string;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { DungeonCombatAction } from '../../types/game';
+import { sound } from '../../utils/audio';
 import {
   UnifiedFightCanvas,
   type FighterPose,
@@ -32,6 +33,8 @@ export interface ArcadeFighterVisual {
 interface ArcadeBattleStageProps {
   mode?: 'dungeon' | 'rivals';
   arenaTheme?: string;
+  tierNumber?: number;
+  dungeonLevel?: number;
   arenaLabel: string;
   roundOrLevelBadge: string;
   player: ArcadeFighterVisual;
@@ -40,6 +43,7 @@ interface ArcadeBattleStageProps {
   comboCount?: number;
   telegraphActive?: boolean;
   telegraphText?: string | null;
+  bossGuarding?: boolean;
   bossPhase?: 1 | 2;
   adaptedStrike?: DungeonCombatAction | null;
   status: 'active' | 'victory' | 'defeat';
@@ -53,6 +57,9 @@ interface ArcadeBattleStageProps {
     isCrit?: boolean;
     isDefended?: boolean;
     isCountered?: boolean;
+    guardBroken?: boolean;
+    bossBlocked?: boolean;
+    isSpecialAttack?: boolean;
     seq: number;
   } | null;
   onAction: (action: DungeonCombatAction) => void;
@@ -67,6 +74,8 @@ interface ArcadeBattleStageProps {
 export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
   mode = 'dungeon',
   arenaTheme = 'void_stalker',
+  tierNumber = 1,
+  dungeonLevel = 1,
   arenaLabel,
   roundOrLevelBadge,
   player,
@@ -75,6 +84,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
   comboCount = 0,
   telegraphActive = false,
   telegraphText,
+  bossGuarding = false,
   bossPhase = 1,
   adaptedStrike = null,
   status,
@@ -94,42 +104,105 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
   const [playerPose, setPlayerPose] = useState<FighterPose>('idle');
   const [opponentPose, setOpponentPose] = useState<OpponentPose>('idle');
   const [animLock, setAnimLock] = useState<boolean>(false);
+  const lastVictorySeqRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!lastOutcome) return;
-
-    setAnimLock(true);
-    let hitTimer: ReturnType<typeof setTimeout> | null = null;
-    let recoilTimer: ReturnType<typeof setTimeout> | null = null;
-
-    if (lastOutcome.isDefended) {
-      setPlayerPose('defence');
-      if (lastOutcome.isCountered && lastOutcome.playerDamage > 0) {
-        setOpponentPose('hit');
-      } else if (lastOutcome.bossDamage > 0) {
-        setOpponentPose('attack');
-      }
-    } else {
-      setPlayerPose(lastAction === 'leg_attack' ? 'leg' : 'punch');
-      if (lastOutcome.playerDamage > 0) {
-        setOpponentPose('hit');
-      }
-      if (lastOutcome.bossDamage > 0) {
-        hitTimer = setTimeout(() => setOpponentPose('attack'), 180);
-        recoilTimer = setTimeout(() => setPlayerPose('hit'), 260);
-      }
+    if (status === 'victory' && lastOutcome && lastVictorySeqRef.current !== lastOutcome.seq) {
+      lastVictorySeqRef.current = lastOutcome.seq;
+      sound.playVictory();
     }
+  }, [status, lastOutcome]);
 
-    const resetTimer = setTimeout(() => {
+  useEffect(() => {
+    if (!lastOutcome) {
       setPlayerPose('idle');
       setOpponentPose('idle');
       setAnimLock(false);
-    }, 500);
+      return;
+    }
+
+    setAnimLock(true);
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    const schedule = (fn: () => void, ms: number) => {
+      const id = setTimeout(fn, ms);
+      timers.push(id);
+    };
+
+    if (lastOutcome.isDefended) {
+      setPlayerPose('defence');
+      sound.playDodge();
+      if (lastOutcome.bossDamage > 0) {
+        setOpponentPose('walk_forward');
+        schedule(() => {
+          setOpponentPose(lastOutcome.isSpecialAttack ? 'special' : 'attack');
+          sound.playGuardBlock();
+        }, 180);
+      }
+      if (lastOutcome.isCountered && lastOutcome.playerDamage > 0) {
+        schedule(() => {
+          setPlayerPose('punch');
+          setOpponentPose('hit');
+          sound.playWeaknessHit();
+        }, 440);
+      }
+      schedule(() => {
+        setPlayerPose('walk_backward');
+        setOpponentPose('walk_backward');
+      }, 610);
+      schedule(() => {
+        setPlayerPose('idle');
+        setOpponentPose('idle');
+        setAnimLock(false);
+      }, 720);
+    } else {
+      setPlayerPose('walk_forward');
+      sound.playAttack();
+
+      schedule(() => {
+        setPlayerPose(lastAction === 'leg_attack' ? 'leg' : 'punch');
+        if (lastOutcome.bossBlocked) {
+          setOpponentPose('defence');
+          sound.playGuardBlock();
+        } else if (lastOutcome.playerDamage > 0) {
+          setOpponentPose('hit');
+          if (lastOutcome.isCrit || lastOutcome.guardBroken) {
+            sound.playWeaknessHit();
+          } else {
+            sound.playBossHit();
+          }
+        }
+      }, 140);
+
+      schedule(() => {
+        if (lastOutcome.bossDamage > 0) {
+          setOpponentPose('walk_forward');
+        } else {
+          setPlayerPose('walk_backward');
+        }
+      }, 360);
+
+      if (lastOutcome.bossDamage > 0) {
+        schedule(() => {
+          setOpponentPose(lastOutcome.isSpecialAttack ? 'special' : 'attack');
+          setPlayerPose('hit');
+          sound.playBossHit();
+        }, 460);
+      }
+
+      schedule(() => {
+        setPlayerPose('walk_backward');
+        setOpponentPose('walk_backward');
+      }, 610);
+
+      schedule(() => {
+        setPlayerPose('idle');
+        setOpponentPose('idle');
+        setAnimLock(false);
+      }, 720);
+    }
 
     return () => {
-      if (hitTimer) clearTimeout(hitTimer);
-      if (recoilTimer) clearTimeout(recoilTimer);
-      clearTimeout(resetTimer);
+      timers.forEach(clearTimeout);
       setAnimLock(false);
     };
   }, [lastOutcome, lastAction]);
@@ -146,24 +219,38 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
       {/* Top Symmetrical Arcade HUD */}
       <div className="relative z-10 border-b border-white/10 bg-[#0A1930]/90 px-4 py-3 sm:px-6">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-cyan-300">
               {arenaLabel}
             </span>
             <span className="text-slate-500">·</span>
             <span className="font-semibold text-white">{roundOrLevelBadge}</span>
             {bossPhase === 2 && (
-              <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
-                <Flame className="h-3 w-3" /> Phase 2 Enrage
-              </span>
+              <>
+                <span className="text-slate-500">·</span>
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase text-amber-300">
+                  <Flame className="h-3 w-3" /> Phase 2 Enrage
+                </span>
+              </>
+            )}
+            {bossGuarding && status === 'active' && (
+              <>
+                <span className="text-slate-500">·</span>
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase text-cyan-200">
+                  <Shield className="h-3 w-3" /> Guard Stance (Leg Breaks)
+                </span>
+              </>
             )}
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] text-slate-300">
+          <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums text-slate-300">
             <span>TURN {turnCount}</span>
             {comboCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 font-bold text-cyan-300">
-                <Flame className="h-3 w-3" /> {comboCount}x COMBO
-              </span>
+              <>
+                <span className="text-slate-500">·</span>
+                <span className="inline-flex items-center gap-1 font-bold text-cyan-300">
+                  <Flame className="h-3 w-3" /> {comboCount}x COMBO
+                </span>
+              </>
             )}
             {onReset && (
               <button
@@ -186,7 +273,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
                 <span className="font-bold text-white">{player.name}</span>
                 <span className="text-[11px] text-cyan-300">{player.badgeText}</span>
               </div>
-              <span className="font-mono font-bold text-emerald-300">
+              <span className="font-mono font-bold tabular-nums text-emerald-300">
                 {player.hp} / {player.maxHp} HP
               </span>
             </div>
@@ -202,7 +289,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
               <span className="inline-flex items-center gap-1 text-cyan-300">
                 <Zap className="h-3 w-3" /> Stamina
               </span>
-              <span className="font-mono">{stamina} / {maxStamina}</span>
+              <span className="font-mono tabular-nums">{stamina} / {maxStamina}</span>
             </div>
             <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-900/90">
               <motion.div
@@ -222,7 +309,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
           {/* Opponent Bar */}
           <div>
             <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="font-mono font-bold text-rose-300">
+              <span className="font-mono font-bold tabular-nums text-rose-300">
                 {opponent.hp} / {opponent.maxHp} HP
               </span>
               <div className="flex items-center gap-2 truncate">
@@ -265,6 +352,8 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
         <UnifiedFightCanvas
           mode={mode}
           arenaTheme={arenaTheme}
+          tierNumber={tierNumber}
+          dungeonLevel={dungeonLevel}
           playerName={player.name}
           opponentName={opponent.name}
           playerClass={player.subtitle}
@@ -275,6 +364,7 @@ export const ArcadeBattleStage: React.FC<ArcadeBattleStageProps> = ({
           playerPose={playerPose}
           opponentPose={opponentPose}
           telegraphActive={telegraphActive}
+          bossGuarding={bossGuarding}
           bossPhase={bossPhase}
           adaptedStrike={adaptedStrike}
           status={status}

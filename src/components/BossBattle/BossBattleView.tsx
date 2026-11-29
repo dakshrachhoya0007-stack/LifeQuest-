@@ -61,6 +61,9 @@ export const BossBattleView: React.FC = () => {
     isCrit?: boolean;
     isDefended?: boolean;
     isCountered?: boolean;
+    guardBroken?: boolean;
+    bossBlocked?: boolean;
+    isSpecialAttack?: boolean;
     seq: number;
   } | null>(null);
   const [lastRewardBanner, setLastRewardBanner] = useState<string | null>(null);
@@ -152,6 +155,9 @@ export const BossBattleView: React.FC = () => {
         isCrit: outcome.isCrit,
         isDefended: outcome.isDefended,
         isCountered: outcome.isCountered,
+        guardBroken: outcome.guardBroken,
+        bossBlocked: outcome.bossBlocked,
+        isSpecialAttack: outcome.isSpecialAttack,
         seq: seqRef.current,
       });
       setCombatLog(outcome.combatLog);
@@ -335,6 +341,8 @@ export const BossBattleView: React.FC = () => {
               <ArcadeBattleStage
                 mode="dungeon"
                 arenaTheme={activeEnc.artworkKey}
+                tierNumber={activeEnc.tierNumber}
+                dungeonLevel={activeEnc.level}
                 arenaLabel="DUNGEON ARENA"
                 roundOrLevelBadge={`Level ${activeEnc.level} · Tier ${activeEnc.tierNumber} (${activeEnc.tierRangeLabel})`}
                 player={{
@@ -359,6 +367,7 @@ export const BossBattleView: React.FC = () => {
                 comboCount={activeEnc.comboCount}
                 telegraphActive={activeEnc.telegraphActive}
                 telegraphText={activeEnc.telegraphText}
+                bossGuarding={activeEnc.bossGuarding}
                 bossPhase={activeEnc.phase}
                 adaptedStrike={activeEnc.adaptedStrike}
                 status={activeEnc.status}

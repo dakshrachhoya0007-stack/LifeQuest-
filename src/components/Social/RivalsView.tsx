@@ -19,6 +19,7 @@ import type {
   RankedDivisionName,
 } from '../../types/game';
 import { getHeroArtwork, getRpgAvatarForClass } from '../../assets/images';
+import { resolveUnifiedCombatTurn } from '../../utils/combatEngine';
 import { ArcadeBattleStage } from '../Combat/ArcadeBattleStage';
 import { PresenceBadge } from '../Brand/PresenceBadge';
 import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
@@ -127,6 +128,11 @@ export const RivalsView: React.FC = () => {
   const [duelTurn, setDuelTurn] = useState<number>(1);
   const [duelCombo, setDuelCombo] = useState<number>(0);
   const [duelTelegraph, setDuelTelegraph] = useState<boolean>(false);
+  const [duelTelegraphText, setDuelTelegraphText] = useState<string | null>(null);
+  const [duelOpponentGuarding, setDuelOpponentGuarding] = useState<boolean>(false);
+  const [duelLastPlayerAction, setDuelLastPlayerAction] = useState<DungeonCombatAction | null>(null);
+  const [duelConsecutiveAction, setDuelConsecutiveAction] = useState<number>(0);
+  const [duelAdaptedStrike, setDuelAdaptedStrike] = useState<DungeonCombatAction | null>(null);
   const [duelStatus, setDuelStatus] = useState<'active' | 'victory' | 'defeat'>('active');
   const [duelLog, setDuelLog] = useState<string>(
     '2D Rival Bout Ready — strike with Punch, Leg Attack, or Defence / Step Back!'
@@ -139,6 +145,9 @@ export const RivalsView: React.FC = () => {
     isCrit?: boolean;
     isDefended?: boolean;
     isCountered?: boolean;
+    guardBroken?: boolean;
+    bossBlocked?: boolean;
+    isSpecialAttack?: boolean;
     seq: number;
   } | null>(null);
   const [duelRewardBanner, setDuelRewardBanner] = useState<string | null>(null);
@@ -551,6 +560,11 @@ export const RivalsView: React.FC = () => {
     setDuelTurn(1);
     setDuelCombo(0);
     setDuelTelegraph(false);
+    setDuelTelegraphText(null);
+    setDuelOpponentGuarding(false);
+    setDuelLastPlayerAction(null);
+    setDuelConsecutiveAction(0);
+    setDuelAdaptedStrike(null);
     setDuelStatus('active');
     setDuelRewardBanner(null);
     setDuelOutcome(null);
@@ -834,93 +848,65 @@ export const RivalsView: React.FC = () => {
             if (duelStatus !== 'active' || duelRecording) return;
             setDuelLastAction(action);
 
-            const baseAtk = 26 + stats.level * 3 + Math.round(rpgAttributes.strength * 1.35);
-            const critChance = Math.min(0.45, 0.14 + rpgAttributes.agility * 0.004);
-            let pDmg = 0;
-            let oDmg = 0;
-            let isCrit = false;
-            let isDef = false;
-            let isCounter = false;
-            let nextStam = duelStamina;
-            let nextCombo = duelCombo;
-            let logText = '';
-
-            if (action === 'punch') {
-              const comboBonus = 1 + Math.min(0.3, duelCombo * 0.08);
-              isCrit = Math.random() < critChance;
-              pDmg = Math.round(baseAtk * comboBonus * (0.92 + Math.random() * 0.16) * (isCrit ? 1.45 : 1));
-              nextStam = Math.min(100, duelStamina + 16);
-              nextCombo = Math.min(4, duelCombo + 1);
-            } else if (action === 'leg_attack') {
-              const hasStam = duelStamina >= 18;
-              if (hasStam) nextStam = duelStamina - 18;
-              isCrit = Math.random() < Math.min(0.55, critChance + 0.12);
-              pDmg = Math.round(
-                (baseAtk + rpgAttributes.agility * 0.85) *
-                  (hasStam ? 1.5 : 0.95) *
-                  (0.94 + Math.random() * 0.14) *
-                  (isCrit ? 1.48 : 1)
-              );
-              nextCombo = hasStam ? Math.min(4, duelCombo + 1) : 1;
-            } else {
-              isDef = true;
-              nextStam = Math.min(100, duelStamina + 24);
-              if (duelTelegraph) {
-                isCounter = true;
-                pDmg = Math.round(baseAtk * 0.7);
-              }
-            }
-
-            const nextOppHp = Math.max(0, duelOppHp - pDmg);
-            const wonBout = nextOppHp <= 0;
-
-            if (!wonBout) {
-              const oppRaw = (22 + stats.level * 3) * (duelTelegraph ? 1.6 : 1) * (0.9 + Math.random() * 0.2);
-              const mitigation = Math.min(0.35, rpgAttributes.resilience * 0.005);
-              oDmg = isDef
-                ? Math.max(2, Math.round(oppRaw * (1 - mitigation) * (duelTelegraph ? 0.14 : 0.25)))
-                : Math.max(6, Math.round(oppRaw * (1 - mitigation)));
-            }
-
-            const nextPlayerHp = Math.max(0, duelPlayerHp - oDmg);
-            const lostBout = !wonBout && nextPlayerHp <= 0;
-            const nextTurn = duelTurn + 1;
-            const nextTelegraph = !wonBout && !lostBout && nextTurn % 3 === 0;
-
-            if (wonBout) {
-              logText = `Victory! Landed ${pDmg} DMG to defeat ${oppName} in ${duelTurn} turns!`;
-            } else if (lostBout) {
-              logText = `${oppName} landed ${oDmg} DMG to take the bout. Reset and adjust your guard!`;
-            } else if (isDef) {
-              logText = isCounter
-                ? `Stepped back & countered ${oppName}'s surge for ${pDmg} DMG (blocked down to ${oDmg} DMG)!`
-                : `Defended & stepped back (+24 Stamina), mitigating impact to ${oDmg} DMG.`;
-            } else {
-              logText = `${action === 'leg_attack' ? 'LEG ATTACK' : 'PUNCH'} hit ${oppName} for ${pDmg} DMG${
-                isCrit ? ' (CRIT!)' : ''
-              }. Countered for ${oDmg} DMG.`;
-            }
+            const isLiveMatch = Boolean(activeMatch);
+            const oppAtk = 22 + stats.level * 3 + (isLiveMatch ? 6 : 0);
+            const oppDef = 8 + Math.round(stats.level * 1.1) + (isLiveMatch ? 4 : 0);
+            const res = resolveUnifiedCombatTurn({
+              action,
+              opponentName: oppName,
+              tierOrDifficulty: isLiveMatch ? 5 : 3,
+              combatLevel: Math.max(1, Math.round(stats.level * 0.55)),
+              playerHp: duelPlayerHp,
+              playerMaxHp: playerDuelMaxHp,
+              playerStamina: duelStamina,
+              opponentHp: duelOppHp,
+              opponentMaxHp: duelOppMaxHp,
+              opponentAtk: oppAtk,
+              opponentDef: oppDef,
+              turnCount: duelTurn,
+              comboCount: duelCombo,
+              telegraphActive: duelTelegraph,
+              telegraphText: duelTelegraphText,
+              signatureTelegraphText: `${oppName} winds up a heavy counter — use DEFENCE / STEP BACK!`,
+              opponentGuarding: duelOpponentGuarding,
+              phase: 1,
+              lastPlayerAction: duelLastPlayerAction,
+              consecutiveActionCount: duelConsecutiveAction,
+              heroLevel: stats.level,
+              strAttr: rpgAttributes.strength,
+              agiAttr: rpgAttributes.agility,
+              resAttr: rpgAttributes.resilience,
+              enablePhase2Enrage: false,
+            });
 
             const nextSeq = duelSeq + 1;
             setDuelSeq(nextSeq);
             setDuelOutcome({
-              playerDamage: pDmg,
-              bossDamage: oDmg,
-              isCrit,
-              isDefended: isDef,
-              isCountered: isCounter,
+              playerDamage: res.playerDamage,
+              bossDamage: res.opponentDamage,
+              isCrit: res.isCrit,
+              isDefended: res.isDefended,
+              isCountered: res.isCountered,
+              guardBroken: res.guardBroken,
+              bossBlocked: res.opponentBlocked,
+              isSpecialAttack: res.isSpecialAttack,
               seq: nextSeq,
             });
-            setDuelOppHp(nextOppHp);
-            setDuelPlayerHp(nextPlayerHp);
-            setDuelStamina(nextStam);
-            setDuelCombo(nextCombo);
-            setDuelTurn(nextTurn);
-            setDuelTelegraph(nextTelegraph);
-            setDuelLog(logText);
-            setDuelRecentLogs(prev => [logText, ...prev].slice(0, 6));
+            setDuelOppHp(res.nextOpponentHp);
+            setDuelPlayerHp(res.nextPlayerHp);
+            setDuelStamina(res.nextPlayerStamina);
+            setDuelCombo(res.nextComboCount);
+            setDuelTurn(res.nextTurnCount);
+            setDuelTelegraph(res.nextTelegraphActive);
+            setDuelTelegraphText(res.nextTelegraphText);
+            setDuelOpponentGuarding(res.nextOpponentGuarding);
+            setDuelLastPlayerAction(res.nextLastPlayerAction);
+            setDuelConsecutiveAction(res.nextConsecutiveActionCount);
+            setDuelAdaptedStrike(res.adaptedStrike);
+            setDuelLog(res.combatLog);
+            setDuelRecentLogs(prev => [res.combatLog, ...prev].slice(0, 6));
 
-            if (wonBout) {
+            if (res.opponentDefeated) {
               setDuelStatus('victory');
               if (activeMatch) {
                 setDuelRecording(true);
@@ -941,7 +927,7 @@ export const RivalsView: React.FC = () => {
               } else {
                 setDuelRewardBanner('Sparring Victory! Challenge a live rival to score match points.');
               }
-            } else if (lostBout) {
+            } else if (res.playerDefeated) {
               setDuelStatus('defeat');
             }
           };
@@ -982,6 +968,7 @@ export const RivalsView: React.FC = () => {
 
               <ArcadeBattleStage
                 mode="rivals"
+                tierNumber={activeMatch ? 5 : 3}
                 arenaLabel="FIGHT IN RIVALS"
                 roundOrLevelBadge={activeMatch ? `Rival Match · ${activeMatch.challengeTitle}` : 'Arena Sparring Duel'}
                 player={{
@@ -1007,9 +994,11 @@ export const RivalsView: React.FC = () => {
                 telegraphActive={duelTelegraph}
                 telegraphText={
                   duelTelegraph
-                    ? `${oppName} winds up a heavy counter — use DEFENCE / STEP BACK!`
+                    ? duelTelegraphText || `${oppName} winds up a heavy counter — use DEFENCE / STEP BACK!`
                     : null
                 }
+                bossGuarding={duelOpponentGuarding}
+                adaptedStrike={duelAdaptedStrike}
                 status={duelStatus}
                 busy={duelRecording}
                 combatLog={duelLog}

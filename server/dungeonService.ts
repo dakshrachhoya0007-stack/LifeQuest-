@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
+import { resolveUnifiedCombatTurn } from '../src/utils/combatEngine.ts';
 
 export type DungeonCombatAction = 'punch' | 'leg_attack' | 'defence_step_back';
 
@@ -241,6 +242,7 @@ export interface DungeonEncounterState {
   telegraphText: string | null;
   phase?: 1 | 2;
   adaptedStrike?: DungeonCombatAction | null;
+  bossGuarding?: boolean;
   lastPlayerAction?: DungeonCombatAction | null;
   consecutiveActionCount?: number;
   status: 'active' | 'victory' | 'defeat';
@@ -471,6 +473,7 @@ export function createDungeonService(
           telegraphText: null,
           phase: 1,
           adaptedStrike: null,
+          bossGuarding: false,
           lastPlayerAction: null,
           consecutiveActionCount: 0,
           status: 'active',
@@ -529,134 +532,69 @@ export function createDungeonService(
         const enc = rec.activeEncounter;
         const spec = getBossSpecForDungeonLevel(enc.level);
 
-        // Track repeated strike spam & trigger anti-spam adaptation after 3 identical offensive moves
-        if (enc.lastPlayerAction === rawAction) {
-          enc.consecutiveActionCount = (enc.consecutiveActionCount || 1) + 1;
-        } else {
-          enc.lastPlayerAction = rawAction;
-          enc.consecutiveActionCount = 1;
-        }
-        const strikeAdapted =
-          rawAction !== 'defence_step_back' && (enc.consecutiveActionCount || 0) >= 3;
-        enc.adaptedStrike = strikeAdapted ? rawAction : null;
-        const adaptMult = strikeAdapted ? 0.65 : 1;
+        const turnRes = resolveUnifiedCombatTurn({
+          action: rawAction,
+          opponentName: enc.bossName,
+          tierOrDifficulty: enc.tierNumber || spec.tierNumber,
+          combatLevel: enc.level,
+          playerHp: enc.playerHp,
+          playerMaxHp: enc.playerMaxHp,
+          playerStamina: enc.playerStamina,
+          opponentHp: enc.bossHp,
+          opponentMaxHp: enc.bossMaxHp,
+          opponentAtk: enc.bossAtk,
+          opponentDef: enc.bossDef,
+          turnCount: enc.turnCount,
+          comboCount: enc.comboCount,
+          telegraphActive: enc.telegraphActive,
+          telegraphText: enc.telegraphText,
+          signatureTelegraphText: spec.template.signatureTelegraph,
+          opponentGuarding: Boolean(enc.bossGuarding),
+          phase: enc.phase || 1,
+          lastPlayerAction: enc.lastPlayerAction || null,
+          consecutiveActionCount: enc.consecutiveActionCount || 0,
+          heroLevel,
+          strAttr,
+          agiAttr,
+          resAttr,
+          enablePhase2Enrage: enc.level === 100,
+          phase2Title: `PHASE 2 ENRAGE! ${enc.bossName} unleashes Singularity Overdrive!`,
+        });
 
-        // Compute bounded player power grounded in RPG attributes & dungeon tier parity
-        const basePunchDamage = Math.round(
-          26 + heroLevel * 3.5 + strAttr * 1.45 + enc.level * 5.2
-        );
-        const legAttackCost = 18;
-        let playerDamage = 0;
-        let bossDamage = 0;
-        let isCrit = false;
-        let isDefended = false;
-        let isCountered = false;
-        let actionLabel = '';
-        let combatLog = '';
+        enc.bossHp = turnRes.nextOpponentHp;
+        enc.bossAtk = turnRes.nextOpponentAtk;
+        enc.playerHp = turnRes.nextPlayerHp;
+        enc.playerStamina = turnRes.nextPlayerStamina;
+        enc.turnCount = turnRes.nextTurnCount;
+        enc.comboCount = turnRes.nextComboCount;
+        enc.telegraphActive = turnRes.nextTelegraphActive;
+        enc.telegraphText = turnRes.nextTelegraphText;
+        enc.bossGuarding = turnRes.nextOpponentGuarding;
+        enc.phase = turnRes.nextPhase;
+        enc.adaptedStrike = turnRes.adaptedStrike;
+        enc.lastPlayerAction = turnRes.nextLastPlayerAction;
+        enc.consecutiveActionCount = turnRes.nextConsecutiveActionCount;
 
-        const critChance = Math.min(0.45, 0.14 + agiAttr * 0.004);
-        const rollCrit = Math.random() < critChance;
-
-        if (rawAction === 'punch') {
-          actionLabel = 'PUNCH';
-          const comboBonus = 1 + Math.min(0.3, enc.comboCount * 0.08);
-          const variance = 0.92 + Math.random() * 0.16;
-          isCrit = !strikeAdapted && rollCrit;
-          const rawDmg = basePunchDamage * comboBonus * variance * (isCrit ? 1.45 : 1) * adaptMult;
-          playerDamage = Math.max(10, Math.round(rawDmg - enc.bossDef * 0.35));
-          enc.bossHp = Math.max(0, enc.bossHp - playerDamage);
-          enc.playerStamina = Math.min(100, enc.playerStamina + 16);
-          enc.comboCount = strikeAdapted ? 1 : Math.min(4, enc.comboCount + 1);
-        } else if (rawAction === 'leg_attack') {
-          actionLabel = 'LEG ATTACK';
-          const hasStamina = enc.playerStamina >= legAttackCost;
-          if (hasStamina) {
-            enc.playerStamina = Math.max(0, enc.playerStamina - legAttackCost);
-          }
-          const kickMultiplier = hasStamina ? 1.52 : 0.95;
-          const legCrit = !strikeAdapted && Math.random() < Math.min(0.55, critChance + 0.12);
-          isCrit = legCrit;
-          const rawDmg =
-            (basePunchDamage + agiAttr * 0.9) *
-            kickMultiplier *
-            (0.94 + Math.random() * 0.14) *
-            (isCrit ? 1.48 : 1) *
-            adaptMult;
-          playerDamage = Math.max(12, Math.round(rawDmg - enc.bossDef * 0.25));
-          enc.bossHp = Math.max(0, enc.bossHp - playerDamage);
-          enc.comboCount = strikeAdapted ? 1 : hasStamina ? Math.min(4, enc.comboCount + 1) : 1;
-        } else {
-          // defence_step_back
-          actionLabel = 'DEFENCE / STEP BACK';
-          isDefended = true;
-          enc.playerStamina = Math.min(100, enc.playerStamina + 24);
-          // Stepping back on a telegraphed strike opens a crisp counter-jab
-          if (enc.telegraphActive) {
-            isCountered = true;
-            playerDamage = Math.max(10, Math.round(basePunchDamage * 0.65));
-            enc.bossHp = Math.max(0, enc.bossHp - playerDamage);
-          }
-        }
-
-        // Level 100 Final Boss Phase 2 Enrage at <= 50% HP
-        let phase2TriggeredNote = '';
-        if (enc.level === 100 && enc.bossHp > 0 && enc.bossHp <= enc.bossMaxHp * 0.5 && (enc.phase || 1) < 2) {
-          enc.phase = 2;
-          enc.bossAtk = Math.round(enc.bossAtk * 1.2);
-          enc.telegraphActive = true;
-          enc.telegraphText = `PHASE 2 ENRAGE! ${enc.bossName} unleashes Singularity Overdrive!`;
-          phase2TriggeredNote = ` ${enc.bossName} enters PHASE 2 ENRAGE!`;
-        }
-
-        const bossDefeated = enc.bossHp <= 0;
+        const playerDamage = turnRes.playerDamage;
+        const bossDamage = turnRes.opponentDamage;
+        const isCrit = turnRes.isCrit;
+        const isDefended = turnRes.isDefended;
+        const isCountered = turnRes.isCountered;
+        const bossDefeated = turnRes.opponentDefeated;
+        const playerDefeated = turnRes.playerDefeated;
+        let combatLog = turnRes.combatLog;
         let rewards: { xp: number; gold: number; firstTimeLevelClear: boolean } | undefined;
 
-        if (!bossDefeated) {
-          // Boss counter-turn
-          const incomingMult = enc.telegraphActive ? 1.65 : 1.0;
-          const bossVariance = 0.9 + Math.random() * 0.2;
-          const mitigation = Math.min(0.35, resAttr * 0.005);
-          const rawIncoming = enc.bossAtk * incomingMult * bossVariance * (1 - mitigation);
-
-          if (rawAction === 'defence_step_back') {
-            bossDamage = enc.telegraphActive
-              ? Math.max(2, Math.round(rawIncoming * 0.12))
-              : Math.max(3, Math.round(rawIncoming * 0.24));
-          } else {
-            bossDamage = Math.max(6, Math.round(rawIncoming));
-          }
-
-          enc.playerHp = Math.max(0, enc.playerHp - bossDamage);
-
-          // Set up next turn telegraph every ~3 turns (preserve Phase 2 immediate telegraph if just triggered)
-          const nextTurn = enc.turnCount + 1;
-          enc.turnCount = nextTurn;
-          if (!phase2TriggeredNote) {
-            const willTelegraphNext = nextTurn % 3 === 0;
-            enc.telegraphActive = willTelegraphNext;
-            enc.telegraphText = willTelegraphNext ? spec.template.signatureTelegraph : null;
-          }
-
-          if (rawAction === 'defence_step_back') {
-            combatLog = isCountered
-              ? `Stepped back & dodged ${enc.bossName}'s heavy attack, countering for ${playerDamage} DMG! Took only ${bossDamage} graze DMG.${phase2TriggeredNote}`
-              : `Raised guard & stepped back (+24 Stamina), blocking impact down to ${bossDamage} DMG.${phase2TriggeredNote}`;
-          } else {
-            const adaptNote = strikeAdapted ? ' [Boss adapted to repeated strike!]' : '';
-            combatLog = `${actionLabel} struck ${enc.bossName} for ${playerDamage} DMG${
-              isCrit ? ' (CRIT!)' : ''
-            }.${adaptNote} Boss countered for ${bossDamage} DMG.${phase2TriggeredNote}`;
-          }
-        } else {
+        if (bossDefeated) {
           enc.status = 'victory';
           enc.telegraphActive = false;
           enc.telegraphText = null;
+          enc.bossGuarding = false;
           const firstTimeLevelClear = enc.level > rec.highestClearedLevel;
           if (firstTimeLevelClear) {
             rec.highestClearedLevel = Math.min(100, enc.level);
           }
           rec.totalWins += 1;
-          // Auto-advance frontier level up to 100
           rec.dungeonLevel = Math.min(100, Math.max(rec.dungeonLevel, enc.level + 1));
 
           rewards = {
@@ -674,12 +612,16 @@ export function createDungeonService(
             );
           }
 
-          combatLog = `${actionLabel} felled ${enc.bossName} at Dungeon Level ${enc.level}! Earned +${spec.rewardXp} XP and +${spec.rewardGold} Gold.`;
-        }
-
-        const playerDefeated = !bossDefeated && enc.playerHp <= 0;
-        if (playerDefeated) {
+          combatLog = `${
+            rawAction === 'leg_attack'
+              ? 'LEG ATTACK'
+              : rawAction === 'defence_step_back'
+              ? 'COUNTER'
+              : 'PUNCH'
+          } felled ${enc.bossName} at Dungeon Level ${enc.level}! Earned +${spec.rewardXp} XP and +${spec.rewardGold} Gold.`;
+        } else if (playerDefeated) {
           enc.status = 'defeat';
+          enc.bossGuarding = false;
           combatLog = `You fell at Dungeon Level ${enc.level} against ${enc.bossName}. Catch your breath and challenge again!`;
         }
 
@@ -696,6 +638,10 @@ export function createDungeonService(
             isCrit,
             isDefended,
             isCountered,
+            guardBroken: turnRes.guardBroken,
+            bossBlocked: turnRes.opponentBlocked,
+            isSpecialAttack: turnRes.isSpecialAttack,
+            bossGuardingNext: turnRes.nextOpponentGuarding,
             bossDefeated,
             playerDefeated,
             combatLog,
