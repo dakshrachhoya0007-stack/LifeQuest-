@@ -342,7 +342,7 @@ export const createHabitServer = (params: {
 export const archiveHabitServer = (habitId: string) =>
   callRpc<any>('rpc_archive_habit', { p_habit_id: habitId });
 
-export const logWorkoutServer = (params: {
+export const logWorkoutServer = async (params: {
   exerciseType: string;
   exerciseName: string;
   durationMinutes: number;
@@ -351,8 +351,9 @@ export const logWorkoutServer = (params: {
   verifiedWithAetherVision: boolean;
   notes?: string;
   idempotencyKey?: string;
-}) =>
-  callRpc<any>('rpc_log_workout', {
+  userId?: string;
+}): Promise<RpcResult<any>> => {
+  const res = await callRpc<any>('rpc_log_workout', {
     p_exercise_type: params.exerciseType,
     p_exercise_name: params.exerciseName,
     p_duration_minutes: params.durationMinutes,
@@ -362,6 +363,41 @@ export const logWorkoutServer = (params: {
     p_notes: params.notes ?? null,
     p_idempotency_key: params.idempotencyKey || createIdempotencyKey(),
   });
+  if (res.ok || (!res.schemaMissing && getSupabase())) return res;
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/workouts/log', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(params),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not log workout.', data: payload };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to log workout.' };
+  }
+};
+
+export const fetchNutritionStateServer = async (
+  userId?: string,
+  timezone?: string
+): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const qs = timezone ? `?timezone=${encodeURIComponent(timezone)}` : '';
+    const httpRes = await fetchWithTimeout(`/api/nutrition/state${qs}`, { headers });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Unable to load nutrition state.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to load nutrition state.' };
+  }
+};
 
 export const logNutritionServer = async (params: {
   mealType: string;
@@ -371,7 +407,9 @@ export const logNutritionServer = async (params: {
   balancedNotes: string;
   idempotencyKey?: string;
   nutritionEstimate?: Record<string, any> | null;
-}) => {
+  userId?: string;
+  timezone?: string;
+}): Promise<RpcResult<any>> => {
   const baseArgs = {
     p_meal_type: params.mealType,
     p_title: params.title,
@@ -380,18 +418,98 @@ export const logNutritionServer = async (params: {
     p_balanced_notes: params.balancedNotes,
     p_idempotency_key: params.idempotencyKey || createIdempotencyKey(),
   };
-  const extendedRes = await callRpc<any>('rpc_log_nutrition', {
+  let extendedRes = await callRpc<any>('rpc_log_nutrition', {
     ...baseArgs,
     p_nutrition_estimate: params.nutritionEstimate ?? null,
   });
-  if (!extendedRes.ok && extendedRes.schemaMissing) {
-    return callRpc<any>('rpc_log_nutrition', baseArgs);
+  if (!extendedRes.ok && extendedRes.schemaMissing && getSupabase()) {
+    extendedRes = await callRpc<any>('rpc_log_nutrition', baseArgs);
   }
-  return extendedRes;
+  if (extendedRes.ok || (!extendedRes.schemaMissing && getSupabase())) {
+    return extendedRes;
+  }
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/nutrition/log', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(params),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not log meal.', data: payload };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to log meal.' };
+  }
 };
 
-export const logWaterGlassServer = () => callRpc<any>('rpc_log_water_glass');
-export const resetWaterDailyServer = () => callRpc<any>('rpc_reset_water_daily');
+export const deleteNutritionMealServer = async (
+  mealId: string,
+  userId?: string
+): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const httpRes = await fetchWithTimeout(
+      `/api/nutrition/meal/${encodeURIComponent(mealId)}`,
+      { method: 'DELETE', headers }
+    );
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not remove meal.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to remove meal.' };
+  }
+};
+
+export const logWaterGlassServer = async (
+  userId?: string,
+  timezone?: string
+): Promise<RpcResult<any>> => {
+  const res = await callRpc<any>('rpc_log_water_glass');
+  if (res.ok || (!res.schemaMissing && getSupabase())) return res;
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const httpRes = await fetchWithTimeout('/api/nutrition/water', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ timezone }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not log water.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to log water.' };
+  }
+};
+
+export const resetWaterDailyServer = async (
+  userId?: string,
+  timezone?: string
+): Promise<RpcResult<any>> => {
+  const res = await callRpc<any>('rpc_reset_water_daily');
+  if (res.ok || (!res.schemaMissing && getSupabase())) return res;
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const httpRes = await fetchWithTimeout('/api/nutrition/water/reset', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ timezone }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not reset water.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to reset water.' };
+  }
+};
 
 export const claimQuestServer = async (
   questId: string,
@@ -455,6 +573,112 @@ export const purchaseShopItemServer = (itemId: string, idempotencyKey = createId
 
 export const toggleBuffServer = (buffId: string) =>
   callRpc<any>('rpc_toggle_buff', { p_buff_id: buffId });
+
+export const fetchDungeonStateServer = async (userId?: string): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const httpRes = await fetchWithTimeout('/api/dungeons/state', { headers });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not load Dungeon state.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to load Dungeon state.' };
+  }
+};
+
+export const startDungeonBattleServer = async (params: {
+  userId?: string;
+  targetLevel?: number;
+  playerLevel?: number;
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/start', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        targetLevel: params.targetLevel,
+        playerStats: { level: params.playerLevel || 1 },
+      }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not start Dungeon battle.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to start Dungeon battle.' };
+  }
+};
+
+export const playDungeonTurnServer = async (params: {
+  userId?: string;
+  action: 'punch' | 'leg_attack' | 'defence_step_back';
+  attributes?: { strength?: number; agility?: number; resilience?: number; level?: number };
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/turn', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        action: params.action,
+        attributes: params.attributes,
+      }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Dungeon combat turn failed.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Dungeon combat turn failed.' };
+  }
+};
+
+export const resetDungeonBattleServer = async (userId?: string): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/reset', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({}),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not reset Dungeon battle.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to reset Dungeon battle.' };
+  }
+};
+
+export const rivalsDuelRoundServer = async (params: {
+  userId?: string;
+  matchId?: string;
+  won: boolean;
+  turns: number;
+  timezone?: string;
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/rivals/duel-round', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(params),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not record duel victory.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to record duel victory.' };
+  }
+};
 
 export const discoverBossWeaknessServer = (kingdomId: string) =>
   callRpc<any>('rpc_discover_boss_weakness', { p_kingdom_id: kingdomId });
@@ -1176,6 +1400,7 @@ export const generateDailyQuestsAiServer = async (payload: {
     focusNote?: string;
   };
   recentQuestTitles?: string[];
+  userId?: string;
 }): Promise<
   RpcResult<{
     adaptiveTier: AdaptiveDifficultyTier;
@@ -1184,7 +1409,7 @@ export const generateDailyQuestsAiServer = async (payload: {
   }>
 > => {
   try {
-    const headers = await getLifequestAuthHeaders(undefined, true);
+    const headers = await getLifequestAuthHeaders(payload.userId, true);
     const res = await fetchWithTimeout(
       '/api/ai/generate-daily-quests',
       {
@@ -1221,9 +1446,10 @@ export const generateDailyQuestReportAiServer = async (payload: {
   reportDate: string;
   yesterdayDate: string;
   metrics: Record<string, any>;
+  userId?: string;
 }): Promise<RpcResult<DailyQuestReportData>> => {
   try {
-    const headers = await getLifequestAuthHeaders(undefined, true);
+    const headers = await getLifequestAuthHeaders(payload.userId, true);
     const res = await fetchWithTimeout(
       '/api/ai/daily-quest-report',
       {

@@ -6,18 +6,15 @@ import { getHeroById } from '../../data/heroesData';
 import {
   LayoutDashboard,
   User,
-  Activity,
   Apple,
   Camera,
   Flame,
   Trophy,
-  Map,
   Users,
   Settings,
   X,
   Flag,
   Award,
-  ShoppingBag,
   Crown,
   Lock,
   Landmark,
@@ -25,6 +22,7 @@ import {
   Calendar,
   Bell,
   Scroll,
+  Swords,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { PresenceBadge } from '../Brand/PresenceBadge';
@@ -109,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
-      title: 'Command & Training',
+      title: 'Adventure',
       items: [
         {
           id: 'dashboard',
@@ -117,24 +115,43 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           icon: LayoutDashboard,
         },
         {
-          id: 'progression',
-          label: 'Quests & Achievements',
-          subtitle: 'Bounties, Calendar & Skills',
-          icon: Scroll,
-          badge: claimableProgressionCount,
-          goldHighlight: claimableProgressionCount > 0,
-        },
-        {
           id: 'character',
           label: 'Character Profile',
           subtitle: 'Hero Dossier & Trophies',
           icon: User,
         },
-        { id: 'fitness', label: 'Fitness Log', icon: Activity },
-        { id: 'nutrition', label: 'Nutrition & Meals', icon: Apple },
-        { id: 'aether-vision', label: 'Aether Vision AI', icon: Camera },
-        { id: 'boss-battles', label: 'Boss Battles', icon: Flame },
-        { id: 'storyline', label: 'World of Aetheria', icon: Map },
+        {
+          id: 'progression',
+          label: 'Progression',
+          subtitle: 'Quests, Achievements & Skills',
+          icon: Scroll,
+          badge: claimableProgressionCount,
+          goldHighlight: claimableProgressionCount > 0,
+        },
+        {
+          id: 'boss-battles',
+          label: 'Dungeons',
+          subtitle: '10-Tier 2D Boss Trials',
+          icon: Flame,
+        },
+        {
+          id: 'museum',
+          label: 'Record Museum',
+          icon: Landmark,
+        },
+      ],
+    },
+    {
+      title: 'Wellness',
+      items: [
+        {
+          id: 'vision-training',
+          label: 'Vision Training',
+          subtitle: 'AI Camera & Workout Log',
+          icon: Camera,
+        },
+        { id: 'nutrition', label: 'Nutrition & Meal', icon: Apple },
+        { id: 'mentor', label: 'AI Fitness Mentor', icon: Brain },
       ],
     },
     {
@@ -150,27 +167,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {
           id: 'seasons',
           label: 'Battle Pass',
-          subtitle: 'Seasonal Rewards Track',
+          subtitle: '50-Tier Seasonal Rewards',
           icon: Crown,
           badge: claimableSeasonCount,
           goldHighlight: claimableSeasonCount > 0,
         },
         {
           id: 'rivals',
-          label: 'Rivals Arena',
-          icon: Trophy,
+          label: 'Fight in Rivals',
+          subtitle: '2D PvP Duel Arena',
+          icon: Swords,
           badge: pendingRivalsCount,
         },
-        { id: 'guilds', label: 'Guilds & Territory', icon: Flag, badge: guildInvites.length },
+        { id: 'guilds', label: 'Guilds', icon: Flag, badge: guildInvites.length },
         { id: 'events', label: 'Community Events', icon: Calendar },
       ],
     },
     {
-      title: 'Sanctuary & System',
+      title: 'System',
       items: [
-        { id: 'mentor', label: 'AI Fitness Mentor', icon: Brain },
-        { id: 'museum', label: 'Records Museum', icon: Landmark },
-        { id: 'store', label: 'Royal Treasury Store', icon: ShoppingBag },
         {
           id: 'hall-of-legends',
           label: 'Hall of Legends',
@@ -210,6 +225,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         activeTab === 'daily-calendar'
       );
     }
+    if (id === 'boss-battles') {
+      return activeTab === 'boss-battles' || activeTab === 'dungeons';
+    }
     if (id === 'character') {
       return (
         activeTab === 'character' ||
@@ -218,14 +236,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         activeTab === 'trophies'
       );
     }
-    if (id === 'store') {
-      return activeTab === 'store' || activeTab === 'marketplace';
-    }
     if (id === 'guilds') {
       return activeTab === 'guilds' || activeTab === 'territory-wars';
     }
     if (id === 'events') {
       return activeTab === 'events' || activeTab === 'decisions';
+    }
+    if (id === 'vision-training') {
+      return (
+        activeTab === 'vision-training' ||
+        activeTab === 'fitness' ||
+        activeTab === 'aether-vision'
+      );
     }
     return activeTab === id;
   };
@@ -389,7 +411,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
         {/* Quiet Footer */}
         <div className="px-4 py-3 border-t border-[#1E3A63] text-[11px] text-[#647A9E] flex items-center justify-between">
-          <span>World of Aetheria</span>
+          <span>FITNESSFIGHT</span>
           <span className="font-mono text-[#38D9F5] tabular-nums">{stats.aetherRank}</span>
         </div>
       </aside>

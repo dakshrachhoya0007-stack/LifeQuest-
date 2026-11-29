@@ -295,11 +295,11 @@ export const FitnessCommandCenter: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('aether-vision')}
+            onClick={() => setActiveTab('vision-training')}
             className="lq-btn-primary px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5 text-[#38D9F5]" />
-            Aether Vision Training
+            Vision Training
           </button>
         </div>
       </div>

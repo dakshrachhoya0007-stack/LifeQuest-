@@ -87,7 +87,11 @@ import {
   SpectatorLiveMatchSummary,
   RankedDivisionName,
   PlayerLoadout,
+  DungeonCombatAction,
+  DungeonStatePayload,
+  DungeonTurnOutcome,
 } from '../types/game';
+import { estimateManualMealNutrition } from '../utils/nutritionGuidance';
 import { createEmptySkillTreeState, type VerifiedActivityMetadata } from '../data/skillTreeData';
 import { DEFAULT_SERVER_NOTIFICATION_PREFS } from '../data/polish2Data';
 import {
@@ -264,9 +268,16 @@ import {
   createHabitServer,
   archiveHabitServer,
   logWorkoutServer,
+  fetchNutritionStateServer,
   logNutritionServer,
+  deleteNutritionMealServer,
   logWaterGlassServer,
   resetWaterDailyServer,
+  fetchDungeonStateServer,
+  startDungeonBattleServer,
+  playDungeonTurnServer,
+  resetDungeonBattleServer,
+  rivalsDuelRoundServer,
   claimQuestServer,
   claimAchievementServer,
   fetchShopCatalogServer,
@@ -394,6 +405,8 @@ interface GameContextType {
   setProgressionSubTab: (subTab: 'quests' | 'skill-tree') => void;
   questHubSubTab: 'board' | 'calendar' | 'achievements';
   setQuestHubSubTab: (subTab: 'board' | 'calendar' | 'achievements') => void;
+  visionSubTab: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout';
+  setVisionSubTab: (subTab: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout') => void;
   // Polish 2.0 Phase 1: Advanced Player Identity
   identityState: PlayerIdentityState | null;
   identityLoading: boolean;
@@ -583,6 +596,17 @@ interface GameContextType {
     durationMinutes: number;
     reflection: string;
   }) => Promise<SkillActivityAwardResult>;
+  // Level-Based 2D Arcade Dungeons
+  dungeonState: DungeonStatePayload | null;
+  dungeonLoading: boolean;
+  refreshDungeonState: () => Promise<void>;
+  startDungeonBattle: (targetLevel?: number) => Promise<{
+    success: boolean;
+    state?: DungeonStatePayload;
+    error?: string;
+  }>;
+  playDungeonTurn: (action: DungeonCombatAction) => Promise<DungeonTurnOutcome>;
+  resetDungeonBattle: () => Promise<void>;
   // Phase 2: Weekly Boss Battles
   weeklyBossState: WeeklyBossStatePayload | null;
   weeklyBossLoading: boolean;
@@ -627,6 +651,11 @@ interface GameContextType {
     division?: string;
   }) => Promise<{ ok: boolean; leaderboard?: CompetitiveLeaderboardEntry[]; error?: string }>;
   blockRivalUser: (targetUserId: string, unblock?: boolean) => Promise<{ success: boolean; error?: string }>;
+  playRivalsDuelRound: (params: {
+    matchId?: string;
+    won: boolean;
+    turns: number;
+  }) => Promise<{ success: boolean; error?: string; pointsAwarded?: number; duplicateCapReached?: boolean }>;
   // Phase 4: AI Fitness Mentor
   mentorMessages: MentorChatMessage[];
   mentorQuests: MentorRecommendedQuest[];
@@ -764,6 +793,7 @@ interface GameContextType {
       aetherPoints: number;
     };
   }>;
+  deleteMeal: (mealId: string) => Promise<{ success: boolean; error?: string }>;
   addWaterGlass: () => void;
   resetWaterGlasses: () => void;
   // Boss Battle Actions
@@ -893,13 +923,16 @@ const ROUTE_TO_TAB: Record<string, string> = {
   '/habits': 'quests',
   '/profile': 'character',
   '/character': 'character',
-  '/workouts': 'fitness',
-  '/fitness': 'fitness',
+  '/workouts': 'vision-training',
+  '/fitness': 'vision-training',
   '/nutrition': 'nutrition',
-  '/aether-vision': 'aether-vision',
+  '/aether-vision': 'vision-training',
+  '/vision-training': 'vision-training',
   '/boss-battles': 'boss-battles',
+  '/dungeons': 'boss-battles',
   '/weekly-boss': 'boss-battles',
-  '/storyline': 'storyline',
+  '/storyline': 'dashboard',
+  '/store': 'dashboard',
   '/social': 'social',
   '/rivals': 'rivals',
   '/mentor': 'mentor',
@@ -1105,6 +1138,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [questHubSubTab, setQuestHubSubTabState] = useState<
     'board' | 'calendar' | 'achievements'
   >('board');
+  const [visionSubTab, setVisionSubTabState] = useState<
+    'workout_media' | 'live_camera' | 'food_photo' | 'log_workout'
+  >('workout_media');
   const [identityState, setIdentityState] = useState<PlayerIdentityState | null>(null);
   const [identityLoading, setIdentityLoading] = useState<boolean>(false);
   const [notificationPreferences, setNotificationPreferences] = useState<ServerNotificationPreferences>(
@@ -1145,7 +1181,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [skillTreeLoading, setSkillTreeLoading] = useState<boolean>(false);
   const [lastSkillAwardBanner, setLastSkillAwardBanner] =
     useState<SkillActivityAwardResult | null>(null);
-  // Phases 2-6 Ecosystem State
+  // Phases 2-6 Ecosystem & Dungeon State
+  const [dungeonState, setDungeonState] = useState<DungeonStatePayload | null>(null);
+  const [dungeonLoading, setDungeonLoading] = useState<boolean>(false);
   const [weeklyBossState, setWeeklyBossState] = useState<WeeklyBossStatePayload | null>(null);
   const [weeklyBossLoading, setWeeklyBossLoading] = useState<boolean>(false);
   const [rivalsState, setRivalsState] = useState<RivalsStateResponse | null>(null);
@@ -1169,7 +1207,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const DEFAULT_RECLAIM_HONOR: ReclaimHonorQuestState = {
     objectives: {
       visit_fitness: false,
-      visit_shop: false,
       open_quest_board: false,
       view_attributes: false,
       complete_habit: false,
@@ -1233,7 +1270,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...parsed,
           objectives: {
             visit_fitness: Boolean(parsed?.objectives?.visit_fitness),
-            visit_shop: Boolean(parsed?.objectives?.visit_shop),
             open_quest_board: Boolean(parsed?.objectives?.open_quest_board),
             view_attributes: Boolean(parsed?.objectives?.view_attributes),
             complete_habit: Boolean(parsed?.objectives?.complete_habit),
@@ -1428,6 +1464,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const setVisionSubTab = (
+    subTab: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout'
+  ) => {
+    sound.playClick();
+    setVisionSubTabState(subTab);
+  };
+
   const setActiveTab = (tab: string) => {
     if (!isAuthenticated || !user) return;
     sound.playClick();
@@ -1454,15 +1497,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCharacterSubTabState('overview');
       setActiveTabState('character');
       updateReclaimHonorObjective('view_attributes');
-    } else if (tab === 'marketplace') {
-      setStoreSubTabState('marketplace');
-      setActiveTabState('store');
+    } else if (tab === 'marketplace' || tab === 'store' || tab === 'storyline') {
+      setActiveTabState('dashboard');
     } else if (tab === 'territory-wars') {
       setGuildsSubTabState('territory-wars');
       setActiveTabState('guilds');
     } else if (tab === 'decisions') {
       setEventsSubTabState('decisions');
       setActiveTabState('events');
+    } else if (tab === 'dungeons') {
+      setActiveTabState('boss-battles');
     } else if (tab === 'rivals') {
       setActiveTabState('rivals');
     } else if (tab === 'social') {
@@ -1488,24 +1532,32 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (tab === 'progression') {
       setActiveTabState('progression');
       if (progressionSubTab === 'quests') updateReclaimHonorObjective('open_quest_board');
+    } else if (tab === 'fitness') {
+      setVisionSubTabState('log_workout');
+      setActiveTabState('vision-training');
+    } else if (tab === 'aether-vision') {
+      setVisionSubTabState('workout_media');
+      setActiveTabState('vision-training');
+    } else if (tab === 'vision-training') {
+      setActiveTabState('vision-training');
     } else {
       setActiveTabState(tab);
     }
 
     // Genuine interactive navigation tracking for "Reclaim Your Honor"
-    if (tab === 'fitness' || tab === 'aether-vision') updateReclaimHonorObjective('visit_fitness');
-    if (tab === 'store') updateReclaimHonorObjective('visit_shop');
+    if (tab === 'fitness' || tab === 'aether-vision' || tab === 'vision-training') {
+      updateReclaimHonorObjective('visit_fitness');
+    }
     if (tab === 'quests') updateReclaimHonorObjective('open_quest_board');
     if (tab === 'character') updateReclaimHonorObjective('view_attributes');
     if (tab === 'dashboard') {
       setReclaimHonorQuest(prev => {
-        const priorFiveMet =
+        const priorFourMet =
           prev.objectives.visit_fitness &&
-          prev.objectives.visit_shop &&
           prev.objectives.open_quest_board &&
           prev.objectives.view_attributes &&
           prev.objectives.complete_habit;
-        if (!priorFiveMet || prev.objectives.return_castle) return prev;
+        if (!priorFourMet || prev.objectives.return_castle) return prev;
         const nextObj = { ...prev.objectives, return_castle: true };
         return {
           ...prev,
@@ -2305,6 +2357,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (r.ok && r.matches) setSpectatorMatches(r.matches);
             if (r.ok && r.followedCompetitorIds) setFollowedCompetitorIds(r.followedCompetitorIds);
           }),
+          fetchDungeonStateServer(sbUser.id).then(r => {
+            if (r.ok && r.data?.success !== false) {
+              setDungeonState(r.data as DungeonStatePayload);
+            }
+          }),
         ]);
         const hydratedWorkouts = Array.isArray(cloudRes.workoutSessions) ? cloudRes.workoutSessions : [];
         const hydratedHabits = Array.isArray(cloudRes.gameState?.habits) ? cloudRes.gameState!.habits : [];
@@ -2485,6 +2542,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     cloudHydratedRef.current = true;
+    setUnifiedBackendReady(true);
 
     const [
       skillRes,
@@ -2493,6 +2551,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       calRes,
       walletRes,
       claimsRes,
+      nutritionRes,
+      dungeonRes,
+      mentorRes,
+      rivalRes,
+      bossRes,
     ] = await Promise.all([
       fetchSkillTreeStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchSeasonStateServer(account.id, 1, 10).catch(() => ({ ok: false as const })),
@@ -2504,6 +2567,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
         .then(r => r.json())
         .catch(() => null),
+      fetchNutritionStateServer(account.id, tz).catch(() => ({ ok: false as const })),
+      fetchDungeonStateServer(account.id).catch(() => ({ ok: false as const })),
+      fetchAiMentorStateServer(account.id).catch(() => ({ ok: false as const })),
+      fetchRivalsArenaStateServer({
+        userId: account.id,
+        username: account.username,
+        characterClass: account.characterClass,
+        level: Number(localSnap?.stats?.level ?? 1),
+      }).catch(() => ({ ok: false as const })),
+      fetchWeeklyBossStateServer(account.id, 1, 10, tz).catch(() => ({ ok: false as const })),
     ]);
 
     if ('ok' in skillRes && skillRes.ok && (skillRes as any).data?.state) {
@@ -2526,6 +2599,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const w = (walletRes as any).wallet;
       setWalletState(w);
       setStats(prev => ({ ...prev, gold: w.goldBalance }));
+    }
+    if ('ok' in nutritionRes && nutritionRes.ok && (nutritionRes as any).data) {
+      const nData = (nutritionRes as any).data;
+      if (Array.isArray(nData.meals) && nData.meals.length > 0) {
+        setMeals(nData.meals);
+      }
+      if (typeof nData.waterGlasses === 'number') {
+        setWaterGlasses(nData.waterGlasses);
+      }
+    }
+    if ('ok' in dungeonRes && dungeonRes.ok && (dungeonRes as any).data?.success !== false) {
+      setDungeonState((dungeonRes as any).data as DungeonStatePayload);
+    }
+    if ('ok' in mentorRes && mentorRes.ok && (mentorRes as any).data) {
+      const mData = (mentorRes as any).data;
+      setMentorMessages(mData.messages || []);
+      setMentorQuests(mData.recommendedQuests || []);
+      setMentorWeeklyAnalysis(mData.latestWeeklyAnalysis || null);
+    }
+    if ('ok' in rivalRes && rivalRes.ok && (rivalRes as any).data) {
+      setRivalsState((rivalRes as any).data);
+    }
+    if ('ok' in bossRes && bossRes.ok && (bossRes as any).data) {
+      setWeeklyBossState((bossRes as any).data);
     }
     if (claimsRes?.success) {
       const claimedQuestIds = new Set(
@@ -3513,8 +3610,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       idempotencyKey?: string;
     }
   ) => {
-    if (!unifiedBackendReady || !user) {
-      return { success: false, error: 'Unable to connect to realm services right now. Please try again shortly.' };
+    if (!user) {
+      return { success: false, error: 'Please sign in to log a workout.' };
     }
 
     const { idempotencyKey, ...sessionPayload } = session;
@@ -3527,6 +3624,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       verifiedWithAetherVision: sessionPayload.verifiedWithAetherVision,
       notes: sessionPayload.notes,
       idempotencyKey,
+      userId: user.id,
     });
 
     if (!res.ok || res.data?.success === false) {
@@ -3538,7 +3636,32 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!deduplicated) {
       sound.playVictory();
     }
-    if (res.data?.profile) syncProfileWithCelebration(res.data.profile);
+    if (res.data?.profile) {
+      syncProfileWithCelebration(res.data.profile);
+    } else if (!deduplicated) {
+      const addXp = Number(res.data?.session?.xp_awarded ?? 0);
+      const addGold = Number(res.data?.session?.gold_awarded ?? 0);
+      const addReps = Number(sessionPayload.repetitions ?? 0);
+      setStats(prev => {
+        let nextLevel = prev.level;
+        let nextXp = prev.playerXP + addXp;
+        let nextReq = prev.playerXPNextLevel;
+        while (nextXp >= nextReq) {
+          nextXp -= nextReq;
+          nextLevel += 1;
+          nextReq = Math.round(nextReq * 1.25);
+        }
+        return {
+          ...prev,
+          level: nextLevel,
+          playerXP: nextXp,
+          playerXPNextLevel: nextReq,
+          gold: prev.gold + addGold,
+          totalWorkoutsCompleted: prev.totalWorkoutsCompleted + 1,
+          totalVerifiedReps: prev.totalVerifiedReps + (sessionPayload.verifiedWithAetherVision ? addReps : 0),
+        };
+      });
+    }
 
     const srv = res.data.session;
     const isVerified = sessionPayload.verifiedWithAetherVision;
@@ -3664,11 +3787,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logMeal = async (
     meal: Omit<Meal, 'id' | 'timestamp'> & { idempotencyKey?: string }
   ) => {
-    if (!unifiedBackendReady || !user) {
-      return { success: false, error: 'Unable to connect to realm services right now. Please try again shortly.' };
+    if (!user) {
+      return { success: false, error: 'Please sign in to log a meal.' };
     }
 
     const { idempotencyKey, ...mealPayload } = meal;
+    const resolvedEstimate =
+      mealPayload.nutritionEstimate ||
+      estimateManualMealNutrition({
+        title: mealPayload.title,
+        foodItems: mealPayload.foodItems,
+        mealType: mealPayload.mealType,
+        dietaryCategory: mealPayload.dietaryCategory,
+      });
+
+    const tz = user.timezone || getUserTimezone();
     const res = await logNutritionServer({
       mealType: mealPayload.mealType,
       title: mealPayload.title,
@@ -3676,7 +3809,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dietaryCategory: mealPayload.dietaryCategory,
       balancedNotes: mealPayload.balancedNotes,
       idempotencyKey,
-      nutritionEstimate: mealPayload.nutritionEstimate ?? null,
+      nutritionEstimate: resolvedEstimate,
+      userId: user.id,
+      timezone: tz,
     });
 
     if (!res.ok || res.data?.success === false) {
@@ -3688,21 +3823,46 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!deduplicated) {
       sound.playQuestComplete();
     }
-    if (res.data?.profile) syncProfileWithCelebration(res.data.profile);
 
     const srv = res.data.meal;
     const playerXp = Number(srv?.xp_awarded ?? 0);
     const gold = Number(srv?.gold_awarded ?? 0);
     const aetherPoints = Number(srv?.aether_points_awarded ?? 0);
 
+    if (res.data?.profile) {
+      syncProfileWithCelebration(res.data.profile);
+    } else if (!deduplicated && !dailyCapReached && (playerXp > 0 || gold > 0)) {
+      const walletGold =
+        typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
+      setStats(prev => {
+        let nextLevel = prev.level;
+        let nextXp = prev.playerXP + playerXp;
+        let nextReq = prev.playerXPNextLevel;
+        while (nextXp >= nextReq) {
+          nextXp -= nextReq;
+          nextLevel += 1;
+          nextReq = Math.round(nextReq * 1.25);
+        }
+        return {
+          ...prev,
+          level: nextLevel,
+          playerXP: nextXp,
+          playerXPNextLevel: nextReq,
+          gold: walletGold ?? prev.gold + gold,
+        };
+      });
+      if (res.data?.wallet) {
+        setWalletState(res.data.wallet);
+      }
+    }
+
     const savedMeal: Meal = {
       ...mealPayload,
       id: srv?.id || 'meal-' + Date.now(),
       timestamp: srv?.logged_at || new Date().toISOString(),
       nutritionEstimate:
-        mealPayload.nutritionEstimate ||
         (srv?.meal_data?.nutritionEstimate as Meal['nutritionEstimate']) ||
-        undefined,
+        resolvedEstimate,
     };
 
     setMeals(prev => {
@@ -3773,10 +3933,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   };
 
-  const addWaterGlass = () => {
-    if (!unifiedBackendReady || !user) return;
+  const deleteMeal = async (mealId: string): Promise<{ success: boolean; error?: string }> => {
+    if (!user) return { success: false, error: 'Authentication required.' };
     sound.playClick();
-    logWaterGlassServer().then(res => {
+    const res = await deleteNutritionMealServer(mealId, user.id);
+    if (!res.ok) {
+      return { success: false, error: res.error || 'Could not remove meal.' };
+    }
+    setMeals(prev => prev.filter(m => m.id !== mealId));
+    return { success: true };
+  };
+
+  const addWaterGlass = () => {
+    if (!user) return;
+    sound.playClick();
+    const tz = user.timezone || getUserTimezone();
+    logWaterGlassServer(user.id, tz).then(res => {
       if (res.ok && res.data?.success) {
         if (typeof res.data.glassesCount === 'number') {
           setWaterGlasses(res.data.glassesCount);
@@ -3786,7 +3958,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setBuffs(buffList =>
             buffList.map(b => (b.id === 'buff-4' ? { ...b, active: true, usesRemaining: 2 } : b))
           );
-          const todayKey = getPeriodKeyForFrequency('daily', user.timezone || getUserTimezone());
+          if (!res.data.profile) {
+            applyCentralRewardGrant('Daily Hydration Goal (8/8)', 25, 15);
+          }
+          const todayKey = getPeriodKeyForFrequency('daily', tz);
           void awardVerifiedSkillActivityInternal({
             activityType: 'recovery_habit',
             idempotencyKey: `water_goal:${todayKey}`,
@@ -3802,9 +3977,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const resetWaterGlasses = () => {
-    if (!unifiedBackendReady) return;
+    if (!user) return;
     sound.playClick();
-    resetWaterDailyServer().then(res => {
+    const tz = user.timezone || getUserTimezone();
+    resetWaterDailyServer(user.id, tz).then(res => {
       if (res.ok && res.data?.success) {
         setWaterGlasses(0);
       }
@@ -4024,6 +4200,162 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
       }
     });
+  };
+
+  // --- LEVEL-BASED 2D ARCADE DUNGEONS ---
+  const refreshDungeonState = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    setDungeonLoading(true);
+    try {
+      const res = await fetchDungeonStateServer(uid);
+      if (res.ok && res.data?.success !== false) {
+        setDungeonState(res.data as DungeonStatePayload);
+      }
+    } finally {
+      setDungeonLoading(false);
+    }
+  };
+
+  const startDungeonBattle = async (targetLevel?: number) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    setDungeonLoading(true);
+    try {
+      const res = await startDungeonBattleServer({
+        userId: uid,
+        targetLevel,
+        playerLevel: stats.level,
+      });
+      if (!res.ok || res.data?.success === false) {
+        return { success: false, error: res.error || res.data?.error || 'Could not start Dungeon battle.' };
+      }
+      const nextState = res.data as DungeonStatePayload;
+      setDungeonState(nextState);
+      setQuests(qList =>
+        qList.map(q => (q.id === 'q-6' ? { ...q, progress: 1, completed: true } : q))
+      );
+      sound.playClick();
+      return { success: true, state: nextState };
+    } finally {
+      setDungeonLoading(false);
+    }
+  };
+
+  const playDungeonTurn = async (action: DungeonCombatAction): Promise<DungeonTurnOutcome> => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) {
+      return {
+        success: false,
+        playerDamage: 0,
+        bossDamage: 0,
+        isCrit: false,
+        isDefended: false,
+        isCountered: false,
+        bossDefeated: false,
+        playerDefeated: false,
+        combatLog: 'Please sign in to fight.',
+        error: 'Authentication required.',
+      };
+    }
+    const res = await playDungeonTurnServer({
+      userId: uid,
+      action,
+      attributes: {
+        strength: rpgAttributes.strength,
+        agility: rpgAttributes.agility,
+        resilience: rpgAttributes.resilience,
+        level: stats.level,
+      },
+    });
+    if (!res.ok || res.data?.success === false) {
+      const msg = res.data?.error || res.error || 'Combat turn failed.';
+      return {
+        success: false,
+        playerDamage: 0,
+        bossDamage: 0,
+        isCrit: false,
+        isDefended: false,
+        isCountered: false,
+        bossDefeated: false,
+        playerDefeated: false,
+        combatLog: msg,
+        error: msg,
+      };
+    }
+
+    const d = res.data;
+    setDungeonState({
+      dungeonLevel: d.dungeonLevel,
+      highestClearedLevel: d.highestClearedLevel,
+      maxSelectableLevel: d.maxSelectableLevel,
+      totalWins: d.totalWins,
+      bossSpec: d.bossSpec,
+      bossTiers: d.bossTiers,
+      activeEncounter: d.activeEncounter,
+    });
+
+    if (d.bossDefeated) {
+      sound.playVictory();
+      confetti({
+        particleCount: 110,
+        spread: 85,
+        origin: { y: 0.5 },
+        colors: ['#FFD978', '#00D9FF', '#38D9F5'],
+      });
+      const xpGain = Number(d.rewards?.xp ?? 0);
+      const goldGain = Number(d.rewards?.gold ?? 0);
+      const clearedLv = Number(d.activeEncounter?.level ?? d.highestClearedLevel ?? 1);
+      applyCentralRewardGrant(
+        `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`,
+        xpGain,
+        goldGain
+      );
+      setStats(prev => ({
+        ...prev,
+        totalBossesDefeated: prev.totalBossesDefeated + 1,
+      }));
+      setAchievements(achList =>
+        achList.map(a => {
+          if (a.id === 'ach-4') return { ...a, progress: 1, unlocked: true };
+          if (a.id === 'ach-6') {
+            const nextProg = Math.min(Math.max(a.progress + 1, Number(d.totalWins || 1)), 5);
+            return { ...a, progress: nextProg, unlocked: nextProg >= 5 };
+          }
+          return a;
+        })
+      );
+    } else if (d.playerDefeated) {
+      sound.playClick();
+    } else if (d.isDefended) {
+      sound.playBuffActivation();
+    } else {
+      sound.playClick();
+    }
+
+    return {
+      success: true,
+      actionUsed: d.actionUsed,
+      playerDamage: Number(d.playerDamage || 0),
+      bossDamage: Number(d.bossDamage || 0),
+      isCrit: Boolean(d.isCrit),
+      isDefended: Boolean(d.isDefended),
+      isCountered: Boolean(d.isCountered),
+      bossDefeated: Boolean(d.bossDefeated),
+      playerDefeated: Boolean(d.playerDefeated),
+      combatLog: String(d.combatLog || ''),
+      rewards: d.rewards,
+    };
+  };
+
+  const resetDungeonBattle = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    sound.playClick();
+    const res = await resetDungeonBattleServer(uid);
+    if (res.ok && res.data?.success !== false) {
+      setDungeonState(res.data as DungeonStatePayload);
+    }
   };
 
   // Achievement Claiming (Strictly Server-Authoritative & In-Flight Locked)
@@ -5052,6 +5384,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.success) {
         return { success: false, error: res.error };
       }
+    } else {
+      const accounts = readLocalAccounts();
+      const idx = accounts.findIndex(a => a.id === updated.id);
+      if (idx >= 0) {
+        accounts[idx] = { ...accounts[idx], user: updated };
+        writeLocalAccounts(accounts);
+      }
     }
     return { success: true };
   };
@@ -5323,7 +5662,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimReclaimHonorReward = async (): Promise<{ success: boolean; error?: string }> => {
     if (!reclaimHonorQuest.completed) {
-      return { success: false, error: 'Complete all 6 Reclaim Your Honor objectives first.' };
+      return { success: false, error: 'Complete all 5 Reclaim Your Honor objectives first.' };
     }
     if (reclaimHonorQuest.claimed) {
       return { success: false, error: 'Starter quest reward has already been claimed.' };
@@ -5633,6 +5972,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       const res = await generateDailyQuestsAiServer({
+        userId: user.id,
         periodKey: todayKey,
         checkIn,
         recentQuestTitles: aiMentorMemory.recentQuestTitles,
@@ -5925,6 +6265,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       const res = await generateDailyQuestReportAiServer({
+        userId: user.id,
         reportDate: todayKey,
         yesterdayDate: yesterdayKey,
         metrics: {
@@ -7169,6 +7510,39 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     }
     return { success: false, error: res.error };
+  };
+
+  const playRivalsDuelRound = async (params: {
+    matchId?: string;
+    won: boolean;
+    turns: number;
+  }) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const tz = user?.timezone || getUserTimezone();
+    const res = await rivalsDuelRoundServer({
+      userId: uid,
+      matchId: params.matchId,
+      won: params.won,
+      turns: params.turns,
+      timezone: tz,
+    });
+    if (!res.ok || res.data?.success === false) {
+      return { success: false, error: res.error || res.data?.error || 'Could not record duel result.' };
+    }
+    if (res.data?.state) {
+      setRivalsState(res.data.state);
+    } else {
+      await refreshRivalsState();
+    }
+    if (params.won && Number(res.data?.pointsAwarded || 0) > 0) {
+      sound.playVictory();
+    }
+    return {
+      success: true,
+      pointsAwarded: Number(res.data?.pointsAwarded || 0),
+      duplicateCapReached: Boolean(res.data?.duplicateCapReached),
+    };
   };
 
   // --- PHASE 4: AI FITNESS MENTOR ---
@@ -8540,6 +8914,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProgressionSubTab,
         questHubSubTab,
         setQuestHubSubTab,
+        visionSubTab,
+        setVisionSubTab,
         identityState,
         identityLoading,
         refreshIdentityState,
@@ -8654,6 +9030,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unlockSkillNode,
         claimSkillMilestone,
         logVerifiedStudySession,
+        dungeonState,
+        dungeonLoading,
+        refreshDungeonState,
+        startDungeonBattle,
+        playDungeonTurn,
+        resetDungeonBattle,
         weeklyBossState,
         weeklyBossLoading,
         refreshWeeklyBossState,
@@ -8673,6 +9055,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateRivalsPrivacy,
         fetchRivalsLeaderboard,
         blockRivalUser,
+        playRivalsDuelRound,
         mentorMessages,
         mentorQuests,
         mentorWeeklyAnalysis,
@@ -8766,6 +9149,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         activateBuff,
         logFitnessSession,
         logMeal,
+        deleteMeal,
         addWaterGlass,
         resetWaterGlasses,
         startBossBattle,

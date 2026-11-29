@@ -154,7 +154,7 @@ export const AdventurersFeedView: React.FC = () => {
 
         {fitnessSessions.length === 0 ? (
           <p className="text-xs text-[#94A8C7]">
-            Log a workout in Fitness Log first to unlock sharing training reflections with companions.
+            Log a workout in Vision Training first to unlock sharing training reflections with companions.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">

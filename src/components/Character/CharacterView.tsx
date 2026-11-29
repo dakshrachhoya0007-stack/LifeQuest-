@@ -8,7 +8,6 @@ import {
   Hand,
   Award,
   Edit,
-  ShoppingBag,
   Users,
   Lock,
   Crown,
@@ -448,19 +447,11 @@ export const CharacterView: React.FC = () => {
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setActiveTab('store')}
-                        className="lq-btn lq-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5 text-[#FBBF24]" />
-                        Store
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('fitness')}
+                        onClick={() => setActiveTab('vision-training')}
                         className="lq-btn lq-btn-primary px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Dumbbell className="w-3.5 h-3.5 text-[#00D9FF]" />
-                        Train
+                        Vision Training
                       </button>
                     </div>
                   </div>
@@ -556,7 +547,7 @@ export const CharacterView: React.FC = () => {
                       accent: 'text-[#38D9F5]',
                     },
                     {
-                      label: 'Aether Vision Reps',
+                      label: 'Vision Training Reps',
                       value: `${Math.max(stats.totalVerifiedReps, lifetime?.totalVerifiedReps ?? 0)}`,
                       sub: 'Tracked',
                       accent: 'text-[#10B981]',

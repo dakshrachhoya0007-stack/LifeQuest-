@@ -69,7 +69,7 @@ export const DashboardView: React.FC = () => {
           {/* Active Goal & Volume */}
           <button
             type="button"
-            onClick={() => setActiveTab('fitness')}
+            onClick={() => setActiveTab('vision-training')}
             className="p-5 text-left hover:bg-[#102440]/70 transition-colors flex flex-col justify-between gap-2 group cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
@@ -90,7 +90,7 @@ export const DashboardView: React.FC = () => {
           {/* Personal Record Spotlight */}
           <button
             type="button"
-            onClick={() => setActiveTab(topPersonalRecord ? 'museum' : 'fitness')}
+            onClick={() => setActiveTab(topPersonalRecord ? 'museum' : 'vision-training')}
             className="p-5 text-left hover:bg-[#102440]/70 transition-colors flex flex-col justify-between gap-2 group cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
@@ -115,7 +115,7 @@ export const DashboardView: React.FC = () => {
           {/* Heroic Honors */}
           <button
             type="button"
-            onClick={() => setActiveTab('achievements')}
+            onClick={() => setActiveTab('progression')}
             className="p-5 text-left hover:bg-[#102440]/70 transition-colors flex flex-col justify-between gap-2 group cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">

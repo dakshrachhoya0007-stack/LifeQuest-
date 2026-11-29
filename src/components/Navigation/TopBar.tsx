@@ -74,8 +74,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
   const primaryNavLinks = [
     { id: 'dashboard', label: 'Command' },
     { id: 'progression', label: 'Quests' },
-    { id: 'aether-vision', label: 'Aether Vision' },
-    { id: 'boss-battles', label: 'Bosses' },
+    { id: 'vision-training', label: 'Vision Training' },
+    { id: 'boss-battles', label: 'Dungeons' },
     { id: 'rivals', label: 'Rivals', badge: pendingRivalsCount },
   ];
 
@@ -87,6 +87,16 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
         activeTab === 'achievements' ||
         activeTab === 'skill-tree' ||
         activeTab === 'daily-calendar'
+      );
+    }
+    if (id === 'boss-battles') {
+      return activeTab === 'boss-battles' || activeTab === 'dungeons';
+    }
+    if (id === 'vision-training') {
+      return (
+        activeTab === 'vision-training' ||
+        activeTab === 'fitness' ||
+        activeTab === 'aether-vision'
       );
     }
     return activeTab === id;
@@ -417,13 +427,11 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
 
             <div className="w-px h-6 bg-[#1E3A63]" />
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('store')}
-              className="flex items-center gap-1.5 cursor-pointer group"
-              title="Gold Coins: Spend in the Royal Treasury Store"
+            <div
+              className="flex items-center gap-1.5"
+              title="Gold Coins earned from quests, nutrition & dungeons"
             >
-              <Coins className="w-4 h-4 text-[#F59E0B] group-hover:scale-110 transition-transform" />
+              <Coins className="w-4 h-4 text-[#F59E0B]" />
               <div className="flex flex-col text-left">
                 <span className="text-[10px] text-[#647A9E] font-semibold uppercase tracking-wider leading-none">
                   Gold
@@ -433,7 +441,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                   className="font-mono tabular-nums text-xs font-bold text-[#FBBF24] leading-tight"
                 />
               </div>
-            </button>
+            </div>
           </div>
 
           {/* Player Avatar & Presence Selector */}

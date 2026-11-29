@@ -11,12 +11,9 @@ import { SupabaseConfigModal } from './components/Auth/SupabaseConfigModal';
 import { OnboardingWizard } from './components/Onboarding/OnboardingWizard';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { CharacterView } from './components/Character/CharacterView';
-import { FitnessView } from './components/Fitness/FitnessView';
 import { NutritionView } from './components/Nutrition/NutritionView';
-import { AetherVisionView } from './components/AetherVision/AetherVisionView';
-import { StoreView } from './components/Store/StoreView';
+import { VisionTrainingView } from './components/VisionTraining/VisionTrainingView';
 import { BossBattleView } from './components/BossBattle/BossBattleView';
-import { StorylineView } from './components/Storyline/StorylineView';
 import { SocialHubView } from './components/Social/SocialHubView';
 import { PublicProfileModal } from './components/Social/PublicProfileModal';
 import { GuildsView } from './components/Guilds/GuildsView';
@@ -170,19 +167,15 @@ const MainAppContent: React.FC = () => {
       case 'cards':
       case 'trophies':
         return <CharacterView />;
+      case 'vision-training':
       case 'fitness':
-        return <FitnessView />;
+      case 'aether-vision':
+        return <VisionTrainingView />;
       case 'nutrition':
         return <NutritionView />;
-      case 'aether-vision':
-        return <AetherVisionView />;
-      case 'store':
-      case 'marketplace':
-        return <StoreView />;
       case 'boss-battles':
+      case 'dungeons':
         return <BossBattleView />;
-      case 'storyline':
-        return <StorylineView />;
       case 'seasons':
       case 'social':
       case 'leaderboard':

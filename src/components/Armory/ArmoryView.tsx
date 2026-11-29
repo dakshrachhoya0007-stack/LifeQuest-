@@ -798,7 +798,6 @@ export const ArmoryView: React.FC = () => {
               recordEquipmentInspected();
               sound.playClick();
             }}
-            onOpenStore={() => setActiveTab('store')}
           />
         </div>
 
@@ -1499,14 +1498,9 @@ export const ArmoryView: React.FC = () => {
                     {stats.gold} Gold
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('store')}
-                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-slate-950 font-['Cinzel'] font-bold text-[11px] flex items-center gap-1.5 shadow"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  Full Store
-                </button>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                  Armory Forge
+                </span>
               </div>
 
               {shopFeedback && (

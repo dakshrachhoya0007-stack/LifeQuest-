@@ -34,6 +34,7 @@ import {
   Shield,
   BookOpen,
   Utensils,
+  Trash2,
 } from 'lucide-react';
 
 const ALLERGEN_SYNONYMS: Record<string, string[]> = {
@@ -61,12 +62,14 @@ export const NutritionView: React.FC = () => {
   const {
     meals,
     logMeal,
+    deleteMeal,
     waterGlasses,
     addWaterGlass,
     resetWaterGlasses,
     user,
     updateUser,
     setActiveTab,
+    setVisionSubTab,
   } = useGame();
 
   const [mealType, setMealType] = useState<MealType>('lunch');
@@ -183,7 +186,11 @@ export const NutritionView: React.FC = () => {
 
   const handleCustomLog = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mealTitle.trim() || isLoggingMeal) return;
+    if (!mealTitle.trim()) {
+      setLogStatusMessage('Please enter a meal or dish name first.');
+      return;
+    }
+    if (isLoggingMeal) return;
 
     setIsLoggingMeal(true);
     setLogStatusMessage(null);
@@ -302,14 +309,17 @@ export const NutritionView: React.FC = () => {
             </h1>
             <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
               Explore educational daily nourishment ranges tailored to your profile, track meal
-              variety and hydration without guilt or restriction, or snap a meal photo in Aether Vision.
+              variety and hydration without guilt or restriction, or snap a meal photo in Vision Training.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveTab('aether-vision')}
+              onClick={() => {
+                setVisionSubTab('food_photo');
+                setActiveTab('vision-training');
+              }}
               className="lq-btn lq-btn-gold px-4 py-2.5 text-xs whitespace-nowrap"
             >
               <Camera className="w-4 h-4" />
@@ -476,32 +486,29 @@ export const NutritionView: React.FC = () => {
             </div>
           )}
 
-          {/* Macro & Energy Progress Bars */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+          {/* Macro & Energy Progress Bars (Open Grid — Zero Box Clutter) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-2 border-t border-[#1E3A63]">
             {quantitativeProgressRows.map(row => {
               const pct =
                 row.targetMid && row.targetMid > 0
                   ? Math.min(100, Math.round((row.loggedMid / row.targetMid) * 100))
                   : 0;
               return (
-                <div
-                  key={row.id}
-                  className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] space-y-2"
-                >
+                <div key={row.id} className="space-y-2 py-1">
                   <div className="flex items-center justify-between text-xs gap-1">
                     <span className="font-semibold text-[#F2F7FF] truncate">{row.label}</span>
-                    <span className="font-mono text-[11px] text-[#10B981] tabular-nums shrink-0">
+                    <span className="font-mono text-[11px] text-[#38D9F5] tabular-nums shrink-0">
                       {dailySummary.hasAnyEstimatedMacros ? row.loggedRange : '0 logged'}
                     </span>
                   </div>
                   <AnimatedProgressBar
                     percentage={dailySummary.hasAnyEstimatedMacros ? Math.max(4, pct) : 0}
-                    className="w-full h-2 rounded-full bg-[#0A1930] border border-[#1E3A63] overflow-hidden"
+                    className="w-full h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
                     barClassName={row.barClass}
                     shimmer={false}
                   />
                   <p className="text-[11px] text-[#94A8C7] tabular-nums">
-                    Reference: {row.targetText}
+                    Target: {row.targetText}
                   </p>
                 </div>
               );
@@ -509,8 +516,8 @@ export const NutritionView: React.FC = () => {
           </div>
 
           {/* Food Groups & Today's Meals Summary */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
-            <div className="lg:col-span-5 p-4 rounded-xl bg-[#061225] border border-[#1E3A63] space-y-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-[#1E3A63]">
+            <div className="lg:col-span-5 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
                 Food Groups Represented Today ({dailySummary.foodGroupsToday.length})
               </h3>
@@ -526,28 +533,28 @@ export const NutritionView: React.FC = () => {
               )}
               <p className="text-[11px] text-[#94A8C7] pt-1 leading-relaxed">
                 {dailySummary.imageEstimatedMealsCount > 0
-                  ? `${dailySummary.imageEstimatedMealsCount} meal(s) today use visual image-based estimates (approximate ranges).`
-                  : 'Tip: Use Aether Vision meal photo analysis for approximate macro, fibre, and micronutrient breakdowns.'}
+                  ? `${dailySummary.imageEstimatedMealsCount} meal(s) today use visual image-based estimates.`
+                  : 'Every logged meal automatically adds approximate energy & macro estimates.'}
               </p>
             </div>
 
-            <div className="lg:col-span-7 p-4 rounded-xl bg-[#061225] border border-[#1E3A63] space-y-2.5">
+            <div className="lg:col-span-7 lg:border-l lg:border-[#1E3A63] lg:pl-6 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#38D9F5]">
-                  Today&apos;s Meal-by-Meal Breakdown ({dailySummary.mealsToday.length})
+                  Today&apos;s Meals ({dailySummary.mealsToday.length})
                 </h3>
                 <span className="text-[11px] text-[#94A8C7] font-mono tabular-nums">
-                  Hydration: {waterGlasses} glasses today
+                  Hydration: {waterGlasses} / 8 glasses
                 </span>
               </div>
               {dailySummary.mealsToday.length === 0 ? (
                 <p className="text-xs text-[#94A8C7]">No meals recorded yet today.</p>
               ) : (
-                <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                <div className="divide-y divide-white/10 max-h-48 overflow-y-auto pr-1">
                   {dailySummary.mealsToday.map(m => (
                     <div
                       key={m.id}
-                      className="p-2.5 rounded-lg bg-[#0A1930] border border-[#1E3A63] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+                      className="py-2.5 text-xs flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -557,12 +564,7 @@ export const NutritionView: React.FC = () => {
                             {m.mealType}
                           </span>
                           {m.nutritionEstimate?.isImageEstimate && (
-                            <>
-                              <span aria-hidden="true" className="text-[#647A9E]">·</span>
-                              <span className="text-[11px] text-[#38D9F5]">
-                                Image-based estimate
-                              </span>
-                            </>
+                            <span className="text-[11px] text-[#38D9F5]">· Photo AI</span>
                           )}
                         </div>
                         {m.foodItems?.length > 0 && (
@@ -571,14 +573,25 @@ export const NutritionView: React.FC = () => {
                           </p>
                         )}
                       </div>
-                      {m.nutritionEstimate && (
-                        <span className="text-[11px] font-mono text-[#38D9F5] tabular-nums shrink-0">
-                          ~{m.nutritionEstimate.estimatedTotals.energyKcal.min}–
-                          {m.nutritionEstimate.estimatedTotals.energyKcal.max} kcal · P{' '}
-                          {m.nutritionEstimate.estimatedTotals.proteinG.min}–
-                          {m.nutritionEstimate.estimatedTotals.proteinG.max}g
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        {m.nutritionEstimate && (
+                          <span className="text-[11px] font-mono text-[#38D9F5] tabular-nums">
+                            ~{m.nutritionEstimate.estimatedTotals.energyKcal.min}–
+                            {m.nutritionEstimate.estimatedTotals.energyKcal.max} kcal · P{' '}
+                            {m.nutritionEstimate.estimatedTotals.proteinG.min}–
+                            {m.nutritionEstimate.estimatedTotals.proteinG.max}g
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void deleteMeal(m.id)}
+                          className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors cursor-pointer"
+                          title="Remove meal"
+                          aria-label={`Remove ${m.title}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -926,21 +939,31 @@ export const NutritionView: React.FC = () => {
               {meals.length === 0 ? (
                 <p className="text-xs text-[#647A9E]">No meals logged yet.</p>
               ) : (
-                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                <div className="divide-y divide-white/10 max-h-56 overflow-y-auto pr-1">
                   {meals.map(m => (
-                    <div
-                      key={m.id}
-                      className="p-2.5 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs"
-                    >
-                      <div className="flex justify-between font-semibold text-[#F2F7FF] gap-2">
-                        <span className="truncate">{m.title}</span>
-                        <span className="text-[11px] capitalize text-[#10B981] shrink-0">
-                          {m.mealType}
-                        </span>
+                    <div key={m.id} className="py-2.5 text-xs flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 font-semibold text-[#F2F7FF]">
+                          <span className="truncate">{m.title}</span>
+                          <span className="text-[11px] capitalize text-[#10B981] shrink-0">
+                            · {m.mealType}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#94A8C7] mt-0.5 line-clamp-1">
+                          {m.nutritionEstimate
+                            ? `~${m.nutritionEstimate.estimatedTotals.energyKcal.min}–${m.nutritionEstimate.estimatedTotals.energyKcal.max} kcal · P ${m.nutritionEstimate.estimatedTotals.proteinG.min}–${m.nutritionEstimate.estimatedTotals.proteinG.max}g`
+                            : m.balancedNotes}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-[#94A8C7] mt-0.5 line-clamp-2">
-                        {m.balancedNotes}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void deleteMeal(m.id)}
+                        className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors shrink-0 cursor-pointer"
+                        title="Delete meal"
+                        aria-label={`Delete ${m.title}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>

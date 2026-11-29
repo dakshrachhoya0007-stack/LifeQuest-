@@ -15,8 +15,8 @@ export const INITIAL_QUESTS: Quest[] = [
   },
   {
     id: 'q-2',
-    title: 'Aether Vision Trial: Squat Drill',
-    description: 'Perform 10 verified squats using the Aether Vision AI motion tracker.',
+    title: 'Vision Training Trial: Squat Drill',
+    description: 'Perform 10 verified squats using the Vision Training AI motion tracker.',
     type: 'daily',
     category: 'fitness',
     progress: 0,

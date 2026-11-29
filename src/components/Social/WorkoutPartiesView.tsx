@@ -95,7 +95,7 @@ export const WorkoutPartiesView: React.FC = () => {
   const handleLogVerifiedProgress = async (partyId: string) => {
     const sess = fitnessSessions.find(s => s.id === selectedSessionId) || fitnessSessions[0];
     if (!sess) {
-      flash('error', 'Log a verified session in Fitness Log first.');
+      flash('error', 'Log a verified session in Vision Training first.');
       return;
     }
     setBusyId(`submit-${partyId}`);
@@ -378,7 +378,7 @@ export const WorkoutPartiesView: React.FC = () => {
                       </h4>
                       {fitnessSessions.length === 0 ? (
                         <p className="text-xs text-[#94A8C7]">
-                          Complete a workout in Fitness Log to submit verified progress here.
+                          Complete a workout in Vision Training to submit verified progress here.
                         </p>
                       ) : (
                         <div className="flex gap-2">

@@ -128,7 +128,7 @@ export const RpgCharacterStage: React.FC<RpgCharacterStageProps> = ({
         title={
           item
             ? `${label}: ${item.name} (+${item.level})`
-            : `Empty ${label} slot — Browse Store`
+            : `Empty ${label} slot`
         }
         className={`group relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 flex items-center justify-center p-1 transition-all cursor-pointer ${
           item && rStyle

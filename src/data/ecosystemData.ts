@@ -695,7 +695,7 @@ export const MUSEUM_LOCKED_MILESTONES: MuseumLockedMilestone[] = [
     id: 'mlm-first-workout',
     category: 'fitness',
     title: 'First Verified Training',
-    description: 'Log any verified workout session in Fitness Log or Aether Vision.',
+    description: 'Log any verified workout session in Vision Training.',
     requirementText: 'Complete 1 verified workout session',
     rarity: 'Common',
   },

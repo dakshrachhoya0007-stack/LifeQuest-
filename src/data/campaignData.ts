@@ -16,14 +16,8 @@ export const RECLAIM_HONOR_OBJECTIVES: Array<{
   {
     id: 'visit_fitness',
     label: 'Enter Training Grounds',
-    hint: 'Visit the Fitness Log or Aether Vision to review your bodyweight conditioning.',
-    targetTab: 'fitness',
-  },
-  {
-    id: 'visit_shop',
-    label: 'Visit the Shop',
-    hint: 'Browse the Aetheria Grand Bazaar to see combat elixirs and cosmetics.',
-    targetTab: 'store',
+    hint: 'Visit Vision Training to log workouts or analyze movement.',
+    targetTab: 'vision-training',
   },
   {
     id: 'open_quest_board',
@@ -92,7 +86,7 @@ export const CAMPAIGN_CHAPTERS: CampaignChapterDefinition[] = [
     loreDiscovery:
       'Chronicle Fragment II: Every stance and strike in Aetheria draws its power from real-life bodyweight reps and unwavering routines.',
     missionTitle: 'Complete the Honor Trial & First Training',
-    missionSummary: 'Complete all steps of the "Reclaim Your Honor" quest and log at least 1 workout session (manual or Aether Vision).',
+    missionSummary: 'Complete all steps of the "Reclaim Your Honor" quest and log at least 1 workout session in Vision Training.',
     requirements: {
       requireReclaimHonor: true,
       minWorkouts: 1,
@@ -206,102 +200,72 @@ export interface TutorialStepDefinition {
 export const TUTORIAL_STEPS: TutorialStepDefinition[] = [
   {
     id: 'tut-castle',
-    title: 'Welcome to the Castle Courtyard',
-    sectionLabel: '1 / 10 · The Castle',
+    title: 'Welcome to the Command Center',
+    sectionLabel: '1 / 7 · Command Center',
     targetTab: 'dashboard',
     targetSelector: '[data-tutorial-id="castle-courtyard"]',
     description:
-      'Your selected 3D hero stands within the ruined citadel of Aetheria. As you complete habits, workouts, and chapters, the courtyard visually restores around you.',
-    actionTip: 'Drag anywhere inside the 3D scene to orbit around your hero, or switch camera presets.',
+      'Your selected hero stands ready at the Command Center. Complete habits, workouts, and dungeon challenges to level up your profile.',
+    actionTip: 'Inspect your daily habits, streaks, and quick fitness actions right from the home hub.',
   },
   {
     id: 'tut-character',
     title: 'Hero Level & Six Attributes',
-    sectionLabel: '2 / 10 · Character',
+    sectionLabel: '2 / 7 · Character',
     targetTab: 'character',
     targetSelector: '[data-tutorial-id="character-attributes"]',
     description:
-      'Track your Level alongside six independent RPG attributes—Strength, Discipline, Intelligence, Vitality, Agility, and Resilience—driven by your real-life bodyweight training and habits.',
-    actionTip: 'Inspect your Hands & Legs combat readiness inside your Character Profile.',
+      'Track your Level alongside six independent RPG attributes—Strength, Discipline, Intelligence, Vitality, Agility, and Resilience—driven by your real-life training and habits.',
+    actionTip: 'Inspect your combat readiness and trophy showcase inside your Character Profile.',
   },
   {
     id: 'tut-quests',
-    title: 'The Quest Board',
-    sectionLabel: '3 / 10 · Quest Board',
+    title: 'Unified Quest Board',
+    sectionLabel: '3 / 7 · Quest Board',
     targetTab: 'quests',
     targetSelector: '[data-tutorial-id="quest-board"]',
     description:
-      'Daily, weekly, and special bounties convert consistent wellness milestones into Player XP and Gold.',
+      'Daily, weekly, and special bounties convert consistent wellness milestones into Player XP and Gold, alongside your Daily Calendar and Achievements.',
     actionTip: 'Check back after workouts or habit streaks to claim completed bounties.',
-  },
-  {
-    id: 'tut-shop',
-    title: 'The Royal Shop & Cosmetics',
-    sectionLabel: '4 / 10 · Shop',
-    targetTab: 'store',
-    targetSelector: '[data-tutorial-id="shop-bazaar"]',
-    description:
-      'Spend hard-earned Gold on combat elixirs, recovery tonics, and cosmetic style upgrades.',
-    actionTip: 'Visit the Royal Bazaar to fulfill Reclaim Your Honor and stock combat buffs.',
   },
   {
     id: 'tut-habits',
     title: 'Daily & Weekly Discipline Habits',
-    sectionLabel: '5 / 10 · Habits',
+    sectionLabel: '4 / 7 · Habits',
     targetTab: 'dashboard',
     targetSelector: '[data-tutorial-id="habits-panel"]',
     description:
-      'Your daily habits anchor every hero’s restoration. Completing an introductory habit progresses your first quest and increases Discipline.',
+      'Your daily habits anchor every hero’s consistency. Completing an introductory habit progresses your quest and increases Discipline.',
     actionTip: 'Click an active habit on the Dashboard to claim its period reward.',
   },
   {
     id: 'tut-fitness',
-    title: 'Fitness Log & Aether Vision',
-    sectionLabel: '6 / 10 · Fitness',
-    targetTab: 'fitness',
+    title: 'Vision Training & Workout Log',
+    sectionLabel: '5 / 7 · Vision Training',
+    targetTab: 'vision-training',
     targetSelector: '[data-tutorial-id="fitness-tracker"]',
     description:
-      'Log bodyweight strength, cardio, or mobility sessions manually—or use Aether Vision AI motion analysis for verified rep and form XP.',
-    actionTip: 'Every workout builds Strength and Agility for unarmed Hands & Legs Boss Battles.',
+      'Log bodyweight strength, cardio, or mobility sessions manually—or use Vision Training AI camera and media analysis for verified rep XP.',
+    actionTip: 'Every workout builds Strength and Agility for Dungeon & Rivals combat.',
   },
   {
     id: 'tut-nutrition',
     title: 'Nutrition & Hydration Ledger',
-    sectionLabel: '7 / 10 · Nutrition',
+    sectionLabel: '6 / 7 · Nutrition',
     targetTab: 'nutrition',
     targetSelector: '[data-tutorial-id="nutrition-tracker"]',
     description:
-      'Track balanced meals and analyze food photos with Aether Vision to boost your Vitality attribute and sustain combat buffs.',
-    actionTip: 'Use Aether Vision or log a meal to earn daily nutrition XP.',
+      'Track balanced meals, hydration glasses, and meal photo nutrition estimates to boost Vitality.',
+    actionTip: 'Log a meal or hydration glass to earn daily wellness XP.',
   },
   {
     id: 'tut-rewards',
     title: 'Achievements & Heroic Rewards',
-    sectionLabel: '8 / 10 · Rewards',
+    sectionLabel: '7 / 7 · Achievements',
     targetTab: 'achievements',
     targetSelector: '[data-tutorial-id="achievements-rewards"]',
     description:
-      'Major milestones across quests, streaks, training, and boss conquests unlock permanent achievements and bonus chests.',
-    actionTip: 'Claim unlocked achievements here whenever badges glow gold.',
-  },
-  {
-    id: 'tut-story',
-    title: 'The Fallen Knight Campaign',
-    sectionLabel: '9 / 10 · Story',
-    targetTab: 'storyline',
-    targetSelector: '[data-tutorial-id="story-campaign"]',
-    description:
-      'Follow five story chapters from The Awakening to The Final Ascension—discover lore fragments, meet citadel wardens, and unlock missions.',
-    actionTip: 'Complete real-life objectives to claim chapter rewards and restore the Citadel.',
-  },
-  {
-    id: 'tut-kingdom',
-    title: 'Rebuild the Five Kingdoms',
-    sectionLabel: '10 / 10 · Kingdom',
-    targetTab: 'storyline',
-    targetSelector: '[data-tutorial-id="kingdom-restoration"]',
-    description:
-      'Confront the Void Sovereigns across five corrupted provinces using disciplined Hands & Legs bodyweight techniques.',
+      'Major milestones across quests, streaks, training, and dungeon conquests unlock permanent achievements and bonus rewards.',
     actionTip: 'You are ready, Champion. You can replay this tour anytime inside Settings.',
   },
 ];

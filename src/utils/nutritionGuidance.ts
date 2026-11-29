@@ -701,3 +701,84 @@ export const summarizeDailyNutrition = (
     hasAnyEstimatedMacros,
   };
 };
+
+export const estimateManualMealNutrition = (params: {
+  title: string;
+  foodItems: string[];
+  mealType?: string;
+  dietaryCategory?: string;
+}): {
+  isImageEstimate: false;
+  confidenceLevel: 'medium';
+  estimateDisclaimer: string;
+  estimatedTotals: {
+    proteinG: { min: number; max: number; mid: number };
+    carbsG: { min: number; max: number; mid: number };
+    fatG: { min: number; max: number; mid: number };
+    fibreG: { min: number; max: number; mid: number };
+    energyKcal: { min: number; max: number; mid: number };
+  };
+  foodGroupsRepresented: string[];
+} => {
+  const text = `${params.title} ${params.foodItems.join(' ')} ${params.dietaryCategory || ''}`.toLowerCase();
+  const isSnack = params.mealType === 'snack';
+
+  let proteinMin = isSnack ? 4 : 10;
+  let proteinMax = isSnack ? 8 : 16;
+  let carbsMin = isSnack ? 14 : 32;
+  let carbsMax = isSnack ? 24 : 50;
+  let fatMin = isSnack ? 4 : 8;
+  let fatMax = isSnack ? 9 : 16;
+  let fibreMin = isSnack ? 2 : 5;
+  let fibreMax = isSnack ? 4 : 9;
+  const groups: string[] = [];
+
+  if (/dal|lentil|chickpea|chana|rajma|paneer|tofu|egg|chicken|fish|soy|yogurt|curd|dahi|milk|hummus|high_protein/.test(text)) {
+    groups.push('Protein-rich foods');
+    proteinMin += 8;
+    proteinMax += 14;
+  }
+  if (/roti|rice|quinoa|oat|millet|ragi|dosa|idli|bread|wheat|poha|pulao/.test(text)) {
+    groups.push('Whole grains & cereals');
+    carbsMin += 18;
+    carbsMax += 28;
+    fibreMin += 2;
+    fibreMax += 4;
+  }
+  if (/salad|spinach|palak|broccoli|cucumber|tomato|apple|banana|berry|blueberr|vegetable|sabzi|fruit|avocado|zucchini|pepper|sambar/.test(text)) {
+    groups.push('Vegetables & fruits');
+    fibreMin += 3;
+    fibreMax += 6;
+    carbsMin += 6;
+    carbsMax += 12;
+  }
+  if (/nut|almond|walnut|seed|chia|flax|ghee|olive|coconut|peanut/.test(text)) {
+    groups.push('Nuts, seeds & healthy fats');
+    fatMin += 6;
+    fatMax += 11;
+    proteinMin += 2;
+    proteinMax += 4;
+  }
+  if (groups.length === 0) {
+    groups.push('Mixed meal');
+  }
+
+  const energyMin = Math.round(proteinMin * 4 + carbsMin * 4 + fatMin * 9);
+  const energyMax = Math.round(proteinMax * 4 + carbsMax * 4 + fatMax * 9);
+
+  return {
+    isImageEstimate: false,
+    confidenceLevel: 'medium',
+    estimateDisclaimer:
+      'Approximate dish-component educational estimate; use Vision Training Meal Photo AI for visual plate estimation.',
+    estimatedTotals: {
+      proteinG: { min: proteinMin, max: proteinMax, mid: Math.round((proteinMin + proteinMax) / 2) },
+      carbsG: { min: carbsMin, max: carbsMax, mid: Math.round((carbsMin + carbsMax) / 2) },
+      fatG: { min: fatMin, max: fatMax, mid: Math.round((fatMin + fatMax) / 2) },
+      fibreG: { min: fibreMin, max: fibreMax, mid: Math.round((fibreMin + fibreMax) / 2) },
+      energyKcal: { min: energyMin, max: energyMax, mid: Math.round((energyMin + energyMax) / 2) },
+    },
+    foodGroupsRepresented: groups,
+  };
+};
+

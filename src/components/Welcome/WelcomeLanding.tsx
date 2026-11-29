@@ -478,7 +478,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               </div>
               <div className="p-5 space-y-2 flex-1">
                 <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                  Aether Vision Training
+                  Vision Training
                 </h3>
                 <p className="text-xs text-[#94A8C7] leading-relaxed">
                   Private on-device camera motion tracking verifies squats, push-ups, lunges, and meal scans to award genuine Player XP and bodyweight combat strength.

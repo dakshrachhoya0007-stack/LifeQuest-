@@ -2331,6 +2331,86 @@ export function createRivalService(
 
       res.status(outcome.status).json(outcome.payload);
     });
+
+    app.post('/api/rivals/duel-round', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const matchId = String(body.matchId || '').trim();
+      const wonBout = Boolean(body.won);
+      const turns = Math.max(1, Math.min(40, Math.round(Number(body.turns || 1))));
+      const todayBucket = getTodayBucket(typeof body.timezone === 'string' ? body.timezone : 'UTC');
+
+      const outcome = await withLock(() => {
+        const ledger = readLedger();
+        const resolved = resolveExpiredMatches(ledger);
+        const prof = ensureProfile(ledger, auth.userId!);
+        let pointsAwarded = 0;
+        let updatedMatch: CompetitiveRivalMatch | null = null;
+
+        if (matchId && wonBout) {
+          const m = ledger.matches.find(
+            item =>
+              item.id === matchId &&
+              (item.status === 'active' || item.status === 'accepted') &&
+              (item.challengerId === auth.userId || item.opponentId === auth.userId)
+          );
+          if (m) {
+            const dailyBoutCount = ledger.scores.filter(
+              s =>
+                s.rivalryId === m.id &&
+                s.userId === auth.userId &&
+                s.idempotencyKey.startsWith(`arcade_duel:${todayBucket}:`)
+            ).length;
+            const currentDailyScore = ledger.scores
+              .filter(
+                s =>
+                  s.rivalryId === m.id &&
+                  s.userId === auth.userId &&
+                  s.createdAt.slice(0, 10) === todayBucket
+              )
+              .reduce((sum, s) => sum + s.pointsAwarded, 0);
+
+            if (dailyBoutCount < 3 && currentDailyScore < 180) {
+              pointsAwarded = Math.min(25, 180 - currentDailyScore);
+              if (m.challengerId === auth.userId) {
+                m.challengerScore += pointsAwarded;
+              } else {
+                m.opponentScore += pointsAwarded;
+              }
+              ledger.scores.unshift({
+                id: `rs-duel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                rivalryId: m.id,
+                userId: auth.userId!,
+                idempotencyKey: `arcade_duel:${todayBucket}:${dailyBoutCount + 1}`,
+                activityType: 'strength_workout',
+                label: `2D Arena Duel Victory (${turns} turns)`,
+                pointsAwarded,
+                safetyCapped: pointsAwarded < 25,
+                createdAt: new Date().toISOString(),
+              });
+              updatedMatch = m;
+            }
+          }
+        }
+
+        writeLedger(ledger);
+        return { resolved, pointsAwarded, updatedMatch, profile: prof };
+      });
+
+      await notifyCompleted(outcome.resolved);
+      const state = await getStateForUser(auth.userId);
+      res.json({
+        success: true,
+        pointsAwarded: outcome.pointsAwarded,
+        updatedMatch: outcome.updatedMatch,
+        ...state,
+      });
+    });
   };
 
   return {

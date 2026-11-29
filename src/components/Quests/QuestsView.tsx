@@ -93,6 +93,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     questHubSubTab,
     setQuestHubSubTab,
     setActiveTab,
+    setVisionSubTab,
   } = useGame();
 
   const [selectedType, setSelectedType] = useState<QuestType | 'all'>('all');
@@ -178,13 +179,19 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     q.evidenceType === 'study_or_skill_reflection' ||
     q.evidenceType === 'personal_reflection';
 
-  const getAutoTrackRoute = (q: DynamicDailyQuest): { label: string; tab: string } | null => {
+  const getAutoTrackRoute = (
+    q: DynamicDailyQuest
+  ): {
+    label: string;
+    tab: string;
+    visionTab?: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout';
+  } | null => {
     switch (q.evidenceType) {
       case 'workout_minutes':
       case 'workout_sessions':
-        return { label: 'Log in Workouts', tab: 'fitness' };
+        return { label: 'Log in Vision Training', tab: 'vision-training', visionTab: 'log_workout' };
       case 'vision_reps':
-        return { label: 'Track in Aether Vision', tab: 'aether-vision' };
+        return { label: 'Track in Vision Training', tab: 'vision-training', visionTab: 'live_camera' };
       case 'habit_completions':
         return { label: 'Complete in Dashboard', tab: 'dashboard' };
       case 'meal_logs':
@@ -332,7 +339,10 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               {autoRoute && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab(autoRoute.tab)}
+                  onClick={() => {
+                    if (autoRoute.visionTab) setVisionSubTab(autoRoute.visionTab);
+                    setActiveTab(autoRoute.tab);
+                  }}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38D9F5] hover:text-[#F2F7FF] transition-colors cursor-pointer"
                 >
                   <span>{autoRoute.label}</span>

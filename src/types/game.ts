@@ -887,7 +887,6 @@ export interface PlayableHeroDefinition {
 
 export type ReclaimHonorObjectiveId =
   | 'visit_fitness'
-  | 'visit_shop'
   | 'open_quest_board'
   | 'view_attributes'
   | 'complete_habit'
@@ -2882,4 +2881,92 @@ export interface SeasonalStatsRecap {
     seasonXpDelta: number;
     rivalsRatingDelta: number;
   } | null;
+}
+
+// --- LEVEL-BASED DUNGEONS (2D ARCADE BOSS SYSTEM) ---
+export type DungeonCombatAction = 'punch' | 'leg_attack' | 'defence_step_back';
+
+export interface DungeonBossSpec {
+  level: number;
+  tierNumber: number;
+  levelInTier: number;
+  tierStart: number;
+  tierEnd: number;
+  tierRangeLabel: string;
+  levelsRemainingInTier: number;
+  bossId: string;
+  bossName: string;
+  bossTitle: string;
+  realmName: string;
+  artworkKey: 'void_stalker' | 'mountain_titan' | 'abyssal_hydra' | 'dune_sovereign' | 'void_sovereign';
+  difficulty: string;
+  element: string;
+  bossMaxHp: number;
+  bossAtk: number;
+  bossDef: number;
+  signatureName: string;
+  lore: string;
+  rewardXp: number;
+  rewardGold: number;
+}
+
+export interface DungeonBossTierSummary {
+  tierNumber: number;
+  levelStart: number;
+  levelEnd: number;
+  bossName: string;
+  bossTitle: string;
+  realmName: string;
+  artworkKey: DungeonBossSpec['artworkKey'];
+  difficulty: string;
+}
+
+export interface DungeonEncounterState {
+  level: number;
+  bossId: string;
+  bossName: string;
+  bossTitle: string;
+  realmName: string;
+  artworkKey: DungeonBossSpec['artworkKey'];
+  difficulty: string;
+  tierNumber: number;
+  tierRangeLabel: string;
+  bossHp: number;
+  bossMaxHp: number;
+  bossAtk: number;
+  bossDef: number;
+  playerHp: number;
+  playerMaxHp: number;
+  playerStamina: number;
+  turnCount: number;
+  comboCount: number;
+  telegraphActive: boolean;
+  telegraphText: string | null;
+  status: 'active' | 'victory' | 'defeat';
+  startedAt: string;
+}
+
+export interface DungeonStatePayload {
+  dungeonLevel: number;
+  highestClearedLevel: number;
+  maxSelectableLevel: number;
+  totalWins: number;
+  bossSpec: DungeonBossSpec;
+  bossTiers: DungeonBossTierSummary[];
+  activeEncounter: DungeonEncounterState | null;
+}
+
+export interface DungeonTurnOutcome {
+  success: boolean;
+  actionUsed?: DungeonCombatAction;
+  playerDamage: number;
+  bossDamage: number;
+  isCrit: boolean;
+  isDefended: boolean;
+  isCountered: boolean;
+  bossDefeated: boolean;
+  playerDefeated: boolean;
+  combatLog: string;
+  rewards?: { xp: number; gold: number; firstTimeLevelClear: boolean };
+  error?: string;
 }

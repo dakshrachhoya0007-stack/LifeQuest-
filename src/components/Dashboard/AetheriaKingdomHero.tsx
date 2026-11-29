@@ -6,7 +6,6 @@ import {
   EyeOff,
   Flame,
   Lock,
-  ShoppingBag,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -60,7 +59,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
   return (
     <section
       data-tutorial-id="castle-courtyard"
-      aria-label="World of Aetheria Sanctuary and Champion"
+      aria-label="Sanctuary and Champion"
       className="relative w-full h-[500px] sm:h-[550px] lg:h-[600px] rounded-2xl overflow-hidden border border-[#1677FF]/40 bg-[#061225] shadow-2xl select-none"
     >
       {/* Citadel Backdrop & Atmospheric Particles */}
@@ -140,17 +139,17 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                 {heroDef.name} · {heroDef.mappedClass} Class · {stats.aetherRank}
               </p>
               <p className="text-[10px] sm:text-[11px] text-[#94A8C7] truncate mt-0.5">
-                Kingdom:{' '}
+                Sector:{' '}
                 <button
                   type="button"
-                  onClick={() => onNavigate('storyline')}
+                  onClick={() => onNavigate('boss-battles')}
                   className="text-[#FFD978] hover:text-white font-semibold transition-colors"
                 >
                   {currentKingdom.name}
                 </button>
                 <span className="hidden sm:inline text-[#94A8C7]/75">
                   {' '}
-                  · Citadel Restored {restorationPercent}% · {unlockedKingdomsCount} Realms Open
+                  · Citadel Restored {restorationPercent}% · {unlockedKingdomsCount} Tiers Open
                 </span>
               </p>
             </div>
@@ -257,7 +256,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                     <button
                       key={b.id}
                       type="button"
-                      onClick={() => onNavigate('store')}
+                      onClick={() => onNavigate('character')}
                       className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#0A1930] border border-[#FFAA45]/40 text-[#F2F7FF] hover:border-[#FFD978]/70 flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
                     >
                       <Sparkles className="w-2.5 h-2.5 text-[#FFAA45]" />
@@ -267,7 +266,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                 ) : (
                   <span className="text-[11px] text-[#94A8C7] flex items-center gap-1.5">
                     {heroLocked && <Lock className="w-3 h-3 text-[#FFD978]" />}
-                    {heroDef.name} bound · Complete habits &amp; story chapters to restore the Keep.
+                    {heroDef.name} bound · Complete quests &amp; dungeon trials to advance.
                   </span>
                 )}
               </div>
@@ -291,19 +290,19 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => onNavigate('store')}
+                  onClick={() => onNavigate('boss-battles')}
                   className="px-3.5 py-2 text-xs font-bold font-['Cinzel'] rounded-lg bg-gradient-to-r from-[#1677FF] to-[#0099FF] hover:brightness-110 border border-[#FFD978]/45 text-white shadow-[0_0_18px_rgba(0,217,255,0.38)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  Treasury
+                  <Flame className="w-3.5 h-3.5" />
+                  Dungeons
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate('storyline')}
+                  onClick={() => onNavigate('progression')}
                   className="hidden sm:flex px-3.5 py-2 text-xs font-bold font-['Cinzel'] rounded-lg bg-[#0A1930] hover:bg-[#102440] text-[#F2F7FF] border border-[#1677FF]/40 hover:border-[#FFD978]/50 transition-all items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <Compass className="w-3.5 h-3.5 text-[#FFD978]" />
-                  Campaign
+                  Quests
                 </button>
               </div>
             </div>

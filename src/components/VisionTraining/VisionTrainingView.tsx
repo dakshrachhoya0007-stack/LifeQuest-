@@ -10,11 +10,7 @@ import {
   WorkoutVisionAnalysis,
 } from '../../types/game';
 import { createIdempotencyKey } from '../../services/unifiedBackendService';
-import {
-  getAgeAppropriateActivityGuidance,
-  isMinorUser,
-  resolveAgeGroupFromUser,
-} from '../../utils/nutritionGuidance';
+import { isMinorUser, resolveAgeGroupFromUser } from '../../utils/nutritionGuidance';
 import {
   AetherMotionEngine,
   computeBackgroundMotionStability,
@@ -36,7 +32,6 @@ import {
 import {
   Camera,
   CameraOff,
-  Shield,
   Activity,
   Sparkles,
   CheckCircle2,
@@ -53,9 +48,14 @@ import {
   ArrowRight,
   Coins,
   RefreshCw,
+  Dumbbell,
+  Footprints,
+  Bike,
+  Wind,
+  Target,
 } from 'lucide-react';
 
-type VisionTab = 'workout_media' | 'live_camera' | 'food_photo';
+type VisionTrainingTab = 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout';
 
 interface ConfirmedRewardState {
   kind: 'workout' | 'meal';
@@ -81,49 +81,57 @@ const EXERCISE_OPTIONS: {
     id: 'squat',
     name: 'Squats',
     targetMuscles: 'Quadriceps, Glutes, Core',
-    instructions: 'Stand shoulder-width apart. Lower hips with chest lifted until knees bend past 112°, then press back up smoothly.',
+    instructions:
+      'Stand shoulder-width apart. Lower hips with chest lifted until knees bend past 112°, then press back up smoothly.',
   },
   {
     id: 'pushup',
     name: 'Push-ups',
     targetMuscles: 'Chest, Triceps, Shoulders',
-    instructions: 'Keep torso braced in a straight plank line. Lower chest steadily until elbows bend below 108° and press back to lockout.',
+    instructions:
+      'Keep torso braced in a straight plank line. Lower chest steadily until elbows bend below 108° and press back to lockout.',
   },
   {
     id: 'lunge',
     name: 'Lunges',
     targetMuscles: 'Hamstrings, Glutes, Balance',
-    instructions: 'Step into a split stance, lower back knee with control until front/back knee bends below 116°, and drive back to standing.',
+    instructions:
+      'Step into a split stance, lower back knee with control until front/back knee bends below 116°, and drive back to standing.',
   },
   {
     id: 'jumping_jack',
     name: 'Jumping Jacks',
     targetMuscles: 'Cardio, Calves, Deltoids',
-    instructions: 'Jump while spreading feet wide and sweeping arms cleanly overhead, then return to standing.',
+    instructions:
+      'Jump while spreading feet wide and sweeping arms cleanly overhead, then return to standing.',
   },
   {
     id: 'plank',
     name: 'Planks',
     targetMuscles: 'Core, Deep Abdominals, Spine Stability',
-    instructions: 'Hold a straight horizontal body line from shoulders through hips to ankles. Every 5 verified seconds earns an endurance point.',
+    instructions:
+      'Hold a straight horizontal body line from shoulders through hips to ankles. Every 5 verified seconds earns an endurance point.',
   },
   {
     id: 'knee_raise',
     name: 'High Knees',
     targetMuscles: 'Hip Flexors, Core, Cardio',
-    instructions: 'Stand tall and drive alternating knees sharply toward hip height at a brisk, controlled tempo.',
+    instructions:
+      'Stand tall and drive alternating knees sharply toward hip height at a brisk, controlled tempo.',
   },
   {
     id: 'bicep_curl',
     name: 'Bicep Curls',
     targetMuscles: 'Biceps, Forearms, Elbow Control',
-    instructions: 'Pin elbows gently beside your torso and curl forearms up smoothly without swinging your shoulders.',
+    instructions:
+      'Pin elbows gently beside your torso and curl forearms up smoothly without swinging your shoulders.',
   },
   {
     id: 'shoulder_press',
     name: 'Shoulder Presses',
     targetMuscles: 'Deltoids, Triceps, Upper Back',
-    instructions: 'Start with hands racked at shoulder height and press smoothly overhead to full elbow extension, then lower with control.',
+    instructions:
+      'Start with hands racked at shoulder height and press smoothly overhead to full elbow extension, then lower with control.',
   },
   {
     id: 'walking',
@@ -164,6 +172,23 @@ const CAMERA_EXERCISES = EXERCISE_OPTIONS.slice(0, 8) as Array<{
   instructions: string;
 }>;
 
+const MANUAL_ACTIVITY_OPTIONS = [
+  { type: 'walking' as ExerciseType, label: 'Walking', Icon: Footprints },
+  { type: 'running' as ExerciseType, label: 'Running', Icon: Zap },
+  { type: 'cycling' as ExerciseType, label: 'Cycling', Icon: Bike },
+  { type: 'gym' as ExerciseType, label: 'Gym Workout', Icon: Dumbbell },
+  { type: 'yoga' as ExerciseType, label: 'Yoga & Mobility', Icon: Wind },
+  { type: 'squat' as ExerciseType, label: 'Squat Training', Icon: Target },
+  { type: 'pushup' as ExerciseType, label: 'Push-up Training', Icon: Flame },
+];
+
+const ACTIVITY_PACE_NOTE: Record<string, string> = {
+  sedentary: 'Start light with 10–20 minute mobility breaks or brisk walks to build steady momentum.',
+  light: 'Aim for 20–30 minute sessions a few days a week across your favorite activities.',
+  moderate: 'Balanced 30–45 minute strength and cardio sessions keep streaks resilient.',
+  very_active: 'Mix high-output training days with intentional recovery & mobility sessions.',
+};
+
 const readFileAsDataUrl = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -183,20 +208,32 @@ const ConfidenceBadge: React.FC<{ confidence: number; level: 'low' | 'medium' | 
       ? 'text-[#F59E0B]'
       : 'text-[#F43F5E]';
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-mono font-semibold tabular-nums ${tone}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-mono font-semibold tabular-nums ${tone}`}
+    >
       <span>Confidence: {confidence}%</span>
-      <span aria-hidden="true" className="text-[#647A9E]">·</span>
+      <span aria-hidden="true" className="text-[#647A9E]">
+        ·
+      </span>
       <span className="capitalize font-sans">{level}</span>
     </span>
   );
 };
 
-export const AetherVisionView: React.FC = () => {
-  const { logFitnessSession, logMeal, user, setActiveTab } = useGame();
+export const VisionTrainingView: React.FC = () => {
+  const {
+    fitnessSessions,
+    logFitnessSession,
+    logMeal,
+    user,
+    setActiveTab,
+    visionSubTab,
+    setVisionSubTab,
+  } = useGame();
 
-  const [visionTab, setVisionTab] = useState<VisionTab>('workout_media');
+  const activeMode: VisionTrainingTab = visionSubTab || 'workout_media';
 
-  // Shared confirmation & error banners
+  // Shared confirmation modal state
   const [confirmedReward, setConfirmedReward] = useState<ConfirmedRewardState | null>(null);
 
   // ---------------------------------------------------------------------------
@@ -292,9 +329,19 @@ export const AetherVisionView: React.FC = () => {
   const [isSavingMeal, setIsSavingMeal] = useState(false);
   const [mealSaveError, setMealSaveError] = useState<string | null>(null);
 
+  // ---------------------------------------------------------------------------
+  // 4. LOG WORKOUT STATE (Preserved FitnessView Cheat-Code Behaviour)
+  // ---------------------------------------------------------------------------
+  const [manualExerciseType, setManualExerciseType] = useState<ExerciseType>('walking');
+  const [manualExerciseName, setManualExerciseName] = useState('Brisk Morning Walk');
+  const [manualDurationMinutes, setManualDurationMinutes] = useState(30);
+  const [manualDistanceInput, setManualDistanceInput] = useState('');
+  const [manualNotes, setManualNotes] = useState('');
+  const [manualLogFeedback, setManualLogFeedback] = useState<string | null>(null);
+
+  const isImperial = user?.preferredUnits === 'imperial';
   const userAgeGroup = resolveAgeGroupFromUser(user);
   const minorUser = isMinorUser(user);
-  const activityGuide = getAgeAppropriateActivityGuidance(user);
   const activeDisplayExerciseId: CameraTrackableExercise =
     selectedCameraProtocol !== 'auto'
       ? selectedCameraProtocol
@@ -304,6 +351,9 @@ export const AetherVisionView: React.FC = () => {
         'squat';
   const currentCameraExercise =
     CAMERA_EXERCISES.find(e => e.id === activeDisplayExerciseId) || CAMERA_EXERCISES[0];
+
+  const totalMinutes = fitnessSessions.reduce((sum, s) => sum + s.durationMinutes, 0);
+  const totalVerifiedCount = fitnessSessions.filter(s => s.verifiedWithAetherVision).length;
 
   // ===========================================================================
   // WORKOUT MEDIA UPLOAD & GEMINI VISION HANDLERS
@@ -325,7 +375,9 @@ export const AetherVisionView: React.FC = () => {
     const isVideo = file.type.startsWith('video/');
     const isImage = file.type.startsWith('image/');
     if (!isVideo && !isImage) {
-      setWorkoutVisionError('Please select a valid image (JPG, PNG, WebP) or video (MP4, WebM, MOV).');
+      setWorkoutVisionError(
+        'Please select a valid image (JPG, PNG, WebP) or video (MP4, WebM, MOV).'
+      );
       return;
     }
 
@@ -386,13 +438,13 @@ export const AetherVisionView: React.FC = () => {
       );
       setConfirmNotes(
         analysis.observations?.length
-          ? `Aether Vision (${analysis.mediaKind}): ${analysis.observations[0]}`
+          ? `Vision Training (${analysis.mediaKind}): ${analysis.observations[0]}`
           : ''
       );
       setWorkoutIdempotencyKey(createIdempotencyKey());
     } catch (err: any) {
       setWorkoutVisionError(
-        err?.message || 'Network error contacting Aether Vision server.'
+        err?.message || 'Network error contacting Vision Training server.'
       );
     } finally {
       setIsAnalyzingWorkout(false);
@@ -404,7 +456,7 @@ export const AetherVisionView: React.FC = () => {
     setIsSavingWorkout(true);
     setWorkoutSaveError(null);
 
-    // Integrity rule: only mark verifiedWithAetherVision=true if Gemini verified real video repetition cycles
+    // Integrity rule: only mark verifiedWithAetherVision=true if AI verified real video repetition cycles
     const isVisionRepVerified = Boolean(
       workoutAnalysis.mediaKind === 'video' &&
         workoutAnalysis.repsSupported &&
@@ -425,7 +477,7 @@ export const AetherVisionView: React.FC = () => {
       observations: workoutAnalysis.observations,
       notes:
         confirmNotes.trim() ||
-        `Aether Vision ${workoutAnalysis.mediaKind} analysis (Confidence ${workoutAnalysis.confidence}%).`,
+        `Vision Training ${workoutAnalysis.mediaKind} analysis (Confidence ${workoutAnalysis.confidence}%).`,
       idempotencyKey: idemKey,
     });
 
@@ -441,7 +493,7 @@ export const AetherVisionView: React.FC = () => {
         particleCount: 75,
         spread: 65,
         origin: { y: 0.6 },
-        colors: ['#10B981', '#F59E0B', '#38D9F5', '#F2F7FF'],
+        colors: ['#1677FF', '#00D9FF', '#10B981', '#F2F7FF'],
       });
     }
 
@@ -567,7 +619,6 @@ export const AetherVisionView: React.FC = () => {
       const a = lms[idxA];
       const b = lms[idxB];
       if (!a || !b || (a.visibility ?? 1) < 0.35 || (b.visibility ?? 1) < 0.35) continue;
-      // Video canvas is drawn horizontally mirrored
       const ax = (1 - a.x) * width;
       const ay = a.y * height;
       const bx = (1 - b.x) * width;
@@ -635,7 +686,6 @@ export const AetherVisionView: React.FC = () => {
               canvas.height = video.videoHeight || 480;
             }
 
-            // Mirror video feed
             ctx.save();
             ctx.scale(-1, 1);
             ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
@@ -644,7 +694,6 @@ export const AetherVisionView: React.FC = () => {
             ctx.fillStyle = 'rgba(6, 18, 37, 0.18)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Process new video frames through MediaPipe PoseLandmarker + AetherMotionEngine
             if (video.currentTime !== lastVideoTimeRef.current && poseLandmarkerRef.current) {
               lastVideoTimeRef.current = video.currentTime;
               const nowMs = Math.max(lastTimestampRef.current + 1, performance.now());
@@ -716,10 +765,8 @@ export const AetherVisionView: React.FC = () => {
               }
             }
 
-            // Draw real-time smoothed BlazePose skeleton overlay
             drawPoseOverlay(ctx, canvas.width, canvas.height, lastOutput);
 
-            // Visual motion intensity bar
             const barW = Math.min(
               canvas.width - 32,
               Math.round((lastOutput.motionIntensity / 100) * (canvas.width - 32))
@@ -731,7 +778,6 @@ export const AetherVisionView: React.FC = () => {
               : 'rgba(0, 217, 255, 0.75)';
             ctx.fillRect(16, canvas.height - 14, Math.max(8, barW), 6);
           } else if (sandbox) {
-            // Explicit Sandbox Demonstration Mode (clearly labeled, never counts as AI verified)
             canvas.width = 640;
             canvas.height = 360;
             ctx.fillStyle = '#061225';
@@ -748,7 +794,8 @@ export const AetherVisionView: React.FC = () => {
             const t = phaseRef.current;
             const cx = canvas.width / 2;
             const cy = canvas.height / 2;
-            const dip = activeDisplayExerciseId === 'squat' || activeDisplayExerciseId === 'lunge' ? t * 48 : 0;
+            const dip =
+              activeDisplayExerciseId === 'squat' || activeDisplayExerciseId === 'lunge' ? t * 48 : 0;
 
             ctx.strokeStyle = '#38D9F5';
             ctx.lineWidth = 3;
@@ -838,7 +885,7 @@ export const AetherVisionView: React.FC = () => {
           try {
             await videoRef.current?.play();
           } catch {
-            // ignore autoplay rejection if muted inline handles it
+            // ignore autoplay rejection
           }
           if (!isMountedRef.current) return;
           setIsModelLoading(false);
@@ -864,13 +911,17 @@ export const AetherVisionView: React.FC = () => {
         streamRef.current = null;
       }
       const msg = String(err?.message || '');
-      if (msg.toLowerCase().includes('wasm') || msg.toLowerCase().includes('fetch') || msg.toLowerCase().includes('model')) {
+      if (
+        msg.toLowerCase().includes('wasm') ||
+        msg.toLowerCase().includes('fetch') ||
+        msg.toLowerCase().includes('model')
+      ) {
         setCameraError(
-          'Could not initialize the local pose tracking model. Please refresh and try again, or upload a workout clip on the first tab.'
+          'Could not initialize the local pose tracking model. Please refresh and try again, or upload a workout clip on Workout Media AI.'
         );
       } else {
         setCameraError(
-          'Camera permission denied or no camera detected. You can upload a workout photo or video on the first tab instead, or practice with the Demo Preview below.'
+          'Camera permission denied or no camera detected. You can upload a workout photo or video on Workout Media AI instead, or practice with the Demo Preview below.'
         );
       }
     }
@@ -969,6 +1020,13 @@ export const AetherVisionView: React.FC = () => {
     };
   }, [stopCamera]);
 
+  // Stop camera if navigating away from Live Camera tab
+  useEffect(() => {
+    if (activeMode !== 'live_camera') {
+      stopCamera();
+    }
+  }, [activeMode, stopCamera]);
+
   // ===========================================================================
   // FOOD PHOTO AI VISION HANDLERS
   // ===========================================================================
@@ -1042,7 +1100,7 @@ export const AetherVisionView: React.FC = () => {
       setMealIdempotencyKey(createIdempotencyKey());
     } catch (err: any) {
       setFoodVisionError(
-        err?.message || 'Network error contacting Aether Vision food analysis.'
+        err?.message || 'Network error contacting Vision Training food analysis.'
       );
     } finally {
       setIsAnalyzingFood(false);
@@ -1109,7 +1167,7 @@ export const AetherVisionView: React.FC = () => {
         particleCount: 65,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#10B981', '#F59E0B', '#38D9F5', '#FBBF24'],
+        colors: ['#1677FF', '#00D9FF', '#10B981', '#FBBF24'],
       });
     }
 
@@ -1124,184 +1182,203 @@ export const AetherVisionView: React.FC = () => {
     });
   };
 
+  // ===========================================================================
+  // 4. MANUAL LOG WORKOUT HANDLERS (Exact Preserved FitnessView Behaviour)
+  // ===========================================================================
+  const applyQuickLogActivity = (actLabel: string) => {
+    const lower = actLabel.toLowerCase();
+    const matched =
+      lower.includes('walk')
+        ? MANUAL_ACTIVITY_OPTIONS[0]
+        : lower.includes('run')
+        ? MANUAL_ACTIVITY_OPTIONS[1]
+        : lower.includes('cycl')
+        ? MANUAL_ACTIVITY_OPTIONS[2]
+        : lower.includes('gym')
+        ? MANUAL_ACTIVITY_OPTIONS[3]
+        : lower.includes('yoga')
+        ? MANUAL_ACTIVITY_OPTIONS[4]
+        : MANUAL_ACTIVITY_OPTIONS[5];
+    setManualExerciseType(matched.type);
+    setManualExerciseName(`${actLabel} Session`);
+    setManualLogFeedback(null);
+  };
+
+  const handleManualWorkoutLog = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedDist = manualDistanceInput ? parseFloat(manualDistanceInput) : undefined;
+    const distanceKm =
+      parsedDist && !Number.isNaN(parsedDist)
+        ? isImperial
+          ? Number((parsedDist * 1.60934).toFixed(2))
+          : parsedDist
+        : undefined;
+
+    logFitnessSession({
+      exerciseType: manualExerciseType,
+      exerciseName: manualExerciseName,
+      durationMinutes: manualDurationMinutes,
+      distanceKm,
+      verifiedWithAetherVision: false,
+      notes: manualNotes || 'Logged routine workout in Aetheria.',
+    });
+    setManualDistanceInput('');
+    setManualNotes('');
+    setManualLogFeedback(`Saved "${manualExerciseName || 'Workout Session'}" (${manualDurationMinutes} mins).`);
+    sound.playClick();
+  };
+
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Banner */}
-      <FeatureBanner themeId="fitness">
+      {/* Unified Header Banner */}
+      <FeatureBanner themeId="dashboard" data-tutorial-id="fitness-tracker">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
-              <span className="font-['Cinzel'] font-semibold text-[#10B981] uppercase tracking-widest">
-                AI Vision Sanctuary
+              <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-widest">
+                Training &amp; AI Sanctuary
               </span>
               <span aria-hidden="true">·</span>
-              <span>Honest Recognition · Verified Rewards</span>
+              <span>Motion Recognition, Meal AI &amp; Activity Ledger</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#F2F7FF]">
-              Aether Vision — Workout &amp; Meal AI
+              Vision Training
             </h1>
             <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
-              Analyze uploaded workout images/videos, track real movement via camera, or break down
-              meal photographs with transparent nutrient estimates and WHO-aligned guidance.
+              Analyze workout photos or clips, track live camera repetitions with pose landmarks,
+              break down meal nutrition, or log routines directly to build Strength and Player XP.
             </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 bg-[#061225] p-3.5 rounded-xl border border-[#10B981]/35 text-xs max-w-sm">
-            <Shield className="w-4 h-4 text-[#10B981] shrink-0" />
-            <span className="text-[#94A8C7]">
-              All earned Player XP and Gold are verified and safely credited to your hero.
-            </span>
           </div>
         </div>
 
         {/* Mode Switcher */}
         <div className="mt-5 pt-4 border-t border-[#1E3A63]">
-          <FeatureTabBar
-            themeId="fitness"
-            layoutId="aether-vision-mode-pill"
-            ariaLabel="Aether Vision modes"
-            activeId={visionTab}
+          <FeatureTabBar<VisionTrainingTab>
+            themeId="dashboard"
+            layoutId="vision-training-mode-pill"
+            ariaLabel="Vision Training modes"
+            activeId={activeMode}
             onSelect={nextTab => {
               if (nextTab !== 'live_camera') stopCamera();
-              setVisionTab(nextTab);
+              setVisionSubTab(nextTab);
             }}
             tabs={[
-              { id: 'workout_media', label: 'Workout Photo / Video AI', icon: Video },
-              { id: 'live_camera', label: 'Live Camera Tracker', icon: Camera },
-              { id: 'food_photo', label: 'Food & Meal AI Analysis', icon: Utensils },
+              { id: 'workout_media', label: 'Workout Media AI', icon: Video },
+              { id: 'live_camera', label: 'Live Camera', icon: Camera },
+              { id: 'food_photo', label: 'Meal Photo AI', icon: Utensils },
+              { id: 'log_workout', label: 'Log Workout', icon: Dumbbell },
             ]}
           />
         </div>
       </FeatureBanner>
 
-      <RpgSubTabTransition tabKey={visionTab}>
+      <RpgSubTabTransition tabKey={activeMode}>
         {/* =================================================================== */}
         {/* TAB 1: WORKOUT PHOTO / VIDEO UPLOAD AI                              */}
         {/* =================================================================== */}
-        {visionTab === 'workout_media' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {activeMode === 'workout_media' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left 5 Cols: Upload & Hint */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="lq-card p-5 space-y-4">
-                <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                  <Upload className="w-4 h-4 text-[#10B981]" />
-                  <span>Upload Workout Image or Video</span>
-                </h2>
+            <div className="lg:col-span-5 lq-surface rounded-2xl p-5 space-y-4">
+              <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
+                <Upload className="w-4 h-4 text-[#00D9FF]" />
+                <span>Upload Workout Media</span>
+              </h2>
 
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#10B981] mb-1.5">
-                    Optional Activity Hint
-                  </label>
-                  <select
-                    value={workoutHint}
-                    onChange={e => setWorkoutHint(e.target.value as ExerciseType)}
-                    className="lq-input"
-                  >
-                    {EXERCISE_OPTIONS.map(opt => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-[#94A8C7] mt-1.5">
-                    AI Vision checks actual visual evidence and distinguishes similar movements honestly.
-                  </p>
-                </div>
-
-                <label className="block border-2 border-dashed border-[#10B981]/40 hover:border-[#10B981] rounded-2xl p-6 text-center cursor-pointer bg-[#061225] transition-colors">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
-                    onChange={handleWorkoutFileSelect}
-                    className="hidden"
-                  />
-                  <div className="w-12 h-12 rounded-xl bg-[#0A1930] border border-[#10B981]/40 flex items-center justify-center mx-auto mb-3 text-[#10B981]">
-                    <ImageIcon className="w-6 h-6" />
-                  </div>
-                  <p className="text-xs font-bold text-[#F2F7FF]">
-                    Choose a Workout Photo or Video Clip
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7] mt-1">
-                    Videos enable repetition cycle checks; single photos assess exercise &amp; form
-                    only (max 16 MB).
-                  </p>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#38D9F5] mb-1.5">
+                  Optional Activity Hint
                 </label>
-
-                {workoutMediaPreview && (
-                  <div className="space-y-3">
-                    <div className="rounded-xl overflow-hidden border border-[#1E3A63] bg-[#061225] aspect-video flex items-center justify-center">
-                      {workoutMediaKind === 'video' ? (
-                        <video
-                          src={workoutMediaPreview}
-                          controls
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
-                        <img
-                          src={workoutMediaPreview}
-                          alt="Uploaded workout preview"
-                          className="w-full h-full object-contain"
-                        />
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleAnalyzeWorkoutMedia}
-                      disabled={isAnalyzingWorkout}
-                      className="lq-btn lq-btn-gold w-full py-3 text-xs disabled:opacity-60"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>
-                        {isAnalyzingWorkout
-                          ? 'Analyzing Movement...'
-                          : 'Analyze with Aether Vision'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {workoutVisionError && (
-                  <div className="p-3.5 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 text-xs text-[#F2F7FF] flex items-start gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
-                    <span>{workoutVisionError}</span>
-                  </div>
-                )}
+                <select
+                  value={workoutHint}
+                  onChange={e => setWorkoutHint(e.target.value as ExerciseType)}
+                  className="lq-input"
+                >
+                  {EXERCISE_OPTIONS.map(opt => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Age-Appropriate WHO Physical Activity Guidance */}
-              <div className="lq-card p-5 space-y-2 border-[#10B981]/35">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#10B981]">
-                  <Activity className="w-4 h-4" />
-                  <span>{activityGuide.headline}</span>
+              <label className="block border-2 border-dashed border-[#1E3A63] hover:border-[#00D9FF] rounded-2xl p-6 text-center cursor-pointer bg-[#061225] transition-colors">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                  onChange={handleWorkoutFileSelect}
+                  className="hidden"
+                />
+                <div className="w-12 h-12 rounded-xl bg-[#0A1930] border border-[#1E3A63] flex items-center justify-center mx-auto mb-3 text-[#00D9FF]">
+                  <ImageIcon className="w-6 h-6" />
                 </div>
-                <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  {activityGuide.recommendation}
+                <p className="text-xs font-bold text-[#F2F7FF]">
+                  Choose a Workout Photo or Video Clip
                 </p>
-              </div>
+                <p className="text-[11px] text-[#94A8C7] mt-1">
+                  Videos verify repetition cycles; photos assess form and posture (max 16 MB).
+                </p>
+              </label>
+
+              {workoutMediaPreview && (
+                <div className="space-y-3">
+                  <div className="rounded-xl overflow-hidden border border-[#1E3A63] bg-[#061225] aspect-video flex items-center justify-center">
+                    {workoutMediaKind === 'video' ? (
+                      <video
+                        src={workoutMediaPreview}
+                        controls
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <img
+                        src={workoutMediaPreview}
+                        alt="Uploaded workout preview"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAnalyzeWorkoutMedia}
+                    disabled={isAnalyzingWorkout}
+                    className="lq-btn lq-btn-primary w-full py-3 text-xs disabled:opacity-60"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                    <span>
+                      {isAnalyzingWorkout ? 'Analyzing Movement...' : 'Analyze with Vision AI'}
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {workoutVisionError && (
+                <div className="pt-3 border-t border-[#F43F5E]/40 text-xs text-[#F2F7FF] flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
+                  <span>{workoutVisionError}</span>
+                </div>
+              )}
             </div>
 
             {/* Right 7 Cols: Structured Analysis & Review-Before-Save */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-7">
               {!workoutAnalysis ? (
-                <div className="lq-card p-8 text-center space-y-3 h-full flex flex-col items-center justify-center">
-                  <Sparkles className="w-10 h-10 text-[#10B981]" />
+                <div className="lq-surface rounded-2xl p-8 text-center space-y-3 min-h-[280px] flex flex-col items-center justify-center">
+                  <Sparkles className="w-9 h-9 text-[#00D9FF]" />
                   <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
                     Ready for Movement Analysis
                   </h3>
                   <p className="text-xs text-[#94A8C7] max-w-md leading-relaxed">
-                    Upload a photo or short workout video on the left. Aether Vision will
-                    distinguish similar exercises, explain confidence, note any counting limitations,
-                    and let you review and correct details before claiming rewards.
+                    Upload a workout photo or short clip on the left to identify the exercise,
+                    inspect form observations, and review details before claiming rewards.
                   </p>
                 </div>
               ) : (
-                <div className="lq-card-gold p-6 space-y-5">
+                <div className="lq-surface rounded-2xl p-6 space-y-5 border border-[#1677FF]/45">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="text-[11px] uppercase tracking-widest text-[#10B981] font-semibold block">
-                        {workoutAnalysis.movementCategory} ·{' '}
-                        {workoutAnalysis.mediaKind.toUpperCase()}
+                      <span className="text-[11px] uppercase tracking-widest text-[#38D9F5] font-semibold block">
+                        {workoutAnalysis.movementCategory} · {workoutAnalysis.mediaKind.toUpperCase()}
                       </span>
                       <h3 className="font-['Cinzel'] font-bold text-xl text-[#F2F7FF] mt-0.5">
                         {workoutAnalysis.identified
@@ -1316,7 +1393,7 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {/* Counting Limitation & Honesty Notice */}
-                  <div className="p-3.5 rounded-xl bg-[#061225] border border-[#38D9F5]/45 text-xs text-[#F2F7FF] flex items-start gap-2.5">
+                  <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF] flex items-start gap-2.5">
                     <Info className="w-4 h-4 text-[#38D9F5] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-[#38D9F5]">
@@ -1331,7 +1408,7 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {workoutAnalysis.similarExerciseDistinction && (
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs text-[#94A8C7]">
+                    <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#94A8C7]">
                       <span className="font-semibold text-[#38D9F5] block mb-1">
                         Movement Distinction
                       </span>
@@ -1339,8 +1416,8 @@ export const AetherVisionView: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs space-y-1.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#1E3A63] text-xs">
+                    <div className="space-y-1.5">
                       <span className="font-semibold text-[#38D9F5] block">Visual Observations</span>
                       <ul className="space-y-1 text-[#94A8C7]">
                         {workoutAnalysis.observations.map((obs, i) => (
@@ -1348,7 +1425,7 @@ export const AetherVisionView: React.FC = () => {
                         ))}
                       </ul>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#10B981]/30 text-xs space-y-1.5">
+                    <div className="space-y-1.5">
                       <span className="font-semibold text-[#10B981] block">
                         Form &amp; Safety Notes
                       </span>
@@ -1361,9 +1438,9 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {workoutAnalysis.ageAppropriateGuidance && (
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#10B981]/40 text-xs text-[#F2F7FF]">
-                      <span className="font-semibold text-[#10B981] block mb-0.5">
-                        {minorUser ? 'Youth Movement Guidance' : 'Physical Activity Guidance'}
+                    <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF]">
+                      <span className="font-semibold text-[#38D9F5] block mb-0.5">
+                        {minorUser ? 'Youth Movement Guidance' : 'Activity Note'}
                       </span>
                       <span className="text-[#94A8C7]">
                         {workoutAnalysis.ageAppropriateGuidance}
@@ -1373,7 +1450,7 @@ export const AetherVisionView: React.FC = () => {
 
                   {/* User Review & Manual Correction Before Saving */}
                   <div className="pt-4 border-t border-[#1E3A63] space-y-4">
-                    <h4 className="font-['Cinzel'] font-bold text-xs uppercase tracking-wider text-[#10B981]">
+                    <h4 className="font-['Cinzel'] font-bold text-xs uppercase tracking-wider text-[#00D9FF]">
                       Review &amp; Correct Before Claiming Rewards
                     </h4>
 
@@ -1447,7 +1524,7 @@ export const AetherVisionView: React.FC = () => {
                     </div>
 
                     {workoutSaveError && (
-                      <div className="p-3 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/50 text-xs text-[#F2F7FF]">
+                      <div className="text-xs text-[#F43F5E] font-medium">
                         {workoutSaveError}
                       </div>
                     )}
@@ -1483,11 +1560,11 @@ export const AetherVisionView: React.FC = () => {
         {/* =================================================================== */}
         {/* TAB 2: LIVE CAMERA REAL BIOMECHANICAL POSE TRACKING                 */}
         {/* =================================================================== */}
-        {visionTab === 'live_camera' && (
+        {activeMode === 'live_camera' && (
           <div className="space-y-6">
-            <div className="lq-card p-4">
+            <div className="lq-surface rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <label className="text-xs font-semibold uppercase tracking-wider text-[#10B981]">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#00D9FF]">
                   Select Exercise Protocol
                 </label>
                 <span className="text-[11px] text-[#94A8C7]">
@@ -1502,14 +1579,14 @@ export const AetherVisionView: React.FC = () => {
                     motionEngineRef.current.setTargetExercise('auto');
                   }}
                   disabled={isCameraActive || isModelLoading}
-                  className={`p-3 rounded-xl border text-left transition-all ${
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     selectedCameraProtocol === 'auto'
-                      ? 'bg-[#10B981]/12 border-[#10B981] ring-1 ring-[#10B981]/60'
-                      : 'bg-[#061225] border-[#1E3A63] hover:border-[#10B981]/45 text-[#94A8C7]'
+                      ? 'bg-[#1677FF]/22 border-[#00D9FF] ring-1 ring-[#00D9FF]/45'
+                      : 'bg-[#061225] border-[#1E3A63] hover:border-[#38D9F5]/55 text-[#94A8C7]'
                   } ${isCameraActive || isModelLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 >
-                  <p className="text-xs font-bold text-[#10B981] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
+                  <p className="text-xs font-bold text-[#00D9FF] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#00D9FF]" />
                     <span>Auto-Detect</span>
                   </p>
                   <p className="text-[10px] text-[#94A8C7] font-mono mt-0.5">
@@ -1528,9 +1605,9 @@ export const AetherVisionView: React.FC = () => {
                         motionEngineRef.current.setTargetExercise(ex.id);
                       }}
                       disabled={isCameraActive || isModelLoading}
-                      className={`p-3 rounded-xl border text-left transition-all ${
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#1677FF]/25 border-[#00D9FF]/70 ring-1 ring-[#00D9FF]/40'
+                          ? 'bg-[#1677FF]/25 border-[#00D9FF]/75 ring-1 ring-[#00D9FF]/40'
                           : 'bg-[#061225] border-[#1E3A63] hover:border-[#38D9F5]/55 text-[#94A8C7]'
                       } ${isCameraActive || isModelLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
@@ -1544,16 +1621,16 @@ export const AetherVisionView: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               <div className="lg:col-span-2 space-y-4">
-                <div className="relative aspect-video rounded-2xl bg-[#061225] border-2 border-[#10B981]/40 overflow-hidden shadow-[0_16px_40px_rgba(3,10,24,0.85)] flex items-center justify-center">
+                <div className="relative aspect-video rounded-2xl bg-[#061225] border border-[#1E3A63] overflow-hidden shadow-[0_16px_40px_rgba(3,10,24,0.85)] flex items-center justify-center">
                   <video ref={videoRef} playsInline muted className="hidden" />
 
                   {isCameraActive ? (
                     <canvas ref={canvasRef} className="w-full h-full object-cover" />
                   ) : (
                     <div className="text-center p-8 max-w-md">
-                      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0A1930] border border-[#10B981]/45 flex items-center justify-center text-[#10B981] mb-4">
+                      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0A1930] border border-[#1E3A63] flex items-center justify-center text-[#00D9FF] mb-4">
                         <Camera className="w-8 h-8" />
                       </div>
                       <h3 className="font-['Cinzel'] font-bold text-lg text-[#F2F7FF] mb-2">
@@ -1568,7 +1645,7 @@ export const AetherVisionView: React.FC = () => {
                         type="button"
                         onClick={startCamera}
                         disabled={isModelLoading}
-                        className="lq-btn lq-btn-gold px-6 py-3 text-xs disabled:opacity-60"
+                        className="lq-btn lq-btn-primary px-6 py-3 text-xs disabled:opacity-60"
                       >
                         {isModelLoading ? 'Initializing Pose Model...' : 'Start Camera Tracking'}
                       </button>
@@ -1578,7 +1655,7 @@ export const AetherVisionView: React.FC = () => {
                   {isCameraActive && (
                     <>
                       <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                        <div className="flex items-center gap-2 bg-[#061225]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#10B981]/45 text-xs font-semibold text-[#F2F7FF]">
+                        <div className="flex items-center gap-2 bg-[#061225]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#1E3A63] text-xs font-semibold text-[#F2F7FF]">
                           <span
                             className={`w-2 h-2 rounded-full ${
                               motionOutput?.cameraUnstable
@@ -1614,8 +1691,8 @@ export const AetherVisionView: React.FC = () => {
                       </div>
 
                       <div className="absolute bottom-5 left-4 flex items-end gap-2">
-                        <div className="bg-[#061225]/90 backdrop-blur-md px-4 py-2 rounded-xl border border-[#10B981]/60 shadow-lg">
-                          <span className="text-[10px] text-[#10B981] uppercase tracking-widest font-bold block">
+                        <div className="bg-[#061225]/90 backdrop-blur-md px-4 py-2 rounded-xl border border-[#00D9FF]/60 shadow-lg">
+                          <span className="text-[10px] text-[#38D9F5] uppercase tracking-widest font-bold block">
                             {isSandboxDemo
                               ? 'Demo Cycles'
                               : activeDisplayExerciseId === 'plank'
@@ -1654,12 +1731,12 @@ export const AetherVisionView: React.FC = () => {
                 </div>
 
                 {isCameraActive && !isSandboxDemo && motionOutput && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="lq-card px-3 py-2.5">
+                  <div className="lq-surface rounded-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] text-xs overflow-hidden">
+                    <div className="px-3.5 py-2.5">
                       <span className="text-[10px] uppercase text-[#94A8C7] block">Rep Phase</span>
                       <span className="font-mono font-bold text-[#38D9F5]">{motionOutput.phase}</span>
                     </div>
-                    <div className="lq-card px-3 py-2.5">
+                    <div className="px-3.5 py-2.5">
                       <span className="text-[10px] uppercase text-[#94A8C7] block">
                         Knee / Elbow
                       </span>
@@ -1673,7 +1750,7 @@ export const AetherVisionView: React.FC = () => {
                           : '—'}
                       </span>
                     </div>
-                    <div className="lq-card px-3 py-2.5">
+                    <div className="px-3.5 py-2.5">
                       <span className="text-[10px] uppercase text-[#94A8C7] block">
                         Motion Intensity
                       </span>
@@ -1681,7 +1758,7 @@ export const AetherVisionView: React.FC = () => {
                         {motionScore}%
                       </span>
                     </div>
-                    <div className="lq-card px-3 py-2.5">
+                    <div className="px-3.5 py-2.5">
                       <span className="text-[10px] uppercase text-[#94A8C7] block">
                         Partial Reps Ignored
                       </span>
@@ -1722,12 +1799,10 @@ export const AetherVisionView: React.FC = () => {
                   </div>
                 )}
 
-                <div className="lq-card p-4 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#061225] text-[#10B981] flex items-center justify-center shrink-0 border border-[#10B981]/40">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
+                <div className="lq-surface rounded-xl p-4 flex items-center gap-3">
+                  <Sparkles className="w-4 h-4 text-[#00D9FF] shrink-0" />
                   <div>
-                    <span className="text-[10px] uppercase tracking-widest text-[#10B981] font-bold block">
+                    <span className="text-[10px] uppercase tracking-widest text-[#38D9F5] font-bold block">
                       Live Biomechanical Feedback
                     </span>
                     <p className="text-xs text-[#F2F7FF] font-medium mt-0.5">{feedback}</p>
@@ -1735,38 +1810,38 @@ export const AetherVisionView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="lq-card-gold p-5 space-y-3 text-xs">
+              <div className="lq-surface rounded-2xl p-5 space-y-5 text-xs divide-y divide-[#1E3A63]">
+                <div className="space-y-3">
                   <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-[#10B981]" />
+                    <Zap className="w-4 h-4 text-[#00D9FF]" />
                     <span>Reward Rules</span>
                   </h3>
-                  <div className="p-3 rounded-xl bg-[#061225] border border-[#1E3A63] flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 pt-1">
                     <span className="text-[#94A8C7]">Vision-Verified Base + Rep XP</span>
                     <span className="font-mono font-bold text-[#10B981] tabular-nums">
                       max(10, reps) × 4 + 30
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#061225] border border-[#1E3A63] flex justify-between gap-2">
+                  <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
                     <span className="text-[#94A8C7]">Gold Earned</span>
                     <span className="font-mono font-bold text-[#FBBF24] tabular-nums">
                       40 + min(60, reps)
                     </span>
                   </div>
                   <p className="text-[11px] text-[#94A8C7] leading-relaxed">
-                    Daily cap: up to 6 rewarded workout sessions per day. Only full range-of-motion
-                    reps verified at high pose confidence count.
+                    Daily cap: up to 6 rewarded workout sessions per day. Full range-of-motion reps
+                    verified at high pose confidence qualify for Vision XP.
                   </p>
                 </div>
 
-                <div className="lq-card p-5 space-y-2 text-xs">
+                <div className="pt-4 space-y-2">
                   <h4 className="font-['Cinzel'] font-bold text-[#F2F7FF]">
                     {currentCameraExercise.name} Form Guide
                   </h4>
                   <p className="text-[#94A8C7] leading-relaxed">
                     {currentCameraExercise.instructions}
                   </p>
-                  <p className="text-[#10B981] font-semibold pt-1">
+                  <p className="text-[#38D9F5] font-semibold pt-1">
                     Target: {currentCameraExercise.targetMuscles}
                   </p>
                 </div>
@@ -1778,117 +1853,102 @@ export const AetherVisionView: React.FC = () => {
         {/* =================================================================== */}
         {/* TAB 3: FOOD & MEAL PHOTO AI ANALYSIS                                */}
         {/* =================================================================== */}
-        {visionTab === 'food_photo' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {activeMode === 'food_photo' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left 5 Cols: Upload Food Photo */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="lq-card p-5 space-y-4">
-                <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                  <Utensils className="w-4 h-4 text-[#10B981]" />
-                  <span>Upload Meal Photograph</span>
-                </h2>
+            <div className="lg:col-span-5 lq-surface rounded-2xl p-5 space-y-4">
+              <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
+                <Utensils className="w-4 h-4 text-[#00D9FF]" />
+                <span>Upload Meal Photograph</span>
+              </h2>
 
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#10B981] mb-1.5">
-                    Meal Category
-                  </label>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {(['breakfast', 'lunch', 'dinner', 'snack'] as MealType[]).map(type => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setMealType(type)}
-                        className={`py-2 text-xs font-medium rounded-lg capitalize border transition-all ${
-                          mealType === type
-                            ? 'bg-[#1677FF] border-[#00D9FF]/60 text-[#F2F7FF] font-semibold'
-                            : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
-                        }`}
-                      >
-                        {type}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <label className="block border-2 border-dashed border-[#10B981]/40 hover:border-[#10B981] rounded-2xl p-6 text-center cursor-pointer bg-[#061225] transition-colors">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleFoodFileSelect}
-                    className="hidden"
-                  />
-                  <div className="w-12 h-12 rounded-xl bg-[#0A1930] border border-[#10B981]/40 flex items-center justify-center mx-auto mb-3 text-[#10B981]">
-                    <Upload className="w-6 h-6" />
-                  </div>
-                  <p className="text-xs font-bold text-[#F2F7FF]">
-                    Select a Meal or Snack Photograph
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7] mt-1">
-                    Supports home-cooked plates, thalis, bowls, fruits, and snacks (JPG, PNG, WebP).
-                  </p>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#38D9F5] mb-1.5">
+                  Meal Category
                 </label>
-
-                {foodImagePreview && (
-                  <div className="space-y-3">
-                    <div className="rounded-xl overflow-hidden border border-[#1E3A63] bg-[#061225] aspect-video flex items-center justify-center">
-                      <img
-                        src={foodImagePreview}
-                        alt="Uploaded meal preview"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['breakfast', 'lunch', 'dinner', 'snack'] as MealType[]).map(type => (
                     <button
+                      key={type}
                       type="button"
-                      onClick={handleAnalyzeFoodPhoto}
-                      disabled={isAnalyzingFood}
-                      className="lq-btn lq-btn-gold w-full py-3 text-xs disabled:opacity-60"
+                      onClick={() => setMealType(type)}
+                      className={`py-2 text-xs font-medium rounded-lg capitalize border transition-all cursor-pointer ${
+                        mealType === type
+                          ? 'bg-[#1677FF] border-[#00D9FF]/60 text-[#F2F7FF] font-semibold'
+                          : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                      }`}
                     >
-                      <Sparkles className="w-4 h-4" />
-                      <span>
-                        {isAnalyzingFood ? 'Analyzing Meal...' : 'Analyze Meal Nutrition'}
-                      </span>
+                      {type}
                     </button>
-                  </div>
-                )}
-
-                {foodVisionError && (
-                  <div className="p-3.5 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 text-xs text-[#F2F7FF] flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
-                    <span>{foodVisionError}</span>
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
 
-              <div className="lq-card p-4 text-xs text-[#94A8C7] space-y-1.5">
-                <p className="font-semibold text-[#10B981]">
-                  Honesty &amp; Educational Nutrition Pledge
+              <label className="block border-2 border-dashed border-[#1E3A63] hover:border-[#00D9FF] rounded-2xl p-6 text-center cursor-pointer bg-[#061225] transition-colors">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFoodFileSelect}
+                  className="hidden"
+                />
+                <div className="w-12 h-12 rounded-xl bg-[#0A1930] border border-[#1E3A63] flex items-center justify-center mx-auto mb-3 text-[#00D9FF]">
+                  <Upload className="w-6 h-6" />
+                </div>
+                <p className="text-xs font-bold text-[#F2F7FF]">
+                  Select a Meal or Snack Photograph
                 </p>
-                <p className="text-[11px] text-[#94A8C7] leading-relaxed">
-                  Photo nutrition estimates show approximate ranges and contributing food groups—not
-                  laboratory measurements. LifeQuest never shames foods or diagnoses deficiencies.
+                <p className="text-[11px] text-[#94A8C7] mt-1">
+                  Supports home-cooked plates, bowls, fruits, and snacks (JPG, PNG, WebP).
                 </p>
-              </div>
+              </label>
+
+              {foodImagePreview && (
+                <div className="space-y-3">
+                  <div className="rounded-xl overflow-hidden border border-[#1E3A63] bg-[#061225] aspect-video flex items-center justify-center">
+                    <img
+                      src={foodImagePreview}
+                      alt="Uploaded meal preview"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAnalyzeFoodPhoto}
+                    disabled={isAnalyzingFood}
+                    className="lq-btn lq-btn-primary w-full py-3 text-xs disabled:opacity-60"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                    <span>{isAnalyzingFood ? 'Analyzing Meal...' : 'Analyze Meal Nutrition'}</span>
+                  </button>
+                </div>
+              )}
+
+              {foodVisionError && (
+                <div className="pt-3 border-t border-[#F43F5E]/40 text-xs text-[#F2F7FF] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
+                  <span>{foodVisionError}</span>
+                </div>
+              )}
             </div>
 
             {/* Right 7 Cols: Nutritional Breakdown & Confirmation */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-7">
               {!foodAnalysis || !scaledTotals ? (
-                <div className="lq-card p-8 text-center space-y-3 h-full flex flex-col items-center justify-center">
-                  <Utensils className="w-10 h-10 text-[#10B981]" />
+                <div className="lq-surface rounded-2xl p-8 text-center space-y-3 min-h-[280px] flex flex-col items-center justify-center">
+                  <Utensils className="w-9 h-9 text-[#00D9FF]" />
                   <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
                     Meal Nutrition &amp; Education Engine
                   </h3>
                   <p className="text-xs text-[#94A8C7] max-w-md leading-relaxed">
-                    Upload any meal photo to identify visible foods, estimate approximate macro
-                    &amp; fibre ranges, discover micronutrient contributors, and review before adding
-                    it to your daily nutrition overview.
+                    Upload any meal photo to identify visible foods, inspect approximate macro and
+                    fibre ranges, and review items before logging to daily nutrition.
                   </p>
                 </div>
               ) : (
-                <div className="lq-card-gold p-6 space-y-5">
+                <div className="lq-surface rounded-2xl p-6 space-y-5 border border-[#1677FF]/45">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="text-[11px] uppercase tracking-widest text-[#10B981] font-semibold block">
+                      <span className="text-[11px] uppercase tracking-widest text-[#38D9F5] font-semibold block">
                         Image-Based Estimate · Verify Before Logging
                       </span>
                       <h3 className="font-['Cinzel'] font-bold text-xl text-[#F2F7FF] mt-0.5">
@@ -1903,7 +1963,7 @@ export const AetherVisionView: React.FC = () => {
                     />
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#061225] border border-[#F59E0B]/45 text-xs text-[#F2F7FF] flex items-start gap-2.5">
+                  <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF] flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-[#FBBF24]">
@@ -1914,10 +1974,10 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {/* Portion Calibration Control */}
-                  <div className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] flex flex-wrap items-center justify-between gap-3">
+                  <div className="pt-4 border-t border-[#1E3A63] flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs">
-                      <span className="font-semibold text-[#10B981] block">
-                        Adjust Portion Scale (If Plate Was Smaller/Larger)
+                      <span className="font-semibold text-[#38D9F5] block">
+                        Adjust Portion Scale
                       </span>
                       <span className="text-[11px] text-[#94A8C7]">
                         Scales estimated nutrient ranges transparently
@@ -1929,10 +1989,10 @@ export const AetherVisionView: React.FC = () => {
                           key={mult}
                           type="button"
                           onClick={() => setPortionMultiplier(mult)}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors ${
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors cursor-pointer ${
                             portionMultiplier === mult
                               ? 'bg-[#1677FF] border-[#00D9FF]/60 text-[#F2F7FF]'
-                              : 'bg-[#0A1930] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
                           }`}
                         >
                           {mult}x
@@ -1941,8 +2001,8 @@ export const AetherVisionView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Estimated Macro & Energy Ranges */}
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                  {/* Estimated Macro & Energy Ranges (Single Unified Strip) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] rounded-xl bg-[#061225] border border-[#1E3A63] text-center overflow-hidden">
                     {[
                       {
                         label: 'Energy (Est.)',
@@ -1975,10 +2035,7 @@ export const AetherVisionView: React.FC = () => {
                         color: 'text-[#10B981]',
                       },
                     ].map(card => (
-                      <div
-                        key={card.label}
-                        className="p-3 rounded-xl bg-[#061225] border border-[#1E3A63]"
-                      >
+                      <div key={card.label} className="p-3">
                         <span className="text-[10px] uppercase tracking-wider text-[#94A8C7] block">
                           {card.label}
                         </span>
@@ -1993,15 +2050,15 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {/* Detected Items & Portion Uncertainty */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
+                  <div className="pt-4 border-t border-[#1E3A63] space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#38D9F5]">
                       Identified Items &amp; Portion Notes
                     </h4>
-                    <div className="space-y-2">
+                    <div className="divide-y divide-[#1E3A63]">
                       {foodAnalysis.items.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-3 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                          className="py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -2019,7 +2076,7 @@ export const AetherVisionView: React.FC = () => {
                               {item.uncertaintyNote}
                             </p>
                           </div>
-                          <div className="text-[11px] font-mono text-[#94A8C7] tabular-nums shrink-0 text-right">
+                          <div className="text-[11px] font-mono text-[#94A8C7] tabular-nums shrink-0 sm:text-right">
                             ~{Math.round(item.energyKcal * portionMultiplier)} kcal · P{' '}
                             {Math.round(item.proteinG * portionMultiplier)}g · F{' '}
                             {Math.round(item.fibreG * portionMultiplier)}g fibre
@@ -2030,7 +2087,7 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {foodAnalysis.clarifyingQuestions.length > 0 && (
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs space-y-1">
+                    <div className="pt-4 border-t border-[#1E3A63] text-xs space-y-1">
                       <span className="font-semibold text-[#38D9F5] block">
                         What Could Change This Estimate?
                       </span>
@@ -2043,8 +2100,8 @@ export const AetherVisionView: React.FC = () => {
                   )}
 
                   {/* Nutrient Contributors & Micronutrients */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] space-y-1.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#1E3A63] text-xs">
+                    <div className="space-y-1.5">
                       <span className="font-semibold text-[#38D9F5] block">
                         Food Groups &amp; Macro Contributors
                       </span>
@@ -2070,7 +2127,7 @@ export const AetherVisionView: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#061225] border border-[#10B981]/30 space-y-1.5">
+                    <div className="space-y-1.5">
                       <span className="font-semibold text-[#10B981] block">
                         Key Micronutrients Observed
                       </span>
@@ -2094,8 +2151,8 @@ export const AetherVisionView: React.FC = () => {
                   </div>
 
                   {/* Educational Explanation & Balance Ideas */}
-                  <div className="p-4 rounded-xl bg-[#061225] border border-[#10B981]/35 text-xs space-y-2">
-                    <span className="font-semibold text-[#10B981] block">
+                  <div className="pt-4 border-t border-[#1E3A63] text-xs space-y-2">
+                    <span className="font-semibold text-[#38D9F5] block">
                       Educational Nutrition Notes (WHO &amp; ICMR–NIN 2024 Aligned)
                     </span>
                     <p className="text-[#F2F7FF] leading-relaxed">
@@ -2112,7 +2169,7 @@ export const AetherVisionView: React.FC = () => {
 
                   {/* Editable Confirm & Save Controls */}
                   <div className="pt-4 border-t border-[#1E3A63] space-y-3 text-xs">
-                    <h4 className="font-['Cinzel'] font-bold uppercase tracking-wider text-[#10B981]">
+                    <h4 className="font-['Cinzel'] font-bold uppercase tracking-wider text-[#00D9FF]">
                       Review &amp; Correct Before Logging
                     </h4>
 
@@ -2187,16 +2244,14 @@ export const AetherVisionView: React.FC = () => {
                           }}
                           className="lq-btn lq-btn-secondary px-3 py-2 text-xs shrink-0"
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#10B981]" />
+                          <Plus className="w-3.5 h-3.5 text-[#00D9FF]" />
                           <span>Add</span>
                         </button>
                       </div>
                     </div>
 
                     {mealSaveError && (
-                      <div className="p-3 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/50 text-xs text-[#F2F7FF]">
-                        {mealSaveError}
-                      </div>
+                      <div className="text-xs text-[#F43F5E] font-medium">{mealSaveError}</div>
                     )}
 
                     <div className="flex justify-end">
@@ -2213,6 +2268,290 @@ export const AetherVisionView: React.FC = () => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* =================================================================== */}
+        {/* TAB 4: LOG WORKOUT (Preserved Cheat-Code Behaviour + History)       */}
+        {/* =================================================================== */}
+        {activeMode === 'log_workout' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left 5 Cols: Exact Manual Workout Form */}
+            <div className="lg:col-span-5 lq-surface rounded-2xl p-6 space-y-5 border border-[#1677FF]/40">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-bold font-['Cinzel'] text-[#F2F7FF]">
+                  Record Fitness Session
+                </h2>
+                <span className="text-[11px] font-mono text-[#38D9F5] uppercase tracking-wider">
+                  Instant Log
+                </span>
+              </div>
+
+              {user?.preferredActivities && user.preferredActivities.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] text-[#94A8C7] mr-1">Quick Log:</span>
+                  {user.preferredActivities.slice(0, 4).map(act => (
+                    <button
+                      key={act}
+                      type="button"
+                      onClick={() => applyQuickLogActivity(act)}
+                      className="lq-btn lq-btn-secondary px-2.5 py-1 text-xs whitespace-nowrap"
+                    >
+                      + {act}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <form onSubmit={handleManualWorkoutLog} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
+                    Activity Type
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {MANUAL_ACTIVITY_OPTIONS.map(opt => {
+                      const selected = manualExerciseType === opt.type;
+                      return (
+                        <button
+                          key={opt.type}
+                          type="button"
+                          onClick={() => {
+                            setManualExerciseType(opt.type);
+                            setManualExerciseName(`${opt.label} Session`);
+                          }}
+                          className={`p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
+                            selected
+                              ? 'bg-[#1677FF] border-[#00D9FF]/70 text-[#F2F7FF] font-semibold shadow-[0_6px_16px_rgba(22,119,255,0.35)]'
+                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF] hover:border-[#1677FF]/55'
+                          }`}
+                        >
+                          <opt.Icon
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              selected ? 'text-[#38D9F5]' : 'text-[#00D9FF]'
+                            }`}
+                          />
+                          <span className="truncate">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
+                    Session Title
+                  </label>
+                  <input
+                    type="text"
+                    value={manualExerciseName}
+                    onChange={e => setManualExerciseName(e.target.value)}
+                    className="lq-input"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
+                      Duration (Minutes)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="300"
+                      value={manualDurationMinutes}
+                      onChange={e => setManualDurationMinutes(Number(e.target.value))}
+                      className="lq-input font-mono tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
+                      {isImperial ? 'Distance (mi optional)' : 'Distance (km optional)'}
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder={isImperial ? 'e.g. 2.2' : 'e.g. 3.5'}
+                      value={manualDistanceInput}
+                      onChange={e => setManualDistanceInput(e.target.value)}
+                      className="lq-input font-mono tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
+                    Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="How did the session feel?"
+                    value={manualNotes}
+                    onChange={e => setManualNotes(e.target.value)}
+                    className="lq-input"
+                  />
+                </div>
+
+                {manualLogFeedback && (
+                  <div className="flex items-center gap-2 text-xs text-[#10B981] font-medium">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{manualLogFeedback}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-1">
+                  <button type="submit" className="lq-btn lq-btn-gold px-5 py-2.5 text-xs w-full sm:w-auto">
+                    Save Workout
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Right 7 Cols: Training Focus, KPIs & Activity Log History */}
+            <div className="lg:col-span-7 space-y-5">
+              {/* Personalized Training Focus */}
+              <div className="lq-surface rounded-2xl p-5 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
+                  <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-wider">
+                    Training Focus: {(user?.activityLevel || 'moderate').replace('_', ' ')}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Units:{' '}
+                    <strong className="text-[#F2F7FF] uppercase">
+                      {user?.preferredUnits || 'metric'}
+                    </strong>
+                  </span>
+                  {(user?.height || user?.weight) && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Profile: {[user.height, user.weight].filter(Boolean).join(' / ')}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <p className="text-xs text-[#94A8C7] leading-relaxed">
+                  {ACTIVITY_PACE_NOTE[user?.activityLevel || 'moderate'] ||
+                    ACTIVITY_PACE_NOTE.moderate}
+                </p>
+                {user?.personalGoals && user.personalGoals.length > 0 && (
+                  <p className="text-[11px] text-[#38D9F5]">
+                    Active Goals: {user.personalGoals.join(' · ')}
+                  </p>
+                )}
+              </div>
+
+              {/* Unified KPI Strip */}
+              <div className="lq-surface rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] overflow-hidden">
+                <div className="p-5">
+                  <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
+                    Total Sessions
+                  </span>
+                  <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+                    <AnimatedCounter value={fitnessSessions.length} />
+                  </p>
+                  <p className="text-xs text-[#38D9F5] mt-1">All modalities</p>
+                </div>
+
+                <div className="p-5">
+                  <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
+                    Total Active Time
+                  </span>
+                  <p className="font-mono text-3xl font-bold text-[#38D9F5] tabular-nums">
+                    <AnimatedCounter value={totalMinutes} />{' '}
+                    <span className="text-base font-normal text-[#94A8C7]">mins</span>
+                  </p>
+                  <p className="text-xs text-[#94A8C7] mt-1">Training endurance</p>
+                </div>
+
+                <div className="p-5">
+                  <span className="text-xs font-semibold text-[#10B981] uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>AI Verified</span>
+                  </span>
+                  <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+                    <AnimatedCounter value={totalVerifiedCount} />
+                  </p>
+                  <p className="text-xs text-[#94A8C7] mt-1">Warrior’s Momentum buff</p>
+                </div>
+              </div>
+
+              {/* Activity Log History */}
+              <div className="lq-surface rounded-2xl p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+                  <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#00D9FF]" />
+                    <span>Activity Log History</span>
+                  </h3>
+                  <span className="text-xs font-mono text-[#94A8C7] tabular-nums">
+                    {fitnessSessions.length} recorded
+                  </span>
+                </div>
+
+                {fitnessSessions.length === 0 ? (
+                  <div className="text-center py-10 text-[#94A8C7] text-xs">
+                    No workouts logged yet. Use Vision AI or record your first workout on the left!
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#1E3A63]">
+                    {fitnessSessions.map(session => (
+                      <div
+                        key={session.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 first:pt-0 last:pb-0 gap-3"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
+                              session.verifiedWithAetherVision
+                                ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#10B981]'
+                                : 'bg-[#061225] border-[#1E3A63] text-[#38D9F5]'
+                            }`}
+                          >
+                            {session.verifiedWithAetherVision ? (
+                              <Zap className="w-4 h-4" />
+                            ) : (
+                              <Dumbbell className="w-4 h-4" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-sm font-semibold text-[#F2F7FF] truncate">
+                                {session.exerciseName}
+                              </h4>
+                              <span aria-hidden="true" className="text-[#647A9E]">
+                                ·
+                              </span>
+                              <span
+                                className={`text-[11px] font-medium ${
+                                  session.verifiedWithAetherVision
+                                    ? 'text-[#10B981]'
+                                    : 'text-[#94A8C7]'
+                                }`}
+                              >
+                                {session.verifiedWithAetherVision ? 'AI Verified' : 'Manually Logged'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#94A8C7] mt-0.5 tabular-nums">
+                              {session.durationMinutes} mins
+                              {session.repetitions ? ` · ${session.repetitions} reps` : ''}
+                              {session.distanceKm ? ` · ${session.distanceKm} km` : ''}
+                              {' · '}
+                              {new Date(session.timestamp).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-4 text-xs font-mono tabular-nums shrink-0">
+                          <span className="text-[#10B981] font-semibold">
+                            +{session.playerXpEarned} Player XP
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

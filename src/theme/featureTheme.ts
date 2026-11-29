@@ -208,7 +208,10 @@ export interface FeatureRoutingContext {
 export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeId {
   const { activeTab, progressionSubTab } = ctx;
 
-  if (activeTab === 'fitness' || activeTab === 'nutrition' || activeTab === 'aether-vision') {
+  if (activeTab === 'vision-training' || activeTab === 'fitness' || activeTab === 'aether-vision') {
+    return 'dashboard';
+  }
+  if (activeTab === 'nutrition') {
     return 'fitness';
   }
   if (activeTab === 'skill-tree') {
@@ -224,7 +227,7 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
     if (progressionSubTab === 'skill-tree') return 'skill-tree';
     return 'quests';
   }
-  if (activeTab === 'boss-battles') {
+  if (activeTab === 'boss-battles' || activeTab === 'dungeons') {
     return 'boss-battles';
   }
   if (activeTab === 'rivals') {
@@ -253,9 +256,6 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   }
   if (activeTab === 'museum') {
     return 'museum';
-  }
-  if (activeTab === 'store' || activeTab === 'marketplace') {
-    return 'achievements';
   }
   if (
     activeTab === 'character' ||

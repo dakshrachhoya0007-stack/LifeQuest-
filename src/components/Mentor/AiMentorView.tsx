@@ -44,12 +44,14 @@ export const AiMentorView: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    void refreshAiMentorState();
-  }, []);
+    if (user?.id) {
+      void refreshAiMentorState();
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [mentorMessages.length]);
+  }, [mentorMessages.length, mentorLoading]);
 
   const handleSend = async (promptText?: string) => {
     const clean = (promptText ?? input).trim();
@@ -117,9 +119,18 @@ export const AiMentorView: React.FC = () => {
       </FeatureBanner>
 
       {mentorError && (
-        <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#F43F5E] flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>{mentorError}</span>
+        <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#F43F5E] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{mentorError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshAiMentorState()}
+            className="text-xs font-bold text-[#F2F7FF] hover:text-[#38D9F5] shrink-0 cursor-pointer"
+          >
+            Retry Sync
+          </button>
         </div>
       )}
 
@@ -217,6 +228,14 @@ export const AiMentorView: React.FC = () => {
                 </div>
               ))
             )}
+            {mentorLoading && (
+              <div className="flex items-start">
+                <div className="rounded-2xl bg-[#061225] border border-[#38D9F5]/35 px-4 py-3 text-xs text-[#38D9F5] flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 animate-pulse shrink-0" />
+                  <span>Master Eldric is reviewing your training telemetry...</span>
+                </div>
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
 
@@ -245,28 +264,28 @@ export const AiMentorView: React.FC = () => {
           </form>
         </div>
 
-        {/* Weekly Analysis & Recommended Quests (4 cols) */}
-        <div className="lg:col-span-4 space-y-5">
+        {/* Weekly Analysis & Recommended Quests (4 cols — clean hairline-divided panel) */}
+        <div className="lg:col-span-4 rounded-2xl border border-[#1E3A63] bg-[#0A1930]/85 divide-y divide-[#1E3A63] self-start">
           {/* Player Context Snapshot */}
           <RpgScrollReveal>
-            <div className="lq-card p-5 space-y-3">
+            <div className="p-5 space-y-3">
               <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
                 <Compass className="w-4 h-4 text-[#38D9F5]" />
-                <span>Coaching Context Snapshot</span>
+                <span>Coaching Snapshot</span>
               </h3>
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                 {[
-                  { label: 'Strength Tree', level: skillTreeState.attributes.strength.level },
-                  { label: 'Endurance Tree', level: skillTreeState.attributes.endurance.level },
-                  { label: 'Discipline Tree', level: skillTreeState.attributes.discipline.level },
-                  { label: 'Vitality Tree', level: skillTreeState.attributes.vitality.level },
+                  { label: 'Strength', level: skillTreeState.attributes.strength.level },
+                  { label: 'Endurance', level: skillTreeState.attributes.endurance.level },
+                  { label: 'Discipline', level: skillTreeState.attributes.discipline.level },
+                  { label: 'Vitality', level: skillTreeState.attributes.vitality.level },
                 ].map(item => (
                   <div
                     key={item.label}
-                    className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3"
+                    className="flex items-baseline justify-between border-b border-white/10 pb-1.5"
                   >
-                    <span className="text-[11px] text-[#94A8C7] block">{item.label}</span>
-                    <span className="font-mono font-bold text-base text-[#F2F7FF] tabular-nums">
+                    <span className="text-[11px] text-[#94A8C7]">{item.label}</span>
+                    <span className="font-mono font-bold text-sm text-[#38D9F5] tabular-nums">
                       Lv.<AnimatedCounter value={item.level} />
                     </span>
                   </div>
@@ -275,9 +294,9 @@ export const AiMentorView: React.FC = () => {
             </div>
           </RpgScrollReveal>
 
-          {/* Weekly Analysis Card */}
+          {/* Weekly Analysis */}
           <RpgScrollReveal>
-            <div className="lq-card p-5 space-y-3">
+            <div className="p-5 space-y-3">
               <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
                 Weekly Progress Review
               </h3>
@@ -316,7 +335,7 @@ export const AiMentorView: React.FC = () => {
                 </div>
               ) : (
                 <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  Click &ldquo;Generate Weekly Analysis&rdquo; to review your recorded workouts,
+                  Click &ldquo;Generate Weekly Analysis&rdquo; above to review your recorded workouts,
                   Skill Tree momentum, and recovery rhythm.
                 </p>
               )}
@@ -325,27 +344,25 @@ export const AiMentorView: React.FC = () => {
 
           {/* Mentor Recommended Quests */}
           <RpgScrollReveal>
-            <div className="lq-card-gold p-5 space-y-3">
+            <div className="p-5 space-y-3">
               <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
                 Mentor Quest Proposals
               </h3>
               {mentorQuests.length === 0 ? (
                 <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  Personalized safe quests proposed during coaching appear here for you to review
-                  and accept.
+                  Personalized quests proposed during coaching appear here for you to accept directly onto your Quest Board.
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 divide-y divide-white/10">
                   {mentorQuests.slice(0, 5).map(q => (
-                    <div
-                      key={q.id}
-                      className="rounded-xl bg-[#061225] border border-[#1E3A63] p-3.5 space-y-2"
-                    >
-                      <p className="text-xs font-bold text-[#F2F7FF]">{q.title}</p>
+                    <div key={q.id} className="pt-3 first:pt-0 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-bold text-[#F2F7FF]">{q.title}</p>
+                        <span className="text-[10px] font-mono text-[#FBBF24] tabular-nums shrink-0">
+                          +{q.playerXpReward} XP · +{q.goldReward}g
+                        </span>
+                      </div>
                       <p className="text-[11px] text-[#94A8C7] leading-relaxed">{q.description}</p>
-                      <p className="text-[11px] font-mono text-[#FBBF24] tabular-nums">
-                        ~{q.estimatedMinutes}m · +{q.playerXpReward} XP · +{q.goldReward}g
-                      </p>
                       <button
                         type="button"
                         disabled={q.accepted}

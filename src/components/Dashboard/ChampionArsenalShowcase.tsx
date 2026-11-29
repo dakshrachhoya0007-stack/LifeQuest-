@@ -182,7 +182,7 @@ export const ChampionArsenalShowcase: React.FC<ChampionArsenalShowcaseProps> = (
               <button
                 key={slot.label}
                 type="button"
-                onClick={() => onNavigate(slot.item ? 'armory' : 'store')}
+                onClick={() => onNavigate(slot.item ? 'armory' : 'character')}
                 className="p-2 rounded-lg bg-[#161124] hover:bg-[#251638]/70 border border-[#C5A15A]/15 hover:border-[#C5A15A]/45 flex items-center gap-2 text-left transition-colors min-w-0"
                 title={slot.item ? `${slot.label}: ${slot.item.name}` : `Equip ${slot.label}`}
               >

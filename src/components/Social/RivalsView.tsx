@@ -15,8 +15,11 @@ import type {
   CompetitiveRivalMatch,
   CompetitiveRivalMode,
   CompetitiveTier,
+  DungeonCombatAction,
   RankedDivisionName,
 } from '../../types/game';
+import { getHeroArtwork, getRpgAvatarForClass } from '../../assets/images';
+import { ArcadeBattleStage } from '../Combat/ArcadeBattleStage';
 import { PresenceBadge } from '../Brand/PresenceBadge';
 import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
@@ -47,6 +50,7 @@ import {
   Scale,
   Search,
   Shield,
+  Swords,
   Target,
   Trophy,
   Unlock,
@@ -54,7 +58,7 @@ import {
   X,
 } from 'lucide-react';
 
-type ArenaTab = 'queue' | 'challenge' | 'matches' | 'tournaments' | 'spectate' | 'history' | 'rankings';
+type ArenaTab = 'duel' | 'queue' | 'challenge' | 'matches' | 'tournaments' | 'spectate' | 'history' | 'rankings';
 
 const TIER_ACCENT_MAP: Record<CompetitiveTier, string> = COMPETITIVE_TIERS.reduce(
   (acc, item) => {
@@ -75,6 +79,9 @@ const formatRemainingTime = (endsAt: string): string => {
 export const RivalsView: React.FC = () => {
   const {
     user,
+    stats,
+    selectedHeroId,
+    rpgAttributes,
     friends,
     rivalsState,
     rivalsLoading,
@@ -90,6 +97,7 @@ export const RivalsView: React.FC = () => {
     updateRivalsPrivacy,
     fetchRivalsLeaderboard,
     blockRivalUser,
+    playRivalsDuelRound,
     openPublicProfile,
     getPlayerPresence,
     queryPresencesBatch,
@@ -105,9 +113,37 @@ export const RivalsView: React.FC = () => {
     toggleFollowCompetitor,
   } = useGame();
 
-  const [arenaTab, setArenaTab] = useState<ArenaTab>('queue');
+  const [arenaTab, setArenaTab] = useState<ArenaTab>('duel');
   const [queueMode, setQueueMode] = useState<CompetitiveRivalMode>('overall_fitness');
   const [showDivisionRoadmap, setShowDivisionRoadmap] = useState(false);
+
+  // 2D Arcade Rivals Duel State
+  const playerDuelMaxHp = 240 + stats.level * 14;
+  const [selectedDuelMatchId, setSelectedDuelMatchId] = useState<string>('sparring');
+  const [duelPlayerHp, setDuelPlayerHp] = useState<number>(playerDuelMaxHp);
+  const [duelOppHp, setDuelOppHp] = useState<number>(260 + stats.level * 14);
+  const [duelOppMaxHp, setDuelOppMaxHp] = useState<number>(260 + stats.level * 14);
+  const [duelStamina, setDuelStamina] = useState<number>(100);
+  const [duelTurn, setDuelTurn] = useState<number>(1);
+  const [duelCombo, setDuelCombo] = useState<number>(0);
+  const [duelTelegraph, setDuelTelegraph] = useState<boolean>(false);
+  const [duelStatus, setDuelStatus] = useState<'active' | 'victory' | 'defeat'>('active');
+  const [duelLog, setDuelLog] = useState<string>(
+    '2D Rival Bout Ready — strike with Punch, Leg Attack, or Defence / Step Back!'
+  );
+  const [duelRecentLogs, setDuelRecentLogs] = useState<string[]>([]);
+  const [duelLastAction, setDuelLastAction] = useState<DungeonCombatAction | null>(null);
+  const [duelOutcome, setDuelOutcome] = useState<{
+    playerDamage: number;
+    bossDamage: number;
+    isCrit?: boolean;
+    isDefended?: boolean;
+    isCountered?: boolean;
+    seq: number;
+  } | null>(null);
+  const [duelRewardBanner, setDuelRewardBanner] = useState<string | null>(null);
+  const [duelSeq, setDuelSeq] = useState<number>(1);
+  const [duelRecording, setDuelRecording] = useState<boolean>(false);
 
   const [newTourneyTitle, setNewTourneyTitle] = useState('');
   const [newTourneySubtitle, setNewTourneySubtitle] = useState('');
@@ -714,7 +750,8 @@ export const RivalsView: React.FC = () => {
         activeId={arenaTab}
         onSelect={setArenaTab}
         tabs={[
-          { id: 'queue', label: 'Arena & Queue', icon: Dumbbell },
+          { id: 'duel', label: '2D Duel Arena', icon: Swords },
+          { id: 'queue', label: 'Matchmaking Queue', icon: Dumbbell },
           { id: 'challenge', label: 'Direct Challenge', icon: Target },
           {
             id: 'matches',
@@ -751,6 +788,237 @@ export const RivalsView: React.FC = () => {
       )}
 
       <RpgSubTabTransition tabKey={arenaTab}>
+        {/* TAB 0: 2D ARCADE DUEL STAGE */}
+        {arenaTab === 'duel' && (() => {
+          const activeMatch =
+            selectedDuelMatchId !== 'sparring'
+              ? activeDuels.find(m => m.id === selectedDuelMatchId) || null
+              : null;
+          const oppName = activeMatch
+            ? activeMatch.challengerId === user?.id
+              ? activeMatch.opponentName
+              : activeMatch.challengerName
+            : 'Arena Vanguard Sentinel';
+          const oppSubtitle = activeMatch
+            ? `${activeMatch.challengeTitle} · ${activeMatch.rules.ranked ? 'Ranked Duel' : 'Unranked Duel'}`
+            : 'Practice Challenger · Sparring Mode';
+          const oppBadge = activeMatch ? 'Live Rival' : `Lv.${Math.max(1, stats.level)} Sparring`;
+          const oppImage = getRpgAvatarForClass(activeMatch ? 'Guardian' : 'Ranger');
+
+          const resetBout = (matchIdOverride?: string) => {
+            const targetId = matchIdOverride ?? selectedDuelMatchId;
+            const nextMax = 260 + stats.level * 14 + (targetId !== 'sparring' ? 35 : 0);
+            setDuelPlayerHp(playerDuelMaxHp);
+            setDuelOppHp(nextMax);
+            setDuelOppMaxHp(nextMax);
+            setDuelStamina(100);
+            setDuelTurn(1);
+            setDuelCombo(0);
+            setDuelTelegraph(false);
+            setDuelStatus('active');
+            setDuelRewardBanner(null);
+            setDuelOutcome(null);
+            setDuelLog('2D Rival Bout Ready — strike with Punch, Leg Attack, or Defence / Step Back!');
+            setDuelRecentLogs([]);
+          };
+
+          const handleDuelAction = (action: DungeonCombatAction) => {
+            if (duelStatus !== 'active' || duelRecording) return;
+            setDuelLastAction(action);
+
+            const baseAtk = 26 + stats.level * 3 + Math.round(rpgAttributes.strength * 1.35);
+            const critChance = Math.min(0.45, 0.14 + rpgAttributes.agility * 0.004);
+            let pDmg = 0;
+            let oDmg = 0;
+            let isCrit = false;
+            let isDef = false;
+            let isCounter = false;
+            let nextStam = duelStamina;
+            let nextCombo = duelCombo;
+            let logText = '';
+
+            if (action === 'punch') {
+              const comboBonus = 1 + Math.min(0.3, duelCombo * 0.08);
+              isCrit = Math.random() < critChance;
+              pDmg = Math.round(baseAtk * comboBonus * (0.92 + Math.random() * 0.16) * (isCrit ? 1.45 : 1));
+              nextStam = Math.min(100, duelStamina + 16);
+              nextCombo = Math.min(4, duelCombo + 1);
+            } else if (action === 'leg_attack') {
+              const hasStam = duelStamina >= 18;
+              if (hasStam) nextStam = duelStamina - 18;
+              isCrit = Math.random() < Math.min(0.55, critChance + 0.12);
+              pDmg = Math.round(
+                (baseAtk + rpgAttributes.agility * 0.85) *
+                  (hasStam ? 1.5 : 0.95) *
+                  (0.94 + Math.random() * 0.14) *
+                  (isCrit ? 1.48 : 1)
+              );
+              nextCombo = hasStam ? Math.min(4, duelCombo + 1) : 1;
+            } else {
+              isDef = true;
+              nextStam = Math.min(100, duelStamina + 24);
+              if (duelTelegraph) {
+                isCounter = true;
+                pDmg = Math.round(baseAtk * 0.7);
+              }
+            }
+
+            const nextOppHp = Math.max(0, duelOppHp - pDmg);
+            const wonBout = nextOppHp <= 0;
+
+            if (!wonBout) {
+              const oppRaw = (22 + stats.level * 3) * (duelTelegraph ? 1.6 : 1) * (0.9 + Math.random() * 0.2);
+              const mitigation = Math.min(0.35, rpgAttributes.resilience * 0.005);
+              oDmg = isDef
+                ? Math.max(2, Math.round(oppRaw * (1 - mitigation) * (duelTelegraph ? 0.14 : 0.25)))
+                : Math.max(6, Math.round(oppRaw * (1 - mitigation)));
+            }
+
+            const nextPlayerHp = Math.max(0, duelPlayerHp - oDmg);
+            const lostBout = !wonBout && nextPlayerHp <= 0;
+            const nextTurn = duelTurn + 1;
+            const nextTelegraph = !wonBout && !lostBout && nextTurn % 3 === 0;
+
+            if (wonBout) {
+              logText = `Victory! Landed ${pDmg} DMG to defeat ${oppName} in ${duelTurn} turns!`;
+            } else if (lostBout) {
+              logText = `${oppName} landed ${oDmg} DMG to take the bout. Reset and adjust your guard!`;
+            } else if (isDef) {
+              logText = isCounter
+                ? `Stepped back & countered ${oppName}'s surge for ${pDmg} DMG (blocked down to ${oDmg} DMG)!`
+                : `Defended & stepped back (+24 Stamina), mitigating impact to ${oDmg} DMG.`;
+            } else {
+              logText = `${action === 'leg_attack' ? 'LEG ATTACK' : 'PUNCH'} hit ${oppName} for ${pDmg} DMG${
+                isCrit ? ' (CRIT!)' : ''
+              }. Countered for ${oDmg} DMG.`;
+            }
+
+            const nextSeq = duelSeq + 1;
+            setDuelSeq(nextSeq);
+            setDuelOutcome({
+              playerDamage: pDmg,
+              bossDamage: oDmg,
+              isCrit,
+              isDefended: isDef,
+              isCountered: isCounter,
+              seq: nextSeq,
+            });
+            setDuelOppHp(nextOppHp);
+            setDuelPlayerHp(nextPlayerHp);
+            setDuelStamina(nextStam);
+            setDuelCombo(nextCombo);
+            setDuelTurn(nextTurn);
+            setDuelTelegraph(nextTelegraph);
+            setDuelLog(logText);
+            setDuelRecentLogs(prev => [logText, ...prev].slice(0, 6));
+
+            if (wonBout) {
+              setDuelStatus('victory');
+              if (activeMatch) {
+                setDuelRecording(true);
+                void playRivalsDuelRound({
+                  matchId: activeMatch.id,
+                  won: true,
+                  turns: duelTurn,
+                }).then(r => {
+                  setDuelRecording(false);
+                  if (r.success && (r.pointsAwarded || 0) > 0) {
+                    setDuelRewardBanner(`+${r.pointsAwarded} Rival Match Points Credited!`);
+                  } else if (r.duplicateCapReached) {
+                    setDuelRewardBanner('Bout Victory! Daily 2D duel match-point cap (3/day) reached.');
+                  } else {
+                    setDuelRewardBanner('Bout Victory!');
+                  }
+                });
+              } else {
+                setDuelRewardBanner('Sparring Victory! Challenge a live rival to score match points.');
+              }
+            } else if (lostBout) {
+              setDuelStatus('defeat');
+            }
+          };
+
+          return (
+            <div className="space-y-4">
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#0A1930]/80 px-4 py-3.5 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="font-['Cinzel'] text-sm font-bold text-white">
+                    Live 2D Rival Duel Stage
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Face an active rival match opponent to earn up to +25 match points per bout (3/day), or sharpen timing against the Sparring Sentinel.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={selectedDuelMatchId}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setSelectedDuelMatchId(val);
+                      resetBout(val);
+                    }}
+                    className="rounded-lg border border-white/15 bg-[#061225] px-3 py-1.5 text-xs font-semibold text-white focus:border-cyan-400 focus:outline-none"
+                  >
+                    <option value="sparring">Arena Vanguard Sentinel (Sparring)</option>
+                    {activeDuels.map(m => {
+                      const name = m.challengerId === user?.id ? m.opponentName : m.challengerName;
+                      return (
+                        <option key={m.id} value={m.id}>
+                          Live Match vs {name} ({m.challengerScore}–{m.opponentScore})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              </div>
+
+              <ArcadeBattleStage
+                arenaLabel="FIGHT IN RIVALS"
+                roundOrLevelBadge={activeMatch ? `Rival Match · ${activeMatch.challengeTitle}` : 'Arena Sparring Duel'}
+                player={{
+                  name: user?.characterName || user?.username || 'Champion',
+                  subtitle: user?.characterClass || 'Warrior',
+                  badgeText: `${playerDivision} · ${playerRating} Elo`,
+                  imageUrl: getHeroArtwork(selectedHeroId, user?.characterClass),
+                  hp: duelPlayerHp,
+                  maxHp: playerDuelMaxHp,
+                  stamina: duelStamina,
+                  maxStamina: 100,
+                }}
+                opponent={{
+                  name: oppName,
+                  subtitle: oppSubtitle,
+                  badgeText: oppBadge,
+                  imageUrl: oppImage,
+                  hp: duelOppHp,
+                  maxHp: duelOppMaxHp,
+                }}
+                turnCount={duelTurn}
+                comboCount={duelCombo}
+                telegraphActive={duelTelegraph}
+                telegraphText={
+                  duelTelegraph
+                    ? `${oppName} winds up a heavy counter — use DEFENCE / STEP BACK!`
+                    : null
+                }
+                status={duelStatus}
+                busy={duelRecording}
+                combatLog={duelLog}
+                recentLogs={duelRecentLogs}
+                lastAction={duelLastAction}
+                lastOutcome={duelOutcome}
+                onAction={handleDuelAction}
+                victoryActionLabel="Fight Another Bout"
+                onVictoryAction={() => resetBout()}
+                defeatActionLabel="Rematch Bout"
+                onDefeatAction={() => resetBout()}
+                onReset={() => resetBout()}
+                rewardBanner={duelRewardBanner}
+              />
+            </div>
+          );
+        })()}
+
         {/* TAB 1: ARENA & MATCHMAKING QUEUE */}
         {arenaTab === 'queue' && (
           <div className="space-y-5">
