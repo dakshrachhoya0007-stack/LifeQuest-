@@ -1583,8 +1583,6 @@ async function startServer() {
     },
     creditGold: (userId, amount, source, idempotencyKey) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, idempotencyKey),
-    creditFragments: (userId, amount, source, idempotencyKey) =>
-      aaaEconomyCardsService.creditFragments(userId, amount, source, idempotencyKey),
     grantDirectCosmetic: params => customizationService.grantDirectCosmetic(params),
     getCollectionPercent: userId => aaaEconomyCardsService.getCollectionPercentSync(userId),
     getMaxFriendshipLevel: userId => socialEngagementService.getMaxFriendshipLevelSync(userId),
@@ -1648,8 +1646,6 @@ async function startServer() {
     },
     onGrantGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
-    onGrantFragments: (userId, amount, source, key) =>
-      aaaEconomyCardsService.creditFragments(userId, amount, source, key),
     onGrantCard: (userId, cardId, sourceRef) =>
       aaaEconomyCardsService.grantCollectibleCard(userId, cardId, sourceRef),
     onGrantTitle: params => identityService.grantDirectTitle(params),

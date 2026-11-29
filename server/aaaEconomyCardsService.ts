@@ -7,7 +7,7 @@ import {
   CARD_PACKS_CATALOG,
   COLLECTIBLE_CARDS_CATALOG,
   COLLECTION_COMPLETION_MILESTONES,
-  DUPLICATE_CARD_FRAGMENT_RATES,
+  DUPLICATE_CARD_GOLD_RATES,
   MARKETPLACE_ITEMS_CATALOG,
 } from '../src/data/aaaGamingData.ts';
 import { COSMETICS_CATALOG } from '../src/data/expansionData.ts';
@@ -25,7 +25,6 @@ import type {
 
 interface StoredWalletRecord {
   goldBalance: number;
-  cosmeticFragments: number;
   initializedFromClient: boolean;
   lastSyncedProfileGold?: number;
   recentTransactions: PlayerWalletState['recentTransactions'];
@@ -170,7 +169,6 @@ export function createAaaEconomyCardsService(
     if (!ledger.wallets[userId]) {
       ledger.wallets[userId] = {
         goldBalance: 250, // Fair welcome starter Gold for immediate interaction
-        cosmeticFragments: 50,
         initializedFromClient: false,
         recentTransactions: [
           {
@@ -180,19 +178,13 @@ export function createAaaEconomyCardsService(
             source: 'Citadel Welcome Purse',
             createdAt: new Date().toISOString(),
           },
-          {
-            id: `tx-initf-${Date.now()}`,
-            currency: 'fragments',
-            delta: 50,
-            source: 'Citadel Welcome Fragments',
-            createdAt: new Date().toISOString(),
-          },
         ],
         idempotencyKeys: {},
       };
     }
     const w = ledger.wallets[userId];
     if (!Array.isArray(w.recentTransactions)) w.recentTransactions = [];
+    w.recentTransactions = w.recentTransactions.filter(tx => (tx as any).currency !== 'fragments');
     if (!w.idempotencyKeys || typeof w.idempotencyKeys !== 'object') w.idempotencyKeys = {};
     return w;
   };
@@ -248,7 +240,7 @@ export function createAaaEconomyCardsService(
 
   const recordWalletDelta = (
     w: StoredWalletRecord,
-    currency: 'gold' | 'fragments',
+    currency: 'gold',
     delta: number,
     source: string,
     idempotencyKey?: string
@@ -257,14 +249,10 @@ export function createAaaEconomyCardsService(
       if (w.idempotencyKeys[idempotencyKey]) return false;
       w.idempotencyKeys[idempotencyKey] = true;
     }
-    if (currency === 'gold') {
-      w.goldBalance = Math.max(0, Math.round(w.goldBalance + delta));
-    } else {
-      w.cosmeticFragments = Math.max(0, Math.round(w.cosmeticFragments + delta));
-    }
+    w.goldBalance = Math.max(0, Math.round(w.goldBalance + delta));
     w.recentTransactions.unshift({
       id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      currency,
+      currency: 'gold',
       delta: Math.round(delta),
       source: source.slice(0, 80),
       createdAt: new Date().toISOString(),
@@ -278,22 +266,22 @@ export function createAaaEconomyCardsService(
     userId: string,
     cardId: string,
     sourceRef: string
-  ): { isNew: boolean; fragmentsConverted: number; card: CollectibleCardDef | null } => {
+  ): { isNew: boolean; bonusGoldGranted: number; card: CollectibleCardDef | null } => {
     const def = COLLECTIBLE_CARDS_CATALOG.find(c => c.id === cardId) || null;
-    if (!def) return { isNew: false, fragmentsConverted: 0, card: null };
+    if (!def) return { isNew: false, bonusGoldGranted: 0, card: null };
     const cards = ensureCards(ledger, userId);
     const wallet = ensureWallet(ledger, userId);
     const existing = cards.owned[cardId];
     if (existing) {
       existing.quantity += 1;
-      const fragValue = DUPLICATE_CARD_FRAGMENT_RATES[def.rarity] || 15;
+      const bonusGold = DUPLICATE_CARD_GOLD_RATES[def.rarity] || 10;
       recordWalletDelta(
         wallet,
-        'fragments',
-        fragValue,
-        `Duplicate Card Conversion: ${def.name}`
+        'gold',
+        bonusGold,
+        `Duplicate Card Bonus: ${def.name}`
       );
-      return { isNew: false, fragmentsConverted: fragValue, card: def };
+      return { isNew: false, bonusGoldGranted: bonusGold, card: def };
     }
     cards.owned[cardId] = {
       cardId,
@@ -303,7 +291,7 @@ export function createAaaEconomyCardsService(
       favoriteSlot: null,
       sourceRef,
     };
-    return { isNew: true, fragmentsConverted: 0, card: def };
+    return { isNew: true, bonusGoldGranted: 0, card: def };
   };
 
   const openPackInternal = (
@@ -315,8 +303,8 @@ export function createAaaEconomyCardsService(
     const pack = CARD_PACKS_CATALOG.find(p => p.id === packId);
     if (!pack) return null;
     const cards = ensureCards(ledger, userId);
-    const drawnCards: Array<{ cardId: string; isNew: boolean; fragmentsConverted: number }> = [];
-    let totalFragmentsGranted = 0;
+    const drawnCards: Array<{ cardId: string; isNew: boolean; bonusGoldGranted: number }> = [];
+    let totalBonusGoldGranted = 0;
 
     for (let i = 0; i < pack.cardCount; i++) {
       // First slot enforces pack's guaranteedMinRarity; remaining honor exact dropRates
@@ -326,11 +314,11 @@ export function createAaaEconomyCardsService(
           : pickRarityByRates(pack.dropRates, 'Common');
       const cardDef = pickCardForRarity(rarity, pack.featuredCategory);
       const outcome = grantCardInternal(ledger, userId, cardDef.id, sourceLabel);
-      totalFragmentsGranted += outcome.fragmentsConverted;
+      totalBonusGoldGranted += outcome.bonusGoldGranted;
       drawnCards.push({
         cardId: cardDef.id,
         isNew: outcome.isNew,
-        fragmentsConverted: outcome.fragmentsConverted,
+        bonusGoldGranted: outcome.bonusGoldGranted,
       });
     }
 
@@ -339,19 +327,18 @@ export function createAaaEconomyCardsService(
       packId: pack.id,
       packName: pack.name,
       cardsDrawn: drawnCards,
-      totalFragmentsGranted,
+      totalBonusGoldGranted,
       openedAt: new Date().toISOString(),
     };
     cards.packHistory.unshift(entry);
     cards.packHistory = cards.packHistory.slice(0, 30);
 
-    return { entry, drawnCards, totalFragmentsGranted };
+    return { entry, drawnCards, totalBonusGoldGranted };
   };
 
   const toWalletResponse = (userId: string, w: StoredWalletRecord): PlayerWalletState => ({
     userId,
     goldBalance: w.goldBalance,
-    cosmeticFragments: w.cosmeticFragments,
     recentTransactions: w.recentTransactions,
   });
 
@@ -366,6 +353,17 @@ export function createAaaEconomyCardsService(
     });
     const uniqueOwnedCount = ownedList.length;
     const totalCatalogCount = COLLECTIBLE_CARDS_CATALOG.length;
+    const normalizedHistory = (c.packHistory || []).map((entry: any) => ({
+      ...entry,
+      totalBonusGoldGranted: Number(entry.totalBonusGoldGranted ?? 0),
+      cardsDrawn: Array.isArray(entry.cardsDrawn)
+        ? entry.cardsDrawn.map((d: any) => ({
+            cardId: d.cardId,
+            isNew: Boolean(d.isNew),
+            bonusGoldGranted: Number(d.bonusGoldGranted ?? 0),
+          }))
+        : [],
+    }));
     return {
       userId,
       ownedCards: ownedList,
@@ -373,9 +371,9 @@ export function createAaaEconomyCardsService(
       uniqueOwnedCount,
       totalCatalogCount,
       completionPercent: Math.round((uniqueOwnedCount / Math.max(1, totalCatalogCount)) * 100),
-      packHistory: c.packHistory,
+      packHistory: normalizedHistory,
       claimedCollectionAchievements: c.claimedAchievements,
-      duplicateFragmentRates: DUPLICATE_CARD_FRAGMENT_RATES,
+      duplicateGoldRates: DUPLICATE_CARD_GOLD_RATES,
     };
   };
 
@@ -541,22 +539,6 @@ export function createAaaEconomyCardsService(
     });
   };
 
-  const creditFragments = async (
-    userId: string,
-    amount: number,
-    source: string,
-    idempotencyKey?: string
-  ) => {
-    if (!userId || amount === 0) return null;
-    return withLock(() => {
-      const ledger = readLedger();
-      const w = ensureWallet(ledger, userId);
-      recordWalletDelta(w, 'fragments', amount, source, idempotencyKey);
-      writeLedger(ledger);
-      return toWalletResponse(userId, w);
-    });
-  };
-
   const grantCollectibleCard = async (
     userId: string,
     cardId: string,
@@ -632,7 +614,7 @@ export function createAaaEconomyCardsService(
       rotationEndsAt: nextWeekStart,
       realMoneyCheckoutEnabled: false,
       realMoneyStatusNotice:
-        'Real-money checkout is currently disabled (Payment Settlement Not Configured). All Marketplace items & Card Packs unlock strictly with earned Gold or Cosmetic Fragments.',
+        'All Marketplace items & Card Packs unlock strictly with earned Gold.',
       orders: mkt.orders.slice(0, 30),
     };
   };
@@ -661,10 +643,10 @@ export function createAaaEconomyCardsService(
         return;
       }
       const body = req.body && typeof req.body === 'object' ? req.body : {};
-      if ('fragments' in body || 'cosmeticFragments' in body || 'setGold' in body) {
+      if ('setGold' in body) {
         res.status(400).json({
           success: false,
-          error: 'Direct fragment or currency override payloads are rejected.',
+          error: 'Direct currency override payloads are rejected.',
         });
         return;
       }
@@ -747,7 +729,6 @@ export function createAaaEconomyCardsService(
       }
 
       const packId = String(body.packId || '').trim();
-      const currency: 'gold' | 'fragments' = body.currency === 'fragments' ? 'fragments' : 'gold';
       const pack = CARD_PACKS_CATALOG.find(p => p.id === packId);
       if (!pack) {
         res.status(404).json({ success: false, error: 'Card pack not found.' });
@@ -757,20 +738,20 @@ export function createAaaEconomyCardsService(
       const outcome = await withLock(() => {
         const ledger = readLedger();
         const w = ensureWallet(ledger, auth.userId!);
-        const cost = currency === 'fragments' ? pack.priceFragments : pack.priceGold;
-        const available = currency === 'fragments' ? w.cosmeticFragments : w.goldBalance;
+        const cost = pack.priceGold;
+        const available = w.goldBalance;
 
         if (available < cost) {
           return {
             status: 400,
             payload: {
               success: false,
-              error: `Insufficient ${currency === 'fragments' ? 'Cosmetic Fragments' : 'Gold'} (${available}/${cost}).`,
+              error: `Insufficient Gold (${available}/${cost}).`,
             },
           };
         }
 
-        recordWalletDelta(w, currency, -cost, `Opened ${pack.name}`);
+        recordWalletDelta(w, 'gold', -cost, `Opened ${pack.name}`);
         const opened = openPackInternal(ledger, auth.userId!, pack.id, `pack:${pack.id}`);
         writeLedger(ledger);
         const cardsState = toCardsResponse(auth.userId!, ensureCards(ledger, auth.userId!));
@@ -780,10 +761,10 @@ export function createAaaEconomyCardsService(
           payload: {
             success: true,
             pack,
-            currencyUsed: currency,
+            currencyUsed: 'gold' as const,
             costPaid: cost,
             drawnCards: opened?.drawnCards || [],
-            fragmentsGrantedFromDuplicates: opened?.totalFragmentsGranted || 0,
+            bonusGoldGrantedFromDuplicates: opened?.totalBonusGoldGranted || 0,
             wallet: toWalletResponse(auth.userId!, w),
             state: cardsState,
           },
@@ -886,13 +867,6 @@ export function createAaaEconomyCardsService(
           `Card Milestone: ${def.title}`,
           `card_ach_g:${def.id}:${auth.userId}`
         );
-        recordWalletDelta(
-          w,
-          'fragments',
-          def.rewardFragments,
-          `Card Milestone: ${def.title}`,
-          `card_ach_f:${def.id}:${auth.userId}`
-        );
         writeLedger(ledger);
         return {
           status: 200,
@@ -900,7 +874,6 @@ export function createAaaEconomyCardsService(
           payload: {
             success: true,
             rewardGold: def.rewardGold,
-            rewardFragments: def.rewardFragments,
             wallet: toWalletResponse(auth.userId!, w),
             state: toCardsResponse(auth.userId!, c),
           },
@@ -1002,7 +975,6 @@ export function createAaaEconomyCardsService(
       }
 
       const itemId = String(body.itemId || '').trim();
-      const currency: 'gold' | 'fragments' = body.currency === 'fragments' ? 'fragments' : 'gold';
       const item = MARKETPLACE_ITEMS_CATALOG.find(i => i.id === itemId);
       if (!item) {
         res.status(404).json({ success: false, error: 'Marketplace item not found.' });
@@ -1021,19 +993,19 @@ export function createAaaEconomyCardsService(
           };
         }
 
-        const price = currency === 'fragments' ? item.priceFragments : item.priceGold;
-        const available = currency === 'fragments' ? w.cosmeticFragments : w.goldBalance;
+        const price = item.priceGold;
+        const available = w.goldBalance;
         if (available < price) {
           return {
             status: 400,
             payload: {
               success: false,
-              error: `Insufficient ${currency === 'fragments' ? 'Cosmetic Fragments' : 'Gold'} (${available}/${price}).`,
+              error: `Insufficient Gold (${available}/${price}).`,
             },
           };
         }
 
-        recordWalletDelta(w, currency, -price, `Marketplace: ${item.name}`);
+        recordWalletDelta(w, 'gold', -price, `Marketplace: ${item.name}`);
         if (item.category !== 'pack') {
           mkt.ownedItemIds.push(item.id);
           mkt.wishlistIds = mkt.wishlistIds.filter(id => id !== item.id);
@@ -1047,7 +1019,7 @@ export function createAaaEconomyCardsService(
           id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           itemId: item.id,
           itemName: item.name,
-          currency,
+          currency: 'gold',
           pricePaid: price,
           createdAt: new Date().toISOString(),
         });
@@ -1062,7 +1034,7 @@ export function createAaaEconomyCardsService(
             success: true,
             purchasedItem: item,
             drawnCards: packDraw?.drawnCards || null,
-            fragmentsGrantedFromDuplicates: packDraw?.totalFragmentsGranted || 0,
+            bonusGoldGrantedFromDuplicates: packDraw?.totalBonusGoldGranted || 0,
             state: buildMarketplaceResponse(ledger, auth.userId!),
           },
         };
@@ -1102,7 +1074,7 @@ export function createAaaEconomyCardsService(
         success: false,
         realMoneyCheckoutEnabled: false,
         error:
-          'Payment Settlement Not Configured: Real-money purchases are disabled. Use earned Gold or Cosmetic Fragments instead.',
+          'Payment Settlement Not Configured: Real-money purchases are disabled. Use earned Gold instead.',
       });
     });
 
@@ -1159,8 +1131,8 @@ export function createAaaEconomyCardsService(
         col.claimedMilestoneIds.push(def.id);
         recordWalletDelta(
           w,
-          'fragments',
-          def.rewardFragments,
+          'gold',
+          def.rewardGold,
           `Collection Milestone (${def.thresholdPercent}%)`,
           `col_ms:${def.id}:${auth.userId}`
         );
@@ -1215,7 +1187,6 @@ export function createAaaEconomyCardsService(
   return {
     registerRoutes,
     creditGold,
-    creditFragments,
     grantCollectibleCard,
     grantCardPack,
     getUniqueCardCountSync,

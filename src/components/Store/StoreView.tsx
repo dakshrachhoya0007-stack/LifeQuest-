@@ -5,7 +5,6 @@ import { getRarityStyle } from '../../utils/rarityStyles';
 import { sound } from '../../utils/audio';
 import {
   Coins,
-  Gem,
   Lock,
   Search,
   ShoppingBag,
@@ -26,13 +25,10 @@ export const StoreView: React.FC = () => {
   const {
     shopItems,
     stats,
-    storeSubTab,
-    setStoreSubTab,
-    walletState,
     purchaseShopItem,
   } = useGame();
 
-  const storeMode = storeSubTab === 'marketplace' ? 'marketplace' : 'bazaar';
+  const [storeMode, setStoreMode] = useState<'bazaar' | 'marketplace'>('bazaar');
   const [categoryFilter, setCategoryFilter] = useState<StoreFilterCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [buyingId, setBuyingId] = useState<string | null>(null);
@@ -106,7 +102,7 @@ export const StoreView: React.FC = () => {
             </p>
           </div>
 
-          {/* Currencies */}
+          {/* Gold Treasury Balance */}
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <div className="lq-surface-gold rounded-xl px-4 py-2.5 flex items-center gap-3">
               <Coins className="w-5 h-5 text-[#FBBF24]" />
@@ -116,18 +112,6 @@ export const StoreView: React.FC = () => {
                 </span>
                 <span className="font-mono text-lg font-black text-[#FBBF24] tabular-nums">
                   <AnimatedCounter value={stats.gold} />
-                </span>
-              </div>
-            </div>
-
-            <div className="lq-surface rounded-xl px-4 py-2.5 flex items-center gap-3">
-              <Gem className="w-5 h-5 text-[#38D9F5]" />
-              <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#38D9F5] font-bold block">
-                  Fragments
-                </span>
-                <span className="font-mono text-lg font-black text-[#F2F7FF] tabular-nums">
-                  <AnimatedCounter value={walletState?.cosmeticFragments ?? 0} />
                 </span>
               </div>
             </div>
@@ -142,7 +126,7 @@ export const StoreView: React.FC = () => {
             ariaLabel="Treasury sections"
             activeId={storeMode}
             onSelect={id => {
-              setStoreSubTab(id);
+              setStoreMode(id === 'marketplace' ? 'marketplace' : 'bazaar');
               sound.playClick();
             }}
             tabs={[

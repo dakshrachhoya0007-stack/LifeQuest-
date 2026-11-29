@@ -121,7 +121,6 @@ export function createIdentityService(
       sourceRef: string;
     }) => Promise<boolean>;
     creditGold?: (userId: string, amount: number, source: string, key?: string) => Promise<any>;
-    creditFragments?: (userId: string, amount: number, source: string, key?: string) => Promise<any>;
     getUniqueCardCount?: (userId: string) => number;
     getCollectionPercent?: (userId: string) => number;
     getMaxFriendshipLevel?: (userId: string) => number;
@@ -1393,7 +1392,6 @@ export function createIdentityService(
           payload: {
             success: true,
             rewardGold: ch.rewardGold,
-            rewardFragments: ch.rewardFragments,
             state: buildPrestigeState(auth.userId!, u),
           },
         };
@@ -1402,9 +1400,6 @@ export function createIdentityService(
       if (outcome.status === 200) {
         if (opts?.creditGold) {
           await opts.creditGold(auth.userId, ch.rewardGold, `Prestige Challenge: ${ch.title}`, `pch_g:${ch.id}:${auth.userId}`);
-        }
-        if (opts?.creditFragments) {
-          await opts.creditFragments(auth.userId, ch.rewardFragments, `Prestige Challenge: ${ch.title}`, `pch_f:${ch.id}:${auth.userId}`);
         }
       }
 

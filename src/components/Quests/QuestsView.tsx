@@ -11,7 +11,6 @@ import {
   getResetCountdowns,
   getUserTimezone,
 } from '../../services/unifiedBackendService';
-import { DailyCalendarView } from '../Progression/DailyCalendarView';
 import { AchievementsView } from '../Achievements/AchievementsView';
 import { FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
@@ -38,9 +37,9 @@ import {
   PenLine,
   ArrowRight,
   RefreshCw,
-  CalendarCheck,
   Award,
   Compass,
+  Layers,
 } from 'lucide-react';
 
 const CATEGORY_META: Record<
@@ -79,7 +78,6 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     quests,
     claimQuest,
     achievements,
-    dailyCalendarState,
     transactions,
     dynamicDailyQuests,
     dynamicQuestHistory,
@@ -96,6 +94,10 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     setVisionSubTab,
   } = useGame();
 
+  type UnifiedBoardSection = 'daily_challenges' | 'other_quests' | 'achievements' | 'all';
+  const [boardSection, setBoardSection] = useState<UnifiedBoardSection>(
+    questHubSubTab === 'achievements' ? 'achievements' : 'all'
+  );
   const [selectedType, setSelectedType] = useState<QuestType | 'all'>('all');
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [availableMinutes, setAvailableMinutes] = useState(45);
@@ -107,6 +109,19 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [claimingQuestId, setClaimingQuestId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (questHubSubTab === 'achievements') {
+      setBoardSection('achievements');
+    } else if (boardSection === 'achievements') {
+      setBoardSection('all');
+    }
+  }, [questHubSubTab]);
+
+  const handleSelectBoardSection = (section: UnifiedBoardSection) => {
+    setBoardSection(section);
+    setQuestHubSubTab(section === 'achievements' ? 'achievements' : 'board');
+  };
 
   const [countdowns, setCountdowns] = useState(() => getResetCountdowns());
   useEffect(() => {
@@ -169,7 +184,10 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     setActionMessage(null);
     setClaimingQuestId(questId);
     try {
-      await claimQuest(questId);
+      const res = await claimQuest(questId);
+      if (!res.success && res.error) {
+        setActionMessage(res.error);
+      }
     } finally {
       setClaimingQuestId(null);
     }
@@ -184,12 +202,12 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   ): {
     label: string;
     tab: string;
-    visionTab?: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout';
+    visionTab?: 'workout_media' | 'live_camera' | 'food_photo';
   } | null => {
     switch (q.evidenceType) {
       case 'workout_minutes':
       case 'workout_sessions':
-        return { label: 'Log in Vision Training', tab: 'vision-training', visionTab: 'log_workout' };
+        return { label: 'Verify in Vision Training', tab: 'vision-training', visionTab: 'workout_media' };
       case 'vision_reps':
         return { label: 'Track in Vision Training', tab: 'vision-training', visionTab: 'live_camera' };
       case 'habit_completions':
@@ -325,7 +343,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               <CheckCircle2 className="w-4 h-4" />
               <span>Claimed &amp; Recorded in Chronicle</span>
             </div>
-          ) : q.completed ? (
+          ) : q.completed || q.progress >= q.maxProgress ? (
             <button
               type="button"
               disabled={claimingQuestId === q.id}
@@ -376,47 +394,56 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   };
 
   const activeTierMeta = TIER_LABELS[aiMentorMemory.lastAdaptiveTier] || TIER_LABELS.balanced;
-  const claimableBoardCount =
-    quests.filter(q => q.completed && !q.claimed).length +
-    todaysAiQuests.filter(q => q.completed && !q.claimed).length;
-  const claimableAchievementsCount = achievements.filter(a => a.unlocked && !a.claimed).length;
-  const claimableCalendarCount = dailyCalendarState && !dailyCalendarState.claimedToday ? 1 : 0;
+  const claimableDailyCount = todaysAiQuests.filter(
+    q => (q.completed || q.progress >= q.maxProgress) && !q.claimed
+  ).length;
+  const claimableClassicCount = quests.filter(
+    q => (q.completed || q.progress >= q.maxProgress) && !q.claimed
+  ).length;
+  const claimableAchievementsCount = achievements.filter(
+    a => (a.unlocked || a.progress >= a.maxProgress) && !a.claimed
+  ).length;
+  const totalClaimableCount =
+    claimableDailyCount + claimableClassicCount + claimableAchievementsCount;
 
   const hubSubTabs: Array<{
-    id: 'board' | 'calendar' | 'achievements';
+    id: UnifiedBoardSection;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
   }> = [
-    { id: 'board', label: 'Quest Board', icon: Scroll, badge: claimableBoardCount },
-    { id: 'calendar', label: 'Daily Calendar', icon: CalendarCheck, badge: claimableCalendarCount },
+    { id: 'all', label: 'All', icon: Layers, badge: totalClaimableCount },
+    { id: 'daily_challenges', label: 'Daily Challenges', icon: Sparkles, badge: claimableDailyCount },
+    { id: 'other_quests', label: 'Other Available Quests', icon: Scroll, badge: claimableClassicCount },
     { id: 'achievements', label: 'Achievements', icon: Award, badge: claimableAchievementsCount },
   ];
 
+  const showDailySection = boardSection === 'all' || boardSection === 'daily_challenges';
+  const showOtherQuestsSection = boardSection === 'all' || boardSection === 'other_quests';
+  const showAchievementsSection = boardSection === 'all' || boardSection === 'achievements';
+
   return (
     <div className={`space-y-6 ${embedded ? '' : 'pb-12'}`}>
-      {/* Unified Quest Board Sub-Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E3A63]">
+      {/* Unified Quest & Achievement Sub-Navigation */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl bg-[#0A1930] border border-[#1E3A63] p-3 sm:px-4">
         <FeatureTabBar
           tabs={hubSubTabs}
-          activeId={questHubSubTab}
-          onSelect={setQuestHubSubTab}
-          ariaLabel="Quest Board sections"
+          activeId={boardSection}
+          onSelect={handleSelectBoardSection}
+          ariaLabel="Unified Quest Board sections"
           layoutId="quest-hub-subtab"
         />
 
-        <div className="flex items-center gap-2 text-xs text-[#94A8C7] font-mono tabular-nums px-1">
+        <div className="flex items-center gap-2 text-xs text-[#94A8C7] font-mono tabular-nums px-1 shrink-0">
           <Clock className="w-3.5 h-3.5 text-[#38D9F5]" />
           <span>Daily Reset: {countdowns.dailyLabel}</span>
         </div>
       </div>
 
-      <RpgSubTabTransition tabKey={questHubSubTab}>
-        {questHubSubTab === 'calendar' && <DailyCalendarView embedded />}
-        {questHubSubTab === 'achievements' && <AchievementsView embedded />}
-
-        {questHubSubTab === 'board' && (
-          <div className="space-y-6 pb-8">
+      <RpgSubTabTransition tabKey={boardSection}>
+        <div className="space-y-8 pb-8">
+          {showDailySection && (
+            <div className="space-y-6">
             {/* Adaptive Daily Quests Section */}
             <section
               data-tutorial-id="quest-board"
@@ -612,192 +639,206 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                 </div>
               )}
             </section>
-
-            {/* Classic Realm Bounties Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 pb-3 border-b border-[#1E3A63]">
-              <div>
-                <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                  <Scroll className="w-4 h-4 text-[#38D9F5]" />
-                  <span>Classic Realm Bounties</span>
-                </h2>
-                <p className="text-xs text-[#94A8C7] mt-0.5">
-                  Weekly reset in {countdowns.weeklyLabel} · Preserved core habit and combat bounties.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-[#061225] rounded-xl border border-[#1E3A63]">
-                {(['all', 'daily', 'weekly', 'special'] as const).map(type => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setSelectedType(type)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      selectedType === type
-                        ? 'bg-[#1677FF] text-[#F2F7FF] font-bold shadow-[0_4px_14px_rgba(22,119,255,0.4)]'
-                        : 'text-[#94A8C7] hover:text-[#F2F7FF]'
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
             </div>
+          )}
 
-            {/* Classic Quests List */}
-            <RpgStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredQuests.map(q => {
-                const isCompleted = q.completed;
-                const isClaimed = q.claimed;
-
-                return (
-                  <RpgStaggerItem key={q.id}>
-                    <div
-                      className={`h-full p-5 rounded-2xl border flex flex-col justify-between transition-all ${
-                        isClaimed
-                          ? 'bg-[#0A1930]/75 border-[#1E3A63] text-[#94A8C7]'
-                          : isCompleted
-                          ? 'bg-[#102440] border-[#10B981]/60 shadow-[0_12px_28px_-14px_rgba(16,185,129,0.25)]'
-                          : 'bg-[#0A1930] border-[#1E3A63] hover:border-[#1677FF]/70 shadow-[0_12px_28px_-14px_rgba(3,10,24,0.8)]'
+          {showOtherQuestsSection && (
+            <div className="space-y-6">
+              {/* Classic Realm Bounties Toolbar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0A1930] border border-[#1E3A63] rounded-2xl p-4 shadow-[0_12px_30px_-14px_rgba(3,10,24,0.85)]">
+                <div>
+                  <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+                    <Scroll className="w-4 h-4 text-[#38D9F5]" />
+                    <span>Other Available Quests</span>
+                  </h2>
+                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                    Weekly reset in {countdowns.weeklyLabel} · Preserved core habit and combat bounties.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-[#061225] rounded-xl border border-[#1E3A63]">
+                  {(['all', 'daily', 'weekly', 'special'] as const).map(type => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setSelectedType(type)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        selectedType === type
+                          ? 'bg-[#1677FF] text-[#F2F7FF] font-bold shadow-[0_4px_14px_rgba(22,119,255,0.4)]'
+                          : 'text-[#94A8C7] hover:text-[#F2F7FF]'
                       }`}
                     >
-                      <div>
-                        <div className="flex items-start justify-between gap-2 mb-2 text-[11px]">
-                          <span className="uppercase font-bold text-[#38D9F5] tracking-wider">
-                            {q.type} Quest
-                          </span>
-                          {q.expiresIn && (
-                            <span className="text-[#94A8C7] flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-[#647A9E]" />
-                              {q.expiresIn}
-                            </span>
-                          )}
-                        </div>
+                      {type}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-                        <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] mb-1">
-                          {q.title}
-                        </h3>
-                        <p className="text-xs text-[#94A8C7] leading-relaxed mb-4">
-                          {q.description}
-                        </p>
-                      </div>
+              {actionMessage && !showDailySection && (
+                <div className="rounded-xl border border-[#F43F5E]/45 bg-[#F43F5E]/10 p-3.5 flex items-center gap-2 text-xs text-[#F2F7FF]">
+                  <AlertCircle className="w-4 h-4 text-[#F43F5E] shrink-0" />
+                  <span>{actionMessage}</span>
+                </div>
+              )}
 
-                      <div className="space-y-3 pt-3 border-t border-[#1E3A63]">
-                        <div className="flex items-center justify-between text-xs font-mono tabular-nums">
-                          <span className="text-[#38D9F5] font-semibold flex items-center gap-1">
-                            <Sparkles className="w-3.5 h-3.5 text-[#38D9F5]" />
-                            +{q.playerXpReward} Player XP
-                          </span>
-                        </div>
+              {/* Classic Quests List */}
+              <RpgStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredQuests.map(q => {
+                  const isCompleted = q.completed || q.progress >= q.maxProgress;
+                  const isClaimed = q.claimed;
 
+                  return (
+                    <RpgStaggerItem key={q.id}>
+                      <div
+                        className={`h-full p-5 rounded-2xl border flex flex-col justify-between transition-all ${
+                          isClaimed
+                            ? 'bg-[#0A1930]/75 border-[#1E3A63] text-[#94A8C7]'
+                            : isCompleted
+                            ? 'bg-[#102440] border-[#10B981]/60 shadow-[0_12px_28px_-14px_rgba(16,185,129,0.25)]'
+                            : 'bg-[#0A1930] border-[#1E3A63] hover:border-[#1677FF]/70 shadow-[0_12px_28px_-14px_rgba(3,10,24,0.8)]'
+                        }`}
+                      >
                         <div>
-                          <div className="flex justify-between text-[11px] text-[#94A8C7] mb-1 font-mono tabular-nums">
-                            <span>Progress</span>
-                            <span>
-                              {q.progress} / {q.maxProgress}
+                          <div className="flex items-start justify-between gap-2 mb-2 text-[11px]">
+                            <span className="uppercase font-bold text-[#38D9F5] tracking-wider">
+                              {q.type} Quest
                             </span>
-                          </div>
-                          <AnimatedProgressBar
-                            percentage={Math.min(100, (q.progress / q.maxProgress) * 100)}
-                            className="w-full bg-[#061225] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
-                            barClassName={
-                              isCompleted
-                                ? 'bg-[#10B981]'
-                                : 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]'
-                            }
-                          />
-                        </div>
-
-                        {isCompleted && !isClaimed ? (
-                          <button
-                            type="button"
-                            disabled={claimingQuestId === q.id}
-                            onClick={() => handleClaimClassicQuest(q.id)}
-                            className="lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-110 disabled:opacity-60 text-[#061225] shadow-[0_8px_20px_rgba(16,185,129,0.3)] cursor-pointer"
-                          >
-                            {claimingQuestId === q.id ? 'CLAIMING...' : 'CLAIM REWARD'}
-                          </button>
-                        ) : isClaimed ? (
-                          <div className="text-center py-2 text-xs font-semibold text-[#10B981] flex items-center justify-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Reward Claimed</span>
-                          </div>
-                        ) : (
-                          <div className="text-center py-2 text-xs text-[#647A9E] font-medium">
-                            In Progress
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </RpgStaggerItem>
-                );
-              })}
-            </RpgStaggerGrid>
-
-            {/* Completed Daily Quests & Reward History */}
-            {(dynamicQuestHistory.length > 0 || transactions.length > 0) && (
-              <div className="bg-[#0A1930] border border-[#1E3A63] rounded-2xl p-6 shadow-[0_14px_34px_-14px_rgba(3,10,24,0.85)] space-y-5">
-                {dynamicQuestHistory.length > 0 && (
-                  <div>
-                    <h3 className="font-['Cinzel'] font-bold text-sm text-[#38D9F5] flex items-center gap-2 mb-3">
-                      <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                      <span>COMPLETED DAILY QUESTS</span>
-                    </h3>
-                    <div className="divide-y divide-[#1E3A63] max-h-44 overflow-y-auto">
-                      {dynamicQuestHistory.slice(0, 12).map(h => (
-                        <div
-                          key={h.id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 text-xs"
-                        >
-                          <div>
-                            <span className="font-semibold text-[#F2F7FF]">{h.title}</span>
-                            <span className="text-[11px] text-[#647A9E] ml-2 font-mono">{h.periodKey}</span>
-                            {h.evidenceNote && (
-                              <p className="text-[11px] text-[#94A8C7] mt-0.5 italic">
-                                &ldquo;{h.evidenceNote}&rdquo;
-                              </p>
+                            {q.expiresIn && (
+                              <span className="text-[#94A8C7] flex items-center gap-1">
+                                <Clock className="w-3 h-3 text-[#647A9E]" />
+                                {q.expiresIn}
+                              </span>
                             )}
                           </div>
-                          <span className="font-mono font-bold text-[#10B981] whitespace-nowrap shrink-0 tabular-nums">
-                            +{h.playerXpReward} XP · +{h.goldReward}g
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
-                {transactions.length > 0 && (
-                  <div>
-                    <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2 mb-3">
-                      <History className="w-4 h-4 text-[#38D9F5]" />
-                      <span>RECENT XP &amp; REWARD HISTORY</span>
-                    </h3>
-                    <div className="divide-y divide-[#1E3A63] max-h-56 overflow-y-auto">
-                      {transactions.map(tx => (
-                        <div
-                          key={tx.id}
-                          className="flex items-center justify-between py-2.5 text-xs"
-                        >
-                          <div>
-                            <span className="font-semibold text-[#F2F7FF]">{tx.source}</span>
-                            <span className="text-[10px] text-[#647A9E] ml-2 font-mono">{tx.timestamp}</span>
-                          </div>
-                          <span
-                            className={`font-mono font-bold tabular-nums ${
-                              tx.type === 'GOLD' ? 'text-[#FBBF24]' : 'text-[#38D9F5]'
-                            }`}
-                          >
-                            {tx.amount > 0 ? `+${tx.amount}` : tx.amount}{' '}
-                            {tx.type === 'GOLD' ? 'Gold' : 'Player XP'}
-                          </span>
+                          <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] mb-1">
+                            {q.title}
+                          </h3>
+                          <p className="text-xs text-[#94A8C7] leading-relaxed mb-4">
+                            {q.description}
+                          </p>
                         </div>
-                      ))}
+
+                        <div className="space-y-3 pt-3 border-t border-[#1E3A63]">
+                          <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+                            <span className="text-[#38D9F5] font-semibold flex items-center gap-1">
+                              <Sparkles className="w-3.5 h-3.5 text-[#38D9F5]" />
+                              +{q.playerXpReward} Player XP
+                            </span>
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between text-[11px] text-[#94A8C7] mb-1 font-mono tabular-nums">
+                              <span>Progress</span>
+                              <span>
+                                {q.progress} / {q.maxProgress}
+                              </span>
+                            </div>
+                            <AnimatedProgressBar
+                              percentage={Math.min(100, (q.progress / q.maxProgress) * 100)}
+                              className="w-full bg-[#061225] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
+                              barClassName={
+                                isCompleted
+                                  ? 'bg-[#10B981]'
+                                  : 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]'
+                              }
+                            />
+                          </div>
+
+                          {isCompleted && !isClaimed ? (
+                            <button
+                              type="button"
+                              disabled={claimingQuestId === q.id}
+                              onClick={() => handleClaimClassicQuest(q.id)}
+                              className="lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-110 disabled:opacity-60 text-[#061225] shadow-[0_8px_20px_rgba(16,185,129,0.3)] cursor-pointer"
+                            >
+                              {claimingQuestId === q.id ? 'CLAIMING...' : 'CLAIM REWARD'}
+                            </button>
+                          ) : isClaimed ? (
+                            <div className="text-center py-2 text-xs font-semibold text-[#10B981] flex items-center justify-center gap-1.5">
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span>Reward Claimed</span>
+                            </div>
+                          ) : (
+                            <div className="text-center py-2 text-xs text-[#647A9E] font-medium">
+                              In Progress
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </RpgStaggerItem>
+                  );
+                })}
+              </RpgStaggerGrid>
+
+              {/* Completed Daily Quests & Reward History */}
+              {(dynamicQuestHistory.length > 0 || transactions.length > 0) && (
+                <div className="bg-[#0A1930] border border-[#1E3A63] rounded-2xl p-6 shadow-[0_14px_34px_-14px_rgba(3,10,24,0.85)] space-y-5">
+                  {dynamicQuestHistory.length > 0 && (
+                    <div>
+                      <h3 className="font-['Cinzel'] font-bold text-sm text-[#38D9F5] flex items-center gap-2 mb-3">
+                        <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                        <span>COMPLETED DAILY QUESTS</span>
+                      </h3>
+                      <div className="divide-y divide-[#1E3A63] max-h-44 overflow-y-auto">
+                        {dynamicQuestHistory.slice(0, 12).map(h => (
+                          <div
+                            key={h.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 text-xs"
+                          >
+                            <div>
+                              <span className="font-semibold text-[#F2F7FF]">{h.title}</span>
+                              <span className="text-[11px] text-[#647A9E] ml-2 font-mono">{h.periodKey}</span>
+                              {h.evidenceNote && (
+                                <p className="text-[11px] text-[#94A8C7] mt-0.5 italic">
+                                  &ldquo;{h.evidenceNote}&rdquo;
+                                </p>
+                              )}
+                            </div>
+                            <span className="font-mono font-bold text-[#10B981] whitespace-nowrap shrink-0 tabular-nums">
+                              +{h.playerXpReward} XP · +{h.goldReward}g
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                  )}
+
+                  {transactions.length > 0 && (
+                    <div>
+                      <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2 mb-3">
+                        <History className="w-4 h-4 text-[#38D9F5]" />
+                        <span>RECENT XP &amp; REWARD HISTORY</span>
+                      </h3>
+                      <div className="divide-y divide-[#1E3A63] max-h-56 overflow-y-auto">
+                        {transactions.map(tx => (
+                          <div
+                            key={tx.id}
+                            className="flex items-center justify-between py-2.5 text-xs"
+                          >
+                            <div>
+                              <span className="font-semibold text-[#F2F7FF]">{tx.source}</span>
+                              <span className="text-[10px] text-[#647A9E] ml-2 font-mono">{tx.timestamp}</span>
+                            </div>
+                            <span
+                              className={`font-mono font-bold tabular-nums ${
+                                tx.type === 'GOLD' ? 'text-[#FBBF24]' : 'text-[#38D9F5]'
+                              }`}
+                            >
+                              {tx.amount > 0 ? `+${tx.amount}` : tx.amount}{' '}
+                              {tx.type === 'GOLD' ? 'Gold' : 'Player XP'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {showAchievementsSection && <AchievementsView embedded />}
+        </div>
       </RpgSubTabTransition>
     </div>
   );

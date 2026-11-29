@@ -354,6 +354,12 @@ export const logWorkoutServer = async (params: {
   userId?: string;
   timezone?: string;
 }): Promise<RpcResult<any>> => {
+  if (params.verifiedWithAetherVision !== true) {
+    return {
+      ok: false,
+      error: 'Unverified sessions cannot be logged. Complete an Aither Vision AI verification session.',
+    };
+  }
   const idemKey = params.idempotencyKey || createIdempotencyKey();
   const res = await callRpc<any>('rpc_log_workout', {
     p_exercise_type: params.exerciseType,
@@ -365,7 +371,7 @@ export const logWorkoutServer = async (params: {
     p_notes: params.notes ?? null,
     p_idempotency_key: idemKey,
   });
-  if (res.ok || (!res.schemaMissing && getSupabase())) return res;
+  if (res.ok && res.data?.success !== false) return res;
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
     const httpRes = await fetchWithTimeout('/api/workouts/log', {
@@ -470,10 +476,6 @@ export const deleteNutritionMealServer = async (
   userId?: string
 ): Promise<RpcResult<any>> => {
   try {
-    const supabase = getSupabase();
-    if (supabase && userId && /^[0-9a-f-]{36}$/i.test(mealId)) {
-      await (supabase as any).from('meals').delete().eq('id', mealId).eq('user_id', userId);
-    }
     const headers = await getLifequestAuthHeaders(userId, false);
     const httpRes = await fetchWithTimeout(
       `/api/nutrition/meal/${encodeURIComponent(mealId)}`,
@@ -544,7 +546,7 @@ export const claimQuestServer = async (
     p_quest_id: questId,
     p_period_key: periodKey ?? null,
   });
-  if (res.ok || (!res.schemaMissing && getSupabase())) {
+  if (res.ok && res.data?.success !== false) {
     return res;
   }
   try {
@@ -556,11 +558,21 @@ export const claimQuestServer = async (
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
-      return { ok: false, error: payload?.error || 'Could not claim quest.', data: payload };
+      return {
+        ok: false,
+        error: payload?.error || res.data?.error || res.error || 'Could not claim quest.',
+        data: {
+          ...payload,
+          alreadyClaimed:
+            httpRes.status === 409 ||
+            Boolean(payload?.alreadyClaimed) ||
+            String(payload?.error || '').toLowerCase().includes('already claimed'),
+        },
+      };
     }
     return { ok: true, data: payload };
   } catch (err: any) {
-    return { ok: false, error: err?.message || 'Unable to claim quest.' };
+    return { ok: false, error: err?.message || res.error || 'Unable to claim quest.' };
   }
 };
 
@@ -569,7 +581,7 @@ export const claimAchievementServer = async (
   userId?: string
 ): Promise<RpcResult<any>> => {
   const res = await callRpc<any>('rpc_claim_achievement', { p_achievement_id: achievementId });
-  if (res.ok || (!res.schemaMissing && getSupabase())) {
+  if (res.ok && res.data?.success !== false) {
     return res;
   }
   try {
@@ -581,11 +593,21 @@ export const claimAchievementServer = async (
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
-      return { ok: false, error: payload?.error || 'Could not claim achievement.', data: payload };
+      return {
+        ok: false,
+        error: payload?.error || res.data?.error || res.error || 'Could not claim achievement.',
+        data: {
+          ...payload,
+          alreadyClaimed:
+            httpRes.status === 409 ||
+            Boolean(payload?.alreadyClaimed) ||
+            String(payload?.error || '').toLowerCase().includes('already claimed'),
+        },
+      };
     }
     return { ok: true, data: payload };
   } catch (err: any) {
-    return { ok: false, error: err?.message || 'Unable to claim achievement.' };
+    return { ok: false, error: err?.message || res.error || 'Unable to claim achievement.' };
   }
 };
 
@@ -1581,7 +1603,7 @@ export const claimDynamicQuestServer = async (
     p_quest_id: questId,
     p_period_key: periodKey,
   });
-  if (res.ok || (!res.schemaMissing && getSupabase())) {
+  if (res.ok && res.data?.success !== false) {
     return res;
   }
   try {
@@ -1599,11 +1621,21 @@ export const claimDynamicQuestServer = async (
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
-      return { ok: false, error: payload?.error || 'Could not claim daily quest.', data: payload };
+      return {
+        ok: false,
+        error: payload?.error || res.data?.error || res.error || 'Could not claim daily quest.',
+        data: {
+          ...payload,
+          alreadyClaimed:
+            httpRes.status === 409 ||
+            Boolean(payload?.alreadyClaimed) ||
+            String(payload?.error || '').toLowerCase().includes('already claimed'),
+        },
+      };
     }
     return { ok: true, data: payload };
   } catch (err: any) {
-    return { ok: false, error: err?.message || 'Unable to claim daily quest.' };
+    return { ok: false, error: err?.message || res.error || 'Unable to claim daily quest.' };
   }
 };
 

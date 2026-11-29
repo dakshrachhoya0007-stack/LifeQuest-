@@ -334,7 +334,7 @@ export const SkillTreeView: React.FC = () => {
               className="lq-btn lq-btn-primary px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0"
             >
               <Compass className="w-3.5 h-3.5" />
-              Log Training
+              Verify Training
             </button>
           </div>
         </div>
@@ -694,63 +694,142 @@ export const SkillTreeView: React.FC = () => {
             </div>
           </div>
 
-          {/* Interactive 3-Branch Skill Tree Canvas with SVG Connectors */}
-          <div className="rounded-2xl bg-[#0A1930] border border-[#1E3A63] p-4 sm:p-6">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <h3 className="font-['Cinzel'] font-bold text-sm uppercase tracking-widest text-[#38D9F5]">
-                Three Skill Branches
-              </h3>
-              <span className="text-[11px] text-[#94A8C7]">
-                Select any node to inspect requirements or unlock
-              </span>
+          {/* Visual Connected RPG Skill Tree Graph */}
+          <div className="rounded-2xl bg-[#0A1930] border border-[#1E3A63] p-4 sm:p-6 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-25"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 50% 0%, rgba(0, 217, 255, 0.16), transparent 62%)',
+              }}
+            />
+
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 className="font-['Cinzel'] font-bold text-sm uppercase tracking-widest text-[#38D9F5]">
+                  {activeAttrDef.name} Constellation Graph
+                </h3>
+                <p className="text-[11px] text-[#94A8C7] mt-0.5">
+                  Trace connected mastery paths from Tier 1 Foundation through Tier 3 Apex
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1 text-[#10B981]">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                  Unlocked
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#00D9FF]">
+                  <span className="w-2 h-2 rounded-full bg-[#00D9FF]" />
+                  Ready
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#647A9E]">
+                  <span className="w-2 h-2 rounded-full bg-[#334B72]" />
+                  Locked
+                </span>
+              </div>
             </div>
 
-            {/* Root Canopy Connector SVG on Desktop */}
-            <div className="hidden md:block w-full h-8 -mb-1" aria-hidden="true">
-              <svg viewBox="0 0 600 40" className="w-full h-full" preserveAspectRatio="none">
-                <circle cx="300" cy="6" r="4" fill="#00D9FF" />
-                <path
-                  d="M300 6 C300 22, 100 18, 100 38"
-                  stroke={activeAttrDef.accentHex}
-                  strokeOpacity="0.45"
-                  strokeWidth="2"
-                  fill="none"
-                />
-                <path
-                  d="M300 6 L300 38"
-                  stroke={activeAttrDef.accentHex}
-                  strokeOpacity="0.45"
-                  strokeWidth="2"
-                  fill="none"
-                />
-                <path
-                  d="M300 6 C300 22, 500 18, 500 38"
-                  stroke={activeAttrDef.accentHex}
-                  strokeOpacity="0.45"
-                  strokeWidth="2"
-                  fill="none"
-                />
-              </svg>
+            {/* Root Mastery Core Node + Multi-Branch SVG Conduit Tree */}
+            <div className="relative z-10 flex flex-col items-center">
+              {(() => {
+                const RootIcon = ATTRIBUTE_ICONS[activeAttrDef.id];
+                return (
+                  <div className="px-5 py-2.5 rounded-2xl bg-[#061225] border border-[#00D9FF]/55 shadow-[0_0_24px_rgba(0,217,255,0.2)] flex items-center gap-3">
+                    <span
+                      className="w-9 h-9 rounded-xl bg-[#102440] border border-[#1E3A63] flex items-center justify-center shrink-0"
+                      style={{ color: activeAttrDef.accentHex }}
+                    >
+                      <RootIcon className="w-4 h-4" />
+                    </span>
+                    <div className="text-left">
+                      <div className="font-['Cinzel'] font-bold text-xs text-[#F2F7FF] tracking-wide">
+                        {activeAttrDef.name} Core
+                      </div>
+                      <div className="text-[10px] font-mono text-[#38D9F5] tabular-nums">
+                        Lv.{activeAttrProgress.level}/10 · {attrUnlockedCount}/9 Active
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Branching SVG Conduits from Core to 3 Branches (Desktop) */}
+              <div className="hidden md:block w-full h-12" aria-hidden="true">
+                <svg viewBox="0 0 600 48" className="w-full h-full" preserveAspectRatio="none">
+                  {activeAttrDef.branches.map((branch, bIdx) => {
+                    const targetX = bIdx === 0 ? 100 : bIdx === 1 ? 300 : 500;
+                    const firstNode = activeAttrDef.nodes.find(
+                      n => n.branchId === branch.id && n.tier === 1
+                    );
+                    const firstUnlocked = firstNode
+                      ? skillTreeState.unlockedNodeIds.includes(firstNode.id)
+                      : false;
+                    const firstEval = firstNode
+                      ? evaluateSkillNodeStatus(
+                          firstNode,
+                          activeAttrProgress,
+                          skillTreeState.unlockedNodeIds
+                        ).status
+                      : 'locked';
+                    const strokeColor = firstUnlocked
+                      ? '#10B981'
+                      : firstEval === 'available'
+                      ? '#00D9FF'
+                      : activeAttrDef.accentHex;
+                    const d =
+                      targetX === 300
+                        ? 'M300 0 L300 48'
+                        : `M300 0 C300 26, ${targetX} 16, ${targetX} 48`;
+                    return (
+                      <g key={branch.id}>
+                        <path
+                          d={d}
+                          stroke={strokeColor}
+                          strokeOpacity={firstUnlocked ? 0.9 : firstEval === 'available' ? 0.75 : 0.3}
+                          strokeWidth={firstUnlocked || firstEval === 'available' ? 2.5 : 1.5}
+                          strokeDasharray={firstUnlocked || firstEval === 'available' ? undefined : '5 4'}
+                          fill="none"
+                        />
+                        <circle
+                          cx={targetX}
+                          cy={44}
+                          r={3.5}
+                          fill={firstUnlocked ? '#10B981' : firstEval === 'available' ? '#00D9FF' : '#0A1930'}
+                          stroke={strokeColor}
+                          strokeWidth="1.5"
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-5 mt-3 md:mt-0">
               {activeAttrDef.branches.map(branch => {
                 const branchNodes = activeAttrDef.nodes
                   .filter(n => n.branchId === branch.id)
                   .sort((a, b) => a.tier - b.tier);
+                const branchUnlockedCount = branchNodes.filter(n =>
+                  skillTreeState.unlockedNodeIds.includes(n.id)
+                ).length;
 
                 return (
                   <div
                     key={branch.id}
-                    className="rounded-xl bg-[#061225] border border-[#1E3A63] p-4 flex flex-col"
+                    className="rounded-xl bg-[#061225]/90 border border-[#1E3A63] p-4 flex flex-col"
                   >
                     <div className="text-center pb-3 mb-3 border-b border-[#1E3A63]">
-                      <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
-                        {branch.name}
-                      </h4>
-                      <p className="text-[11px] text-[#94A8C7] mt-0.5">
-                        {branch.subtitle}
-                      </p>
+                      <div className="flex items-center justify-center gap-2">
+                        <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
+                          {branch.name}
+                        </h4>
+                        <span className="text-[10px] font-mono text-[#38D9F5] tabular-nums">
+                          {branchUnlockedCount}/{branchNodes.length}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#94A8C7] mt-0.5">{branch.subtitle}</p>
                     </div>
 
                     <div className="flex flex-col items-center">
@@ -773,13 +852,13 @@ export const SkillTreeView: React.FC = () => {
                         return (
                           <React.Fragment key={node.id}>
                             {idx > 0 && (
-                              <div className="w-8 h-8 flex items-center justify-center" aria-hidden="true">
-                                <svg viewBox="0 0 24 32" className="w-6 h-8">
+                              <div className="w-10 h-9 flex items-center justify-center" aria-hidden="true">
+                                <svg viewBox="0 0 28 36" className="w-7 h-9">
                                   <line
-                                    x1="12"
+                                    x1="14"
                                     y1="0"
-                                    x2="12"
-                                    y2="32"
+                                    x2="14"
+                                    y2="36"
                                     stroke={
                                       isUnlocked
                                         ? '#10B981'
@@ -787,87 +866,91 @@ export const SkillTreeView: React.FC = () => {
                                         ? '#00D9FF'
                                         : 'rgba(148, 168, 199, 0.25)'
                                     }
-                                    strokeWidth={isUnlocked ? '2.5' : prevUnlocked ? '2' : '1.5'}
+                                    strokeWidth={isUnlocked ? '2.8' : prevUnlocked ? '2.2' : '1.5'}
                                     strokeDasharray={isUnlocked || prevUnlocked ? undefined : '4 3'}
                                   />
-                                  <circle
-                                    cx="12"
-                                    cy="16"
-                                    r="3"
-                                      fill={
-                                        isUnlocked
-                                          ? '#10B981'
-                                          : isAvailable
-                                          ? '#00D9FF'
-                                          : '#0A1930'
-                                      }
-                                      stroke={
-                                        isUnlocked
-                                          ? '#10B981'
-                                          : isAvailable
-                                          ? '#00D9FF'
-                                          : 'rgba(148, 168, 199, 0.28)'
-                                      }
-                                      strokeWidth="1"
-                                    />
-                                  </svg>
-                                </div>
-                              )}
+                                  <polygon
+                                    points="14,22 18,16 14,10 10,16"
+                                    fill={
+                                      isUnlocked
+                                        ? '#10B981'
+                                        : isAvailable
+                                        ? '#00D9FF'
+                                        : '#0A1930'
+                                    }
+                                    stroke={
+                                      isUnlocked
+                                        ? '#10B981'
+                                        : isAvailable
+                                        ? '#00D9FF'
+                                        : 'rgba(148, 168, 199, 0.35)'
+                                    }
+                                    strokeWidth="1.2"
+                                  />
+                                </svg>
+                              </div>
+                            )}
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedNodeId(node.id);
-                                  setUnlockFeedback(null);
-                                }}
-                                className={`w-full text-left p-3.5 rounded-xl border transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
-                                  isJustUnlocked
-                                    ? 'ring-2 ring-[#00D9FF] scale-[1.02] motion-reduce:scale-100'
-                                    : ''
-                                } ${
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedNodeId(node.id);
+                                setUnlockFeedback(null);
+                              }}
+                              className={`w-full text-left p-3.5 rounded-xl border transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex items-start gap-3 ${
+                                isJustUnlocked
+                                  ? 'ring-2 ring-[#00D9FF] scale-[1.02] motion-reduce:scale-100'
+                                  : ''
+                              } ${
+                                isUnlocked
+                                  ? 'bg-gradient-to-br from-[#102440] to-[#0A2628] border-[#10B981]/75 text-[#F2F7FF] shadow-[0_0_18px_rgba(16,185,129,0.2)]'
+                                  : isAvailable
+                                  ? 'bg-[#102440] border-[#00D9FF] text-[#F2F7FF] shadow-[0_0_16px_rgba(0,217,255,0.24)]'
+                                  : 'bg-[#0A1930]/90 border-[#1E3A63] text-[#94A8C7] opacity-80 hover:opacity-100 hover:border-[#1677FF]/65'
+                              } ${isSelected ? 'ring-2 ring-[#1677FF]' : ''}`}
+                            >
+                              {/* Node Socket Medallion */}
+                              <div
+                                className={`w-9 h-9 rounded-full shrink-0 flex items-center justify-center border font-mono text-xs font-black tabular-nums ${
                                   isUnlocked
-                                    ? 'bg-gradient-to-br from-[#102440] to-[#0A2628] border-[#10B981]/70 text-[#F2F7FF] shadow-[0_0_18px_rgba(16,185,129,0.18)]'
+                                    ? 'bg-[#10B981]/15 border-[#10B981] text-[#10B981]'
                                     : isAvailable
-                                    ? 'bg-[#102440] border-[#00D9FF] text-[#F2F7FF] shadow-[0_0_16px_rgba(0,217,255,0.22)]'
-                                    : 'bg-[#0A1930]/90 border-[#1E3A63] text-[#94A8C7] opacity-80 hover:opacity-100 hover:border-[#1677FF]/65'
-                                } ${isSelected ? 'ring-2 ring-[#1677FF]' : ''}`}
+                                    ? 'bg-[#00D9FF]/15 border-[#00D9FF] text-[#00D9FF]'
+                                    : 'bg-[#061225] border-[#1E3A63] text-[#647A9E]'
+                                }`}
                               >
-                                <div className="flex items-center justify-between gap-2 mb-1">
+                                {isUnlocked ? (
+                                  <CheckCircle2 className="w-4 h-4" />
+                                ) : isAvailable ? (
+                                  <Sparkles className="w-4 h-4" />
+                                ) : (
+                                  <span>T{node.tier}</span>
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2 mb-0.5">
                                   <span className="text-[10px] font-mono uppercase tracking-wider text-[#94A8C7] tabular-nums">
                                     Tier {node.tier} · Lv.{node.requirements.minAttributeLevel}
                                   </span>
                                   <span
-                                    className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${
+                                    className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${
                                       isUnlocked
                                         ? 'text-[#10B981]'
                                         : isAvailable
                                         ? 'text-[#38D9F5]'
-                                      : 'text-[#647A9E]'
-                                  }`}
-                                >
-                                  {isUnlocked ? (
-                                    <>
-                                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                                      Unlocked
-                                    </>
-                                  ) : isAvailable ? (
-                                    <>
-                                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                                      Ready to Unlock
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Lock className="w-3 h-3 shrink-0" />
-                                      Locked
-                                    </>
-                                  )}
-                                </span>
-                              </div>
-                              <div className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
-                                {node.name}
-                              </div>
-                              <div className="text-[11px] text-[#94A8C7] mt-0.5 line-clamp-2">
-                                {node.tagline}
+                                        : 'text-[#647A9E]'
+                                    }`}
+                                  >
+                                    {isUnlocked ? 'Unlocked' : isAvailable ? 'Ready' : 'Locked'}
+                                  </span>
+                                </div>
+                                <div className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] truncate">
+                                  {node.name}
+                                </div>
+                                <div className="text-[11px] text-[#94A8C7] mt-0.5 line-clamp-2">
+                                  {node.tagline}
+                                </div>
                               </div>
                             </button>
                           </React.Fragment>

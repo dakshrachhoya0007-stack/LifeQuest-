@@ -392,6 +392,77 @@ export const unlockSeasonEliteServer = async (
   }
 };
 
+export const initSeasonPremiumCheckoutServer = async (
+  userId: string
+): Promise<{
+  ok: boolean;
+  alreadyUnlocked?: boolean;
+  order?: {
+    orderId: string;
+    amountInr: number;
+    currency: 'INR';
+    seasonId: string;
+    seasonName: string;
+    createdAt: string;
+  };
+  data?: PlayerSeasonStateResponse;
+  error?: string;
+}> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const res = await fetch('/api/seasons/premium-checkout/init', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({}),
+    });
+    const parsed = await safeJson(res);
+    if (!parsed.ok || parsed.data?.success === false) {
+      return { ok: false, error: parsed.data?.error || 'Could not start Battle Pass checkout.' };
+    }
+    return {
+      ok: true,
+      alreadyUnlocked: Boolean(parsed.data?.alreadyUnlocked),
+      order: parsed.data?.order,
+      data: parsed.data?.season ? (parsed.data as PlayerSeasonStateResponse) : undefined,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const confirmSeasonPremiumCheckoutServer = async (
+  userId: string,
+  orderId: string,
+  paymentReference?: string
+): Promise<{
+  ok: boolean;
+  alreadyUnlocked?: boolean;
+  receipt?: { orderId: string; amountInr: number; currency: string; paidAt: string };
+  data?: PlayerSeasonStateResponse;
+  error?: string;
+}> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const res = await fetch('/api/seasons/premium-checkout/confirm', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ orderId, amountInr: 250, paymentReference }),
+    });
+    const parsed = await safeJson(res);
+    if (!parsed.ok || parsed.data?.success === false || !parsed.data?.season) {
+      return { ok: false, error: parsed.data?.error || 'Could not confirm ₹250 Battle Pass payment.' };
+    }
+    return {
+      ok: true,
+      alreadyUnlocked: Boolean(parsed.data?.alreadyUnlocked),
+      receipt: parsed.data?.receipt,
+      data: parsed.data as PlayerSeasonStateResponse,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
 export const claimSeasonMilestoneServer = async (
   userId: string,
   milestoneId: string,

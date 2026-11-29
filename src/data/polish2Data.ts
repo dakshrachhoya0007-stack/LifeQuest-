@@ -178,7 +178,7 @@ export const PLAYER_TITLES_CATALOG: PlayerTitleDefinition[] = [
     id: 'title_citadel_patron',
     name: 'Citadel Patron',
     rarity: 'Rare',
-    description: 'Acquired from the Cosmetic Marketplace using earned Gold or Fragments.',
+    description: 'Acquired from the Cosmetic Marketplace using earned Gold.',
     unlockRequirement: 'Unlock in Cosmetic Marketplace',
     category: 'collection',
     conditionType: 'marketplace_unlock',
@@ -285,11 +285,11 @@ export const PLAYER_TITLES_CATALOG: PlayerTitleDefinition[] = [
     threshold: 4,
   },
   {
-    id: 'title_div_diamond',
-    name: 'Diamond Tactician',
+    id: 'title_div_celestial',
+    name: 'Celestial Tactician',
     rarity: 'Epic',
-    description: 'Out-endured top competitors in the Diamond Rivals Division.',
-    unlockRequirement: 'Reach Diamond Division (1700+ Elo)',
+    description: 'Out-endured top competitors in the Celestial Rivals Division.',
+    unlockRequirement: 'Reach Celestial Division (1700+ Elo)',
     category: 'rivals',
     conditionType: 'ranked_division',
     threshold: 5,
@@ -539,9 +539,9 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
       rewardGold: 40,
       track: 'free' as const,
       eliteRewardType: 'cosmetic' as const,
-      eliteRewardLabel: 'Arcane Twilight Halo Aura',
+      eliteRewardLabel: 'Arcane Twilight Halo Aura + 45 Gold',
       eliteCosmeticId: 'aura_violet_runes',
-      eliteFragments: 25,
+      eliteGold: 45,
     },
     {
       tier: 2,
@@ -549,8 +549,8 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
       title: 'Tier 2: Verdant Banner',
       requiredSeasonXp: 250,
       rewardType: 'cosmetic' as const,
-      rewardLabel: 'Emerald Hearth Border + 25 Fragments',
-      rewardFragments: 25,
+      rewardLabel: 'Emerald Hearth Border + 45 Gold',
+      rewardGold: 45,
       track: 'free' as const,
       eliteRewardType: 'cosmetic' as const,
       eliteRewardLabel: 'Royal Aureole Frame',
@@ -575,10 +575,9 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
       id: `${prefix}4`,
       title: 'Tier 4: Sovereign Seal',
       requiredSeasonXp: 700,
-      rewardType: 'fragments' as const,
-      rewardLabel: 'Vanguard Commendation + 45 Fragments',
-      rewardFragments: 45,
-      rewardGold: 50,
+      rewardType: 'gold' as const,
+      rewardLabel: 'Vanguard Commendation + 85 Gold',
+      rewardGold: 85,
       track: 'free' as const,
       eliteRewardType: 'cosmetic' as const,
       eliteRewardLabel: 'Solar Aureole Rays Aura',
@@ -604,7 +603,7 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
     const tier = idx + 6; // 6..50
     const requiredSeasonXp = 1000 + (tier - 5) * 320; // Ends cleanly at 15,400 XP for Tier 50
 
-    // Assign rich alternating rewards across cards, titles, cosmetics, fragments, and gold
+    // Assign rich alternating rewards across cards, titles, cosmetics, and gold
     if (tier === 10) {
       return {
         tier,
@@ -628,14 +627,14 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
         title: `Tier ${tier}: Pathfinder Honor`,
         requiredSeasonXp,
         rewardType: 'title' as const,
-        rewardLabel: 'Title: Canopy Pathfinder + 50 Fragments',
+        rewardLabel: 'Title: Canopy Pathfinder + 75 Gold',
         rewardTitleId: 'title_season_1_vanguard',
-        rewardFragments: 50,
+        rewardGold: 75,
         track: 'free' as const,
         eliteRewardType: 'card' as const,
-        eliteRewardLabel: 'Card: Moonwell Vigil + 60 Fragments',
+        eliteRewardLabel: 'Card: Moonwell Vigil + 90 Gold',
         eliteCardId: 'card_sea_lunar_watch',
-        eliteFragments: 60,
+        eliteGold: 90,
       };
     }
     if (tier === 20) {
@@ -664,9 +663,9 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
         rewardCardId: 'card_sea_aether_chalice',
         track: 'free' as const,
         eliteRewardType: 'cosmetic' as const,
-        eliteRewardLabel: 'Golden World Tree Banner + 80 Fragments',
+        eliteRewardLabel: 'Golden World Tree Banner + 110 Gold',
         eliteCosmeticId: 'banner_world_tree',
-        eliteFragments: 80,
+        eliteGold: 110,
       };
     }
     if (tier === 30) {
@@ -691,10 +690,9 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
         id: `${prefix}${tier}`,
         title: `Tier ${tier}: Sovereign Cache`,
         requiredSeasonXp,
-        rewardType: 'fragments' as const,
-        rewardLabel: '125 Cosmetic Fragments + 120 Gold',
-        rewardFragments: 125,
-        rewardGold: 120,
+        rewardType: 'gold' as const,
+        rewardLabel: '160 Gold Reward Cache',
+        rewardGold: 160,
         track: 'free' as const,
         eliteRewardType: 'cosmetic' as const,
         eliteRewardLabel: 'Astral Crown-Locks',
@@ -722,10 +720,9 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
         id: `${prefix}${tier}`,
         title: `Tier ${tier}: Starlight Citadel`,
         requiredSeasonXp,
-        rewardType: 'fragments' as const,
-        rewardLabel: '140 Cosmetic Fragments + 150 Gold',
-        rewardFragments: 140,
-        rewardGold: 150,
+        rewardType: 'gold' as const,
+        rewardLabel: '200 Gold Sovereign Cache',
+        rewardGold: 200,
         track: 'free' as const,
         eliteRewardType: 'cosmetic' as const,
         eliteRewardLabel: 'Starlight Sentinel Regalia',
@@ -739,33 +736,29 @@ export const buildBattlePassTiers = (seasonNumber: number = 1) => {
         title: `Tier 50: Astral Canopy Zenith`,
         requiredSeasonXp,
         rewardType: 'card' as const,
-        rewardLabel: 'Mythic Card: World-Tree Astral Root + 250 Gold',
+        rewardLabel: 'Mythic Card: World-Tree Astral Root + 300 Gold',
         rewardCardId: 'card_sea_astral_root',
-        rewardGold: 250,
-        rewardFragments: 150,
+        rewardGold: 300,
         track: 'free' as const,
         eliteRewardType: 'cosmetic' as const,
-        eliteRewardLabel: 'Obsidian Sovereign Crown Frame + 200 Fragments',
+        eliteRewardLabel: 'Obsidian Sovereign Crown Frame + 250 Gold',
         eliteCosmeticId: 'frame_obsidian_crown',
-        eliteFragments: 200,
+        eliteGold: 250,
       };
     }
 
-    const isFragTier = tier % 2 === 0;
     return {
       tier,
       id: `${prefix}${tier}`,
       title: `Tier ${tier}: Canopy Cache`,
       requiredSeasonXp,
-      rewardType: isFragTier ? ('fragments' as const) : ('gold' as const),
-      rewardLabel: isFragTier ? `${25 + (tier % 5) * 5} Cosmetic Fragments` : `${55 + tier * 2} Gold`,
-      rewardFragments: isFragTier ? 25 + (tier % 5) * 5 : undefined,
-      rewardGold: isFragTier ? undefined : 55 + tier * 2,
+      rewardType: 'gold' as const,
+      rewardLabel: `${55 + tier * 2} Gold`,
+      rewardGold: 55 + tier * 2,
       track: 'free' as const,
-      eliteRewardType: isFragTier ? ('gold' as const) : ('fragments' as const),
-      eliteRewardLabel: isFragTier ? `+${60 + tier * 2} Gold Reward Cache` : `+${35 + (tier % 4) * 10} Cosmetic Fragments`,
-      eliteGold: isFragTier ? 60 + tier * 2 : undefined,
-      eliteFragments: isFragTier ? undefined : 35 + (tier % 4) * 10,
+      eliteRewardType: 'gold' as const,
+      eliteRewardLabel: `+${75 + tier * 2} Gold Reward Cache`,
+      eliteGold: 75 + tier * 2,
     };
   });
 

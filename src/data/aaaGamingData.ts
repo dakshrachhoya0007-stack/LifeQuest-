@@ -4,7 +4,6 @@ import type {
   CollectibleCardDef,
   CollectibleCardRarity,
   CoopFriendshipMissionDef,
-  DailyCalendarDayState,
   EndorsementCategory,
   MarketplaceItemDef,
   RankedDivisionDef,
@@ -13,12 +12,12 @@ import type {
 
 // --- AAA 2: COLLECTIBLE CARDS & TRANSPARENT PACKS ---
 
-export const DUPLICATE_CARD_FRAGMENT_RATES: Record<CollectibleCardRarity, number> = {
-  Common: 15,
-  Rare: 35,
-  Epic: 80,
-  Legendary: 180,
-  Mythic: 350,
+export const DUPLICATE_CARD_GOLD_RATES: Record<CollectibleCardRarity, number> = {
+  Common: 10,
+  Rare: 20,
+  Epic: 45,
+  Legendary: 90,
+  Mythic: 180,
 };
 
 export const COLLECTIBLE_CARDS_CATALOG: CollectibleCardDef[] = [
@@ -383,10 +382,9 @@ export const CARD_PACKS_CATALOG: CardPackDef[] = [
   {
     id: 'pack_starter_chronicle',
     name: 'Starter Chronicle Pack',
-    description: 'Contains 3 collectible 2D fantasy cards across all core pillars. Duplicates automatically convert to Cosmetic Fragments.',
+    description: 'Contains 3 collectible 2D fantasy cards across all core pillars. Duplicates automatically grant bonus Gold.',
     cardCount: 3,
     priceGold: 120,
-    priceFragments: 60,
     guaranteedMinRarity: 'Common',
     dropRates: { Common: 52, Rare: 30, Epic: 12, Legendary: 5, Mythic: 1 },
     accentHex: '#00D9FF',
@@ -397,7 +395,6 @@ export const CARD_PACKS_CATALOG: CardPackDef[] = [
     description: 'Features 3 cards weighted toward Season 1 & Community Event chronicles with guaranteed Rare+ slot.',
     cardCount: 3,
     priceGold: 220,
-    priceFragments: 110,
     guaranteedMinRarity: 'Rare',
     dropRates: { Common: 25, Rare: 42, Epic: 22, Legendary: 9, Mythic: 2 },
     accentHex: '#F59E0B',
@@ -406,10 +403,9 @@ export const CARD_PACKS_CATALOG: CardPackDef[] = [
   {
     id: 'pack_mythic_vanguard',
     name: 'Mythic Vanguard Pack',
-    description: 'Contains 4 cards with elevated Epic, Legendary, and Mythic drop probabilities—earned strictly via in-game currencies.',
+    description: 'Contains 4 cards with elevated Epic, Legendary, and Mythic drop probabilities—earned strictly with Gold.',
     cardCount: 4,
     priceGold: 380,
-    priceFragments: 190,
     guaranteedMinRarity: 'Epic',
     dropRates: { Common: 10, Rare: 32, Epic: 35, Legendary: 17, Mythic: 6 },
     accentHex: '#F43F5E',
@@ -423,16 +419,14 @@ export const CARD_COLLECTION_ACHIEVEMENTS: CardCollectionAchievementDef[] = [
     title: 'Novice Chronicler',
     description: 'Collect 5 unique 2D fantasy cards in your personal binder.',
     requiredUniqueCards: 5,
-    rewardGold: 80,
-    rewardFragments: 40,
+    rewardGold: 100,
   },
   {
     id: 'card_ach_12',
     title: 'Archivist of Aetheria',
     description: 'Collect 12 unique cards across milestones, seasons, and heroes.',
     requiredUniqueCards: 12,
-    rewardGold: 180,
-    rewardFragments: 90,
+    rewardGold: 220,
     rewardTitleId: 'title_card_archivist',
   },
   {
@@ -440,8 +434,7 @@ export const CARD_COLLECTION_ACHIEVEMENTS: CardCollectionAchievementDef[] = [
     title: 'Grand Deck Sovereign',
     description: 'Collect 20 unique cards and curate your profile showcase.',
     requiredUniqueCards: 20,
-    rewardGold: 350,
-    rewardFragments: 160,
+    rewardGold: 420,
   },
   {
     id: 'card_ach_mythic',
@@ -449,8 +442,7 @@ export const CARD_COLLECTION_ACHIEVEMENTS: CardCollectionAchievementDef[] = [
     description: 'Obtain at least 1 Mythic rarity collectible card.',
     requiredUniqueCards: 1,
     requiredRarity: 'Mythic',
-    rewardGold: 250,
-    rewardFragments: 120,
+    rewardGold: 320,
   },
 ];
 
@@ -464,8 +456,7 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     description: 'Matte obsidian trim inlaid with hand-hammered antique gold.',
     rarity: 'Epic',
     priceGold: 180,
-    priceFragments: 90,
-    realMoneyUsdDisplay: '$2.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'frame_royal_aureole',
     featuredCollectionTag: 'Citadel Spotlight',
     primaryHex: '#102440',
@@ -475,11 +466,10 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     id: 'mkt_frame_astral_crest',
     category: 'frame',
     name: 'Astral Citadel Frame',
-    description: 'Deep royal purple celestial bezel forged for arena & profile portraits.',
+    description: 'Deep royal navy celestial bezel forged for arena & profile portraits.',
     rarity: 'Legendary',
     priceGold: 280,
-    priceFragments: 140,
-    realMoneyUsdDisplay: '$4.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'frame_celestial_citadel',
     featuredCollectionTag: 'Astral Rotation',
     rotating: true,
@@ -493,8 +483,7 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     description: 'High-contrast crimson & gold profile banner celebrating boss raiders.',
     rarity: 'Epic',
     priceGold: 210,
-    priceFragments: 105,
-    realMoneyUsdDisplay: '$3.49 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'banner_crimson_vanguard',
     featuredCollectionTag: 'Citadel Spotlight',
     primaryHex: '#331420',
@@ -504,11 +493,10 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     id: 'mkt_banner_starfall_vault',
     category: 'banner',
     name: 'Starfall Sanctum Banner',
-    description: 'Nocturnal amethyst vista lit by falling astral embers.',
+    description: 'Nocturnal indigo vista lit by falling astral embers.',
     rarity: 'Legendary',
     priceGold: 320,
-    priceFragments: 160,
-    realMoneyUsdDisplay: '$4.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'banner_celestial_sanctum',
     featuredCollectionTag: 'Astral Rotation',
     rotating: true,
@@ -522,8 +510,7 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     description: 'Warm radiant 2D ring halo rotating gently behind your hero portrait.',
     rarity: 'Epic',
     priceGold: 240,
-    priceFragments: 120,
-    realMoneyUsdDisplay: '$3.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'aura_solar_crest',
     featuredCollectionTag: 'Golden Canopy',
     primaryHex: '#2D2212',
@@ -533,11 +520,10 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     id: 'mkt_aura_aether_prism',
     category: 'aura',
     name: 'Prismatic Aether Halo',
-    description: 'Mythic multi-layered royal-purple and antique-gold aura exclusively cosmetic.',
+    description: 'Mythic multi-layered electric-cyan and antique-gold aura exclusively cosmetic.',
     rarity: 'Mythic',
     priceGold: 460,
-    priceFragments: 230,
-    realMoneyUsdDisplay: '$6.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'aura_mythic_prism',
     featuredCollectionTag: 'Astral Rotation',
     rotating: true,
@@ -551,8 +537,7 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     description: 'Ornamental ceremonial armor cloak worn across profiles and workout parties.',
     rarity: 'Legendary',
     priceGold: 340,
-    priceFragments: 170,
-    realMoneyUsdDisplay: '$5.49 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'outfit_astral_warden',
     featuredCollectionTag: 'Citadel Spotlight',
     primaryHex: '#102440',
@@ -565,8 +550,7 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     description: 'Forest-emerald cloak woven for endurance runners and canopy explorers.',
     rarity: 'Rare',
     priceGold: 150,
-    priceFragments: 75,
-    realMoneyUsdDisplay: '$2.49 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedCosmeticId: 'outfit_emerald_strider',
     featuredCollectionTag: 'Golden Canopy',
     primaryHex: '#152822',
@@ -579,8 +563,7 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     description: 'Displays the distinguished "Citadel Patron" title beside your hero identity.',
     rarity: 'Rare',
     priceGold: 140,
-    priceFragments: 70,
-    realMoneyUsdDisplay: '$1.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedTitleId: 'title_citadel_patron',
     featuredCollectionTag: 'Citadel Spotlight',
     primaryHex: '#102440',
@@ -590,11 +573,10 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     id: 'mkt_title_astral_collector',
     category: 'title',
     name: 'Title: Astral Curator',
-    description: 'Prestige cosmetic title unlocked via Cosmetic Fragments or earned Gold.',
+    description: 'Prestige cosmetic title unlocked using earned Gold.',
     rarity: 'Epic',
     priceGold: 220,
-    priceFragments: 110,
-    realMoneyUsdDisplay: '$2.99 (Checkout Disabled)',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedTitleId: 'title_astral_curator',
     featuredCollectionTag: 'Astral Rotation',
     rotating: true,
@@ -605,11 +587,10 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     id: 'mkt_pack_starter',
     category: 'pack',
     name: 'Starter Chronicle Card Pack',
-    description: 'Open 3 collectible fantasy cards immediately using earned Gold or Fragments.',
+    description: 'Open 3 collectible fantasy cards immediately using earned Gold.',
     rarity: 'Common',
     priceGold: 120,
-    priceFragments: 60,
-    realMoneyUsdDisplay: 'Earned Currency Only',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedPackId: 'pack_starter_chronicle',
     featuredCollectionTag: 'Card Binder',
     primaryHex: '#102440',
@@ -619,11 +600,10 @@ export const MARKETPLACE_ITEMS_CATALOG: MarketplaceItemDef[] = [
     id: 'mkt_pack_mythic',
     category: 'pack',
     name: 'Mythic Vanguard Card Pack',
-    description: 'Open 4 elevated-odds fantasy cards using earned Gold or Cosmetic Fragments.',
+    description: 'Open 4 elevated-odds fantasy cards using earned Gold.',
     rarity: 'Mythic',
     priceGold: 380,
-    priceFragments: 190,
-    realMoneyUsdDisplay: 'Earned Currency Only',
+    realMoneyUsdDisplay: 'Earned Gold Only',
     linkedPackId: 'pack_mythic_vanguard',
     featuredCollectionTag: 'Card Binder',
     primaryHex: '#331424',
@@ -671,12 +651,12 @@ export const RANKED_DIVISIONS_CATALOG: RankedDivisionDef[] = [
     rewardFrameId: 'frame_royal_aureole',
   },
   {
-    division: 'Diamond',
+    division: 'Celestial',
     minRating: 1700,
     maxRating: 1899,
     accentHex: '#00D9FF',
-    rewardTitleId: 'title_div_diamond',
-    rewardTitleName: 'Diamond Tactician',
+    rewardTitleId: 'title_div_celestial',
+    rewardTitleName: 'Celestial Tactician',
     rewardFrameId: 'frame_celestial_citadel',
   },
   {
@@ -705,7 +685,7 @@ export const DEMOTION_SHIELD_MATCHES = 3;
 export const computeRankedDivision = (rating: number): RankedDivisionName => {
   if (rating >= 2100) return 'Grandmaster';
   if (rating >= 1900) return 'Master';
-  if (rating >= 1700) return 'Diamond';
+  if (rating >= 1700) return 'Celestial';
   if (rating >= 1500) return 'Platinum';
   if (rating >= 1300) return 'Gold';
   if (rating >= 1100) return 'Silver';
@@ -853,7 +833,6 @@ export const PRESTIGE_CHALLENGES_CATALOG: Array<{
   title: string;
   description: string;
   minPrestigeTier: number;
-  rewardFragments: number;
   rewardGold: number;
 }> = [
   {
@@ -861,127 +840,14 @@ export const PRESTIGE_CHALLENGES_CATALOG: Array<{
     title: 'Paragon Rhythm',
     description: 'Complete 5 verified activities after unlocking Prestige I.',
     minPrestigeTier: 1,
-    rewardFragments: 80,
-    rewardGold: 150,
+    rewardGold: 220,
   },
   {
     id: 'pch_community_mentor',
     title: 'Fellowship Pillar',
     description: 'Support 2 community goals or workout parties while Prestiged.',
     minPrestigeTier: 1,
-    rewardFragments: 100,
-    rewardGold: 200,
-  },
-];
-
-// --- AAA 12: FLEXIBLE 30-DAY REWARD CALENDAR ---
-
-export const DAILY_CALENDAR_REWARDS: Array<{
-  dayNumber: number;
-  rewardType: DailyCalendarDayState['rewardType'];
-  rewardLabel: string;
-  amount: number;
-  isWeeklyMilestone: boolean;
-}> = Array.from({ length: 30 }, (_, idx) => {
-  const day = idx + 1;
-  const isWeeklyMilestone = day === 7 || day === 14 || day === 21 || day === 28 || day === 30;
-  if (day === 30) {
-    return {
-      dayNumber: day,
-      rewardType: 'card_pack',
-      rewardLabel: 'Mythic Vanguard Card Pack',
-      amount: 1,
-      isWeeklyMilestone: true,
-    };
-  }
-  if (day === 7 || day === 14 || day === 21 || day === 28) {
-    const fragAmt = 40 + day;
-    return {
-      dayNumber: day,
-      rewardType: day === 14 ? 'card_pack' : 'fragments',
-      rewardLabel: day === 14 ? 'Seasonal Canopy Card Pack' : `${fragAmt} Cosmetic Fragments`,
-      amount: day === 14 ? 1 : fragAmt,
-      isWeeklyMilestone: true,
-    };
-  }
-  if (day % 5 === 0) {
-    return {
-      dayNumber: day,
-      rewardType: 'card',
-      rewardLabel: 'Collectible Fantasy Card',
-      amount: 1,
-      isWeeklyMilestone: false,
-    };
-  }
-  if (day % 3 === 0) {
-    const fragAmt = 15 + (day % 4) * 5;
-    return {
-      dayNumber: day,
-      rewardType: 'fragments',
-      rewardLabel: `${fragAmt} Cosmetic Fragments`,
-      amount: fragAmt,
-      isWeeklyMilestone: false,
-    };
-  }
-  if (day % 2 === 0) {
-    const goldAmt = 20 + day;
-    return {
-      dayNumber: day,
-      rewardType: 'gold',
-      rewardLabel: `${goldAmt} Gold`,
-      amount: goldAmt,
-      isWeeklyMilestone: false,
-    };
-  }
-  const bonusAmt = 15 + Math.round(day * 0.5);
-  return {
-    dayNumber: day,
-    rewardType: 'quest_bonus',
-    rewardLabel: `+${bonusAmt} Bonus Gold & Momentum`,
-    amount: bonusAmt,
-    isWeeklyMilestone: false,
-  };
-});
-
-export const DAILY_CALENDAR_WEEKLY_MILESTONES: Array<{
-  id: string;
-  dayTarget: number;
-  title: string;
-  rewardLabel: string;
-  rewardGold: number;
-  rewardFragments: number;
-}> = [
-  {
-    id: 'dc_week_1',
-    dayTarget: 7,
-    title: '7-Day Horizon Milestone',
-    rewardLabel: '+60 Gold & +35 Cosmetic Fragments',
-    rewardGold: 60,
-    rewardFragments: 35,
-  },
-  {
-    id: 'dc_week_2',
-    dayTarget: 14,
-    title: '14-Day Canopy Milestone',
-    rewardLabel: '+90 Gold & +55 Cosmetic Fragments',
-    rewardGold: 90,
-    rewardFragments: 55,
-  },
-  {
-    id: 'dc_week_3',
-    dayTarget: 21,
-    title: '21-Day Citadel Milestone',
-    rewardLabel: '+120 Gold & +75 Cosmetic Fragments',
-    rewardGold: 120,
-    rewardFragments: 75,
-  },
-  {
-    id: 'dc_week_4',
-    dayTarget: 28,
-    title: '28-Day Sovereign Milestone',
-    rewardLabel: '+180 Gold & +110 Cosmetic Fragments',
-    rewardGold: 180,
-    rewardFragments: 110,
+    rewardGold: 300,
   },
 ];
 
@@ -994,41 +860,41 @@ export const COLLECTION_COMPLETION_MILESTONES: Array<{
   rewardLabel: string;
   rewardTitleId: string;
   rewardCosmeticId?: string;
-  rewardFragments: number;
+  rewardGold: number;
 }> = [
   {
     thresholdPercent: 25,
     id: 'col_ms_25',
     title: 'Quarter-Vault Collector',
-    rewardLabel: 'Title: Vault Seeker + 60 Cosmetic Fragments',
+    rewardLabel: 'Title: Vault Seeker + 90 Gold',
     rewardTitleId: 'title_vault_seeker',
-    rewardFragments: 60,
+    rewardGold: 90,
   },
   {
     thresholdPercent: 50,
     id: 'col_ms_50',
     title: 'Half-Realm Archivist',
-    rewardLabel: 'Astral Citadel Frame + 120 Cosmetic Fragments',
+    rewardLabel: 'Astral Citadel Frame + 160 Gold',
     rewardTitleId: 'title_astral_curator',
     rewardCosmeticId: 'frame_celestial_citadel',
-    rewardFragments: 120,
+    rewardGold: 160,
   },
   {
     thresholdPercent: 75,
     id: 'col_ms_75',
     title: 'Grand Vault Keeper',
-    rewardLabel: 'Prismatic Aether Halo + 220 Cosmetic Fragments',
+    rewardLabel: 'Prismatic Aether Halo + 260 Gold',
     rewardTitleId: 'title_grand_curator',
     rewardCosmeticId: 'aura_mythic_prism',
-    rewardFragments: 220,
+    rewardGold: 260,
   },
   {
     thresholdPercent: 100,
     id: 'col_ms_100',
     title: 'Omnibus of Aetheria',
-    rewardLabel: 'Title: Eternal Collector + 400 Cosmetic Fragments',
+    rewardLabel: 'Title: Eternal Collector + 450 Gold',
     rewardTitleId: 'title_eternal_collector',
     rewardCosmeticId: 'frame_obsidian_crown',
-    rewardFragments: 400,
+    rewardGold: 450,
   },
 ];

@@ -23,6 +23,7 @@ import {
   Bell,
   Scroll,
   Swords,
+  MessageSquare,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { PresenceBadge } from '../Brand/PresenceBadge';
@@ -45,7 +46,6 @@ interface NavItem {
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const {
     activeTab,
-    socialSubTab,
     setActiveTab,
     user,
     stats,
@@ -147,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {
           id: 'vision-training',
           label: 'Vision Training',
-          subtitle: 'AI Camera & Workout Log',
+          subtitle: 'AI Media, Camera & Meal Vision',
           icon: Camera,
         },
         { id: 'nutrition', label: 'Nutrition & Meal', icon: Apple },
@@ -160,9 +160,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {
           id: 'social',
           label: 'Social',
-          subtitle: 'Leaderboard, Friends & Chat',
+          subtitle: 'Leaderboard, Parties & Friends',
           icon: Users,
           badge: incomingFriendCount,
+        },
+        {
+          id: 'chat',
+          label: 'Chat',
+          subtitle: 'Guild, Tavern & Whispers',
+          icon: MessageSquare,
         },
         {
           id: 'seasons',
@@ -211,18 +217,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const isNavItemActive = (id: string) => {
     if (id === 'seasons') {
-      return activeTab === 'seasons' || (activeTab === 'social' && socialSubTab === 'battle-pass');
+      return activeTab === 'seasons' || activeTab === 'battle-pass';
+    }
+    if (id === 'chat') {
+      return activeTab === 'chat';
     }
     if (id === 'social') {
-      return activeTab === 'social' && socialSubTab !== 'battle-pass';
+      return (
+        activeTab === 'social' ||
+        activeTab === 'leaderboard' ||
+        activeTab === 'friends' ||
+        activeTab === 'activity-feed' ||
+        activeTab === 'workout-parties' ||
+        activeTab === 'friendships'
+      );
     }
     if (id === 'progression') {
       return (
         activeTab === 'progression' ||
         activeTab === 'quests' ||
         activeTab === 'achievements' ||
-        activeTab === 'skill-tree' ||
-        activeTab === 'daily-calendar'
+        activeTab === 'skill-tree'
       );
     }
     if (id === 'boss-battles') {
@@ -243,11 +258,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       return activeTab === 'events' || activeTab === 'decisions';
     }
     if (id === 'vision-training') {
-      return (
-        activeTab === 'vision-training' ||
-        activeTab === 'fitness' ||
-        activeTab === 'aether-vision'
-      );
+      return activeTab === 'vision-training' || activeTab === 'aether-vision';
     }
     return activeTab === id;
   };

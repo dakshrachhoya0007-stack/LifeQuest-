@@ -15,6 +15,8 @@ import { NutritionView } from './components/Nutrition/NutritionView';
 import { VisionTrainingView } from './components/VisionTraining/VisionTrainingView';
 import { BossBattleView } from './components/BossBattle/BossBattleView';
 import { SocialHubView } from './components/Social/SocialHubView';
+import { SeasonalProgressionView } from './components/Seasons/SeasonalProgressionView';
+import { ChatView } from './components/Chat/ChatView';
 import { PublicProfileModal } from './components/Social/PublicProfileModal';
 import { GuildsView } from './components/Guilds/GuildsView';
 import { ProgressionHubView } from './components/Progression/ProgressionHubView';
@@ -156,7 +158,6 @@ const MainAppContent: React.FC = () => {
       case 'quests':
       case 'achievements':
       case 'skill-tree':
-      case 'daily-calendar':
         return <ProgressionHubView />;
       case 'hall-of-legends':
         return <HallOfLegendsView />;
@@ -175,10 +176,21 @@ const MainAppContent: React.FC = () => {
       case 'dungeons':
         return <BossBattleView />;
       case 'seasons':
+      case 'battle-pass':
+        return (
+          <div className="max-w-[1360px] mx-auto">
+            <SeasonalProgressionView />
+          </div>
+        );
+      case 'chat':
+        return (
+          <div className="max-w-[1360px] mx-auto">
+            <ChatView />
+          </div>
+        );
       case 'social':
       case 'leaderboard':
       case 'friends':
-      case 'chat':
       case 'activity-feed':
       case 'workout-parties':
       case 'friendships':

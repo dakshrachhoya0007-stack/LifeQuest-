@@ -73,28 +73,22 @@ export function computeWorkoutRewardMetrics(params: {
   const repetitions = Math.min(500, Math.max(0, Math.round(Number(params.repetitions || 0))));
   const verified = Boolean(params.verifiedWithAetherVision);
 
-  if (verified) {
-    const xpAwarded = Math.min(
-      380,
-      Math.round(60 + durationMinutes * 3 + Math.min(220, repetitions * 5))
-    );
-    const goldAwarded = Math.min(
-      140,
-      Math.round(35 + durationMinutes * 1.5 + Math.min(65, repetitions * 2))
-    );
-    const aetherPointsAwarded = Math.min(
-      80,
-      Math.round(20 + durationMinutes * 0.8 + Math.min(35, Math.floor(repetitions * 0.8)))
-    );
-    return { xpAwarded, goldAwarded, aetherPointsAwarded };
+  if (!verified) {
+    return { xpAwarded: 0, goldAwarded: 0, aetherPointsAwarded: 0 };
   }
 
   const xpAwarded = Math.min(
-    160,
-    Math.round(25 + durationMinutes * 2 + Math.min(40, Math.floor(repetitions * 0.8)))
+    120,
+    Math.round(25 + durationMinutes * 1.5 + Math.min(60, repetitions * 1.5))
   );
-  const goldAwarded = Math.min(85, Math.round(15 + durationMinutes));
-  const aetherPointsAwarded = Math.min(40, Math.round(10 + durationMinutes * 0.5));
+  const goldAwarded = Math.min(
+    45,
+    Math.round(12 + durationMinutes * 0.75 + Math.min(20, repetitions * 0.75))
+  );
+  const aetherPointsAwarded = Math.min(
+    25,
+    Math.round(8 + durationMinutes * 0.5 + Math.min(12, Math.floor(repetitions * 0.4)))
+  );
   return { xpAwarded, goldAwarded, aetherPointsAwarded };
 }
 

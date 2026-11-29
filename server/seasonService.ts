@@ -14,6 +14,16 @@ import type {
   SkillActivityType,
 } from '../src/types/game.ts';
 
+interface StoredPremiumOrder {
+  orderId: string;
+  userId: string;
+  seasonId: string;
+  amountInr: number;
+  status: 'pending' | 'paid';
+  createdAt: string;
+  paidAt?: string;
+}
+
 interface StoredPlayerSeasonProgress {
   seasonId: string;
   userId: string;
@@ -26,6 +36,11 @@ interface StoredPlayerSeasonProgress {
   claimedEliteIds?: string[];
   unlockedCosmetics: string[];
   eliteUnlocked?: boolean;
+  premiumPurchaseReceipt?: {
+    orderId: string;
+    amountInr: number;
+    paidAt: string;
+  };
   verifiedActivitiesCount?: number;
   dailyXpByDay?: Record<string, number>;
   updatedAt: string;
@@ -37,6 +52,7 @@ interface SeasonsLedgerFile {
   idempotencyKeys: Record<string, boolean>;
   history: ArchivedSeasonSummary[];
   cosmeticCollectionByUser?: Record<string, SeasonalCosmeticRecord[]>;
+  pendingPremiumOrders?: Record<string, StoredPremiumOrder>;
 }
 
 const SEASON_DAILY_XP_CAP = 350;
@@ -75,7 +91,6 @@ export function createSeasonService(
       sourceRef: string;
     }) => Promise<any> | void;
     onGrantGold?: (userId: string, amount: number, source: string, key?: string) => Promise<any>;
-    onGrantFragments?: (userId: string, amount: number, source: string, key?: string) => Promise<any>;
     onGrantCard?: (userId: string, cardId: string, sourceRef: string) => Promise<any>;
     onGrantTitle?: (params: { userId: string; titleId: string; sourceRef: string }) => Promise<any>;
     onGetWallet?: (userId: string) => any;
@@ -118,6 +133,10 @@ export function createSeasonService(
               parsed.cosmeticCollectionByUser && typeof parsed.cosmeticCollectionByUser === 'object'
                 ? parsed.cosmeticCollectionByUser
                 : {},
+            pendingPremiumOrders:
+              parsed.pendingPremiumOrders && typeof parsed.pendingPremiumOrders === 'object'
+                ? parsed.pendingPremiumOrders
+                : {},
           };
         }
       }
@@ -130,6 +149,7 @@ export function createSeasonService(
       idempotencyKeys: {},
       history: [],
       cosmeticCollectionByUser: {},
+      pendingPremiumOrders: {},
     };
   };
 
@@ -539,18 +559,118 @@ export function createSeasonService(
       res.status(result.status).json(result.payload);
     });
 
-    app.post('/api/seasons/purchase-premium-rm', async (req: Request, res: Response) => {
+    app.post('/api/seasons/premium-checkout/init', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req);
       if (!auth.ok || !auth.userId) {
         res.status(auth.status || 401).json({ success: false, error: auth.error });
         return;
       }
-      res.status(403).json({
-        success: false,
-        paymentSettlementConfigured: false,
-        error:
-          'Payment Settlement Not Configured: Real-money Battle Pass purchases are currently disabled. Unlock the Premium Cosmetic Track through earned Seasonal dedication instead.',
+
+      const result = await withLock(() => {
+        const ledger = readLedger();
+        const { season } = ensureActiveSeason(ledger);
+        const p = ensurePlayerProgress(ledger, season, auth.userId!);
+        if (p.eliteUnlocked) {
+          return {
+            status: 409,
+            payload: { success: false, error: 'Premium Battle Pass is already unlocked for this season.' },
+          };
+        }
+
+        if (!ledger.pendingPremiumOrders) ledger.pendingPremiumOrders = {};
+        const orderId = `bp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const order: StoredPremiumOrder = {
+          orderId,
+          userId: auth.userId!,
+          seasonId: season.id,
+          amountInr: 250,
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        };
+        ledger.pendingPremiumOrders[orderId] = order;
+        writeLedger(ledger);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            orderId: order.orderId,
+            amountInr: 250,
+            currency: 'INR',
+            seasonId: season.id,
+            seasonName: season.name,
+          },
+        };
       });
+
+      res.status(result.status).json(result.payload);
+    });
+
+    app.post('/api/seasons/premium-checkout/confirm', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const orderId = String(req.body?.orderId || '').trim();
+      if (!orderId) {
+        res.status(400).json({ success: false, error: 'Missing orderId.' });
+        return;
+      }
+
+      const result = await withLock(() => {
+        const ledger = readLedger();
+        const { season } = ensureActiveSeason(ledger);
+        if (!ledger.pendingPremiumOrders || !ledger.pendingPremiumOrders[orderId]) {
+          return {
+            status: 404,
+            payload: { success: false, error: 'Checkout order not found.' },
+          };
+        }
+        const order = ledger.pendingPremiumOrders[orderId];
+        if (order.userId !== auth.userId) {
+          return {
+            status: 403,
+            payload: { success: false, error: 'Forbidden: Checkout order belongs to another account.' },
+          };
+        }
+        if (order.amountInr !== 250) {
+          return {
+            status: 400,
+            payload: { success: false, error: 'Invalid server checkout amount.' },
+          };
+        }
+
+        const p = ensurePlayerProgress(ledger, season, auth.userId!);
+        if (order.status === 'paid' && p.eliteUnlocked) {
+          return {
+            status: 200,
+            payload: {
+              success: true,
+              alreadyPaid: true,
+              receipt: p.premiumPurchaseReceipt || { orderId: order.orderId, amountInr: 250, paidAt: order.paidAt },
+              ...buildResponseForUser(ledger, season, auth.userId!, 1, 10),
+            },
+          };
+        }
+
+        const paidAt = new Date().toISOString();
+        order.status = 'paid';
+        order.paidAt = paidAt;
+        p.eliteUnlocked = true;
+        p.premiumPurchaseReceipt = { orderId: order.orderId, amountInr: 250, paidAt };
+        p.updatedAt = paidAt;
+        writeLedger(ledger);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            receipt: p.premiumPurchaseReceipt,
+            ...buildResponseForUser(ledger, season, auth.userId!, 1, 10),
+          },
+        };
+      });
+
+      res.status(result.status).json(result.payload);
     });
 
     app.post('/api/seasons/unlock-elite', async (req: Request, res: Response) => {
@@ -570,12 +690,12 @@ export function createSeasonService(
             payload: { success: true, alreadyUnlocked: true, ...buildResponseForUser(ledger, season, auth.userId!, 1, 10) },
           };
         }
-        if (p.seasonXp < 100) {
+        if (p.currentTier < 35) {
           return {
             status: 400,
             payload: {
               success: false,
-              error: `Earn at least 100 Season XP through verified activities to unlock the Premium Cosmetic Track (${p.seasonXp}/100).`,
+              error: `Reach Normal Battle Pass Level 35 to unlock the Premium Track for free (currently Level ${p.currentTier}/35), or purchase instant access for ₹250.`,
             },
           };
         }
@@ -650,7 +770,6 @@ export function createSeasonService(
               cardId: ms.eliteCardId,
               titleId: ms.eliteTitleId,
               gold: ms.eliteGold,
-              fragments: ms.eliteFragments,
             },
             payload: {
               success: true,
@@ -691,7 +810,6 @@ export function createSeasonService(
             cardId: ms.rewardCardId,
             titleId: ms.rewardTitleId,
             gold: ms.rewardGold,
-            fragments: ms.rewardFragments,
           },
           payload: {
             success: true,
@@ -725,9 +843,6 @@ export function createSeasonService(
         }
         if (g.gold && g.gold > 0 && opts?.onGrantGold) {
           await opts.onGrantGold(auth.userId!, g.gold, `Battle Pass ${track === 'elite' ? 'Premium' : 'Free'} Tier`, `${keyBase}:g`);
-        }
-        if (g.fragments && g.fragments > 0 && opts?.onGrantFragments) {
-          await opts.onGrantFragments(auth.userId!, g.fragments, `Battle Pass ${track === 'elite' ? 'Premium' : 'Free'} Tier`, `${keyBase}:f`);
         }
       }
 

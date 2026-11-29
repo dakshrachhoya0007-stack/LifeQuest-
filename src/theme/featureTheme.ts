@@ -87,7 +87,7 @@ export const FEATURE_THEMES: Record<FeatureThemeId, FeatureTheme> = {
   },
   quests: {
     id: 'quests',
-    name: 'Quests & Calendar',
+    name: 'Quests & Achievements',
     paletteLabel: 'Cyan + Electric Blue',
     primaryHex: '#00D9FF',
     primaryRgb: '0, 217, 255',
@@ -216,7 +216,7 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   if (activeTab === 'skill-tree') {
     return 'skill-tree';
   }
-  if (activeTab === 'quests' || activeTab === 'daily-report' || activeTab === 'daily-calendar') {
+  if (activeTab === 'quests') {
     return 'quests';
   }
   if (activeTab === 'achievements' || activeTab === 'hall-of-legends') {

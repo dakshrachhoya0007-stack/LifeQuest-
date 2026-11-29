@@ -4,7 +4,6 @@ import type {
   CollectionCompletionResponse,
   CommunityTournament,
   CompetitiveRivalMode,
-  DailyCalendarStateResponse,
   EndorsementCategory,
   FriendshipProgressRecord,
   HiddenAchievementClientView,
@@ -86,11 +85,11 @@ export const fetchCardsStateServer = async (
 export const openCardPackServer = async (params: {
   userId: string;
   packId: string;
-  currency: 'gold' | 'fragments';
+  currency?: 'gold';
 }): Promise<{
   ok: boolean;
-  drawnCards?: Array<{ cardId: string; isNew: boolean; fragmentsConverted: number }>;
-  fragmentsGrantedFromDuplicates?: number;
+  drawnCards?: Array<{ cardId: string; isNew: boolean; bonusGoldGranted: number }>;
+  totalBonusGoldGranted?: number;
   wallet?: PlayerWalletState;
   state?: CardsStateResponse;
   error?: string;
@@ -100,14 +99,14 @@ export const openCardPackServer = async (params: {
     const res = await fetch('/api/cards/open-pack', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ packId: params.packId, currency: params.currency }),
+      body: JSON.stringify({ packId: params.packId, currency: 'gold' }),
     });
     const parsed = await safeJson(res);
     if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not open card pack.' };
     return {
       ok: true,
       drawnCards: parsed.data.drawnCards,
-      fragmentsGrantedFromDuplicates: parsed.data.fragmentsGrantedFromDuplicates,
+      totalBonusGoldGranted: parsed.data.totalBonusGoldGranted,
       wallet: parsed.data.wallet,
       state: parsed.data.state,
     };
@@ -380,8 +379,7 @@ export const toggleMarketplaceWishlistServer = async (
 
 export const purchaseMarketplaceItemServer = async (
   userId: string,
-  itemId: string,
-  currency: 'gold' | 'fragments'
+  itemId: string
 ): Promise<{
   ok: boolean;
   state?: MarketplaceStateResponse;
@@ -392,7 +390,7 @@ export const purchaseMarketplaceItemServer = async (
     const res = await fetch('/api/marketplace/purchase', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ itemId, currency }),
+      body: JSON.stringify({ itemId, currency: 'gold' }),
     });
     const parsed = await safeJson(res);
     if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not complete purchase.' };
@@ -713,93 +711,6 @@ export const claimPrestigeChallengeServer = async (
     const parsed = await safeJson(res);
     if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not claim Prestige challenge.' };
     return { ok: true, state: parsed.data.state };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
-};
-
-// --- AAA 12: FLEXIBLE DAILY CALENDAR ---
-export const fetchDailyCalendarStateServer = async (
-  userId: string,
-  timezone?: string
-): Promise<{ ok: boolean; state?: DailyCalendarStateResponse; error?: string }> => {
-  try {
-    const tz = timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const qs = new URLSearchParams({ timezone: tz });
-    const headers = await getLifequestAuthHeaders(userId, false);
-    const res = await fetch(`/api/calendar/state?${qs.toString()}`, { headers });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Failed to load Daily Calendar.' };
-    return { ok: true, state: parsed.data.state };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
-};
-
-export const claimDailyCalendarCheckinServer = async (params: {
-  userId: string;
-  mode: 'workout' | 'rest_recovery';
-  catchUpDayNumber?: number;
-  timezone?: string;
-}): Promise<{
-  ok: boolean;
-  dayNumber?: number;
-  rewardSummary?: string;
-  gracePassUsed?: boolean;
-  wallet?: PlayerWalletState;
-  state?: DailyCalendarStateResponse;
-  error?: string;
-}> => {
-  try {
-    const tz = params.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/calendar/checkin', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        mode: params.mode,
-        timezone: tz,
-        ...(typeof params.catchUpDayNumber === 'number'
-          ? { catchUpDayNumber: params.catchUpDayNumber }
-          : {}),
-      }),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not claim calendar check-in.' };
-    return {
-      ok: true,
-      dayNumber: parsed.data.dayNumber ?? parsed.data.dayClaimed,
-      rewardSummary: parsed.data.rewardSummary ?? parsed.data.rewardLabel,
-      gracePassUsed: parsed.data.gracePassUsed ?? parsed.data.mode === 'grace_catchup',
-      wallet: parsed.data.wallet,
-      state: parsed.data.state,
-    };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
-};
-
-export const claimCalendarWeeklyMilestoneServer = async (
-  userId: string,
-  milestoneId: string,
-  timezone?: string
-): Promise<{
-  ok: boolean;
-  wallet?: PlayerWalletState;
-  state?: DailyCalendarStateResponse;
-  error?: string;
-}> => {
-  try {
-    const tz = timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const headers = await getLifequestAuthHeaders(userId, true);
-    const res = await fetch('/api/calendar/claim-weekly-milestone', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ milestoneId, timezone: tz }),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not claim weekly milestone.' };
-    return { ok: true, wallet: parsed.data.wallet, state: parsed.data.state };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error.' };
   }

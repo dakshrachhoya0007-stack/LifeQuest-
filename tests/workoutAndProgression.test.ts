@@ -107,21 +107,25 @@ test('AetherMotionEngine maintains per-exercise rep counts independently', () =>
   assert.equal(out.exerciseRepCounts.pushup ?? 0, 0);
 });
 
-test('AI-verified training grants meaningfully higher XP than manual logging and workoutService deduplicates idempotency keys', async () => {
+test('Only AI-verified training grants balanced capped rewards and workoutService rejects unverified logging & deduplicates idempotency keys', async () => {
   const verified = computeWorkoutRewardMetrics({
     durationMinutes: 10,
     repetitions: 20,
     verifiedWithAetherVision: true,
   });
-  const manual = computeWorkoutRewardMetrics({
+  const unverified = computeWorkoutRewardMetrics({
     durationMinutes: 10,
     repetitions: 20,
     verifiedWithAetherVision: false,
   });
 
-  assert.ok(verified.xpAwarded >= 180, `Expected high AI-verified XP, got ${verified.xpAwarded}`);
-  assert.ok(verified.xpAwarded > manual.xpAwarded * 2);
-  assert.ok(verified.goldAwarded > manual.goldAwarded);
+  // 25 + 20*1.5 + 10*1.5 = 70 XP (capped at 120), 26 Gold (capped at 45), 14 AP (capped at 25)
+  assert.equal(verified.xpAwarded, 70);
+  assert.ok(verified.xpAwarded <= 120);
+  assert.ok(verified.goldAwarded <= 45);
+  assert.equal(unverified.xpAwarded, 0);
+  assert.equal(unverified.goldAwarded, 0);
+  assert.equal(unverified.aetherPointsAwarded, 0);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-workout-test-'));
   let goldCredits = 0;
@@ -131,6 +135,19 @@ test('AI-verified training grants meaningfully higher XP than manual logging and
       return { wallet: { gold: goldCredits } };
     },
   });
+
+  const rejected = await service.logWorkoutForUser({
+    userId: 'hero-1',
+    exerciseType: 'pushup',
+    exerciseName: 'Push-ups',
+    durationMinutes: 8,
+    repetitions: 18,
+    verifiedWithAetherVision: false,
+    idempotencyKey: 'idem-manual-reject',
+    timezone: 'UTC',
+  });
+  assert.equal(rejected.success, false);
+  assert.equal(rejected.status, 400);
 
   const first = await service.logWorkoutForUser({
     userId: 'hero-1',
@@ -144,8 +161,9 @@ test('AI-verified training grants meaningfully higher XP than manual logging and
   });
 
   assert.equal(first.success, true);
+  if (!('session' in first)) throw new Error('Expected session in verified response');
   assert.equal(first.deduplicated, false);
-  assert.equal(first.session.xp_awarded, 174); // 60 + 8*3 + 18*5 = 174
+  assert.equal(first.session.xp_awarded, 64); // 25 + 18*1.5 + 8*1.5 = 64
   assert.equal(goldCredits, first.session.gold_awarded);
   assert.equal(first.exerciseCounters.pushup.reps, 18);
 
@@ -161,6 +179,7 @@ test('AI-verified training grants meaningfully higher XP than manual logging and
     timezone: 'UTC',
   });
 
+  if (!('session' in replay)) throw new Error('Expected session in replay response');
   assert.equal(replay.deduplicated, true);
   assert.equal(goldCredits, first.session.gold_awarded);
   assert.equal(replay.exerciseCounters.pushup.reps, 18);
@@ -208,6 +227,9 @@ test('VisionTrainingView removes Trust Level badges and unwanted Store/Heartland
   assert.equal(visionSrc.includes('Partial Reps Ignored'), false);
   assert.equal(visionSrc.includes('at high pose confidence'), false);
 
-  assert.equal(fs.existsSync(path.resolve('src/components/Store/StoreView.tsx')), false);
-  assert.equal(fs.existsSync(path.resolve('src/data/heartlandsWorldData.ts')), false);
+  assert.equal(visionSrc.includes('log_workout'), false);
+  assert.equal(visionSrc.includes('MANUAL_ACTIVITY_OPTIONS'), false);
+  const sidebarSrc = fs.readFileSync(path.resolve('src/components/Navigation/Sidebar.tsx'), 'utf8');
+  assert.equal(sidebarSrc.includes("id: 'store'"), false);
+  assert.equal(sidebarSrc.includes("id: 'heartlands'"), false);
 });

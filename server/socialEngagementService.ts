@@ -4,14 +4,11 @@ import type { Express, Request, Response } from 'express';
 import { resolveOptionalViewerId, resolveVerifiedCaller } from './authGuard.ts';
 import {
   COOP_FRIENDSHIP_MISSIONS,
-  DAILY_CALENDAR_REWARDS,
-  DAILY_CALENDAR_WEEKLY_MILESTONES,
   FRIENDSHIP_LEVEL_THRESHOLDS,
 } from '../src/data/aaaGamingData.ts';
 import { PLAYER_TITLES_CATALOG } from '../src/data/polish2Data.ts';
 import type {
   CharacterClass,
-  DailyCalendarStateResponse,
   FriendshipProgressRecord,
   SeasonalStatsRecap,
   SeasonalStatVisibility,
@@ -38,26 +35,8 @@ interface StoredPairRecord {
   updatedAt: string;
 }
 
-interface StoredCalendarUserRecord {
-  claimedByMonth: Record<
-    string,
-    Record<
-      number,
-      {
-        dateKey: string;
-        mode: 'workout' | 'rest_recovery' | 'grace_catchup';
-        claimedAt: string;
-        rewardSummary: string;
-      }
-    >
-  >;
-  gracePassesUsedByMonth: Record<string, number>;
-  claimedWeeklyMilestonesByMonth: Record<string, string[]>;
-}
-
 interface SocialEngagementLedger {
   friendships: Record<string, StoredPairRecord>;
-  calendar: Record<string, StoredCalendarUserRecord>;
   recapVisibility: Record<string, SeasonalStatVisibility>;
 }
 
@@ -69,7 +48,6 @@ const VALID_COOP_SOURCES = new Set<VerifiedCoopSourceType>([
 ]);
 
 const COOP_DAILY_XP_CAP_PER_PAIR = 150;
-const MAX_MONTHLY_GRACE_PASSES = 2;
 
 const DEFAULT_RECAP_VISIBILITY: SeasonalStatVisibility = {
   workouts: true,
@@ -93,34 +71,19 @@ const safeReadJson = (p: string): any => {
 
 const getPairKey = (a: string, b: string): string => [a, b].sort().join('::');
 
-const getDateKeyForTimezone = (timezone?: string): { dateKey: string; monthKey: string; dayOfMonth: number } => {
-  const tz = typeof timezone === 'string' && timezone.trim() ? timezone.trim() : 'UTC';
+const getDateKeyForTimezone = (tz?: string): { dateKey: string } => {
+  const safeTz = typeof tz === 'string' && tz.trim() ? tz.trim() : 'UTC';
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz,
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: safeTz,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).formatToParts(new Date());
-    const y = parts.find(p => p.type === 'year')?.value;
-    const m = parts.find(p => p.type === 'month')?.value;
-    const d = parts.find(p => p.type === 'day')?.value;
-    if (y && m && d) {
-      return {
-        dateKey: `${y}-${m}-${d}`,
-        monthKey: `${y}-${m}`,
-        dayOfMonth: Math.min(30, Math.max(1, Number(d))),
-      };
-    }
+    });
+    return { dateKey: formatter.format(new Date()) };
   } catch {
-    // fallback
+    return { dateKey: new Date().toISOString().slice(0, 10) };
   }
-  const iso = new Date().toISOString().slice(0, 10);
-  return {
-    dateKey: iso,
-    monthKey: iso.slice(0, 7),
-    dayOfMonth: Math.min(30, Math.max(1, Number(iso.slice(8, 10)))),
-  };
 };
 
 const computeFriendshipLevelInfo = (xp: number): { level: number; nextLevelXp: number } => {
@@ -148,7 +111,6 @@ export function createSocialEngagementService(
     };
     economyCards?: {
       creditGold: (userId: string, amount: number, source: string, key?: string) => Promise<any>;
-      creditFragments: (userId: string, amount: number, source: string, key?: string) => Promise<any>;
       grantCollectibleCard: (userId: string, cardId: string, sourceRef: string) => Promise<any>;
       grantCardPack: (userId: string, packId: string, sourceLabel: string) => Promise<any>;
     };
@@ -189,14 +151,13 @@ export function createSocialEngagementService(
       return {
         friendships:
           parsed.friendships && typeof parsed.friendships === 'object' ? parsed.friendships : {},
-        calendar: parsed.calendar && typeof parsed.calendar === 'object' ? parsed.calendar : {},
         recapVisibility:
           parsed.recapVisibility && typeof parsed.recapVisibility === 'object'
             ? parsed.recapVisibility
             : {},
       };
     }
-    return { friendships: {}, calendar: {}, recapVisibility: {} };
+    return { friendships: {}, recapVisibility: {} };
   };
 
   const writeLedger = (ledger: SocialEngagementLedger) => {
@@ -232,24 +193,6 @@ export function createSocialEngagementService(
     if (!rec.idempotencyKeys) rec.idempotencyKeys = {};
     if (!Array.isArray(rec.recentHistory)) rec.recentHistory = [];
     return rec;
-  };
-
-  const ensureCalendarUser = (
-    ledger: SocialEngagementLedger,
-    userId: string
-  ): StoredCalendarUserRecord => {
-    if (!ledger.calendar[userId]) {
-      ledger.calendar[userId] = {
-        claimedByMonth: {},
-        gracePassesUsedByMonth: {},
-        claimedWeeklyMilestonesByMonth: {},
-      };
-    }
-    const c = ledger.calendar[userId];
-    if (!c.claimedByMonth) c.claimedByMonth = {};
-    if (!c.gracePassesUsedByMonth) c.gracePassesUsedByMonth = {};
-    if (!c.claimedWeeklyMilestonesByMonth) c.claimedWeeklyMilestonesByMonth = {};
-    return c;
   };
 
   const toFriendshipView = (
@@ -397,64 +340,6 @@ export function createSocialEngagementService(
       }
     }
     return maxLvl;
-  };
-
-  const buildCalendarResponse = (
-    ledger: SocialEngagementLedger,
-    userId: string,
-    timezone?: string
-  ): DailyCalendarStateResponse => {
-    const rec = ensureCalendarUser(ledger, userId);
-    const { dateKey, monthKey, dayOfMonth } = getDateKeyForTimezone(timezone);
-    const monthClaims = rec.claimedByMonth[monthKey] || {};
-    const claimedWeekly = rec.claimedWeeklyMilestonesByMonth[monthKey] || [];
-    const graceUsed = Number(rec.gracePassesUsedByMonth[monthKey] || 0);
-
-    const days = DAILY_CALENDAR_REWARDS.map(r => {
-      const claim = monthClaims[r.dayNumber];
-      return {
-        ...r,
-        claimed: Boolean(claim),
-        claimedMode: claim?.mode || null,
-        claimedAt: claim?.claimedAt || null,
-      };
-    });
-
-    const claimedToday =
-      Boolean(monthClaims[dayOfMonth]) ||
-      Object.values(monthClaims).some(entry => entry.dateKey === dateKey);
-
-    const totalClaimedThisMonth = Object.keys(monthClaims).length;
-    const activeParticipationDays = Object.values(monthClaims).filter(
-      c => c.mode === 'workout' || c.mode === 'rest_recovery'
-    ).length;
-
-    const missedDaysRecoverable: number[] = [];
-    for (let d = 1; d < dayOfMonth; d++) {
-      if (!monthClaims[d]) missedDaysRecoverable.push(d);
-    }
-
-    const weeklyMilestones = DAILY_CALENDAR_WEEKLY_MILESTONES.map(ms => ({
-      id: ms.id,
-      dayTarget: ms.dayTarget,
-      title: ms.title,
-      rewardLabel: ms.rewardLabel,
-      unlocked: totalClaimedThisMonth >= ms.dayTarget,
-      claimed: claimedWeekly.includes(ms.id),
-    }));
-
-    return {
-      userId,
-      monthKey,
-      todayDateKey: dateKey,
-      claimedToday,
-      totalClaimedThisMonth,
-      activeParticipationDays,
-      gracePassesRemaining: Math.max(0, MAX_MONTHLY_GRACE_PASSES - graceUsed),
-      missedDaysRecoverable,
-      weeklyMilestones,
-      days,
-    };
   };
 
   const buildSeasonalRecap = (
@@ -784,252 +669,6 @@ export function createSocialEngagementService(
         }
       });
       res.json({ success: true });
-    });
-
-    // --- AAA 12: FLEXIBLE 30-DAY DAILY REWARD CALENDAR ---
-    app.get('/api/calendar/state', async (req: Request, res: Response) => {
-      const auth = await resolveVerifiedCaller(req);
-      if (!auth.ok || !auth.userId) {
-        res.status(auth.status || 401).json({ success: false, error: auth.error });
-        return;
-      }
-      const timezone = typeof req.query.timezone === 'string' ? req.query.timezone : 'UTC';
-      const state = await withLock(() => {
-        const ledger = readLedger();
-        const data = buildCalendarResponse(ledger, auth.userId!, timezone);
-        writeLedger(ledger);
-        return data;
-      });
-      res.json({ success: true, state });
-    });
-
-    app.post('/api/calendar/checkin', async (req: Request, res: Response) => {
-      const auth = await resolveVerifiedCaller(req);
-      if (!auth.ok || !auth.userId) {
-        res.status(auth.status || 401).json({ success: false, error: auth.error });
-        return;
-      }
-
-      const body = req.body && typeof req.body === 'object' ? req.body : {};
-      const timezone = typeof body.timezone === 'string' ? body.timezone : 'UTC';
-      const rawMode = String(body.mode || 'workout');
-      const requestedDay =
-        typeof body.catchUpDayNumber === 'number' ? Math.round(body.catchUpDayNumber) : null;
-
-      const { dateKey, monthKey, dayOfMonth } = getDateKeyForTimezone(timezone);
-
-      const outcome = await withLock(() => {
-        const ledger = readLedger();
-        const rec = ensureCalendarUser(ledger, auth.userId!);
-        if (!rec.claimedByMonth[monthKey]) rec.claimedByMonth[monthKey] = {};
-        const monthClaims = rec.claimedByMonth[monthKey];
-
-        // Catch-up forgiveness flow for a past missed day this month
-        if (requestedDay !== null) {
-          if (requestedDay < 1 || requestedDay >= dayOfMonth) {
-            return {
-              status: 400,
-              payload: {
-                success: false,
-                error: 'Grace catch-up passes can only recover an earlier missed day in the current month.',
-              },
-            };
-          }
-          if (monthClaims[requestedDay]) {
-            return {
-              status: 409,
-              payload: { success: false, error: `Day ${requestedDay} has already been claimed.` },
-            };
-          }
-          const usedPasses = Number(rec.gracePassesUsedByMonth[monthKey] || 0);
-          if (usedPasses >= MAX_MONTHLY_GRACE_PASSES) {
-            return {
-              status: 400,
-              payload: {
-                success: false,
-                error: `All ${MAX_MONTHLY_GRACE_PASSES} monthly Grace Catch-Up Passes have been used.`,
-              },
-            };
-          }
-
-          const rewardDef = DAILY_CALENDAR_REWARDS[requestedDay - 1];
-          rec.gracePassesUsedByMonth[monthKey] = usedPasses + 1;
-          monthClaims[requestedDay] = {
-            dateKey,
-            mode: 'grace_catchup',
-            claimedAt: new Date().toISOString(),
-            rewardSummary: rewardDef.rewardLabel,
-          };
-          writeLedger(ledger);
-          return {
-            status: 200,
-            dayClaimed: requestedDay,
-            rewardDef,
-            payload: {
-              success: true,
-              dayClaimed: requestedDay,
-              mode: 'grace_catchup',
-              rewardLabel: rewardDef.rewardLabel,
-              state: buildCalendarResponse(ledger, auth.userId!, timezone),
-            },
-          };
-        }
-
-        // Standard Today Check-In (Workout OR Rest & Recovery)
-        const alreadyToday =
-          Boolean(monthClaims[dayOfMonth]) ||
-          Object.values(monthClaims).some(entry => entry.dateKey === dateKey);
-        if (alreadyToday) {
-          return {
-            status: 409,
-            payload: {
-              success: false,
-              error: 'Today’s daily calendar reward has already been claimed.',
-            },
-          };
-        }
-
-        const mode: 'workout' | 'rest_recovery' =
-          rawMode === 'rest_recovery' || rawMode === 'recovery' || rawMode === 'rest'
-            ? 'rest_recovery'
-            : 'workout';
-
-        const rewardDef = DAILY_CALENDAR_REWARDS[dayOfMonth - 1];
-        monthClaims[dayOfMonth] = {
-          dateKey,
-          mode,
-          claimedAt: new Date().toISOString(),
-          rewardSummary: rewardDef.rewardLabel,
-        };
-        writeLedger(ledger);
-
-        return {
-          status: 200,
-          dayClaimed: dayOfMonth,
-          rewardDef,
-          payload: {
-            success: true,
-            dayClaimed: dayOfMonth,
-            mode,
-            rewardLabel: rewardDef.rewardLabel,
-            state: buildCalendarResponse(ledger, auth.userId!, timezone),
-          },
-        };
-      });
-
-      let updatedWallet: any = undefined;
-      if (outcome.status === 200 && outcome.rewardDef && deps?.economyCards) {
-        const rd = outcome.rewardDef;
-        const dedupe = `cal:${monthKey}:${outcome.dayClaimed}:${auth.userId}`;
-        if (rd.rewardType === 'gold' || rd.rewardType === 'quest_bonus') {
-          updatedWallet = await deps.economyCards.creditGold(
-            auth.userId,
-            rd.amount,
-            `Daily Calendar Day ${rd.dayNumber}`,
-            dedupe
-          );
-        } else if (rd.rewardType === 'fragments') {
-          updatedWallet = await deps.economyCards.creditFragments(
-            auth.userId,
-            rd.amount,
-            `Daily Calendar Day ${rd.dayNumber}`,
-            dedupe
-          );
-        } else if (rd.rewardType === 'card') {
-          await deps.economyCards.grantCollectibleCard(
-            auth.userId,
-            'card_fit_stillwater',
-            dedupe
-          );
-        } else if (rd.rewardType === 'card_pack') {
-          await deps.economyCards.grantCardPack(
-            auth.userId,
-            rd.dayNumber === 30 ? 'pack_mythic_vanguard' : 'pack_seasonal_canopy',
-            dedupe
-          );
-        }
-        if (typeof (deps.economyCards as any).getWalletSummarySync === 'function') {
-          (outcome.payload as any).wallet = (deps.economyCards as any).getWalletSummarySync(auth.userId);
-        }
-      }
-
-      res.status(outcome.status).json(
-        updatedWallet ? { ...outcome.payload, wallet: updatedWallet } : outcome.payload
-      );
-    });
-
-    app.post('/api/calendar/claim-weekly-milestone', async (req: Request, res: Response) => {
-      const auth = await resolveVerifiedCaller(req);
-      if (!auth.ok || !auth.userId) {
-        res.status(auth.status || 401).json({ success: false, error: auth.error });
-        return;
-      }
-      const milestoneId = String(req.body?.milestoneId || '').trim();
-      const timezone = typeof req.body?.timezone === 'string' ? req.body.timezone : 'UTC';
-      const ms = DAILY_CALENDAR_WEEKLY_MILESTONES.find(m => m.id === milestoneId);
-      if (!ms) {
-        res.status(404).json({ success: false, error: 'Calendar weekly milestone not found.' });
-        return;
-      }
-      const { monthKey } = getDateKeyForTimezone(timezone);
-
-      const outcome = await withLock(() => {
-        const ledger = readLedger();
-        const rec = ensureCalendarUser(ledger, auth.userId!);
-        const claimed = rec.claimedWeeklyMilestonesByMonth[monthKey] || [];
-        if (claimed.includes(ms.id)) {
-          return {
-            status: 409,
-            payload: { success: false, error: 'Weekly milestone already claimed this month.' },
-          };
-        }
-        const totalClaimed = Object.keys(rec.claimedByMonth[monthKey] || {}).length;
-        if (totalClaimed < ms.dayTarget) {
-          return {
-            status: 400,
-            payload: {
-              success: false,
-              error: `Requires ${ms.dayTarget} monthly check-ins (${totalClaimed}/${ms.dayTarget}).`,
-            },
-          };
-        }
-
-        claimed.push(ms.id);
-        rec.claimedWeeklyMilestonesByMonth[monthKey] = claimed;
-        writeLedger(ledger);
-        return {
-          status: 200,
-          payload: {
-            success: true,
-            rewardGold: ms.rewardGold,
-            rewardFragments: ms.rewardFragments,
-            state: buildCalendarResponse(ledger, auth.userId!, timezone),
-          },
-        };
-      });
-
-      let updatedWallet: any = undefined;
-      if (outcome.status === 200 && deps?.economyCards) {
-        await deps.economyCards.creditGold(
-          auth.userId,
-          ms.rewardGold,
-          `Calendar Milestone: ${ms.title}`,
-          `cal_wk_g:${monthKey}:${ms.id}:${auth.userId}`
-        );
-        updatedWallet = await deps.economyCards.creditFragments(
-          auth.userId,
-          ms.rewardFragments,
-          `Calendar Milestone: ${ms.title}`,
-          `cal_wk_f:${monthKey}:${ms.id}:${auth.userId}`
-        );
-        if (typeof (deps.economyCards as any).getWalletSummarySync === 'function') {
-          (outcome.payload as any).wallet = (deps.economyCards as any).getWalletSummarySync(auth.userId);
-        }
-      }
-
-      res.status(outcome.status).json(
-        updatedWallet ? { ...outcome.payload, wallet: updatedWallet } : outcome.payload
-      );
     });
 
     // --- AAA 15: SEASONAL STATISTICS RECAP ---

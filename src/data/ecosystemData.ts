@@ -286,7 +286,7 @@ export const COMPETITIVE_RIVAL_MODES: Array<{
 ];
 
 export const COMPETITIVE_TIERS: Array<{
-  tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Master' | 'Grandmaster' | 'Legendary';
+  tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Celestial' | 'Master' | 'Grandmaster' | 'Legendary';
   minRating: number;
   maxRating: number | null;
   accentHex: string;
@@ -295,17 +295,17 @@ export const COMPETITIVE_TIERS: Array<{
   { tier: 'Silver', minRating: 1100, maxRating: 1299, accentHex: '#94A8C7' },
   { tier: 'Gold', minRating: 1300, maxRating: 1499, accentHex: '#F59E0B' },
   { tier: 'Platinum', minRating: 1500, maxRating: 1699, accentHex: '#10B981' },
-  { tier: 'Diamond', minRating: 1700, maxRating: 1899, accentHex: '#00D9FF' },
+  { tier: 'Celestial', minRating: 1700, maxRating: 1899, accentHex: '#00D9FF' },
   { tier: 'Master', minRating: 1900, maxRating: 2099, accentHex: '#F43F5E' },
   { tier: 'Grandmaster', minRating: 2100, maxRating: null, accentHex: '#FBBF24' },
 ];
 
 export const computeCompetitiveTier = (
   rating: number
-): 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Master' | 'Grandmaster' | 'Legendary' => {
+): 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Celestial' | 'Master' | 'Grandmaster' | 'Legendary' => {
   if (rating >= 2100) return 'Grandmaster';
   if (rating >= 1900) return 'Master';
-  if (rating >= 1700) return 'Diamond';
+  if (rating >= 1700) return 'Celestial';
   if (rating >= 1500) return 'Platinum';
   if (rating >= 1300) return 'Gold';
   if (rating >= 1100) return 'Silver';

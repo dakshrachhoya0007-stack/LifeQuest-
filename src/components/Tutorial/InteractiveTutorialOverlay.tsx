@@ -60,8 +60,7 @@ export const InteractiveTutorialOverlay: React.FC = () => {
           (currentStep.targetTab === 'achievements' && questHubSubTab === 'achievements'))) ||
       (activeTab === 'social' &&
         (currentStep.targetTab === 'leaderboard' ||
-          currentStep.targetTab === 'friends' ||
-          currentStep.targetTab === 'chat') &&
+          currentStep.targetTab === 'friends') &&
         socialSubTab === currentStep.targetTab);
 
     if (!isOnTarget) {

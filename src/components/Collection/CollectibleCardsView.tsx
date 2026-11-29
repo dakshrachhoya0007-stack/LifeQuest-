@@ -4,7 +4,7 @@ import {
   CARD_COLLECTION_ACHIEVEMENTS,
   CARD_PACKS_CATALOG,
   COLLECTIBLE_CARDS_CATALOG,
-  DUPLICATE_CARD_FRAGMENT_RATES,
+  DUPLICATE_CARD_GOLD_RATES,
 } from '../../data/aaaGamingData';
 import type {
   CollectibleCardCategory,
@@ -19,7 +19,6 @@ import {
   Heart,
   Layers,
   PackageOpen,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
@@ -62,13 +61,12 @@ export const CollectibleCardsView: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<CollectibleCardCategory | 'all'>('all');
   const [rarityFilter, setRarityFilter] = useState<CollectibleCardRarity | 'all'>('all');
   const [ownershipFilter, setOwnershipFilter] = useState<'all' | 'owned' | 'unowned'>('all');
-  const [currency, setCurrency] = useState<'gold' | 'fragments'>('gold');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CollectibleCardDef | null>(null);
   const [drawnModalCards, setDrawnModalCards] = useState<Array<{
     card: CollectibleCardDef;
     isNew: boolean;
-    fragmentsConverted: number;
+    bonusGoldGranted: number;
   }> | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -91,7 +89,6 @@ export const CollectibleCardsView: React.FC = () => {
 
   const favoriteIds = cardsState?.favoriteCardIds || [];
   const goldBalance = walletState?.goldBalance ?? stats.gold;
-  const fragmentBalance = walletState?.cosmeticFragments ?? 0;
 
   const rarityBreakdown = useMemo(() => {
     return (['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'] as CollectibleCardRarity[]).map(r => {
@@ -129,7 +126,7 @@ export const CollectibleCardsView: React.FC = () => {
 
   const handleOpenPack = async (packId: string) => {
     setBusyId(`pack-${packId}`);
-    const res = await openCardPack(packId, currency);
+    const res = await openCardPack(packId, 'gold');
     setBusyId(null);
     if (!res.success || !res.drawnCards) {
       flash('error', res.error || 'Could not open card pack.');
@@ -138,12 +135,12 @@ export const CollectibleCardsView: React.FC = () => {
     const resolved = res.drawnCards
       .map(d => {
         const card = COLLECTIBLE_CARDS_CATALOG.find(c => c.id === d.cardId);
-        return card ? { card, isNew: d.isNew, fragmentsConverted: d.fragmentsConverted } : null;
+        return card ? { card, isNew: d.isNew, bonusGoldGranted: d.bonusGoldGranted } : null;
       })
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
     setDrawnModalCards(resolved);
-    if ((res.fragmentsGrantedFromDuplicates || 0) > 0) {
-      flash('success', `Converted duplicate draws into +${res.fragmentsGrantedFromDuplicates} Cosmetic Fragments.`);
+    if ((res.totalBonusGoldGranted || 0) > 0) {
+      flash('success', `Converted duplicate draws into +${res.totalBonusGoldGranted} Bonus Gold.`);
     }
   };
 
@@ -179,10 +176,6 @@ export const CollectibleCardsView: React.FC = () => {
             <span aria-hidden="true" className="text-[#647A9E]">·</span>
             <span className="text-[#FBBF24] font-mono">
               <AnimatedCounter value={goldBalance} /> Gold
-            </span>
-            <span aria-hidden="true" className="text-[#647A9E]">·</span>
-            <span className="text-[#38D9F5] font-mono">
-              <AnimatedCounter value={fragmentBalance} /> Fragments
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] tabular-nums">
@@ -387,40 +380,22 @@ export const CollectibleCardsView: React.FC = () => {
             <div className="lq-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                  Transparent Card Packs · Earned Currency Only
+                  Transparent Card Packs · Earned Gold Only
                 </h3>
                 <p className="text-xs text-[#94A8C7]">
-                  Every pack displays exact rarity odds summing to 100%. Duplicate draws automatically convert into Cosmetic Fragments (Common {DUPLICATE_CARD_FRAGMENT_RATES.Common}, Rare {DUPLICATE_CARD_FRAGMENT_RATES.Rare}, Epic {DUPLICATE_CARD_FRAGMENT_RATES.Epic}, Legendary {DUPLICATE_CARD_FRAGMENT_RATES.Legendary}, Mythic {DUPLICATE_CARD_FRAGMENT_RATES.Mythic}).
+                  Every pack displays exact rarity odds summing to 100%. Duplicate draws automatically grant bonus Gold (Common {DUPLICATE_CARD_GOLD_RATES.Common}g, Rare {DUPLICATE_CARD_GOLD_RATES.Rare}g, Epic {DUPLICATE_CARD_GOLD_RATES.Epic}g, Legendary {DUPLICATE_CARD_GOLD_RATES.Legendary}g, Mythic {DUPLICATE_CARD_GOLD_RATES.Mythic}g).
                 </p>
               </div>
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#061225] border border-[#1E3A63] shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setCurrency('gold')}
-                  className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                    currency === 'gold' ? 'lq-btn-gold font-bold' : 'text-[#94A8C7] hover:text-[#F2F7FF]'
-                  }`}
-                >
-                  <Coins className="w-3.5 h-3.5" />
-                  Use Gold
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrency('fragments')}
-                  className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                    currency === 'fragments' ? 'lq-btn-primary' : 'text-[#94A8C7] hover:text-[#F2F7FF]'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Use Fragments
-                </button>
+              <div className="lq-surface-gold rounded-xl px-4 py-2 text-xs font-mono font-bold text-[#FBBF24] flex items-center gap-2 shrink-0 tabular-nums">
+                <Coins className="w-4 h-4" />
+                <span><AnimatedCounter value={goldBalance} /> Gold</span>
               </div>
             </div>
 
             <RpgStaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {CARD_PACKS_CATALOG.map(pack => {
-                const price = currency === 'gold' ? pack.priceGold : pack.priceFragments;
-                const canAfford = currency === 'gold' ? goldBalance >= price : fragmentBalance >= price;
+                const price = pack.priceGold;
+                const canAfford = goldBalance >= price;
                 return (
                   <RpgStaggerItem key={pack.id}>
                     <div className="lq-card lq-card-interactive rounded-2xl p-5 h-full flex flex-col justify-between gap-5">
@@ -455,7 +430,7 @@ export const CollectibleCardsView: React.FC = () => {
                       >
                         {busyId === `pack-${pack.id}`
                           ? 'Opening Pack...'
-                          : `Open Pack (${price} ${currency === 'gold' ? 'Gold' : 'Fragments'})`}
+                          : `Open Pack (${price} Gold)`}
                       </button>
                     </div>
                   </RpgStaggerItem>
@@ -483,7 +458,7 @@ export const CollectibleCardsView: React.FC = () => {
                       <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">{ach.title}</h4>
                       <p className="text-xs text-[#94A8C7]">{ach.description}</p>
                       <p className="text-xs text-[#38D9F5] font-mono tabular-nums pt-1">
-                        Progress: {Math.min(currentCount, ach.requiredUniqueCards)} / {ach.requiredUniqueCards} · <span className="text-[#FBBF24]">+{ach.rewardGold} Gold</span> · <span className="text-[#38D9F5]">+{ach.rewardFragments} Fragments</span>
+                        Progress: {Math.min(currentCount, ach.requiredUniqueCards)} / {ach.requiredUniqueCards} · <span className="text-[#FBBF24]">+{ach.rewardGold} Gold</span>
                       </p>
                     </div>
                     <button
@@ -582,7 +557,7 @@ export const CollectibleCardsView: React.FC = () => {
                   <CollectibleCardArtwork card={d.card} size="sm" />
                   <div>
                     <p className={`text-[11px] font-bold ${RARITY_COLORS[d.card.rarity]}`}>
-                      {d.card.rarity} · {d.isNew ? 'New Card' : `+${d.fragmentsConverted} Fragments`}
+                      {d.card.rarity} · {d.isNew ? 'New Card' : `+${d.bonusGoldGranted} Bonus Gold`}
                     </p>
                     <h4 className="font-['Cinzel'] font-bold text-xs text-[#F2F7FF] mt-0.5">
                       {d.card.name}

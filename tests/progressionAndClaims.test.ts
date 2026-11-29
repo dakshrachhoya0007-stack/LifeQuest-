@@ -308,12 +308,32 @@ test('seasonService unlocks elite after 100 XP and prevents duplicate tier claim
     });
     assert.equal(eliteLocked.status, 403);
 
-    // Unlock Elite -> claim succeeds once
-    const unlockRes = await fetch(`${baseUrl}/api/seasons/unlock-elite`, {
+    // Free unlock below Level 35 returns 400
+    const freeUnlockBlocked = await fetch(`${baseUrl}/api/seasons/unlock-elite`, {
       method: 'POST',
       headers,
     });
-    assert.equal(unlockRes.status, 200);
+    assert.equal(freeUnlockBlocked.status, 400);
+
+    // Instant ₹250 premium checkout flow sets eliteUnlocked and issues server receipt
+    const initRes = await fetch(`${baseUrl}/api/seasons/premium-checkout/init`, {
+      method: 'POST',
+      headers,
+    });
+    assert.equal(initRes.status, 200);
+    const initJson = (await initRes.json()) as any;
+    assert.equal(initJson.amountInr, 250);
+    assert.ok(initJson.orderId);
+
+    const confirmRes = await fetch(`${baseUrl}/api/seasons/premium-checkout/confirm`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ orderId: initJson.orderId }),
+    });
+    assert.equal(confirmRes.status, 200);
+    const confirmJson = (await confirmRes.json()) as any;
+    assert.equal(confirmJson.playerProgress.eliteUnlocked, true);
+    assert.equal(confirmJson.receipt?.amountInr, 250);
 
     const elite1 = await fetch(`${baseUrl}/api/seasons/claim-milestone`, {
       method: 'POST',
@@ -339,7 +359,9 @@ test('Navigation & UI structure keep System simplified and Quest Board unified w
   assert.equal(hallMatches.length, 1, 'Hall of Legends must appear exactly once in System navigation');
 
   const questsViewSrc = fs.readFileSync(path.join(ROOT, 'src/components/Quests/QuestsView.tsx'), 'utf8');
-  assert.ok(questsViewSrc.includes("'board'"));
-  assert.ok(questsViewSrc.includes("'calendar'"));
+  assert.ok(questsViewSrc.includes("'all'"));
+  assert.ok(questsViewSrc.includes("'daily_challenges'"));
+  assert.ok(questsViewSrc.includes("'other_quests'"));
   assert.ok(questsViewSrc.includes("'achievements'"));
+  assert.equal(questsViewSrc.includes('DailyCalendar'), false);
 });

@@ -28,7 +28,7 @@ function getDateKeyInTimezone(date: Date, timezone?: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-export const WORKOUT_DAILY_REWARD_CAP = 6;
+export const WORKOUT_DAILY_REWARD_CAP = 12;
 
 export interface StoredWorkoutSession {
   id: string;
@@ -156,7 +156,15 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
       typeof params.distanceKm === 'number' && Number.isFinite(params.distanceKm) && params.distanceKm > 0
         ? Math.min(200, Number(params.distanceKm.toFixed(2)))
         : undefined;
-    const verifiedWithAetherVision = Boolean(params.verifiedWithAetherVision);
+    const verifiedWithAetherVision = params.verifiedWithAetherVision === true;
+    if (!verifiedWithAetherVision) {
+      return {
+        success: false,
+        status: 400,
+        error:
+          'Manual exercise logging has been removed. Complete an AI-verified Aither Vision workout session to earn XP, Gold, and progression.',
+      };
+    }
     const rawIdemKey = String(params.idempotencyKey || '').trim().slice(0, 120);
     const todayKey = getDateKeyInTimezone(new Date(), params.timezone);
 
@@ -282,7 +290,15 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
         return;
       }
-      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const body = req.body || {};
+      if (body.verifiedWithAetherVision !== true) {
+        res.status(400).json({
+          success: false,
+          error:
+            'Manual exercise logging has been removed. Complete an AI-verified Aither Vision workout session to earn XP, Gold, and progression.',
+        });
+        return;
+      }
       const result = await logWorkoutForUser({
         userId: auth.userId,
         exerciseType: body.exerciseType,
@@ -295,6 +311,10 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         idempotencyKey: body.idempotencyKey,
         timezone: body.timezone,
       });
+      if (!result.success) {
+        res.status((result as any).status || 400).json(result);
+        return;
+      }
       res.json(result);
     });
   };

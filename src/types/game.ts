@@ -1486,7 +1486,7 @@ export type CompetitiveTier =
   | 'Silver'
   | 'Gold'
   | 'Platinum'
-  | 'Diamond'
+  | 'Celestial'
   | 'Master'
   | 'Grandmaster'
   | 'Legendary';
@@ -2016,21 +2016,19 @@ export interface SeasonMilestoneReward {
   id: string;
   title: string;
   requiredSeasonXp: number;
-  rewardType: 'cosmetic' | 'card' | 'title' | 'fragments' | 'gold';
+  rewardType: 'cosmetic' | 'card' | 'title' | 'gold';
   rewardLabel: string;
   rewardRefId?: string;
   rewardCardId?: string;
   rewardTitleId?: string;
   rewardGold?: number;
-  rewardFragments?: number;
   track?: 'free' | 'elite' | 'premium';
-  eliteRewardType?: 'cosmetic' | 'card' | 'title' | 'fragments' | 'gold';
+  eliteRewardType?: 'cosmetic' | 'card' | 'title' | 'gold';
   eliteRewardLabel?: string;
   eliteCosmeticId?: string;
   eliteCardId?: string;
   eliteTitleId?: string;
   eliteGold?: number;
-  eliteFragments?: number;
 }
 
 export interface SeasonDefinition {
@@ -2488,7 +2486,6 @@ export type BattlePassRewardType =
   | 'cosmetic'
   | 'card'
   | 'title'
-  | 'fragments'
   | 'gold';
 
 // --- AAA 2: COLLECTIBLE CARD SYSTEM ---
@@ -2527,7 +2524,6 @@ export interface CardPackDef {
   description: string;
   cardCount: number;
   priceGold: number;
-  priceFragments: number;
   guaranteedMinRarity: CollectibleCardRarity;
   dropRates: Record<CollectibleCardRarity, number>; // sums to 100
   accentHex: string;
@@ -2541,7 +2537,6 @@ export interface CardCollectionAchievementDef {
   requiredUniqueCards: number;
   requiredRarity?: CollectibleCardRarity;
   rewardGold: number;
-  rewardFragments: number;
   rewardTitleId?: string;
 }
 
@@ -2556,12 +2551,12 @@ export interface CardsStateResponse {
     id: string;
     packId: string;
     packName: string;
-    cardsDrawn: Array<{ cardId: string; isNew: boolean; fragmentsConverted: number }>;
-    totalFragmentsGranted: number;
+    cardsDrawn: Array<{ cardId: string; isNew: boolean; bonusGoldGranted: number }>;
+    totalBonusGoldGranted: number;
     openedAt: string;
   }>;
   claimedCollectionAchievements: string[];
-  duplicateFragmentRates: Record<CollectibleCardRarity, number>;
+  duplicateGoldRates: Record<CollectibleCardRarity, number>;
 }
 
 // --- AAA 3: PLAYER LOADOUT SYSTEM (STRICTLY COSMETIC) ---
@@ -2619,7 +2614,6 @@ export interface MarketplaceItemDef {
   description: string;
   rarity: IdentityRarity;
   priceGold: number;
-  priceFragments: number;
   realMoneyUsdDisplay: string; // display-only while real-money checkout is disabled
   linkedCosmeticId?: string;
   linkedTitleId?: string;
@@ -2633,10 +2627,9 @@ export interface MarketplaceItemDef {
 export interface PlayerWalletState {
   userId: string;
   goldBalance: number;
-  cosmeticFragments: number;
   recentTransactions: Array<{
     id: string;
-    currency: 'gold' | 'fragments';
+    currency: 'gold';
     delta: number;
     source: string;
     createdAt: string;
@@ -2655,7 +2648,7 @@ export interface MarketplaceStateResponse {
     id: string;
     itemId: string;
     itemName: string;
-    currency: 'gold' | 'fragments';
+    currency: 'gold';
     pricePaid: number;
     createdAt: string;
   }>;
@@ -2667,7 +2660,7 @@ export type RankedDivisionName =
   | 'Silver'
   | 'Gold'
   | 'Platinum'
-  | 'Diamond'
+  | 'Celestial'
   | 'Master'
   | 'Grandmaster';
 
@@ -2775,7 +2768,7 @@ export interface CollectionCompletionResponse {
     rewardLabel: string;
     rewardTitleId: string;
     rewardCosmeticId?: string;
-    rewardFragments: number;
+    rewardGold: number;
     unlocked: boolean;
     claimed: boolean;
   }>;
@@ -2820,38 +2813,6 @@ export interface PlayerPrestigeState {
     rewardLabel: string;
   }>;
   neverResetsGuarantee: string;
-}
-
-// --- AAA 12: FLEXIBLE DAILY REWARD CALENDAR ---
-export interface DailyCalendarDayState {
-  dayNumber: number;
-  rewardType: 'fragments' | 'gold' | 'quest_bonus' | 'card' | 'card_pack';
-  rewardLabel: string;
-  amount: number;
-  isWeeklyMilestone: boolean;
-  claimed: boolean;
-  claimedMode?: 'workout' | 'rest_recovery' | 'grace_catchup' | null;
-  claimedAt?: string | null;
-}
-
-export interface DailyCalendarStateResponse {
-  userId: string;
-  monthKey: string;
-  todayDateKey: string;
-  claimedToday: boolean;
-  totalClaimedThisMonth: number;
-  activeParticipationDays: number;
-  gracePassesRemaining: number;
-  missedDaysRecoverable: number[];
-  weeklyMilestones: Array<{
-    id: string;
-    dayTarget: number;
-    title: string;
-    rewardLabel: string;
-    unlocked: boolean;
-    claimed: boolean;
-  }>;
-  days: DailyCalendarDayState[];
 }
 
 // --- AAA 15: SEASONAL STATISTICS RECAP ---
@@ -2954,6 +2915,8 @@ export interface DungeonEncounterState {
   comboCount: number;
   telegraphActive: boolean;
   telegraphText: string | null;
+  phase?: 1 | 2;
+  adaptedStrike?: DungeonCombatAction | null;
   status: 'active' | 'victory' | 'defeat';
   startedAt: string;
 }

@@ -14,23 +14,27 @@ import { createNutritionService } from '../server/nutritionService.ts';
 
 const ROOT = process.cwd();
 
-test('Dungeons 10-level tier system keeps one boss per 10 levels and scales strength each level', () => {
+test('Dungeons 10-tier system covers Levels 1-100 with one boss per 10 levels and scales strength each level', () => {
   const lv1 = getBossSpecForDungeonLevel(1);
   const lv5 = getBossSpecForDungeonLevel(5);
   const lv10 = getBossSpecForDungeonLevel(10);
   const lv11 = getBossSpecForDungeonLevel(11);
   const lv21 = getBossSpecForDungeonLevel(21);
+  const lv100 = getBossSpecForDungeonLevel(100);
 
-  assert.equal(DUNGEON_BOSS_TIERS.length, 5);
+  assert.equal(DUNGEON_BOSS_TIERS.length, 10);
   assert.equal(lv1.template.bossId, lv5.template.bossId);
   assert.equal(lv1.template.bossId, lv10.template.bossId);
   assert.notEqual(lv10.template.bossId, lv11.template.bossId);
   assert.notEqual(lv11.template.bossId, lv21.template.bossId);
+  assert.equal(lv100.tierNumber, 10);
+  assert.equal(lv100.level, 100);
 
   assert.ok(lv5.bossMaxHp > lv1.bossMaxHp);
   assert.ok(lv10.bossMaxHp > lv5.bossMaxHp);
   assert.ok(lv10.bossAtk > lv1.bossAtk);
   assert.ok(lv11.bossMaxHp > lv10.bossMaxHp);
+  assert.ok(lv100.bossMaxHp > lv21.bossMaxHp);
 });
 
 test('dungeonService executes 3-action combat, grants rewards on victory, and rejects unknown actions', async () => {
@@ -237,19 +241,15 @@ test('Navigation structure, 3 combat actions, and removal of Store/Aethens hold 
 
   const stageSrc = fs.readFileSync(path.join(ROOT, 'src/components/Combat/ArcadeBattleStage.tsx'), 'utf8');
   assert.ok(stageSrc.includes('PUNCH'));
-  assert.ok(stageSrc.includes('KICK'));
+  assert.ok(stageSrc.includes('LEG ATTACK'));
   assert.ok(stageSrc.includes('DEFENCE / STEP BACK'));
-  assert.equal(stageSrc.includes('LEG ATTACK'), false);
-  assert.ok(stageSrc.includes('VICTORY!'));
-  assert.ok(stageSrc.includes('DEFEATED'));
-  assert.ok(stageSrc.includes('Progression Rewards'));
+  assert.ok(stageSrc.includes('UnifiedFightCanvas'));
   assert.equal(stageSrc.includes("onAction('fireball')"), false);
   assert.equal(stageSrc.includes("onAction('heal')"), false);
 
-  const dungeonViewSrc = fs.readFileSync(path.join(ROOT, 'src/components/BossBattle/BossBattleView.tsx'), 'utf8');
-  assert.equal(dungeonViewSrc.includes('Leg Attack'), false);
-  assert.ok(dungeonViewSrc.includes('progressionRewards'));
+  const rivalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/Social/RivalsView.tsx'), 'utf8');
+  assert.ok(rivalsSrc.includes('<ArcadeBattleStage'));
 
   const gameContextSrc = fs.readFileSync(path.join(ROOT, 'src/context/GameContext.tsx'), 'utf8');
-  assert.ok(gameContextSrc.includes("if (socialSubTab === 'battle-pass')"));
+  assert.ok(gameContextSrc.includes("setActiveTab('seasons')"));
 });

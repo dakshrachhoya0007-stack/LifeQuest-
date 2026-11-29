@@ -55,13 +55,10 @@ import {
   Coins,
   RefreshCw,
   Dumbbell,
-  Footprints,
-  Bike,
-  Wind,
   Target,
 } from 'lucide-react';
 
-type VisionTrainingTab = 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout';
+type VisionTrainingTab = 'workout_media' | 'live_camera' | 'food_photo';
 
 interface ConfirmedRewardState {
   kind: 'workout' | 'meal';
@@ -177,16 +174,6 @@ const CAMERA_EXERCISES = EXERCISE_OPTIONS.slice(0, 8) as Array<{
   targetMuscles: string;
   instructions: string;
 }>;
-
-const MANUAL_ACTIVITY_OPTIONS = [
-  { type: 'walking' as ExerciseType, label: 'Walking', Icon: Footprints },
-  { type: 'running' as ExerciseType, label: 'Running', Icon: Zap },
-  { type: 'cycling' as ExerciseType, label: 'Cycling', Icon: Bike },
-  { type: 'gym' as ExerciseType, label: 'Gym Workout', Icon: Dumbbell },
-  { type: 'yoga' as ExerciseType, label: 'Yoga & Mobility', Icon: Wind },
-  { type: 'squat' as ExerciseType, label: 'Squat Training', Icon: Target },
-  { type: 'pushup' as ExerciseType, label: 'Push-up Training', Icon: Flame },
-];
 
 const ACTIVITY_PACE_NOTE: Record<string, string> = {
   sedentary: 'Start light with 10–20 minute mobility breaks or brisk walks to build steady momentum.',
@@ -313,16 +300,6 @@ export const VisionTrainingView: React.FC = () => {
   const [isSavingMeal, setIsSavingMeal] = useState(false);
   const [mealSaveError, setMealSaveError] = useState<string | null>(null);
 
-  // ---------------------------------------------------------------------------
-  // 4. LOG WORKOUT STATE (Preserved FitnessView Cheat-Code Behaviour)
-  // ---------------------------------------------------------------------------
-  const [manualExerciseType, setManualExerciseType] = useState<ExerciseType>('walking');
-  const [manualExerciseName, setManualExerciseName] = useState('Brisk Morning Walk');
-  const [manualDurationMinutes, setManualDurationMinutes] = useState(30);
-  const [manualDistanceInput, setManualDistanceInput] = useState('');
-  const [manualNotes, setManualNotes] = useState('');
-  const [manualLogFeedback, setManualLogFeedback] = useState<string | null>(null);
-
   const isImperial = user?.preferredUnits === 'imperial';
   const userAgeGroup = resolveAgeGroupFromUser(user);
   const minorUser = isMinorUser(user);
@@ -336,6 +313,13 @@ export const VisionTrainingView: React.FC = () => {
   const currentCameraExercise =
     CAMERA_EXERCISES.find(e => e.id === activeDisplayExerciseId) || CAMERA_EXERCISES[0];
 
+  const todayDateStr = new Date().toISOString().slice(0, 10);
+  const todayRewardedAiCount = fitnessSessions.filter(
+    s =>
+      s.verifiedWithAetherVision &&
+      s.timestamp.slice(0, 10) === todayDateStr &&
+      (s.playerXpEarned > 0 || (s.goldEarned ?? 0) > 0)
+  ).length;
   const totalMinutes = fitnessSessions.reduce((sum, s) => sum + s.durationMinutes, 0);
   const totalVerifiedCount = fitnessSessions.filter(s => s.verifiedWithAetherVision).length;
   const reconciledCounters = React.useMemo(
@@ -454,29 +438,30 @@ export const VisionTrainingView: React.FC = () => {
 
   const handleConfirmWorkoutMediaLog = async () => {
     if (!workoutAnalysis) return;
+    if (!workoutAnalysis.identified) {
+      setWorkoutSaveError(
+        'AI verification failed to identify a real exercise in this media. Upload a clearer workout photo or clip to earn rewards.'
+      );
+      return;
+    }
+
     setIsSavingWorkout(true);
     setWorkoutSaveError(null);
 
-    // Integrity rule: mark verifiedWithAetherVision=true when video verifies real repetition cycles
-    const isVisionRepVerified = Boolean(
-      workoutAnalysis.mediaKind === 'video' &&
-        workoutAnalysis.repsSupported &&
-        confirmReps > 0
-    );
-
+    const isVisionVerified = Boolean(workoutAnalysis.identified);
     const idemKey = workoutIdempotencyKey || createIdempotencyKey();
     if (!workoutIdempotencyKey) setWorkoutIdempotencyKey(idemKey);
 
     const result = await logFitnessSession({
       exerciseType: confirmExerciseType,
-      exerciseName: confirmExerciseName.trim() || 'Workout Session',
+      exerciseName: confirmExerciseName.trim() || workoutAnalysis.exerciseName || 'Verified Workout',
       repetitions: confirmReps > 0 ? confirmReps : undefined,
       durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
-      verifiedWithAetherVision: isVisionRepVerified,
+      verifiedWithAetherVision: isVisionVerified,
       observations: workoutAnalysis.observations,
       notes:
         confirmNotes.trim() ||
-        `Vision Training ${workoutAnalysis.mediaKind} exercise detection.`,
+        `Aither Vision ${workoutAnalysis.mediaKind} verified exercise.`,
       idempotencyKey: idemKey,
     });
 
@@ -507,7 +492,7 @@ export const VisionTrainingView: React.FC = () => {
       dailyCapReached: result.dailyCapReached,
       reps: confirmReps > 0 ? confirmReps : undefined,
       durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
-      verifiedWithVision: isVisionRepVerified,
+      verifiedWithVision: isVisionVerified,
     });
   };
 
@@ -943,6 +928,13 @@ export const VisionTrainingView: React.FC = () => {
   };
 
   const handleConfirmCameraSave = async () => {
+    if (isSandboxDemo) {
+      setCameraSaveError(
+        'Visual Demo Preview is for calibration only and cannot be logged for XP or progression. Start Live Camera tracking to verify your real movement.'
+      );
+      return;
+    }
+
     setIsSavingCamera(true);
     setCameraSaveError(null);
 
@@ -952,7 +944,7 @@ export const VisionTrainingView: React.FC = () => {
 
     const snap = motionEngineRef.current.getSnapshot();
     const detectedEntries =
-      !isSandboxDemo && selectedCameraProtocol === 'auto'
+      selectedCameraProtocol === 'auto'
         ? (Object.entries(snap.exerciseRepCounts || {}) as Array<[SupportedMotionExercise, number]>)
             .filter(([, count]) => Number(count) > 0)
         : [];
@@ -1025,8 +1017,17 @@ export const VisionTrainingView: React.FC = () => {
     }
 
     const verifiedLive =
-      !isSandboxDemo &&
-      (repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5));
+      repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5);
+
+    if (!verifiedLive) {
+      setIsSavingCamera(false);
+      setCameraSaveError(
+        confirmCameraExercise === 'plank'
+          ? 'Hold an aligned plank for at least 5 seconds so Aither Vision can verify your session.'
+          : 'Complete at least 1 AI-verified repetition before saving this session.'
+      );
+      return;
+    }
 
     const resolvedName =
       CAMERA_EXERCISES.find(e => e.id === confirmCameraExercise)?.name ||
@@ -1038,12 +1039,11 @@ export const VisionTrainingView: React.FC = () => {
       exerciseName: resolvedName,
       repetitions: repCount > 0 ? repCount : undefined,
       durationMinutes: durMin,
-      verifiedWithAetherVision: verifiedLive,
-      notes: isSandboxDemo
-        ? 'Practice workout logged manually after Demo Preview.'
-        : confirmCameraExercise === 'plank' && holdSeconds > 0
-        ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${repCount} endurance points).`
-        : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
+      verifiedWithAetherVision: true,
+      notes:
+        confirmCameraExercise === 'plank' && holdSeconds > 0
+          ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${repCount} endurance points).`
+          : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
       idempotencyKey: idemKey,
     });
 
@@ -1254,56 +1254,6 @@ export const VisionTrainingView: React.FC = () => {
     });
   };
 
-  // ===========================================================================
-  // 4. MANUAL LOG WORKOUT HANDLERS (Exact Preserved FitnessView Behaviour)
-  // ===========================================================================
-  const applyQuickLogActivity = (actLabel: string) => {
-    const lower = actLabel.toLowerCase();
-    const matched =
-      lower.includes('walk')
-        ? MANUAL_ACTIVITY_OPTIONS[0]
-        : lower.includes('run')
-        ? MANUAL_ACTIVITY_OPTIONS[1]
-        : lower.includes('cycl')
-        ? MANUAL_ACTIVITY_OPTIONS[2]
-        : lower.includes('gym')
-        ? MANUAL_ACTIVITY_OPTIONS[3]
-        : lower.includes('yoga')
-        ? MANUAL_ACTIVITY_OPTIONS[4]
-        : MANUAL_ACTIVITY_OPTIONS[5];
-    setManualExerciseType(matched.type);
-    setManualExerciseName(`${actLabel} Session`);
-    setManualLogFeedback(null);
-  };
-
-  const handleManualWorkoutLog = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedDist = manualDistanceInput ? parseFloat(manualDistanceInput) : undefined;
-    const distanceKm =
-      parsedDist && !Number.isNaN(parsedDist)
-        ? isImperial
-          ? Number((parsedDist * 1.60934).toFixed(2))
-          : parsedDist
-        : undefined;
-
-    const res = await logFitnessSession({
-      exerciseType: manualExerciseType,
-      exerciseName: manualExerciseName,
-      durationMinutes: manualDurationMinutes,
-      distanceKm,
-      verifiedWithAetherVision: false,
-      notes: manualNotes || 'Logged routine workout in Aetheria.',
-    });
-    if (!res.success) {
-      setManualLogFeedback(res.error || 'Could not save workout session right now.');
-      return;
-    }
-    setManualDistanceInput('');
-    setManualNotes('');
-    setManualLogFeedback(`Saved "${manualExerciseName || 'Workout Session'}" (${manualDurationMinutes} mins).`);
-    sound.playClick();
-  };
-
   return (
     <div className="space-y-6 pb-12">
       {/* Unified Header Banner */}
@@ -1312,22 +1262,21 @@ export const VisionTrainingView: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
               <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-widest">
-                Training &amp; AI Sanctuary
+                Aither Vision AI Sanctuary
               </span>
               <span aria-hidden="true">·</span>
-              <span>Motion Recognition, Meal AI &amp; Activity Ledger</span>
+              <span>AI-Verified Training Only · Cap {todayRewardedAiCount} / 12 Today</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#F2F7FF]">
               Vision Training
             </h1>
             <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
-              Analyze workout photos or clips, track live camera repetitions with pose landmarks,
-              break down meal nutrition, or log routines directly to build Strength and Player XP.
+              Verify workouts via Workout Media AI or live 33-point BlazePose camera tracking, and analyze meal nutrition. All exercise XP and progression are granted exclusively from AI-verified sessions.
             </p>
           </div>
         </div>
 
-        {/* Mode Switcher */}
+        {/* Mode Switcher (Strictly 3 AI-Verified Modes) */}
         <div className="mt-5 pt-4 border-t border-[#1E3A63]">
           <FeatureTabBar<VisionTrainingTab>
             themeId="dashboard"
@@ -1342,7 +1291,6 @@ export const VisionTrainingView: React.FC = () => {
               { id: 'workout_media', label: 'Workout Media AI', icon: Video },
               { id: 'live_camera', label: 'Live Camera', icon: Camera },
               { id: 'food_photo', label: 'Meal Photo AI', icon: Utensils },
-              { id: 'log_workout', label: 'Log Workout', icon: Dumbbell },
             ]}
           />
         </div>
@@ -1462,10 +1410,12 @@ export const VisionTrainingView: React.FC = () => {
                           : 'Needs Your Confirmation'}
                       </h3>
                     </div>
-                    <span className="text-xs font-mono font-semibold text-[#10B981]">
-                      {workoutAnalysis.mediaKind === 'video' && workoutAnalysis.repsSupported
-                        ? 'AI Video Verified'
-                        : 'Movement Detected'}
+                    <span className={`text-xs font-mono font-semibold ${workoutAnalysis.identified ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                      {workoutAnalysis.identified
+                        ? workoutAnalysis.mediaKind === 'video' && workoutAnalysis.repsSupported
+                          ? 'AI Video Verified'
+                          : 'AI Photo Verified'
+                        : 'Verification Required'}
                     </span>
                   </div>
 
@@ -1525,10 +1475,10 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
                   )}
 
-                  {/* User Review & Manual Correction Before Saving */}
+                  {/* User Review & AI Verification Gate Before Saving */}
                   <div className="pt-4 border-t border-[#1E3A63] space-y-4">
                     <h4 className="font-['Cinzel'] font-bold text-xs uppercase tracking-wider text-[#00D9FF]">
-                      Review &amp; Correct Before Claiming Rewards
+                      Review Verified Details Before Claiming Rewards
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1586,8 +1536,8 @@ export const VisionTrainingView: React.FC = () => {
                         <label className="block text-[#94A8C7] font-medium mb-1">
                           Repetitions{' '}
                           {workoutAnalysis.mediaKind === 'image'
-                            ? '(Optional Manual Entry)'
-                            : '(Verified / Adjusted)'}
+                            ? '(Estimated)'
+                            : '(AI Verified)'}
                         </label>
                         <input
                           type="number"
@@ -1608,22 +1558,24 @@ export const VisionTrainingView: React.FC = () => {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <span className="text-[11px] text-[#94A8C7]">
-                        {workoutAnalysis.mediaKind === 'video' &&
-                        workoutAnalysis.repsSupported &&
-                        confirmReps > 0
-                          ? 'Eligible for Video Rep-Verified XP & Warrior’s Momentum buff.'
-                          : 'Saved as standard duration-based session XP (single images cannot verify full reps).'}
+                        {workoutAnalysis.identified
+                          ? `AI Verified (${todayRewardedAiCount}/12 daily cap) · Grants balanced XP, Gold & Warrior’s Momentum.`
+                          : 'Not yet AI-verified — upload a clearer exercise clip or photo to qualify.'}
                       </span>
 
                       <button
                         type="button"
                         onClick={handleConfirmWorkoutMediaLog}
-                        disabled={isSavingWorkout}
-                        className="lq-btn lq-btn-gold px-5 py-3 text-xs shrink-0 disabled:opacity-60"
+                        disabled={isSavingWorkout || !workoutAnalysis.identified}
+                        className="lq-btn lq-btn-gold px-5 py-3 text-xs shrink-0 disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
-                          {isSavingWorkout ? 'Saving to Realm...' : 'Confirm & Claim Rewards'}
+                          {isSavingWorkout
+                            ? 'Verifying...'
+                            : workoutAnalysis.identified
+                            ? 'Confirm AI Verification & Claim'
+                            : 'Requires AI Verification'}
                         </span>
                       </button>
                     </div>
@@ -1900,21 +1852,27 @@ export const VisionTrainingView: React.FC = () => {
                 <div className="space-y-3">
                   <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
                     <Zap className="w-4 h-4 text-[#00D9FF]" />
-                    <span>AI-Verified Rewards</span>
+                    <span>Balanced AI-Verified Rewards</span>
                   </h3>
                   <div className="flex justify-between gap-2 pt-1">
                     <span className="text-[#94A8C7]">Verified Player XP</span>
                     <span className="font-mono font-bold text-[#10B981] tabular-nums">
-                      60 + 5/rep + 3/min (max 380)
+                      25 + 1.5/rep + 1.5/min (max 120)
                     </span>
                   </div>
                   <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
                     <span className="text-[#94A8C7]">Gold Earned</span>
                     <span className="font-mono font-bold text-[#FBBF24] tabular-nums">
-                      35 + 2/rep + 1.5/min (max 140)
+                      12 + 0.75/rep + 0.75/min (max 45)
                     </span>
                   </div>
-                  {repCount > 0 && (
+                  <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
+                    <span className="text-[#94A8C7]">Daily AI Reward Cap</span>
+                    <span className="font-mono font-bold text-[#38D9F5] tabular-nums">
+                      {todayRewardedAiCount} / 12 sessions
+                    </span>
+                  </div>
+                  {repCount > 0 && !isSandboxDemo && (
                     <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
                       <span className="text-[#38D9F5] font-semibold">Current Session Est.</span>
                       <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
@@ -1923,7 +1881,7 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
                   )}
                   <p className="text-[11px] text-[#94A8C7] leading-relaxed">
-                    Daily cap: up to 6 rewarded workout sessions per day. Every detected and verified
+                    Daily cap: up to 12 AI-verified workout sessions per day. Every detected and verified
                     exercise maintains its own separate counter.
                   </p>
                 </div>
@@ -2362,377 +2320,241 @@ export const VisionTrainingView: React.FC = () => {
           </div>
         )}
 
-        {/* =================================================================== */}
-        {/* TAB 4: LOG WORKOUT (Preserved Cheat-Code Behaviour + History)       */}
-        {/* =================================================================== */}
-        {activeMode === 'log_workout' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left 5 Cols: Exact Manual Workout Form */}
-            <div className="lg:col-span-5 lq-surface rounded-2xl p-6 space-y-5 border border-[#1677FF]/40">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-bold font-['Cinzel'] text-[#F2F7FF]">
-                  Record Fitness Session
-                </h2>
-                <span className="text-[11px] font-mono text-[#38D9F5] uppercase tracking-wider">
-                  Instant Log
-                </span>
-              </div>
+      </RpgSubTabTransition>
 
-              {user?.preferredActivities && user.preferredActivities.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[11px] text-[#94A8C7] mr-1">Quick Log:</span>
-                  {user.preferredActivities.slice(0, 4).map(act => (
-                    <button
-                      key={act}
-                      type="button"
-                      onClick={() => applyQuickLogActivity(act)}
-                      className="lq-btn lq-btn-secondary px-2.5 py-1 text-xs whitespace-nowrap"
-                    >
-                      + {act}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <form onSubmit={handleManualWorkoutLog} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
-                    Activity Type
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {MANUAL_ACTIVITY_OPTIONS.map(opt => {
-                      const selected = manualExerciseType === opt.type;
-                      return (
-                        <button
-                          key={opt.type}
-                          type="button"
-                          onClick={() => {
-                            setManualExerciseType(opt.type);
-                            setManualExerciseName(`${opt.label} Session`);
-                          }}
-                          className={`p-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
-                            selected
-                              ? 'bg-[#1677FF] border-[#00D9FF]/70 text-[#F2F7FF] font-semibold shadow-[0_6px_16px_rgba(22,119,255,0.35)]'
-                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF] hover:border-[#1677FF]/55'
-                          }`}
-                        >
-                          <opt.Icon
-                            className={`w-3.5 h-3.5 shrink-0 ${
-                              selected ? 'text-[#38D9F5]' : 'text-[#00D9FF]'
-                            }`}
-                          />
-                          <span className="truncate">{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
-                    Session Title
-                  </label>
-                  <input
-                    type="text"
-                    value={manualExerciseName}
-                    onChange={e => setManualExerciseName(e.target.value)}
-                    className="lq-input"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
-                      Duration (Minutes)
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="300"
-                      value={manualDurationMinutes}
-                      onChange={e => setManualDurationMinutes(Number(e.target.value))}
-                      className="lq-input font-mono tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
-                      {isImperial ? 'Distance (mi optional)' : 'Distance (km optional)'}
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder={isImperial ? 'e.g. 2.2' : 'e.g. 3.5'}
-                      value={manualDistanceInput}
-                      onChange={e => setManualDistanceInput(e.target.value)}
-                      className="lq-input font-mono tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
-                    Notes (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="How did the session feel?"
-                    value={manualNotes}
-                    onChange={e => setManualNotes(e.target.value)}
-                    className="lq-input"
-                  />
-                </div>
-
-                {manualLogFeedback && (
-                  <div className="flex items-center gap-2 text-xs text-[#10B981] font-medium">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{manualLogFeedback}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-end pt-1">
-                  <button type="submit" className="lq-btn lq-btn-gold px-5 py-2.5 text-xs w-full sm:w-auto">
-                    Save Workout
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {/* Right 7 Cols: Training Focus, KPIs & Activity Log History */}
-            <div className="lg:col-span-7 space-y-5">
-              {/* Personalized Training Focus */}
-              <div className="lq-surface rounded-2xl p-5 space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
-                  <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-wider">
-                    Training Focus: {(user?.activityLevel || 'moderate').replace('_', ' ')}
-                  </span>
+      {/* Shared Training Focus, KPI Summary (X / 12 Cap), Separate Counters & Activity Log History */}
+      {activeMode !== 'food_photo' && (
+        <div className="space-y-5">
+          {/* Personalized Training Focus */}
+          <div className="lq-surface rounded-2xl p-5 space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
+              <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-wider">
+                Training Focus: {(user?.activityLevel || 'moderate').replace('_', ' ')}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Units:{' '}
+                <strong className="text-[#F2F7FF] uppercase">
+                  {user?.preferredUnits || 'metric'}
+                </strong>
+              </span>
+              {(user?.height || user?.weight) && (
+                <>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Units:{' '}
-                    <strong className="text-[#F2F7FF] uppercase">
-                      {user?.preferredUnits || 'metric'}
-                    </strong>
+                    Profile: {[user.height, user.weight].filter(Boolean).join(' / ')}
                   </span>
-                  {(user?.height || user?.weight) && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        Profile: {[user.height, user.weight].filter(Boolean).join(' / ')}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  {ACTIVITY_PACE_NOTE[user?.activityLevel || 'moderate'] ||
-                    ACTIVITY_PACE_NOTE.moderate}
+                </>
+              )}
+            </div>
+            <p className="text-xs text-[#94A8C7] leading-relaxed">
+              {ACTIVITY_PACE_NOTE[user?.activityLevel || 'moderate'] || ACTIVITY_PACE_NOTE.moderate}
+            </p>
+            {user?.personalGoals && user.personalGoals.length > 0 && (
+              <p className="text-[11px] text-[#38D9F5]">
+                Active Goals: {user.personalGoals.join(' · ')}
+              </p>
+            )}
+          </div>
+
+          {/* Unified KPI Strip */}
+          <div className="lq-surface rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] overflow-hidden">
+            <div className="p-5">
+              <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
+                Verified Sessions
+              </span>
+              <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+                <AnimatedCounter value={totalVerifiedCount} />
+              </p>
+              <p className="text-xs text-[#38D9F5] mt-1">
+                {fitnessSessions.length} total recorded
+              </p>
+            </div>
+
+            <div className="p-5">
+              <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
+                Total Active Time
+              </span>
+              <p className="font-mono text-3xl font-bold text-[#38D9F5] tabular-nums">
+                <AnimatedCounter value={totalMinutes} />{' '}
+                <span className="text-base font-normal text-[#94A8C7]">mins</span>
+              </p>
+              <p className="text-xs text-[#94A8C7] mt-1">Training endurance</p>
+            </div>
+
+            <div className="p-5">
+              <span className="text-xs font-semibold text-[#10B981] uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Daily Reward Cap</span>
+              </span>
+              <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+                <AnimatedCounter value={todayRewardedAiCount} /> / 12
+              </p>
+              <p className="text-xs text-[#94A8C7] mt-1">AI-verified sessions today</p>
+            </div>
+          </div>
+
+          {/* Separate Exercise Counters (Push-ups, Repetitions & Other Supported Exercises) */}
+          <div className="lq-surface rounded-2xl p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+              <div>
+                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+                  <Target className="w-4 h-4 text-[#00D9FF]" />
+                  <span>Separate Exercise Counters</span>
+                </h3>
+                <p className="text-xs text-[#94A8C7] mt-0.5">
+                  Push-ups, repetition exercises, and other modalities are counted independently.
                 </p>
-                {user?.personalGoals && user.personalGoals.length > 0 && (
-                  <p className="text-[11px] text-[#38D9F5]">
-                    Active Goals: {user.personalGoals.join(' · ')}
-                  </p>
-                )}
+              </div>
+              <span className="text-xs font-mono text-[#38D9F5] tabular-nums">
+                Push-ups: {separateCounterSummary.pushupsCount} · Other Reps:{' '}
+                {separateCounterSummary.otherRepsTotal}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+              <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-[#00D9FF] block">
+                  Push-ups
+                </span>
+                <div className="flex items-baseline justify-between gap-2 py-2 border-b border-white/10">
+                  <span className="text-[#F2F7FF] font-semibold">Push-ups Total</span>
+                  <span className="font-mono text-xl font-bold text-[#10B981] tabular-nums">
+                    {separateCounterSummary.pushupsCount} reps
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                  {separateCounterSummary.pushupsSessions} session
+                  {separateCounterSummary.pushupsSessions === 1 ? '' : 's'} verified
+                </p>
               </div>
 
-              {/* Unified KPI Strip */}
-              <div className="lq-surface rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] overflow-hidden">
-                <div className="p-5">
-                  <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
-                    Total Sessions
-                  </span>
-                  <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
-                    <AnimatedCounter value={fitnessSessions.length} />
-                  </p>
-                  <p className="text-xs text-[#38D9F5] mt-1">All modalities</p>
-                </div>
-
-                <div className="p-5">
-                  <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
-                    Total Active Time
-                  </span>
-                  <p className="font-mono text-3xl font-bold text-[#38D9F5] tabular-nums">
-                    <AnimatedCounter value={totalMinutes} />{' '}
-                    <span className="text-base font-normal text-[#94A8C7]">mins</span>
-                  </p>
-                  <p className="text-xs text-[#94A8C7] mt-1">Training endurance</p>
-                </div>
-
-                <div className="p-5">
-                  <span className="text-xs font-semibold text-[#10B981] uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>AI Verified</span>
-                  </span>
-                  <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
-                    <AnimatedCounter value={totalVerifiedCount} />
-                  </p>
-                  <p className="text-xs text-[#94A8C7] mt-1">Warrior’s Momentum buff</p>
-                </div>
-              </div>
-
-              {/* Separate Exercise Counters (Push-ups, Repetitions & Other Supported Exercises) */}
-              <div className="lq-surface rounded-2xl p-5 sm:p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
-                  <div>
-                    <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                      <Target className="w-4 h-4 text-[#00D9FF]" />
-                      <span>Separate Exercise Counters</span>
-                    </h3>
-                    <p className="text-xs text-[#94A8C7] mt-0.5">
-                      Push-ups, repetition exercises, and other modalities are counted independently.
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono text-[#38D9F5] tabular-nums">
-                    Push-ups: {separateCounterSummary.pushupsCount} · Other Reps:{' '}
-                    {separateCounterSummary.otherRepsTotal}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
-                  {/* Push-ups Dedicated Counter */}
-                  <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
-                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#00D9FF] block">
-                      Push-ups
-                    </span>
-                    <div className="flex items-baseline justify-between gap-2 py-2 border-b border-white/10">
-                      <span className="text-[#F2F7FF] font-semibold">Push-ups Total</span>
-                      <span className="font-mono text-xl font-bold text-[#10B981] tabular-nums">
-                        {separateCounterSummary.pushupsCount} reps
+              <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-[#38D9F5] block">
+                  Repetitions (By Exercise)
+                </span>
+                <div className="divide-y divide-white/10">
+                  {separateCounterSummary.repExercises.map(entry => (
+                    <div
+                      key={entry.exerciseType}
+                      className="py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="text-[#94A8C7] truncate">{entry.label}</span>
+                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
+                        {entry.reps} reps
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#94A8C7] tabular-nums">
-                      {separateCounterSummary.pushupsSessions} session
-                      {separateCounterSummary.pushupsSessions === 1 ? '' : 's'} logged
-                    </p>
-                  </div>
-
-                  {/* Rep-Based Exercises (each counted separately) */}
-                  <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
-                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#38D9F5] block">
-                      Repetitions (By Exercise)
-                    </span>
-                    <div className="divide-y divide-white/10">
-                      {separateCounterSummary.repExercises.map(entry => (
-                        <div
-                          key={entry.exerciseType}
-                          className="py-1.5 flex items-center justify-between gap-2"
-                        >
-                          <span className="text-[#94A8C7] truncate">{entry.label}</span>
-                          <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
-                            {entry.reps} reps
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Other Supported Exercises */}
-                  <div className="space-y-2">
-                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#10B981] block">
-                      Other Supported Exercises
-                    </span>
-                    <div className="divide-y divide-white/10">
-                      {separateCounterSummary.otherSupportedExercises.map(entry => {
-                        const meta = EXERCISE_COUNTER_CATALOG.find(
-                          c => c.type === entry.exerciseType
-                        );
-                        const statLabel =
-                          meta?.unit === 'units' && entry.reps > 0
-                            ? `${entry.reps} holds · ${entry.durationMinutes}m`
-                            : `${entry.sessions}x · ${entry.durationMinutes}m`;
-                        return (
-                          <div
-                            key={entry.exerciseType}
-                            className="py-1.5 flex items-center justify-between gap-2"
-                          >
-                            <span className="text-[#94A8C7] truncate">{entry.label}</span>
-                            <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
-                              {statLabel}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Activity Log History */}
-              <div className="lq-surface rounded-2xl p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
-                  <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-[#00D9FF]" />
-                    <span>Activity Log History</span>
-                  </h3>
-                  <span className="text-xs font-mono text-[#94A8C7] tabular-nums">
-                    {fitnessSessions.length} recorded
-                  </span>
-                </div>
-
-                {fitnessSessions.length === 0 ? (
-                  <div className="text-center py-10 text-[#94A8C7] text-xs">
-                    No workouts logged yet. Use Vision AI or record your first workout on the left!
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[#1E3A63]">
-                    {fitnessSessions.map(session => (
+              <div className="space-y-2">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-[#10B981] block">
+                  Other Supported Exercises
+                </span>
+                <div className="divide-y divide-white/10">
+                  {separateCounterSummary.otherSupportedExercises.map(entry => {
+                    const meta = EXERCISE_COUNTER_CATALOG.find(
+                      c => c.type === entry.exerciseType
+                    );
+                    const statLabel =
+                      meta?.unit === 'units' && entry.reps > 0
+                        ? `${entry.reps} holds · ${entry.durationMinutes}m`
+                        : `${entry.sessions}x · ${entry.durationMinutes}m`;
+                    return (
                       <div
-                        key={session.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 first:pt-0 last:pb-0 gap-3"
+                        key={entry.exerciseType}
+                        className="py-1.5 flex items-center justify-between gap-2"
                       >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
-                              session.verifiedWithAetherVision
-                                ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#10B981]'
-                                : 'bg-[#061225] border-[#1E3A63] text-[#38D9F5]'
-                            }`}
-                          >
-                            {session.verifiedWithAetherVision ? (
-                              <Zap className="w-4 h-4" />
-                            ) : (
-                              <Dumbbell className="w-4 h-4" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-sm font-semibold text-[#F2F7FF] truncate">
-                                {session.exerciseName}
-                              </h4>
-                              <span aria-hidden="true" className="text-[#647A9E]">
-                                ·
-                              </span>
-                              <span
-                                className={`text-[11px] font-medium ${
-                                  session.verifiedWithAetherVision
-                                    ? 'text-[#10B981]'
-                                    : 'text-[#94A8C7]'
-                                }`}
-                              >
-                                {session.verifiedWithAetherVision ? 'AI Verified' : 'Manually Logged'}
-                              </span>
-                            </div>
-                            <p className="text-xs text-[#94A8C7] mt-0.5 tabular-nums">
-                              {session.durationMinutes} mins
-                              {session.repetitions ? ` · ${session.repetitions} reps` : ''}
-                              {session.distanceKm ? ` · ${session.distanceKm} km` : ''}
-                              {' · '}
-                              {new Date(session.timestamp).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 text-xs font-mono tabular-nums shrink-0">
-                          <span className="text-[#10B981] font-semibold">
-                            +{session.playerXpEarned} Player XP
-                          </span>
-                        </div>
+                        <span className="text-[#94A8C7] truncate">{entry.label}</span>
+                        <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
+                          {statLabel}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
-        )}
-      </RpgSubTabTransition>
+
+          {/* Activity Log History */}
+          <div className="lq-surface rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#00D9FF]" />
+                <span>AI-Verified Activity Log History</span>
+              </h3>
+              <span className="text-xs font-mono text-[#94A8C7] tabular-nums">
+                {fitnessSessions.length} recorded
+              </span>
+            </div>
+
+            {fitnessSessions.length === 0 ? (
+              <div className="text-center py-10 text-[#94A8C7] text-xs">
+                No AI-verified workouts yet. Upload workout media or start Live Camera tracking above to earn verified XP!
+              </div>
+            ) : (
+              <div className="divide-y divide-[#1E3A63]">
+                {fitnessSessions.map(session => (
+                  <div
+                    key={session.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 first:pt-0 last:pb-0 gap-3"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
+                          session.verifiedWithAetherVision
+                            ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#10B981]'
+                            : 'bg-[#061225] border-[#1E3A63] text-[#38D9F5]'
+                        }`}
+                      >
+                        {session.verifiedWithAetherVision ? (
+                          <Zap className="w-4 h-4" />
+                        ) : (
+                          <Dumbbell className="w-4 h-4" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-sm font-semibold text-[#F2F7FF] truncate">
+                            {session.exerciseName}
+                          </h4>
+                          <span aria-hidden="true" className="text-[#647A9E]">
+                            ·
+                          </span>
+                          <span
+                            className={`text-[11px] font-medium ${
+                              session.verifiedWithAetherVision
+                                ? 'text-[#10B981]'
+                                : 'text-[#94A8C7]'
+                            }`}
+                          >
+                            {session.verifiedWithAetherVision ? 'AI Verified' : 'Legacy Record'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#94A8C7] mt-0.5 tabular-nums">
+                          {session.durationMinutes} mins
+                          {session.repetitions ? ` · ${session.repetitions} reps` : ''}
+                          {session.distanceKm ? ` · ${session.distanceKm} km` : ''}
+                          {' · '}
+                          {new Date(session.timestamp).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs font-mono tabular-nums shrink-0">
+                      <span className="text-[#10B981] font-semibold">
+                        +{session.playerXpEarned} Player XP
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ===================================================================== */}
       {/* LIVE CAMERA REVIEW BEFORE SAVE MODAL                                  */}
@@ -2752,59 +2574,63 @@ export const VisionTrainingView: React.FC = () => {
             id="camera-review-modal-title"
             className="text-lg font-bold font-['Cinzel'] text-[#F2F7FF]"
           >
-            Confirm Camera Workout Session
+            {isSandboxDemo ? 'Visual Demo Preview Complete' : 'Confirm AI-Verified Camera Session'}
           </h3>
           <p className="text-xs text-[#94A8C7] leading-relaxed">
             {isSandboxDemo
-              ? 'Demo Preview does not qualify for Vision-verified bonus XP. Adjust your actual workout duration below to save a standard workout log.'
+              ? 'Demo Preview is strictly for camera framing and calibration. It does not count as an AI-verified workout or grant XP, Gold, or quest progress.'
               : confirmCameraExercise === 'plank'
               ? `Pose tracking recorded ${holdSeconds}s aligned plank hold (${repCount} endurance unit${repCount === 1 ? '' : 's'}) over ${Math.max(1, Math.round(workoutDurationSec / 60))} minute(s).`
               : `Pose landmark tracking verified ${repCount} repetition${repCount === 1 ? '' : 's'} over ${Math.max(1, Math.round(workoutDurationSec / 60))} minute(s). Review before claiming server rewards.`}
           </p>
 
-          <div className="text-xs">
-            <label className="block text-[#94A8C7] mb-1">Verified Exercise</label>
-            <select
-              value={confirmCameraExercise}
-              onChange={e => setConfirmCameraExercise(e.target.value as CameraTrackableExercise)}
-              className="lq-input"
-            >
-              {CAMERA_EXERCISES.map(ex => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!isSandboxDemo && (
+            <>
+              <div className="text-xs">
+                <label className="block text-[#94A8C7] mb-1">Verified Exercise</label>
+                <select
+                  value={confirmCameraExercise}
+                  onChange={e => setConfirmCameraExercise(e.target.value as CameraTrackableExercise)}
+                  className="lq-input"
+                >
+                  {CAMERA_EXERCISES.map(ex => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block text-[#94A8C7] mb-1">
-                {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Repetitions'}
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={300}
-                value={repCount}
-                onChange={e => setRepCount(Math.max(0, Number(e.target.value || 0)))}
-                className="lq-input font-mono tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-[#94A8C7] mb-1">Duration (Min)</label>
-              <input
-                type="number"
-                min={1}
-                max={180}
-                value={Math.max(1, Math.round(workoutDurationSec / 60))}
-                onChange={e =>
-                  setWorkoutDurationSec(Math.max(1, Number(e.target.value || 1)) * 60)
-                }
-                className="lq-input font-mono tabular-nums"
-              />
-            </div>
-          </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block text-[#94A8C7] mb-1">
+                    {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Repetitions'}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={300}
+                    value={repCount}
+                    onChange={e => setRepCount(Math.max(0, Number(e.target.value || 0)))}
+                    className="lq-input font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[#94A8C7] mb-1">Duration (Min)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={Math.max(1, Math.round(workoutDurationSec / 60))}
+                    onChange={e =>
+                      setWorkoutDurationSec(Math.max(1, Number(e.target.value || 1)) * 60)
+                    }
+                    className="lq-input font-mono tabular-nums"
+                  />
+                </div>
+              </div>
+            </>
+          )}
 
           {cameraSaveError && (
             <div className="p-3 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/50 text-xs text-[#F2F7FF]">
@@ -2824,16 +2650,18 @@ export const VisionTrainingView: React.FC = () => {
               }}
               className="lq-btn lq-btn-secondary flex-1 py-2.5 text-xs"
             >
-              Discard
+              {isSandboxDemo ? 'Close Preview' : 'Discard'}
             </button>
-            <button
-              type="button"
-              onClick={handleConfirmCameraSave}
-              disabled={isSavingCamera}
-              className="lq-btn lq-btn-gold flex-1 py-2.5 text-xs disabled:opacity-60"
-            >
-              {isSavingCamera ? 'Saving...' : 'Claim & Save'}
-            </button>
+            {!isSandboxDemo && (
+              <button
+                type="button"
+                onClick={handleConfirmCameraSave}
+                disabled={isSavingCamera}
+                className="lq-btn lq-btn-gold flex-1 py-2.5 text-xs disabled:opacity-60"
+              >
+                {isSavingCamera ? 'Verifying...' : 'Claim AI Rewards'}
+              </button>
+            )}
           </div>
         </div>
       </RpgModalWrapper>

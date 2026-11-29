@@ -17,22 +17,28 @@ export const ProgressionHubView: React.FC = () => {
     dynamicDailyQuests,
     achievements,
     skillTreeState,
-    dailyCalendarState,
   } = useGame();
 
   const todayKey = getPeriodKeyForFrequency('daily', user?.timezone || getUserTimezone());
   const todaysDaily = dynamicDailyQuests.filter(q => q.periodKey === todayKey);
 
-  const claimableClassicQuests = quests.filter(q => q.completed && !q.claimed).length;
-  const claimableDailyQuests = todaysDaily.filter(q => q.completed && !q.claimed).length;
-  const claimableAchievementsCount = achievements.filter(a => a.unlocked && !a.claimed).length;
-  const claimableCalendarCount = dailyCalendarState && !dailyCalendarState.claimedToday ? 1 : 0;
+  const claimableClassicQuests = quests.filter(
+    q => (q.completed || q.progress >= q.maxProgress) && !q.claimed
+  ).length;
+  const claimableDailyQuests = todaysDaily.filter(
+    q => (q.completed || q.progress >= q.maxProgress) && !q.claimed
+  ).length;
+  const claimableAchievementsCount = achievements.filter(
+    a => (a.unlocked || a.progress >= a.maxProgress) && !a.claimed
+  ).length;
   const questBoardBadge =
-    claimableClassicQuests + claimableDailyQuests + claimableAchievementsCount + claimableCalendarCount;
+    claimableClassicQuests + claimableDailyQuests + claimableAchievementsCount;
 
   const activeQuestsCount =
     quests.filter(q => !q.claimed).length + todaysDaily.filter(q => !q.claimed).length;
-  const unlockedAchievementsCount = achievements.filter(a => a.unlocked).length;
+  const unlockedAchievementsCount = achievements.filter(
+    a => a.unlocked || a.progress >= a.maxProgress
+  ).length;
 
   let readySkillNodesCount = 0;
   for (const attr of SKILL_TREE_ATTRIBUTES) {
@@ -78,7 +84,7 @@ export const ProgressionHubView: React.FC = () => {
               QUESTS &amp; ACHIEVEMENTS
             </h1>
             <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1">
-              Complete daily quests, maintain monthly recovery streaks, claim achievements, and master six real-life skill branches.
+              Complete daily challenges, conquer realm bounties, claim milestone achievements, and master six real-life skill branches.
             </p>
           </div>
 

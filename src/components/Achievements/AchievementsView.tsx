@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGame } from '../../context/GameContext';
 import {
+  AlertCircle,
   Award,
   Scroll,
   Flame,
@@ -20,6 +21,7 @@ import {
 export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { achievements, claimAchievement } = useGame();
   const [claimingId, setClaimingId] = useState<string | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
 
   const getAchievementIcon = (iconName: string) => {
     switch (iconName) {
@@ -43,15 +45,19 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
   };
 
   const handleClaim = async (id: string) => {
+    setClaimError(null);
     setClaimingId(id);
     try {
-      await claimAchievement(id);
+      const res = await claimAchievement(id);
+      if (!res.success && res.error) {
+        setClaimError(res.error);
+      }
     } finally {
       setClaimingId(null);
     }
   };
 
-  const unlockedCount = achievements.filter(a => a.unlocked).length;
+  const unlockedCount = achievements.filter(a => a.unlocked || a.progress >= a.maxProgress).length;
   const claimedCount = achievements.filter(a => a.claimed).length;
 
   return (
@@ -94,11 +100,18 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
         </div>
       </div>
 
+      {claimError && (
+        <div className="rounded-xl border border-[#F43F5E]/45 bg-[#F43F5E]/10 p-3.5 flex items-center gap-2 text-xs text-[#F2F7FF]">
+          <AlertCircle className="w-4 h-4 text-[#F43F5E] shrink-0" />
+          <span>{claimError}</span>
+        </div>
+      )}
+
       {/* Achievement Cards Grid */}
       <RpgStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {achievements.map(ach => {
           const Icon = getAchievementIcon(ach.icon);
-          const isUnlocked = ach.unlocked;
+          const isUnlocked = ach.unlocked || ach.progress >= ach.maxProgress;
           const isClaimed = ach.claimed;
           const pct = Math.min(100, Math.round((ach.progress / ach.maxProgress) * 100));
 

@@ -85,19 +85,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
         activeTab === 'progression' ||
         activeTab === 'quests' ||
         activeTab === 'achievements' ||
-        activeTab === 'skill-tree' ||
-        activeTab === 'daily-calendar'
+        activeTab === 'skill-tree'
       );
     }
     if (id === 'boss-battles') {
       return activeTab === 'boss-battles' || activeTab === 'dungeons';
     }
     if (id === 'vision-training') {
-      return (
-        activeTab === 'vision-training' ||
-        activeTab === 'fitness' ||
-        activeTab === 'aether-vision'
-      );
+      return activeTab === 'vision-training' || activeTab === 'aether-vision';
     }
     return activeTab === id;
   };
@@ -197,7 +192,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
               >
                 <Bell className="w-4 h-4" />
                 {totalBadgeCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-md bg-[#F43F5E] border border-[#061225] text-[#F2F7FF] text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] border border-[#061225] text-[#F2F7FF] text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {totalBadgeCount > 9 ? '9+' : totalBadgeCount}
                   </span>
                 )}

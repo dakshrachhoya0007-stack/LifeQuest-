@@ -80,7 +80,6 @@ import {
   EndorsementCategory,
   PlayerEndorsementSummary,
   PlayerPrestigeState,
-  DailyCalendarStateResponse,
   SeasonalStatsRecap,
   SeasonalStatVisibility,
   CommunityTournament,
@@ -159,6 +158,8 @@ import {
   selectSecondaryIdentityTitleServer,
   syncVerifiedIdentitySnapshotServer,
   unlockSeasonEliteServer,
+  initSeasonPremiumCheckoutServer,
+  confirmSeasonPremiumCheckoutServer,
 } from '../services/polish2Service';
 import {
   fetchFeedPostsServer,
@@ -222,9 +223,6 @@ import {
   fetchPrestigeStateServer,
   unlockPrestigeTierServer,
   claimPrestigeChallengeServer,
-  fetchDailyCalendarStateServer,
-  claimDailyCalendarCheckinServer,
-  claimCalendarWeeklyMilestoneServer,
   fetchSeasonalRecapServer,
   updateSeasonalRecapVisibilityServer,
 } from '../services/aaaGamingService';
@@ -385,19 +383,15 @@ interface GameContextType {
   unifiedBackendReady: boolean;
   activeTab: string;
   socialSubTab:
-    | 'battle-pass'
     | 'leaderboard'
     | 'friends'
-    | 'chat'
     | 'activity-feed'
     | 'workout-parties'
     | 'friendships';
   setSocialSubTab: (
     subTab:
-      | 'battle-pass'
       | 'leaderboard'
       | 'friends'
-      | 'chat'
       | 'activity-feed'
       | 'workout-parties'
       | 'friendships'
@@ -410,10 +404,10 @@ interface GameContextType {
   setEventsSubTab: (subTab: 'events' | 'decisions') => void;
   progressionSubTab: 'quests' | 'skill-tree';
   setProgressionSubTab: (subTab: 'quests' | 'skill-tree') => void;
-  questHubSubTab: 'board' | 'calendar' | 'achievements';
-  setQuestHubSubTab: (subTab: 'board' | 'calendar' | 'achievements') => void;
-  visionSubTab: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout';
-  setVisionSubTab: (subTab: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout') => void;
+  questHubSubTab: 'board' | 'achievements';
+  setQuestHubSubTab: (subTab: 'board' | 'achievements') => void;
+  visionSubTab: 'workout_media' | 'live_camera' | 'food_photo';
+  setVisionSubTab: (subTab: 'workout_media' | 'live_camera' | 'food_photo') => void;
   // Polish 2.0 Phase 1: Advanced Player Identity
   identityState: PlayerIdentityState | null;
   identityLoading: boolean;
@@ -446,6 +440,28 @@ interface GameContextType {
     track?: 'free' | 'elite'
   ) => Promise<{ success: boolean; rewardLabel?: string; error?: string }>;
   unlockSeasonElite: () => Promise<{ success: boolean; error?: string }>;
+  initSeasonPremiumCheckout: () => Promise<{
+    success: boolean;
+    alreadyUnlocked?: boolean;
+    order?: {
+      orderId: string;
+      amountInr: number;
+      currency: 'INR';
+      seasonId: string;
+      seasonName: string;
+      createdAt: string;
+    };
+    error?: string;
+  }>;
+  confirmSeasonPremiumCheckout: (
+    orderId: string,
+    paymentReference?: string
+  ) => Promise<{
+    success: boolean;
+    alreadyUnlocked?: boolean;
+    receipt?: { orderId: string; amountInr: number; currency: string; paidAt: string };
+    error?: string;
+  }>;
   // Expansion 3.0 & AAA-15 State & Actions
   feedData: FeedListResponse | null;
   feedFilter: FeedFilter;
@@ -529,11 +545,11 @@ interface GameContextType {
   refreshCardsState: () => Promise<void>;
   openCardPack: (
     packId: string,
-    currency: 'gold' | 'fragments'
+    currency?: 'gold'
   ) => Promise<{
     success: boolean;
-    drawnCards?: Array<{ cardId: string; isNew: boolean; fragmentsConverted: number }>;
-    fragmentsGrantedFromDuplicates?: number;
+    drawnCards?: Array<{ cardId: string; isNew: boolean; bonusGoldGranted: number }>;
+    totalBonusGoldGranted?: number;
     error?: string;
   }>;
   setFavoriteCards: (cardIds: string[]) => Promise<{ success: boolean; error?: string }>;
@@ -542,8 +558,7 @@ interface GameContextType {
   refreshMarketplaceState: () => Promise<void>;
   toggleMarketplaceWishlist: (itemId: string) => Promise<{ success: boolean; error?: string }>;
   purchaseMarketplaceItem: (
-    itemId: string,
-    currency: 'gold' | 'fragments'
+    itemId: string
   ) => Promise<{ success: boolean; error?: string }>;
   attemptMarketplaceRmCheckout: () => Promise<{ ok: boolean; error?: string }>;
   collectionState: CollectionCompletionResponse | null;
@@ -556,13 +571,6 @@ interface GameContextType {
   refreshPrestigeState: () => Promise<void>;
   unlockPrestigeTier: () => Promise<{ success: boolean; error?: string }>;
   claimPrestigeChallenge: (challengeId: string) => Promise<{ success: boolean; error?: string }>;
-  dailyCalendarState: DailyCalendarStateResponse | null;
-  refreshDailyCalendar: () => Promise<void>;
-  claimDailyCalendarCheckin: (params: {
-    mode: 'workout' | 'rest_recovery';
-    catchUpDayNumber?: number;
-  }) => Promise<{ success: boolean; dayNumber?: number; rewardSummary?: string; error?: string }>;
-  claimCalendarWeeklyMilestone: (milestoneId: string) => Promise<{ success: boolean; error?: string }>;
   seasonalRecap: SeasonalStatsRecap | null;
   refreshSeasonalRecap: (seasonId?: string) => Promise<void>;
   updateSeasonalRecapVisibility: (visibility: SeasonalStatVisibility) => Promise<{ success: boolean; error?: string }>;
@@ -957,8 +965,6 @@ const ROUTE_TO_TAB: Record<string, string> = {
   '/report': 'quests',
   '/rewards': 'achievements',
   '/achievements': 'achievements',
-  '/daily-calendar': 'daily-calendar',
-  '/calendar': 'daily-calendar',
   '/hall-of-legends': 'hall-of-legends',
   '/legends': 'hall-of-legends',
   '/skill-tree': 'skill-tree',
@@ -1129,10 +1135,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [activeTab, setActiveTabState] = useState<string>('dashboard');
   const [socialSubTab, setSocialSubTabState] = useState<
-    | 'battle-pass'
     | 'leaderboard'
     | 'friends'
-    | 'chat'
     | 'activity-feed'
     | 'workout-parties'
     | 'friendships'
@@ -1142,10 +1146,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [eventsSubTab, setEventsSubTabState] = useState<'events' | 'decisions'>('events');
   const [progressionSubTab, setProgressionSubTabState] = useState<'quests' | 'skill-tree'>('quests');
   const [questHubSubTab, setQuestHubSubTabState] = useState<
-    'board' | 'calendar' | 'achievements'
+    'board' | 'achievements'
   >('board');
   const [visionSubTab, setVisionSubTabState] = useState<
-    'workout_media' | 'live_camera' | 'food_photo' | 'log_workout'
+    'workout_media' | 'live_camera' | 'food_photo'
   >('workout_media');
   const [identityState, setIdentityState] = useState<PlayerIdentityState | null>(null);
   const [identityLoading, setIdentityLoading] = useState<boolean>(false);
@@ -1176,7 +1180,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [collectionState, setCollectionState] = useState<CollectionCompletionResponse | null>(null);
   const [friendshipLevels, setFriendshipLevels] = useState<FriendshipProgressRecord[]>([]);
   const [prestigeState, setPrestigeState] = useState<PlayerPrestigeState | null>(null);
-  const [dailyCalendarState, setDailyCalendarState] = useState<DailyCalendarStateResponse | null>(null);
   const [seasonalRecap, setSeasonalRecap] = useState<SeasonalStatsRecap | null>(null);
   const [tournaments, setTournaments] = useState<CommunityTournament[]>([]);
   const [spectatorMatches, setSpectatorMatches] = useState<SpectatorLiveMatchSummary[]>([]);
@@ -1422,10 +1425,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setSocialSubTab = (
     subTab:
-      | 'battle-pass'
       | 'leaderboard'
       | 'friends'
-      | 'chat'
       | 'activity-feed'
       | 'workout-parties'
       | 'friendships'
@@ -1457,7 +1458,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const setQuestHubSubTab = (subTab: 'board' | 'calendar' | 'achievements') => {
+  const setQuestHubSubTab = (subTab: 'board' | 'achievements') => {
     sound.playClick();
     setQuestHubSubTabState(subTab);
     if (subTab === 'board') {
@@ -1466,7 +1467,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setVisionSubTab = (
-    subTab: 'workout_media' | 'live_camera' | 'food_photo' | 'log_workout'
+    subTab: 'workout_media' | 'live_camera' | 'food_photo'
   ) => {
     sound.playClick();
     setVisionSubTabState(subTab);
@@ -1478,12 +1479,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Unified hub routing while keeping Rivals Arena & Hall of Legends cleanly routed
     if (tab === 'seasons' || tab === 'battle-pass') {
-      setSocialSubTabState('battle-pass');
-      setActiveTabState('social');
+      setActiveTabState('seasons');
+    } else if (tab === 'chat') {
+      setActiveTabState('chat');
     } else if (
       tab === 'leaderboard' ||
       tab === 'friends' ||
-      tab === 'chat' ||
       tab === 'activity-feed' ||
       tab === 'workout-parties' ||
       tab === 'friendships'
@@ -1511,9 +1512,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (tab === 'rivals') {
       setActiveTabState('rivals');
     } else if (tab === 'social') {
-      if (socialSubTab === 'battle-pass') {
-        setSocialSubTabState('leaderboard');
-      }
       setActiveTabState('social');
     } else if (tab === 'hall-of-legends') {
       setActiveTabState('hall-of-legends');
@@ -1522,10 +1520,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProgressionSubTabState('quests');
       setActiveTabState('progression');
       updateReclaimHonorObjective('open_quest_board');
-    } else if (tab === 'daily-calendar') {
-      setQuestHubSubTabState('calendar');
-      setProgressionSubTabState('quests');
-      setActiveTabState('progression');
     } else if (tab === 'achievements') {
       setQuestHubSubTabState('achievements');
       setProgressionSubTabState('quests');
@@ -1536,10 +1530,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (tab === 'progression') {
       setActiveTabState('progression');
       if (progressionSubTab === 'quests') updateReclaimHonorObjective('open_quest_board');
-    } else if (tab === 'fitness') {
-      setVisionSubTabState('log_workout');
-      setActiveTabState('vision-training');
-    } else if (tab === 'aether-vision') {
+    } else if (tab === 'fitness' || tab === 'aether-vision') {
       setVisionSubTabState('workout_media');
       setActiveTabState('vision-training');
     } else if (tab === 'vision-training') {
@@ -1694,7 +1685,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCollectionState(null);
     setFriendshipLevels([]);
     setPrestigeState(null);
-    setDailyCalendarState(null);
     setSeasonalRecap(null);
     setTournaments([]);
     setSpectatorMatches([]);
@@ -2347,9 +2337,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           fetchPrestigeStateServer(sbUser.id).then(r => {
             if (r.ok && r.state) setPrestigeState(r.state);
           }),
-          fetchDailyCalendarStateServer(sbUser.id, userTimezone).then(r => {
-            if (r.ok && r.state) setDailyCalendarState(r.state);
-          }),
           fetchSeasonalRecapServer(sbUser.id).then(r => {
             if (r.ok && r.recap) setSeasonalRecap(r.recap);
           }),
@@ -2556,10 +2543,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (localSnap?.reclaimHonorQuest) setReclaimHonorQuest(localSnap.reclaimHonorQuest);
     if (localSnap?.campaignProgress) setCampaignProgress(localSnap.campaignProgress);
     if (localSnap?.attributeBonuses) setAttributeBonuses(localSnap.attributeBonuses);
-    const localMeals: Meal[] = Array.isArray(localSnap?.meals) ? localSnap.meals : [];
-    const localWater = typeof localSnap?.waterGlasses === 'number' ? localSnap.waterGlasses : 0;
-    if (localMeals.length > 0) setMeals(localMeals);
-    if (typeof localSnap?.waterGlasses === 'number') setWaterGlasses(localWater);
+    if (Array.isArray(localSnap?.meals)) setMeals(localSnap.meals);
+    if (typeof localSnap?.waterGlasses === 'number') setWaterGlasses(localSnap.waterGlasses);
     if (localSnap?.tutorialState) {
       setTutorialState(prev => ({ ...prev, ...localSnap.tutorialState }));
     }
@@ -2583,7 +2568,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       skillRes,
       seasonRes,
       hallRes,
-      calRes,
       walletRes,
       claimsRes,
       nutritionRes,
@@ -2596,7 +2580,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       fetchSkillTreeStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchSeasonStateServer(account.id, 1, 10).catch(() => ({ ok: false as const })),
       fetchHallOfLegendsServer().catch(() => ({ ok: false as const })),
-      fetchDailyCalendarStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       syncInitialWalletGoldServer(account.id, Number(localSnap?.stats?.gold ?? INITIAL_PLAYER_STATS.gold)).catch(() => ({ ok: false as const })),
       fetch('/api/quests/claims-state', {
         headers: { 'x-lifequest-user-id': account.id },
@@ -2629,9 +2612,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (hData.metrics) setServerLegendMetrics(hData.metrics);
       if (hData.equippedByUser) setEquippedLegendMap(hData.equippedByUser);
     }
-    if ('ok' in calRes && calRes.ok && (calRes as any).state) {
-      setDailyCalendarState((calRes as any).state);
-    }
     if ('ok' in walletRes && walletRes.ok && (walletRes as any).wallet) {
       const w = (walletRes as any).wallet;
       setWalletState(w);
@@ -2639,10 +2619,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if ('ok' in nutritionRes && nutritionRes.ok && (nutritionRes as any).data) {
       const nData = (nutritionRes as any).data;
-      if (Array.isArray(nData.meals) && nData.meals.length > 0) {
+      if (Array.isArray(nData.meals)) {
         setMeals(nData.meals);
       }
-      if (typeof nData.waterGlasses === 'number' && (nData.waterGlasses > 0 || localWater === 0)) {
+      if (typeof nData.waterGlasses === 'number') {
         setWaterGlasses(nData.waterGlasses);
       }
     }
@@ -2745,14 +2725,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (routeTab === 'hall-of-legends') {
             setActiveTabState('hall-of-legends');
           } else if (routeTab === 'seasons') {
-            setSocialSubTabState('battle-pass');
+            setActiveTabState('seasons');
+          } else if (routeTab === 'chat') {
+            setActiveTabState('chat');
+          } else if (routeTab === 'leaderboard' || routeTab === 'friends') {
+            setSocialSubTabState(routeTab);
             setActiveTabState('social');
           } else if (routeTab === 'skill-tree') {
             setProgressionSubTabState('skill-tree');
-            setActiveTabState('progression');
-          } else if (routeTab === 'daily-calendar') {
-            setQuestHubSubTabState('calendar');
-            setProgressionSubTabState('quests');
             setActiveTabState('progression');
           } else if (routeTab === 'achievements') {
             setQuestHubSubTabState('achievements');
@@ -2856,9 +2836,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         await loadUserCloudData(session.user);
         const routeTab = isOAuthCallback ? null : resolveTabFromPathname(window.location.pathname);
-        if (routeTab === 'leaderboard' || routeTab === 'friends' || routeTab === 'chat') {
+        if (routeTab === 'leaderboard' || routeTab === 'friends') {
           setSocialSubTabState(routeTab);
           setActiveTabState('social');
+        } else if (routeTab === 'chat') {
+          setActiveTabState('chat');
         } else if (routeTab === 'rivals') {
           setActiveTabState('rivals');
         } else if (routeTab === 'hall-of-legends') {
@@ -2867,17 +2849,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setQuestHubSubTabState('board');
           setProgressionSubTabState('quests');
           setActiveTabState('progression');
-        } else if (routeTab === 'daily-calendar') {
-          setQuestHubSubTabState('calendar');
-          setProgressionSubTabState('quests');
-          setActiveTabState('progression');
         } else if (routeTab === 'achievements') {
           setQuestHubSubTabState('achievements');
           setProgressionSubTabState('quests');
           setActiveTabState('progression');
         } else if (routeTab === 'seasons') {
-          setSocialSubTabState('battle-pass');
-          setActiveTabState('social');
+          setActiveTabState('seasons');
         } else if (routeTab === 'skill-tree') {
           setProgressionSubTabState('skill-tree');
           setActiveTabState('progression');
@@ -3539,7 +3516,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: false, error: 'Claim already in progress.' };
     }
     const q = quests.find(item => item.id === questId);
-    if (!q || !q.completed || q.claimed) {
+    const isCompleted = Boolean(q && (q.completed || q.progress >= q.maxProgress));
+    if (!q || !isCompleted || q.claimed) {
       return { success: false, error: 'Quest is not eligible to claim.' };
     }
     if (!unifiedBackendReady && !user?.id) {
@@ -3550,6 +3528,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await claimQuestServer(questId, undefined, user?.id);
       if (!res.ok || res.data?.success === false) {
+        if (res.data?.alreadyClaimed) {
+          setQuests(prev => prev.map(item => (item.id === questId ? { ...item, completed: true, claimed: true } : item)));
+        }
         return { success: false, error: res.data?.error || res.error || 'Unable to claim quest reward right now.' };
       }
 
@@ -3684,6 +3665,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ) => {
     if (!user) {
       return { success: false, error: 'Please sign in to log a workout.' };
+    }
+    if (session.verifiedWithAetherVision !== true) {
+      return {
+        success: false,
+        error: 'Manual exercise logging has been removed. Complete an AI-verified Aither Vision session to earn XP and progression.',
+      };
     }
 
     const { idempotencyKey, ...sessionPayload } = session;
@@ -4471,7 +4458,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: false, error: 'Claim already in progress.' };
     }
     const a = achievements.find(item => item.id === achievementId);
-    if (!a || !a.unlocked || a.claimed) {
+    const isUnlocked = Boolean(a && (a.unlocked || a.progress >= a.maxProgress));
+    if (!a || !isUnlocked || a.claimed) {
       return { success: false, error: 'Achievement is not eligible to claim.' };
     }
     if (!unifiedBackendReady && !user?.id) {
@@ -4482,6 +4470,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await claimAchievementServer(achievementId, user?.id);
       if (!res.ok || res.data?.success === false) {
+        if (res.data?.alreadyClaimed) {
+          setAchievements(prev => prev.map(item => (item.id === achievementId ? { ...item, unlocked: true, claimed: true } : item)));
+        }
         return { success: false, error: res.data?.error || res.error || 'Unable to claim achievement reward right now.' };
       }
 
@@ -6202,7 +6193,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const q = dynamicDailyQuests.find(item => item.id === questId);
     if (!q) return { success: false, error: 'Quest not found.' };
     if (q.claimed) return { success: false, error: 'Reward already claimed for this quest.' };
-    if (!q.completed || q.progress < q.maxProgress) {
+    if (!q.completed && q.progress < q.maxProgress) {
       return { success: false, error: 'Complete the quest objective before claiming its reward.' };
     }
 
@@ -6231,10 +6222,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               resolvedWalletGold = rpcRes.data.wallet.goldBalance;
             }
           }
-        } else if (rpcRes.ok && rpcRes.data?.success === false) {
-          return { success: false, error: rpcRes.data.error || 'Could not claim quest.' };
-        } else if (!rpcRes.schemaMissing && !rpcRes.ok) {
-          return { success: false, error: rpcRes.error || 'Could not claim quest.' };
+        } else if (!rpcRes.ok || rpcRes.data?.success === false) {
+          if (rpcRes.data?.alreadyClaimed) {
+            setDynamicDailyQuests(prev =>
+              prev.map(item => (item.id === questId ? { ...item, completed: true, claimed: true } : item))
+            );
+          }
+          return { success: false, error: rpcRes.data?.error || rpcRes.error || 'Could not claim quest.' };
         }
       }
 
@@ -8094,9 +8088,42 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.data) {
       setSeasonState(res.data);
       sound.playVictory();
+      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#38D9F5'] });
       return { success: true };
     }
-    return { success: false, error: res.error || 'Could not unlock Elite track.' };
+    return { success: false, error: res.error || 'Could not unlock Premium Battle Pass.' };
+  };
+
+  const initSeasonPremiumCheckout = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await initSeasonPremiumCheckoutServer(uid);
+    if (res.ok) {
+      if (res.data) setSeasonState(res.data);
+      return {
+        success: true,
+        alreadyUnlocked: res.alreadyUnlocked,
+        order: res.order,
+      };
+    }
+    return { success: false, error: res.error || 'Could not initiate ₹250 checkout.' };
+  };
+
+  const confirmSeasonPremiumCheckout = async (orderId: string, paymentReference?: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await confirmSeasonPremiumCheckoutServer(uid, orderId, paymentReference);
+    if (res.ok && res.data) {
+      setSeasonState(res.data);
+      sound.playVictory();
+      confetti({ particleCount: 100, spread: 80, origin: { y: 0.55 }, colors: ['#FFD978', '#00D9FF', '#35D69A'] });
+      return {
+        success: true,
+        alreadyUnlocked: res.alreadyUnlocked,
+        receipt: res.receipt,
+      };
+    }
+    return { success: false, error: res.error || 'Could not confirm ₹250 Battle Pass payment.' };
   };
 
   // --- EXPANSION 3.0 & AAA-15 ACTIONS ---
@@ -8546,7 +8573,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.wallet) applyWalletSync(res.wallet);
   };
 
-  const openCardPack = async (packId: string, currency: 'gold' | 'fragments') => {
+  const openCardPack = async (packId: string, currency: 'gold' = 'gold') => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await openCardPackServer({ userId: uid, packId, currency });
@@ -8559,7 +8586,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {
         success: true,
         drawnCards: res.drawnCards,
-        fragmentsGrantedFromDuplicates: res.fragmentsGrantedFromDuplicates,
+        totalBonusGoldGranted: res.totalBonusGoldGranted,
       };
     }
     return { success: false, error: res.error };
@@ -8612,10 +8639,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: res.error };
   };
 
-  const purchaseMarketplaceItem = async (itemId: string, currency: 'gold' | 'fragments') => {
+  const purchaseMarketplaceItem = async (itemId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await purchaseMarketplaceItemServer(uid, itemId, currency);
+    const res = await purchaseMarketplaceItemServer(uid, itemId);
     if (res.ok && res.state) {
       setMarketplaceState(res.state);
       applyWalletSync(res.state.wallet);
@@ -8710,74 +8737,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     }
     return { success: false, error: res.error };
-  };
-
-  const refreshDailyCalendar = async () => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return;
-    const res = await fetchDailyCalendarStateServer(uid, getUserTimezone());
-    if (res.ok && res.state) setDailyCalendarState(res.state);
-  };
-
-  const claimDailyCalendarCheckin = async (params: {
-    mode: 'workout' | 'rest_recovery';
-    catchUpDayNumber?: number;
-  }) => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { success: false, error: 'Authentication required.' };
-    const lockKey = `cal:${params.catchUpDayNumber ?? 'today'}`;
-    if (claimingLocksRef.current.has(lockKey)) {
-      return { success: false, error: 'Check-in already in progress.' };
-    }
-    claimingLocksRef.current.add(lockKey);
-    try {
-      const res = await claimDailyCalendarCheckinServer({
-        userId: uid,
-        mode: params.mode,
-        catchUpDayNumber: params.catchUpDayNumber,
-        timezone: getUserTimezone(),
-      });
-      if (res.ok && res.state) {
-        setDailyCalendarState(res.state);
-        if (res.wallet) {
-          applyWalletSync(res.wallet);
-        } else {
-          void refreshMarketplaceState();
-        }
-        sound.playQuestComplete();
-        void refreshCardsState();
-        return { success: true, dayNumber: res.dayNumber, rewardSummary: res.rewardSummary };
-      }
-      return { success: false, error: res.error };
-    } finally {
-      claimingLocksRef.current.delete(lockKey);
-    }
-  };
-
-  const claimCalendarWeeklyMilestone = async (milestoneId: string) => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { success: false, error: 'Authentication required.' };
-    const lockKey = `calwk:${milestoneId}`;
-    if (claimingLocksRef.current.has(lockKey)) {
-      return { success: false, error: 'Milestone claim already in progress.' };
-    }
-    claimingLocksRef.current.add(lockKey);
-    try {
-      const res = await claimCalendarWeeklyMilestoneServer(uid, milestoneId, getUserTimezone());
-      if (res.ok && res.state) {
-        setDailyCalendarState(res.state);
-        if (res.wallet) {
-          applyWalletSync(res.wallet);
-        } else {
-          void refreshMarketplaceState();
-        }
-        sound.playVictory();
-        return { success: true };
-      }
-      return { success: false, error: res.error };
-    } finally {
-      claimingLocksRef.current.delete(lockKey);
-    }
   };
 
   const refreshSeasonalRecap = async (seasonId?: string) => {
@@ -9028,6 +8987,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         claimSeasonChallenge,
         claimSeasonMilestone,
         unlockSeasonElite,
+        initSeasonPremiumCheckout,
+        confirmSeasonPremiumCheckout,
         feedData,
         feedFilter,
         feedLoading,
@@ -9093,10 +9054,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshPrestigeState,
         unlockPrestigeTier,
         claimPrestigeChallenge,
-        dailyCalendarState,
-        refreshDailyCalendar,
-        claimDailyCalendarCheckin,
-        claimCalendarWeeklyMilestone,
         seasonalRecap,
         refreshSeasonalRecap,
         updateSeasonalRecapVisibility,

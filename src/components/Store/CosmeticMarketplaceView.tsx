@@ -45,7 +45,6 @@ export const CosmeticMarketplaceView: React.FC = () => {
   } = useGame();
 
   const [category, setCategory] = useState<MarketplaceCategory | 'all'>('all');
-  const [currency, setCurrency] = useState<'gold' | 'fragments'>('gold');
   const [confirmItem, setConfirmItem] = useState<MarketplaceItemDef | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -60,8 +59,6 @@ export const CosmeticMarketplaceView: React.FC = () => {
   };
 
   const goldBalance = walletState?.goldBalance ?? marketplaceState?.wallet?.goldBalance ?? stats.gold;
-  const fragmentBalance =
-    walletState?.cosmeticFragments ?? marketplaceState?.wallet?.cosmeticFragments ?? 0;
   const ownedSet = useMemo(
     () => new Set(marketplaceState?.ownedItemIds || []),
     [marketplaceState?.ownedItemIds]
@@ -93,7 +90,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
   const handleConfirmPurchase = async () => {
     if (!confirmItem) return;
     setBusyId(confirmItem.id);
-    const res = await purchaseMarketplaceItem(confirmItem.id, currency);
+    const res = await purchaseMarketplaceItem(confirmItem.id);
     setBusyId(null);
     if (res.success) {
       flash('success', `Acquired ${confirmItem.name}! Ready inside Customization / Cards.`);
@@ -131,7 +128,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
             Cosmetic Marketplace
           </h2>
           <p className="text-xs text-[#94A8C7] max-w-2xl">
-            Spend earned Gold or Cosmetic Fragments on bespoke frames, banners, auras, outfits, titles, and collectible card packs.
+            Spend earned Gold on bespoke frames, banners, auras, outfits, titles, and collectible card packs.
           </p>
         </div>
 
@@ -140,12 +137,6 @@ export const CosmeticMarketplaceView: React.FC = () => {
             <span className="text-[#94A8C7] block text-[11px]">Gold Wallet</span>
             <span className="font-mono font-bold text-[#FBBF24] text-sm">
               <AnimatedCounter value={goldBalance} />
-            </span>
-          </div>
-          <div className="lq-surface rounded-xl px-4 py-2 text-xs tabular-nums">
-            <span className="text-[#94A8C7] block text-[11px]">Cosmetic Fragments</span>
-            <span className="font-mono font-bold text-[#38D9F5] text-sm">
-              <AnimatedCounter value={fragmentBalance} />
             </span>
           </div>
           <button
@@ -184,7 +175,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {featuredItems.map(item => {
               const owned = ownedSet.has(item.id) && item.category !== 'pack';
-              const price = currency === 'gold' ? item.priceGold : item.priceFragments;
+              const price = item.priceGold;
               return (
                 <div
                   key={`spot-${item.id}`}
@@ -211,9 +202,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
                         : 'lq-btn-gold'
                     }`}
                   >
-                    {owned
-                      ? 'Already Owned'
-                      : `Acquire (${price} ${currency === 'gold' ? 'Gold' : 'Fragments'})`}
+                    {owned ? 'Already Owned' : `Acquire (${price} Gold)`}
                   </button>
                 </div>
               );
@@ -222,7 +211,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
         </div>
       )}
 
-      {/* Filter & Currency Controls */}
+      {/* Filter Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {CATEGORY_TABS.map(t => (
@@ -239,37 +228,19 @@ export const CosmeticMarketplaceView: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#061225] border border-[#1E3A63]">
-          <button
-            type="button"
-            onClick={() => setCurrency('gold')}
-            className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-              currency === 'gold' ? 'lq-btn-gold font-bold' : 'text-[#94A8C7] hover:text-[#F2F7FF]'
-            }`}
-          >
-            <Coins className="w-3.5 h-3.5" />
-            Pay in Gold
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrency('fragments')}
-            className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-              currency === 'fragments' ? 'lq-btn-primary' : 'text-[#94A8C7] hover:text-[#F2F7FF]'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Pay in Fragments
-          </button>
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs font-mono font-bold text-[#FBBF24]">
+          <Coins className="w-3.5 h-3.5" />
+          <span>Earned Gold Currency</span>
         </div>
       </div>
 
       {/* Main Catalog */}
-      <RpgStaggerGrid key={`${category}-${currency}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <RpgStaggerGrid key={category} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredItems.map(item => {
           const owned = ownedSet.has(item.id) && item.category !== 'pack';
           const wishlisted = wishlistSet.has(item.id);
-          const price = currency === 'gold' ? item.priceGold : item.priceFragments;
-          const canAfford = currency === 'gold' ? goldBalance >= price : fragmentBalance >= price;
+          const price = item.priceGold;
+          const canAfford = goldBalance >= price;
 
           return (
             <RpgStaggerItem key={item.id}>
@@ -331,7 +302,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
                         canAfford ? 'lq-btn-gold' : 'lq-btn-secondary opacity-50'
                       }`}
                     >
-                      Acquire ({price} {currency === 'gold' ? 'Gold' : 'Fragments'})
+                      Acquire ({price} Gold)
                     </button>
                   )}
                 </div>
@@ -392,8 +363,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
               <p className="font-['Cinzel'] font-bold text-sm text-[#38D9F5]">{confirmItem.name}</p>
               <p className="text-xs text-[#94A8C7]">{confirmItem.description}</p>
               <p className="text-xs font-mono text-[#F2F7FF] pt-2 tabular-nums">
-                Cost: {currency === 'gold' ? confirmItem.priceGold : confirmItem.priceFragments}{' '}
-                {currency === 'gold' ? 'Gold' : 'Cosmetic Fragments'}
+                Cost: {confirmItem.priceGold} Gold
               </p>
             </div>
             <div className="flex justify-end gap-2">
