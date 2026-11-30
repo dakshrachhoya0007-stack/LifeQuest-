@@ -372,6 +372,13 @@ export const logWorkoutServer = async (params: {
     p_idempotency_key: idemKey,
   });
   if (res.ok && res.data?.success !== false) return res;
+  if (getSupabase() && !res.schemaMissing) {
+    return {
+      ok: false,
+      error: res.data?.error || res.error || 'Could not log workout.',
+      data: res.data,
+    };
+  }
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
     const httpRes = await fetchWithTimeout('/api/workouts/log', {
@@ -2497,7 +2504,11 @@ export const syncDungeonProgressToSupabaseServer = async (params: {
 };
 
 export const syncExternalActivityRewardToSupabaseServer = async (params: {
-  sourceType: 'weekly_boss_reward' | 'community_milestone' | 'season_milestone_gold';
+  sourceType:
+    | 'weekly_boss_reward'
+    | 'community_milestone'
+    | 'community_challenge'
+    | 'season_milestone_gold';
   rewardKey: string;
   xpAwarded?: number;
   goldAwarded?: number;

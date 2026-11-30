@@ -218,6 +218,7 @@ export const INITIAL_PLAYER_STATS: PlayerStats = {
   level: 1,
   playerXP: 0,
   playerXPNextLevel: 150,
+  totalXP: 0,
   gold: 100,
   currentKingdomId: 'kingdom-forest',
   currentChapterId: 'ch-1',

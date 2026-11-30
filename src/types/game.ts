@@ -136,6 +136,8 @@ export interface PlayerStats {
   level: number;
   playerXP: number;
   playerXPNextLevel: number;
+  totalXP?: number;
+  profileUpdatedAt?: string;
   gold: number;
   currentKingdomId: string;
   currentChapterId: string;

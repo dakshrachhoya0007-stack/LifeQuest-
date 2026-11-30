@@ -249,7 +249,10 @@ import { getRarityStyle } from '../utils/rarityStyles';
 import { sound } from '../utils/audio';
 import {
   applyPlayerXpProgression,
+  computeTotalXp,
+  ProfileFreshnessMarker,
   reconcileLoadedStatsProgression,
+  shouldAcceptServerProfileUpdate,
 } from '../utils/levelProgression';
 import {
   incrementExerciseCounterMap,
@@ -1010,17 +1013,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   const [stats, setStats] = useState<PlayerStats>(() => {
+    if (isSupabaseConfigured()) {
+      return INITIAL_PLAYER_STATS;
+    }
     try {
       const stored = localStorage.getItem(STORAGE_KEY_PREFIX + 'stats');
       if (stored) {
         const parsed = JSON.parse(stored);
-        return {
+        return reconcileLoadedStatsProgression({
           ...INITIAL_PLAYER_STATS,
           ...parsed,
           aetherRank: parsed.aetherRank || INITIAL_PLAYER_STATS.aetherRank,
           aetherPoints: typeof parsed.aetherPoints === 'number' ? parsed.aetherPoints : INITIAL_PLAYER_STATS.aetherPoints,
           aetherPointsNextRank: typeof parsed.aetherPointsNextRank === 'number' ? parsed.aetherPointsNextRank : INITIAL_PLAYER_STATS.aetherPointsNextRank,
-        };
+        });
       }
       return INITIAL_PLAYER_STATS;
     } catch {
@@ -1604,6 +1610,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [showSupabaseConfigModal, setShowSupabaseConfigModal] = useState<boolean>(false);
   const cloudHydratedRef = useRef(false);
   const activeSessionUserIdRef = useRef<string | null>(null);
+  const lastAppliedProfileRef = useRef<ProfileFreshnessMarker | null>(null);
   const isVerifyingSessionRef = useRef<boolean>(false);
   const loadingUserPromisesRef = useRef<Record<string, Promise<void> | undefined>>({});
   const cloudSaveTimerRef = useRef<any>(null);
@@ -1640,6 +1647,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPrivateGameState = () => {
     clearPrivateStorage();
+    lastAppliedProfileRef.current = null;
     setStats(INITIAL_PLAYER_STATS);
     setHabits(INITIAL_HABITS);
     setQuests(INITIAL_QUESTS);
@@ -1716,6 +1724,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const applyServerProfileToStats = (prof: any) => {
     if (!prof) return;
+    const guard = shouldAcceptServerProfileUpdate(
+      prof,
+      lastAppliedProfileRef.current,
+      activeSessionUserIdRef.current
+    );
+    if (!guard.accept || !guard.nextMarker) return;
+    lastAppliedProfileRef.current = guard.nextMarker;
+
     setStats(prev =>
       reconcileLoadedStatsProgression({
         ...prev,
@@ -1725,6 +1741,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           typeof prof.player_xp_next_level === 'number'
             ? prof.player_xp_next_level
             : prev.playerXPNextLevel,
+        totalXP: guard.nextMarker!.totalXp,
+        profileUpdatedAt: typeof prof.updated_at === 'string' ? prof.updated_at : prev.profileUpdatedAt,
         gold: typeof prof.gold_balance === 'number' ? prof.gold_balance : prev.gold,
         aetherRank: (prof.aether_rank || prev.aetherRank) as AetherRankStage,
         aetherPoints: typeof prof.aether_points === 'number' ? prof.aether_points : prev.aetherPoints,
@@ -1922,17 +1940,45 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
 
         const localUser = buildUserFromProfile(prof);
+        if (activeSessionUserIdRef.current !== sbUser.id) {
+          lastAppliedProfileRef.current = null;
+        }
         activeSessionUserIdRef.current = sbUser.id;
         setUser(localUser);
         setIsAuthenticated(true);
 
+        // Always prioritize authoritative Supabase profile balances over legacy game_states JSON
+        if (prof) {
+          applyServerProfileToStats(prof);
+        }
+
         if (cloudRes.gameState) {
           if (cloudRes.gameState.stats) {
-            setStats({
-              ...INITIAL_PLAYER_STATS,
-              ...cloudRes.gameState.stats,
-              gold: typeof cloudRes.gameState.stats.gold === 'number' ? cloudRes.gameState.stats.gold : INITIAL_PLAYER_STATS.gold,
-            });
+            if (!prof) {
+              setStats(
+                reconcileLoadedStatsProgression({
+                  ...INITIAL_PLAYER_STATS,
+                  ...cloudRes.gameState.stats,
+                  gold:
+                    typeof cloudRes.gameState.stats.gold === 'number'
+                      ? cloudRes.gameState.stats.gold
+                      : INITIAL_PLAYER_STATS.gold,
+                })
+              );
+            } else {
+              // Merge only non-authoritative UI metadata; never overwrite authoritative profile XP/level/gold
+              setStats(prev => ({
+                ...prev,
+                soundEnabled:
+                  typeof prof.sound_enabled === 'boolean'
+                    ? prof.sound_enabled
+                    : cloudRes.gameState?.stats?.soundEnabled ?? prev.soundEnabled,
+                exerciseCounters:
+                  prev.exerciseCounters && Object.keys(prev.exerciseCounters).length > 0
+                    ? prev.exerciseCounters
+                    : cloudRes.gameState?.stats?.exerciseCounters || prev.exerciseCounters,
+              }));
+            }
           }
           if (cloudRes.gameState.habits) setHabits(cloudRes.gameState.habits);
           if (cloudRes.gameState.quests) setQuests(cloudRes.gameState.quests);
@@ -3268,6 +3314,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     sound.setMuted(!stats.soundEnabled);
     if (!isAuthenticated || !user) return;
+    if (isSupabaseConfigured()) return;
     localStorage.setItem(STORAGE_KEY_PREFIX + 'stats', JSON.stringify(stats));
   }, [stats, isAuthenticated, user]);
 
@@ -3322,6 +3369,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Helper to apply authoritative server profile and trigger level/rank celebration if promoted
   const syncProfileWithCelebration = (prof: any) => {
     if (!prof) return;
+    const guard = shouldAcceptServerProfileUpdate(
+      prof,
+      lastAppliedProfileRef.current,
+      activeSessionUserIdRef.current || user?.id
+    );
+    if (!guard.accept || !guard.nextMarker) return;
+    lastAppliedProfileRef.current = guard.nextMarker;
+
     setStats(prev => {
       const nextLevel = typeof prof.level === 'number' ? prof.level : prev.level;
       const nextStage = (prof.aether_rank || prev.aetherRank) as AetherRankStage;
@@ -3339,6 +3394,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         level: nextLevel,
         playerXP: typeof prof.player_xp === 'number' ? prof.player_xp : prev.playerXP,
         playerXPNextLevel: typeof prof.player_xp_next_level === 'number' ? prof.player_xp_next_level : prev.playerXPNextLevel,
+        totalXP: guard.nextMarker!.totalXp,
+        profileUpdatedAt: typeof prof.updated_at === 'string' ? prof.updated_at : prev.profileUpdatedAt,
         gold: typeof prof.gold_balance === 'number' ? prof.gold_balance : prev.gold,
         aetherRank: nextStage,
         aetherPoints: typeof prof.aether_points === 'number' ? prof.aether_points : prev.aetherPoints,
@@ -3354,9 +3411,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const targetUid = String(prof.id || activeSessionUserIdRef.current || user?.id || '');
     if (isSupabaseConfigured() && targetUid && typeof prof.gold_balance === 'number') {
       void syncInitialWalletGoldServer(targetUid, prof.gold_balance, true).then(r => {
-        if (r.ok && r.wallet) {
+        if (r.ok && r.wallet && (activeSessionUserIdRef.current === targetUid || user?.id === targetUid)) {
           setWalletState(r.wallet);
-          setStats(prev => ({ ...prev, gold: r.wallet!.goldBalance }));
         }
       });
     }
@@ -3606,9 +3662,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const xpAwarded = Number(res.data?.rewards?.playerXpReward ?? q.playerXpReward);
       const goldAwarded = Number(res.data?.rewards?.goldReward ?? 0);
 
-      sound.playVictory();
       if (res.data?.profile) {
         syncProfileWithCelebration(res.data.profile);
+      } else if (isSupabaseConfigured()) {
+        return {
+          success: false,
+          error: 'Could not persist quest XP to database. Please refresh and try again.',
+        };
       } else if (res.data?.isFallbackLedger || res.data?.wallet) {
         const walletGold = typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
         setStats(prev => {
@@ -3618,15 +3678,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             prev.playerXPNextLevel,
             xpAwarded
           );
-          return {
+          return reconcileLoadedStatsProgression({
             ...prev,
             level: prog.level,
             playerXP: prog.playerXP,
             playerXPNextLevel: prog.playerXPNextLevel,
+            totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
             gold: walletGold ?? prev.gold + goldAwarded,
-          };
+          });
         });
       }
+      sound.playVictory();
       if (res.data?.wallet) {
         setWalletState(res.data.wallet);
       }
@@ -3763,6 +3825,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const deduplicated = Boolean(res.data?.deduplicated);
     const dailyCapReached = Boolean(res.data?.dailyCapReached);
+    if (isSupabaseConfigured() && !res.data?.profile && !deduplicated) {
+      return {
+        success: false,
+        error: 'Could not persist workout XP to database. Please try again.',
+      };
+    }
+
     if (!deduplicated) {
       sound.playVictory();
     }
@@ -3797,11 +3866,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           prev.playerXPNextLevel,
           addXp
         );
-        return {
+        return reconcileLoadedStatsProgression({
           ...prev,
           level: prog.level,
           playerXP: prog.playerXP,
           playerXPNextLevel: prog.playerXPNextLevel,
+          totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
           gold: walletGold ?? prev.gold + addGold,
           aetherPoints: prev.aetherPoints + addAether,
           totalWorkoutsCompleted: prev.totalWorkoutsCompleted + 1,
@@ -3816,7 +3886,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               durationMinutes: sessionPayload.durationMinutes,
               verifiedWithAetherVision: sessionPayload.verifiedWithAetherVision,
             }),
-        };
+        });
       });
       if (res.data?.wallet) {
         setWalletState(res.data.wallet);
@@ -3980,6 +4050,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const deduplicated = Boolean(res.data?.deduplicated);
     const dailyCapReached = Boolean(res.data?.dailyCapReached);
+    if (isSupabaseConfigured() && !res.data?.profile && !deduplicated) {
+      return {
+        success: false,
+        error: 'Could not persist meal XP to database. Please try again.',
+      };
+    }
+
     if (!deduplicated) {
       sound.playQuestComplete();
     }
@@ -4001,13 +4078,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           prev.playerXPNextLevel,
           playerXp
         );
-        return {
+        return reconcileLoadedStatsProgression({
           ...prev,
           level: prog.level,
           playerXP: prog.playerXP,
           playerXPNextLevel: prog.playerXPNextLevel,
+          totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
           gold: walletGold ?? prev.gold + gold,
-        };
+        });
       });
       if (res.data?.wallet) {
         setWalletState(res.data.wallet);
@@ -4109,6 +4187,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await logWaterGlassServer(user.id, tz);
     if (!res.ok || res.data?.success === false) {
       return { success: false, error: res.data?.error || res.error || 'Could not log water glass.' };
+    }
+    if (isSupabaseConfigured() && !res.data?.profile) {
+      return {
+        success: false,
+        error: 'Could not persist hydration reward to database. Please try again.',
+      };
     }
     if (typeof res.data?.glassesCount === 'number') {
       setWaterGlasses(res.data.glassesCount);
@@ -4472,6 +4556,57 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setDungeonState(nextState);
 
     if (d.encounterCompleted && d.rewards) {
+      const xpGain = Number(d.rewards.xp ?? 0);
+      const goldGain = Number(d.rewards.gold ?? 0);
+      const clearedLv = Number(d.activeEncounter?.level ?? d.highestClearedLevel ?? 1);
+      const bossLabel = `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`;
+
+      if (isSupabaseConfigured()) {
+        const encKey = String(
+          d.activeEncounter?.encounterId ||
+            params.encounterId ||
+            `lv${clearedLv}_w${Number(d.totalWins || 1)}`
+        );
+        const syncRes = await syncDungeonProgressToSupabaseServer({
+          eventKey: `dungeon_win:${encKey}`,
+          eventType: 'victory',
+          dungeonLevel: clearedLv,
+          totalWins: Number(d.totalWins || 1),
+          highestCleared: Number(d.highestClearedLevel || clearedLv),
+          xpAwarded: xpGain,
+          goldAwarded: goldGain,
+          label: bossLabel,
+        });
+        if (!syncRes.ok || !syncRes.data?.profile) {
+          return {
+            success: false,
+            encounterCompleted: false,
+            roomIndex: params.roomIndex,
+            error:
+              syncRes.error ||
+              syncRes.data?.error ||
+              'Could not persist dungeon rewards to database. Please retry.',
+          };
+        }
+        syncProfileWithCelebration(syncRes.data.profile);
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setTransactions(prev => [
+          ...(xpGain > 0
+            ? [{ id: `tx-dxp-${Date.now()}`, type: 'PLAYER_XP' as const, source: bossLabel, amount: xpGain, timestamp: nowTime }]
+            : []),
+          ...(goldGain > 0
+            ? [{ id: `tx-dg-${Date.now() + 2}`, type: 'GOLD' as const, source: bossLabel, amount: goldGain, timestamp: nowTime }]
+            : []),
+          ...prev.slice(0, 46),
+        ]);
+      } else {
+        applyCentralRewardGrant(bossLabel, xpGain, goldGain);
+        setStats(prev => ({
+          ...prev,
+          totalBossesDefeated: prev.totalBossesDefeated + 1,
+        }));
+      }
+
       sound.playVictory();
       confetti({
         particleCount: 120,
@@ -4479,18 +4614,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         origin: { y: 0.5 },
         colors: ['#FFD978', '#A855F7', '#00D9FF'],
       });
-      const xpGain = Number(d.rewards.xp ?? 0);
-      const goldGain = Number(d.rewards.gold ?? 0);
-      const clearedLv = Number(d.activeEncounter?.level ?? d.highestClearedLevel ?? 1);
-      applyCentralRewardGrant(
-        `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`,
-        xpGain,
-        goldGain
-      );
-      setStats(prev => ({
-        ...prev,
-        totalBossesDefeated: prev.totalBossesDefeated + 1,
-      }));
       setAchievements(achList =>
         achList.map(a => {
           if (a.id === 'ach-4') return { ...a, progress: 1, unlocked: true };
@@ -4594,9 +4717,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const clearedLv = Number(d.activeEncounter?.level ?? d.highestClearedLevel ?? 1);
       const bossLabel = `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`;
 
-      let syncedToCloud = false;
       if (isSupabaseConfigured()) {
-        const encKey = String(d.activeEncounter?.id || `lv${clearedLv}_w${Number(d.totalWins || 1)}`);
+        const encKey = String(
+          d.activeEncounter?.encounterId ||
+            d.activeEncounter?.id ||
+            `lv${clearedLv}_w${Number(d.totalWins || 1)}`
+        );
         const syncRes = await syncDungeonProgressToSupabaseServer({
           eventKey: `dungeon_win:${encKey}`,
           eventType: 'victory',
@@ -4607,22 +4733,28 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           goldAwarded: goldGain,
           label: bossLabel,
         });
-        if (syncRes.ok && syncRes.data?.profile) {
-          syncedToCloud = true;
-          syncProfileWithCelebration(syncRes.data.profile);
-          const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          setTransactions(prev => [
-            ...(xpGain > 0 ? [{ id: `tx-dxp-${Date.now()}`, type: 'PLAYER_XP' as const, source: bossLabel, amount: xpGain, timestamp: nowTime }] : []),
-            ...(goldGain > 0 ? [{ id: `tx-dg-${Date.now() + 2}`, type: 'GOLD' as const, source: bossLabel, amount: goldGain, timestamp: nowTime }] : []),
-            ...prev.slice(0, 46),
-          ]);
-        } else if (!syncRes.schemaMissing) {
-          // Non-schema DB failure: preserve local encounter history but avoid silent double-credit
-          syncedToCloud = false;
+        if (!syncRes.ok || !syncRes.data?.profile) {
+          return {
+            success: false,
+            playerDamage: Number(d.playerDamage || 0),
+            bossDamage: Number(d.bossDamage || 0),
+            isCrit: Boolean(d.isCrit),
+            isDefended: Boolean(d.isDefended),
+            isCountered: Boolean(d.isCountered),
+            bossDefeated: false,
+            playerDefeated: Boolean(d.playerDefeated),
+            combatLog: syncRes.error || syncRes.data?.error || 'Could not persist dungeon rewards.',
+            error: syncRes.error || syncRes.data?.error || 'Could not persist dungeon rewards.',
+          };
         }
-      }
-
-      if (!syncedToCloud) {
+        syncProfileWithCelebration(syncRes.data.profile);
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setTransactions(prev => [
+          ...(xpGain > 0 ? [{ id: `tx-dxp-${Date.now()}`, type: 'PLAYER_XP' as const, source: bossLabel, amount: xpGain, timestamp: nowTime }] : []),
+          ...(goldGain > 0 ? [{ id: `tx-dg-${Date.now() + 2}`, type: 'GOLD' as const, source: bossLabel, amount: goldGain, timestamp: nowTime }] : []),
+          ...prev.slice(0, 46),
+        ]);
+      } else {
         applyCentralRewardGrant(bossLabel, xpGain, goldGain);
         setStats(prev => ({
           ...prev,
@@ -4709,9 +4841,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const xpAwarded = Number(res.data?.rewards?.playerXpReward ?? a.rewardPlayerXp);
       const goldAwarded = Number(res.data?.rewards?.goldReward ?? 0);
 
-      sound.playVictory();
       if (res.data?.profile) {
         syncProfileWithCelebration(res.data.profile);
+      } else if (isSupabaseConfigured()) {
+        return {
+          success: false,
+          error: 'Could not persist achievement XP to database. Please try again.',
+        };
       } else if (res.data?.isFallbackLedger || res.data?.wallet) {
         const walletGold = typeof res.data?.wallet?.goldBalance === 'number' ? res.data.wallet.goldBalance : undefined;
         setStats(prev => {
@@ -4721,15 +4857,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             prev.playerXPNextLevel,
             xpAwarded
           );
-          return {
+          return reconcileLoadedStatsProgression({
             ...prev,
             level: prog.level,
             playerXP: prog.playerXP,
             playerXPNextLevel: prog.playerXPNextLevel,
+            totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
             gold: walletGold ?? prev.gold + goldAwarded,
-          };
+          });
         });
       }
+      sound.playVictory();
       if (res.data?.wallet) {
         setWalletState(res.data.wallet);
       }
@@ -4842,7 +4980,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       level: stats.level,
       aetherRank: stats.aetherRank,
       streak: stats.currentStreak,
-      score: stats.playerXP + (stats.level - 1) * 100 + stats.currentStreak * 25,
+      score:
+        computeTotalXp(stats.level, stats.playerXP, stats.totalXP) +
+        stats.currentStreak * 25,
       isCurrent: true,
     };
     return { entries: [fallbackSelf], isLiveBackend: false };
@@ -5994,7 +6134,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const rewardPx = 120;
     const rewardGold = 100;
 
-    if (unifiedBackendReady && isSupabaseConfigured()) {
+    if (isSupabaseConfigured()) {
       const rpcRes = await claimStoryRewardServer({
         rewardKey: 'reclaim-honor-starter-v1',
         playerXp: rewardPx,
@@ -6006,27 +6146,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (rpcRes.ok && rpcRes.data?.alreadyClaimed) {
         setReclaimHonorQuest(prev => ({ ...prev, claimed: true }));
         return { success: false, error: 'Already claimed on this account.' };
-      } else if (!rpcRes.schemaMissing) {
+      } else {
         return {
           success: false,
-          error: rpcRes.data?.error || rpcRes.error || 'Could not claim story reward right now. Please try again.',
+          error: rpcRes.data?.error || rpcRes.error || 'Could not persist story reward to database. Please try again.',
         };
-      } else {
-        setStats(prev => {
-          const prog = applyPlayerXpProgression(
-            prev.level,
-            prev.playerXP,
-            prev.playerXPNextLevel,
-            rewardPx
-          );
-          return {
-            ...prev,
-            level: prog.level,
-            playerXP: prog.playerXP,
-            playerXPNextLevel: prog.playerXPNextLevel,
-            gold: prev.gold + rewardGold,
-          };
-        });
       }
     } else {
       setStats(prev => {
@@ -6036,13 +6160,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           prev.playerXPNextLevel,
           rewardPx
         );
-        return {
+        return reconcileLoadedStatsProgression({
           ...prev,
           level: prog.level,
           playerXP: prog.playerXP,
           playerXPNextLevel: prog.playerXPNextLevel,
+          totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
           gold: prev.gold + rewardGold,
-        };
+        });
       });
     }
 
@@ -6121,7 +6246,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: false, error: `Requirements remaining: ${status.missing.join(' · ')}` };
     }
 
-    if (unifiedBackendReady && isSupabaseConfigured()) {
+    if (isSupabaseConfigured()) {
       const rpcRes = await claimStoryRewardServer({
         rewardKey: `campaign-${ch.id}`,
         playerXp: ch.rewards.playerXp,
@@ -6137,27 +6262,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           claimedChapterIds: Array.from(new Set([...prev.claimedChapterIds, ch.id])),
         }));
         return { success: false, error: 'Chapter milestone reward already claimed.' };
-      } else if (!rpcRes.schemaMissing) {
+      } else {
         return {
           success: false,
-          error: rpcRes.data?.error || rpcRes.error || 'Could not claim campaign chapter reward right now.',
+          error: rpcRes.data?.error || rpcRes.error || 'Could not persist campaign chapter reward to database.',
         };
-      } else {
-        setStats(prev => {
-          const prog = applyPlayerXpProgression(
-            prev.level,
-            prev.playerXP,
-            prev.playerXPNextLevel,
-            ch.rewards.playerXp
-          );
-          return {
-            ...prev,
-            level: prog.level,
-            playerXP: prog.playerXP,
-            playerXPNextLevel: prog.playerXPNextLevel,
-            gold: prev.gold + ch.rewards.gold,
-          };
-        });
       }
     } else {
       setStats(prev => {
@@ -6167,13 +6276,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           prev.playerXPNextLevel,
           ch.rewards.playerXp
         );
-        return {
+        return reconcileLoadedStatsProgression({
           ...prev,
           level: prog.level,
           playerXP: prog.playerXP,
           playerXPNextLevel: prog.playerXPNextLevel,
+          totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
           gold: prev.gold + ch.rewards.gold,
-        };
+        });
       });
     }
 
@@ -6523,6 +6633,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (!creditedViaRpc) {
+        if (isSupabaseConfigured()) {
+          return {
+            success: false,
+            error: 'Could not persist dynamic quest XP to database. Please try again.',
+          };
+        }
         setStats(prev => {
           const prog = applyPlayerXpProgression(
             prev.level,
@@ -6530,13 +6646,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             prev.playerXPNextLevel,
             resolvedXp
           );
-          return {
+          return reconcileLoadedStatsProgression({
             ...prev,
             level: prog.level,
             playerXP: prog.playerXP,
             playerXPNextLevel: prog.playerXPNextLevel,
+            totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
             gold: resolvedWalletGold ?? prev.gold + resolvedGold,
-          };
+          });
         });
       }
 
@@ -6701,8 +6818,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const computeLocalMetricSnapshot = (): GlobalMetricSnapshot => {
     const claimedClassicQuests = quests.filter(q => q.claimed).length;
     const claimedDynAll = dynamicQuestHistory.filter(h => h.claimed);
-    const totalXpApprox =
-      stats.playerXP + Math.max(0, stats.level - 1) * 120;
+    const totalXpApprox = computeTotalXp(stats.level, stats.playerXP, stats.totalXP);
     const myChatCount = chatMessages.filter(
       m => m.isCurrentUser || (user && m.senderId === user.id)
     ).length;
@@ -6876,6 +6992,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (res.data.profile) {
         syncProfileWithCelebration(res.data.profile);
+      } else if (isSupabaseConfigured()) {
+        return {
+          success: false,
+          error: 'Could not persist Global Exclusive reward to database. Please try again.',
+        };
       } else if (res.data.isFallbackLedger) {
         setStats(prev => ({
           ...prev,
@@ -7646,13 +7767,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           colors: ['#FFD978', '#00D9FF', '#38D9F5'],
         });
       }
-      return {
+      return reconcileLoadedStatsProgression({
         ...prev,
         level: prog.level,
         playerXP: prog.playerXP,
         playerXPNextLevel: prog.playerXPNextLevel,
+        totalXP: computeTotalXp(prog.level, prog.playerXP, prev.totalXP),
         gold: prev.gold + gold,
-      };
+      });
     });
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setTransactions(prev => [
@@ -7690,7 +7812,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.state) setWeeklyBossState(res.state);
       if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
         const label = `Weekly Raid (${claimType.replace('_', ' ')})`;
-        let synced = false;
         if (isSupabaseConfigured()) {
           const wkKey = res.state?.event?.weekKey || weeklyBossState?.event?.weekKey || 'cur';
           const syncRes = await syncExternalActivityRewardToSupabaseServer({
@@ -7700,12 +7821,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             goldAwarded: res.rewards.gold || 0,
             label,
           });
-          if (syncRes.ok && syncRes.data?.profile) {
-            synced = true;
-            syncProfileWithCelebration(syncRes.data.profile);
+          if (!syncRes.ok || !syncRes.data?.profile) {
+            return {
+              success: false,
+              error:
+                syncRes.error ||
+                syncRes.data?.error ||
+                'Could not persist Weekly Raid reward to database. Please retry.',
+            };
           }
-        }
-        if (!synced) {
+          syncProfileWithCelebration(syncRes.data.profile);
+        } else {
           applyCentralRewardGrant(label, res.rewards.xp || 0, res.rewards.gold || 0);
         }
       }
@@ -8082,21 +8208,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok) {
       if (res.state) setCommunityEventState(res.state);
       if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
-        let synced = false;
         if (isSupabaseConfigured()) {
+          const evtId = res.state?.event?.id || communityEventState?.event?.id || 'cur';
           const syncRes = await syncExternalActivityRewardToSupabaseServer({
             sourceType: 'community_milestone',
-            rewardKey: `ce:${milestoneId}`,
+            rewardKey: `ce:${evtId}:${milestoneId}`,
             xpAwarded: res.rewards.xp || 0,
             goldAwarded: res.rewards.gold || 0,
             label: 'Community Event Milestone',
           });
-          if (syncRes.ok && syncRes.data?.profile) {
-            synced = true;
-            syncProfileWithCelebration(syncRes.data.profile);
+          if (!syncRes.ok || !syncRes.data?.profile) {
+            return {
+              success: false,
+              error:
+                syncRes.error ||
+                syncRes.data?.error ||
+                'Could not persist Community Milestone reward to database. Please retry.',
+            };
           }
-        }
-        if (!synced) {
+          syncProfileWithCelebration(syncRes.data.profile);
+        } else {
           applyCentralRewardGrant(
             'Community Event Milestone',
             res.rewards.xp || 0,
@@ -8892,6 +9023,34 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await claimCommunityChallengeServer(uid, challengeId);
     if (res.ok && res.data) {
       setCommunityEventState(res.data);
+      if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
+        if (isSupabaseConfigured()) {
+          const evtId = res.data.event?.id || communityEventState?.event?.id || 'cur';
+          const syncRes = await syncExternalActivityRewardToSupabaseServer({
+            sourceType: 'community_challenge',
+            rewardKey: `ce_ch:${evtId}:${challengeId}`,
+            xpAwarded: res.rewards.xp || 0,
+            goldAwarded: res.rewards.gold || 0,
+            label: 'Community Challenge Completed',
+          });
+          if (!syncRes.ok || !syncRes.data?.profile) {
+            return {
+              success: false,
+              error:
+                syncRes.error ||
+                syncRes.data?.error ||
+                'Could not persist Community Challenge reward to database. Please retry.',
+            };
+          }
+          syncProfileWithCelebration(syncRes.data.profile);
+        } else {
+          applyCentralRewardGrant(
+            'Community Challenge Completed',
+            res.rewards.xp || 0,
+            res.rewards.gold || 0
+          );
+        }
+      }
       sound.playQuestComplete();
       void refreshCardsState();
       void refreshIdentityState();
