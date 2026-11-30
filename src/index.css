@@ -408,6 +408,185 @@ textarea:focus-visible {
   will-change: transform;
 }
 
+/* ==========================================================================
+   DISCORD NITRO + CYBERPUNK GAMING ANIMATION & GLOW LAYER
+   ========================================================================== */
+:root {
+  --cyber-purple: #A855F7;
+  --cyber-violet: #8B5CF6;
+  --cyber-blue: #1677FF;
+  --cyber-cyan: #00D9FF;
+  --cyber-pink: #EC4899;
+  --cyber-gold: #FBBF24;
+}
+
+@keyframes cyberPlasmaSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nitroBannerShift {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scale(1.05);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.12);
+    opacity: 0.96;
+  }
+}
+
+@keyframes cyberPulseGlow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes cyberGridPan {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 32px, 0);
+  }
+}
+
+@keyframes cyberXpSparkPulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes nitroHoloSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.cyber-grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(168, 85, 247, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 217, 255, 0.08) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.cyber-card-hover {
+  position: relative;
+  transition: transform 200ms var(--lq-ease),
+              border-color 200ms var(--lq-ease),
+              box-shadow 220ms var(--lq-ease);
+}
+
+.cyber-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(168, 85, 247, 0.58);
+  box-shadow:
+    0 18px 42px -14px rgba(4, 6, 22, 0.95),
+    0 0 26px -10px rgba(168, 85, 247, 0.42),
+    0 0 18px -10px rgba(0, 217, 255, 0.35);
+}
+
+.cyber-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 150ms var(--lq-ease),
+              box-shadow 200ms var(--lq-ease),
+              border-color 200ms var(--lq-ease),
+              filter 200ms var(--lq-ease);
+}
+
+.cyber-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  transition: transform 520ms var(--lq-ease);
+}
+
+.cyber-btn:hover:not(:disabled)::after {
+  transform: translateX(280%) skewX(-18deg);
+}
+
+.cyber-btn:hover:not(:disabled) {
+  box-shadow: 0 0 22px -6px rgba(168, 85, 247, 0.55), 0 0 16px -6px rgba(0, 217, 255, 0.48);
+}
+
+.cyber-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.nitro-plasma-ring {
+  animation: cyberPlasmaSpin 6s linear infinite;
+  will-change: transform;
+}
+
+.nitro-plasma-ring-slow {
+  animation: cyberPlasmaSpin 14s linear infinite;
+  will-change: transform;
+}
+
+.nitro-banner-aura {
+  animation: nitroBannerShift 12s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nitro-rarity-pulse {
+  animation: cyberPulseGlow 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nitro-holo-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.nitro-holo-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(168, 85, 247, 0.14) 35%,
+    rgba(0, 217, 255, 0.18) 65%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nitro-holo-card:hover::before {
+  animation: nitroHoloSweep 0.9s var(--lq-ease) forwards;
+}
+
+.cyber-xp-spark {
+  animation: cyberXpSparkPulse 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-breathe,
   .animate-runic-ring,
@@ -418,10 +597,21 @@ textarea:focus-visible {
   .lq-aurora-drift,
   .lq-aurora-drift-slow,
   .lq-skeleton,
-  .lq-shimmer-bar::after {
+  .lq-shimmer-bar::after,
+  .nitro-plasma-ring,
+  .nitro-plasma-ring-slow,
+  .nitro-banner-aura,
+  .nitro-rarity-pulse,
+  .cyber-xp-spark {
     animation: none !important;
   }
-  .lq-card-interactive:hover {
+  .lq-card-interactive:hover,
+  .cyber-card-hover:hover {
     transform: none;
   }
+  .cyber-btn::after,
+  .nitro-holo-card::before {
+    display: none;
+  }
 }
+

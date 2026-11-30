@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import gsap from 'gsap';
 import { useGame } from '../../context/GameContext';
 import { getHeroById, mapClassToDefaultHeroId } from '../../data/heroesData';
 import type {
@@ -30,6 +32,12 @@ import {
 import { PresenceBadge } from '../Brand/PresenceBadge';
 import { formatLastActiveRelative } from '../../utils/presence';
 import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
+import { NitroAnimatedBanner } from '../Profile/NitroProfilePrimitives';
+import {
+  NITRO_PROFILE_THEMES,
+  normalizeNitroProfile,
+  resolveProfileRarityTier,
+} from '../../data/nitroProfileThemes';
 import {
   X,
   UserPlus,
@@ -105,6 +113,8 @@ export const PublicProfileModal: React.FC = () => {
   const [favoriteCardIds, setFavoriteCardIds] = useState<string[]>([]);
   const [publicTrophyState, setPublicTrophyState] = useState<TrophyShowcaseState | null>(null);
 
+  const prefersReduced = useReducedMotion();
+  const profileStageRef = useRef<HTMLDivElement | null>(null);
   const [endorseCategory, setEndorseCategory] = useState<EndorsementCategory>('helpfulness');
   const [endorseNote, setEndorseNote] = useState('');
   const [showReportBox, setShowReportBox] = useState(false);
@@ -181,6 +191,21 @@ export const PublicProfileModal: React.FC = () => {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [selectedPublicProfileId, closePublicProfile]);
+
+  useEffect(() => {
+    if (prefersReduced || !profile?.player || !profileStageRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.pub-profile-animate', {
+        y: 12,
+        opacity: 0,
+        duration: 0.35,
+        stagger: 0.06,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    }, profileStageRef);
+    return () => ctx.revert();
+  }, [profile?.player?.id, prefersReduced]);
 
   const myManagedGuild = guilds.find(
     g => g.isMember && (g.myRole === 'leader' || g.myRole === 'officer')
@@ -345,6 +370,17 @@ export const PublicProfileModal: React.FC = () => {
           }))
     : [];
 
+  const playerNitro = normalizeNitroProfile(
+    isSelfProfile ? user?.nitroProfile : player?.nitroProfile
+  );
+  const playerNitroTheme = NITRO_PROFILE_THEMES[playerNitro.themeId];
+  const playerRarity = resolveProfileRarityTier({
+    level: player?.level ?? 1,
+    prestigeTier: identitySummary?.prestigeTier ?? 0,
+    hasLegendTitle: Boolean(playerEquippedLegend),
+    nitroThemeId: playerNitro.themeId,
+  });
+
   return (
     <RpgModalWrapper
       isOpen={Boolean(selectedPublicProfileId)}
@@ -355,13 +391,28 @@ export const PublicProfileModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Player Profile"
-        className="w-full max-h-[90vh] overflow-y-auto lq-surface-elevated rounded-2xl"
+        className="w-full max-h-[90vh] overflow-y-auto bg-[#070B1E]/98 border-2 rounded-2xl shadow-[0_26px_70px_-14px_rgba(168,85,247,0.45)]"
+        style={{ borderColor: `${playerNitroTheme.primaryHex}65` }}
       >
         {/* Header Bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#0A1930]/95 backdrop-blur-md border-b border-[#1E3A63]">
-          <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] tracking-wide">
-            Champion Profile
-          </h2>
+        <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-[#06091E]/95 backdrop-blur-xl border-b border-[#A855F7]/30">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] tracking-wide">
+              Champion Profile
+            </h2>
+            {player && (
+              <span
+                className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border"
+                style={{
+                  color: playerNitroTheme.accentHex,
+                  borderColor: `${playerNitroTheme.primaryHex}65`,
+                  backgroundColor: `${playerNitroTheme.primaryHex}18`,
+                }}
+              >
+                {playerRarity}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={closePublicProfile}
@@ -426,13 +477,25 @@ export const PublicProfileModal: React.FC = () => {
               )}
             </div>
           ) : player ? (
-            <>
+            <div ref={profileStageRef} className="space-y-6">
+              {/* Nitro Animated Banner Header */}
+              <div className="pub-profile-animate -mx-6 -mt-6 overflow-hidden">
+                <NitroAnimatedBanner
+                  bannerPresetId={playerNitro.bannerPresetId}
+                  customBannerUrl={playerNitro.customBannerUrl}
+                  rarityTier={playerRarity}
+                  heightClassName="h-28"
+                />
+              </div>
+
               {/* Identity Summary */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#1E3A63]">
-                <div className="flex items-center gap-4 min-w-0">
+              <div className="pub-profile-animate -mt-12 relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#1E3A63]">
+                <div className="flex items-end gap-4 min-w-0">
                   <Character2DAvatar
                     characterClass={player.characterClass}
                     appearance={publicAppearance}
+                    customAvatarUrl={playerNitro.customAvatarUrl}
+                    nitroFrameId={playerNitro.frameId}
                     size="md"
                     prestigeTier={identitySummary?.prestigeTier ?? 0}
                   />
@@ -634,7 +697,7 @@ export const PublicProfileModal: React.FC = () => {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="pub-profile-animate space-y-6">
                   {/* Guild Affiliation */}
                   {player.showGuild !== false && player.guild && (
                     <div className="flex items-center justify-between p-4 rounded-xl bg-[#061225] border border-[#1E3A63]">
@@ -1076,7 +1139,7 @@ export const PublicProfileModal: React.FC = () => {
                   )}
                 </div>
               )}
-            </>
+            </div>
           ) : null}
         </div>
       </div>

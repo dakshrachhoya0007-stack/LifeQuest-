@@ -7,6 +7,7 @@ import {
   type FighterEntity,
   type FloatingCombatText,
   type ShadowFighterAnimState,
+  type ShadowHazardZone,
   type ShadowParticle,
   type ShadowProjectile,
   type SlashArcEffect,
@@ -596,18 +597,33 @@ export function drawShadowFighter(
     ctx.fill();
   }
 
-  // Boss Phase 2 Aura
-  if (fighter.isBoss && fighter.phase === 2 && !isGhost) {
-    const pulse = 0.25 + Math.sin(fighter.animTime * 7) * 0.1;
-    const aura = ctx.createRadialGradient(0, -56, 8, 0, -56, 75);
-    aura.addColorStop(0, `${fighter.eyeHex}55`);
+  // Boss Phase 2 / Phase 3 Aura & Mini-Boss Halo
+  if (((fighter.isBoss && fighter.phase >= 2) || fighter.isMiniBoss) && !isGhost) {
+    const isPhase3 = fighter.isBoss && fighter.phase === 3;
+    const auraColor = isPhase3 ? '#F43F5E' : fighter.eyeHex;
+    const pulse = (isPhase3 ? 0.42 : 0.28) + Math.sin(fighter.animTime * (isPhase3 ? 11 : 7)) * 0.12;
+    const radius = isPhase3 ? 92 : fighter.isBoss ? 78 : 58;
+    const aura = ctx.createRadialGradient(0, -56, 8, 0, -56, radius);
+    aura.addColorStop(0, `${auraColor}66`);
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.save();
     ctx.globalAlpha = pulse;
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, -56, 75, 0, Math.PI * 2);
+    ctx.arc(0, -56, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  // Punishable Vulnerability Window Highlight (after Parry or Heavy/Special Recovery)
+  if (!fighter.isPlayer && fighter.vulnerabilityTimer > 0 && !isGhost) {
+    ctx.save();
+    ctx.strokeStyle = '#FBBF24';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.arc(0, -50, 44 + Math.sin(fighter.animTime * 16) * 3, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -816,6 +832,13 @@ export function drawShadowFighter(
   ctx.restore();
 }
 
+export interface AmbushPortalVisual {
+  x: number;
+  remainingSec: number;
+  maxSec: number;
+  color: string;
+}
+
 export interface ShadowRenderFrameInput {
   ctx: CanvasRenderingContext2D;
   timeSec: number;
@@ -824,6 +847,8 @@ export interface ShadowRenderFrameInput {
   player: FighterEntity;
   enemies: FighterEntity[];
   projectiles: ShadowProjectile[];
+  hazards?: ShadowHazardZone[];
+  ambushPortals?: AmbushPortalVisual[];
   particles: ShadowParticle[];
   slashArcs: SlashArcEffect[];
   afterimages: AfterimageGhost[];
@@ -841,6 +866,8 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
     player,
     enemies,
     projectiles,
+    hazards = [],
+    ambushPortals = [],
     particles,
     slashArcs,
     afterimages,
@@ -1042,6 +1069,77 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
     ctx.beginPath();
     ctx.arc(proj.x, proj.y, proj.radius * 0.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  // 9b. Telegraphed Ground Hazards & AoE Shockwave Zones
+  for (const haz of hazards) {
+    ctx.save();
+    if (!haz.detonated) {
+      const chargePct = Math.min(1, haz.elapsedSec / Math.max(0.05, haz.warningSec));
+      ctx.strokeStyle = haz.color;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.ellipse(haz.x, haz.y + 2, haz.radius, 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = `${haz.color}33`;
+      ctx.beginPath();
+      ctx.ellipse(
+        haz.x,
+        haz.y + 2,
+        Math.max(6, haz.radius * chargePct),
+        Math.max(3, 14 * chargePct),
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      if (haz.label) {
+        ctx.font = '800 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FDE68A';
+        ctx.fillText(haz.label, haz.x, haz.y - 18);
+      }
+    } else {
+      const burstAlpha = Math.max(0, 1 - (haz.elapsedSec - haz.warningSec) / Math.max(0.08, haz.activeSec));
+      ctx.globalAlpha = burstAlpha;
+      const beam = ctx.createLinearGradient(haz.x, haz.y - 155, haz.x, haz.y + 6);
+      beam.addColorStop(0, 'rgba(255,255,255,0)');
+      beam.addColorStop(0.5, `${haz.color}AA`);
+      beam.addColorStop(1, '#FFFFFF');
+      ctx.fillStyle = beam;
+      ctx.fillRect(haz.x - haz.radius * 0.72, haz.y - 155, haz.radius * 1.44, 160);
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(haz.x, haz.y + 2, haz.radius, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 9c. Ambush Portal Spawn Warnings
+  for (const portal of ambushPortals) {
+    const prog = 1 - Math.max(0, portal.remainingSec) / Math.max(0.1, portal.maxSec);
+    ctx.save();
+    ctx.strokeStyle = portal.color;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = portal.color;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.ellipse(portal.x, GROUND_Y - 46, 22 + prog * 14, 52, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = `${portal.color}28`;
+    ctx.fill();
+    ctx.font = '900 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FCA5A5';
+    ctx.fillText('AMBUSH!', portal.x, GROUND_Y - 108);
     ctx.restore();
   }
 

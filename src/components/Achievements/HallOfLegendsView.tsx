@@ -231,14 +231,14 @@ export const HallOfLegendsView: React.FC = () => {
           return (
             <RpgStaggerItem key={entry.id}>
               <div
-                className={`h-full rounded-2xl border p-5 flex flex-col justify-between transition-all ${
+                className={`cyber-card-hover nitro-holo-card h-full rounded-2xl border p-5 flex flex-col justify-between transition-all ${
                   entry.eligibleToClaim
-                    ? 'bg-gradient-to-b from-[#102440] to-[#0A1930] border-[#F59E0B]/75 shadow-[0_14px_34px_-12px_rgba(245,158,11,0.22)]'
+                    ? 'bg-gradient-to-b from-[#1B123F] to-[#080E27] border-[#FBBF24]/80 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.3)]'
                     : isClaimed
                     ? entry.ownedByCurrentUser
-                      ? 'bg-gradient-to-b from-[#102440] to-[#0A1930] border-[#10B981]/50'
-                      : 'bg-[#0A1930]/85 border-[#1E3A63] opacity-90'
-                    : `bg-[#0A1930] ${rarityMeta.borderClass}`
+                      ? 'bg-gradient-to-b from-[#0E1E38] to-[#070B1E] border-[#10B981]/60'
+                      : 'bg-[#070B1E]/88 border-[#1E3A63] opacity-90'
+                    : `bg-[#080D24] ${rarityMeta.borderClass}`
                 }`}
               >
                 <div>

@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import gsap from 'gsap';
 import { useGame } from '../../context/GameContext';
 import { getHeroById, RPG_ATTRIBUTE_META } from '../../data/heroesData';
+import { getHeroArtwork } from '../../assets/images';
 import {
   EXERCISE_COUNTER_CATALOG,
   reconcileExerciseCounters,
@@ -24,17 +27,27 @@ import {
   Zap,
   Sparkles,
   Target,
+  Palette,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { Character2DAvatar } from './Character2DAvatar';
 import { TrophyShowcasePanel } from './TrophyShowcasePanel';
-import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
+import { FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
   AnimatedCounter,
   AnimatedProgressBar,
   RpgScrollReveal,
   RpgSubTabTransition,
 } from '../Motion/RpgMotionPrimitives';
+import {
+  NitroAnimatedBanner,
+  NitroProfileCustomizerModal,
+} from '../Profile/NitroProfilePrimitives';
+import {
+  NITRO_PROFILE_THEMES,
+  normalizeNitroProfile,
+  resolveProfileRarityTier,
+} from '../../data/nitroProfileThemes';
 
 export const CharacterView: React.FC = () => {
   const {
@@ -57,7 +70,37 @@ export const CharacterView: React.FC = () => {
     rivalsState,
     skillTreeState,
     fitnessSessions,
+    updateUser,
+    myEffectivePresence,
   } = useGame();
+
+  const prefersReduced = useReducedMotion();
+  const [showNitroStudio, setShowNitroStudio] = useState(false);
+  const heroStageCardRef = useRef<HTMLDivElement | null>(null);
+
+  const nitro = normalizeNitroProfile(user?.nitroProfile);
+  const nitroTheme = NITRO_PROFILE_THEMES[nitro.themeId];
+  const heroArtwork = getHeroArtwork(selectedHeroId, user?.characterClass);
+  const profileRarity = resolveProfileRarityTier({
+    level: stats.level,
+    hasLegendTitle: Boolean(user?.legendTitle),
+    nitroThemeId: nitro.themeId,
+  });
+
+  useEffect(() => {
+    if (prefersReduced || !heroStageCardRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from(heroStageCardRef.current, {
+        y: 16,
+        opacity: 0,
+        scale: 0.985,
+        duration: 0.45,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+    }, heroStageCardRef);
+    return () => ctx.revert();
+  }, [prefersReduced]);
 
   const separateCounterSummary = React.useMemo(() => {
     const reconciled = reconcileExerciseCounters(stats.exerciseCounters, fitnessSessions);
@@ -161,35 +204,74 @@ export const CharacterView: React.FC = () => {
           <TrophyShowcasePanel />
         ) : (
           <div className="space-y-9">
-            {/* 1. HERO COMMAND STAGE — Premium Gaming RPG Identity & Progression */}
-            <FeatureBanner themeId="character" className="relative overflow-hidden">
-              {/* Subtle Tactical Grid Accent */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-20"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(to right, rgba(0,217,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,217,255,0.08) 1px, transparent 1px)',
-                  backgroundSize: '36px 36px',
-                  maskImage: 'radial-gradient(ellipse 80% 70% at 85% 20%, #000 10%, transparent 75%)',
-                  WebkitMaskImage:
-                    'radial-gradient(ellipse 80% 70% at 85% 20%, #000 10%, transparent 75%)',
-                }}
-              />
+            {/* 1. HERO COMMAND STAGE — Discord Nitro + Cyberpunk RPG Profile */}
+            <div
+              ref={heroStageCardRef}
+              className="relative rounded-3xl overflow-hidden border-2 transition-all duration-300"
+              style={{
+                background: nitroTheme.surfaceBg,
+                borderColor: `${nitroTheme.primaryHex}80`,
+                boxShadow: `0 22px 60px -14px rgba(${nitroTheme.glowRgba}, 0.48)`,
+              }}
+            >
+              {/* Animated Nitro Profile Banner */}
+              <NitroAnimatedBanner
+                bannerPresetId={nitro.bannerPresetId}
+                customBannerUrl={nitro.customBannerUrl}
+                rarityTier={profileRarity}
+                heightClassName="h-36 sm:h-44"
+              >
+                <div className="relative z-10 h-full px-6 py-4 flex items-start justify-between gap-3">
+                  <span
+                    className="px-2.5 py-1 rounded-lg bg-[#050816]/80 border text-[10px] font-mono font-bold uppercase tracking-wider backdrop-blur-sm"
+                    style={{
+                      color: nitroTheme.accentHex,
+                      borderColor: `${nitroTheme.primaryHex}65`,
+                    }}
+                  >
+                    {profileRarity.toUpperCase()} · {nitroTheme.name}
+                  </span>
 
-              <div className="relative z-10 flex flex-col lg:flex-row items-center lg:items-stretch gap-7 lg:gap-9">
-                {/* Left Portrait Stage + Level Crest */}
+                  <button
+                    type="button"
+                    onClick={() => setShowNitroStudio(true)}
+                    className="cyber-btn px-3.5 py-1.5 rounded-xl bg-[#050816]/85 border border-[#A855F7]/65 hover:border-[#00D9FF] text-xs font-bold text-[#F2F7FF] inline-flex items-center gap-1.5 backdrop-blur-md shadow-[0_0_20px_rgba(168,85,247,0.35)] cursor-pointer"
+                  >
+                    <Palette className="w-3.5 h-3.5 text-[#E879F9]" />
+                    Customize Nitro Profile
+                  </button>
+                </div>
+              </NitroAnimatedBanner>
+
+              <div className="relative z-10 px-6 sm:px-8 pb-7 -mt-16 sm:-mt-20 flex flex-col lg:flex-row items-center lg:items-stretch gap-7 lg:gap-9">
+                {/* Left Portrait Stage + Animated Frame + Level Crest */}
                 <div className="relative flex flex-col items-center justify-center shrink-0">
-                  <div className="relative p-2 rounded-3xl bg-gradient-to-b from-[#00D9FF]/35 via-[#1677FF]/25 to-transparent border border-[#00D9FF]/30 shadow-[0_0_32px_rgba(0,217,255,0.16)]">
+                  <div
+                    className={`relative p-2 rounded-3xl border shadow-2xl ${
+                      profileRarity === 'legendary' || profileRarity === 'epic'
+                        ? 'nitro-holo-card'
+                        : 'bg-[#070B1E]/90'
+                    }`}
+                    style={{
+                      borderColor: `${nitroTheme.primaryHex}70`,
+                      boxShadow: `0 0 34px rgba(${nitroTheme.glowRgba}, 0.32)`,
+                    }}
+                  >
                     <Character2DAvatar
                       heroId={selectedHeroId}
                       characterClass={user?.characterClass}
                       appearance={cosmeticsState?.appearance}
+                      customAvatarUrl={nitro.customAvatarUrl}
+                      nitroFrameId={nitro.frameId}
+                      presenceStatus={myEffectivePresence}
                       size="xl"
                       showBannerBackdrop
                     />
                     {/* Level Shield Emblem Overlay */}
-                    <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-xl bg-[#061225] border border-[#00D9FF]/70 shadow-[0_6px_18px_rgba(2,8,20,0.9)] flex items-center gap-2 whitespace-nowrap">
+                    <div
+                      className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-xl bg-[#050816] border shadow-[0_6px_18px_rgba(2,8,20,0.9)] flex items-center gap-2 whitespace-nowrap z-20"
+                      style={{ borderColor: `${nitroTheme.secondaryHex}95` }}
+                    >
                       <span className="text-[10px] font-mono uppercase tracking-widest text-[#38D9F5]">
                         LV
                       </span>
@@ -205,10 +287,13 @@ export const CharacterView: React.FC = () => {
                 </div>
 
                 {/* Right Core Identity & Dual XP / Rank Rails */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between gap-6 text-center lg:text-left pt-2 lg:pt-0">
+                <div className="flex-1 min-w-0 flex flex-col justify-between gap-6 text-center lg:text-left pt-4 lg:pt-14">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                      <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#00D9FF] font-bold">
+                      <span
+                        className="text-[11px] font-mono uppercase tracking-[0.2em] font-bold"
+                        style={{ color: nitroTheme.accentHex }}
+                      >
                         {heroDef.archetype}
                       </span>
                       {heroLocked && (
@@ -353,7 +438,7 @@ export const CharacterView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowHeroSelectModal(true)}
-                          className="lq-btn lq-btn-gold px-4 py-2 text-xs font-bold font-['Cinzel'] rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                          className="cyber-btn lq-btn-gold px-4 py-2 text-xs font-bold font-['Cinzel'] rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Users className="w-3.5 h-3.5" />
                           Choose Champion
@@ -361,8 +446,16 @@ export const CharacterView: React.FC = () => {
                       )}
                       <button
                         type="button"
+                        onClick={() => setShowNitroStudio(true)}
+                        className="cyber-btn px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#140E33] border border-[#A855F7]/60 text-[#E879F9] hover:border-[#00D9FF] hover:text-[#F2F7FF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Palette className="w-3.5 h-3.5" />
+                        Nitro Studio
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setCharacterSubTab('trophies')}
-                        className="lq-btn lq-btn-secondary px-3.5 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                        className="cyber-btn lq-btn-secondary px-3.5 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Trophy className="w-3.5 h-3.5 text-[#FBBF24]" />
                         Trophy Vault
@@ -370,16 +463,28 @@ export const CharacterView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setActiveTab('settings')}
-                        className="lq-btn lq-btn-primary px-4 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                        className="cyber-btn px-4 py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 text-[#F2F7FF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <Edit className="w-3.5 h-3.5 text-[#00D9FF]" />
+                        <Edit className="w-3.5 h-3.5" />
                         Edit Profile
                       </button>
                     </div>
                   </div>
                 </div>
               </div>
-            </FeatureBanner>
+            </div>
+
+            <NitroProfileCustomizerModal
+              isOpen={showNitroStudio}
+              onClose={() => setShowNitroStudio(false)}
+              currentConfig={user?.nitroProfile}
+              heroName={user?.characterName || user?.username || heroDef.name}
+              heroTitle={`${heroDef.name} · ${stats.aetherRank}`}
+              heroArtwork={heroArtwork}
+              level={stats.level}
+              presenceStatus={myEffectivePresence}
+              onSave={config => updateUser({ nitroProfile: config })}
+            />
 
             {/* 2. LAYERED TELEMETRY SPLIT: Combat Readiness (Left) + Lifetime Heroic Record (Right) */}
             <RpgScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-9 items-start">

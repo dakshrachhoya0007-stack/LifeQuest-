@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { getHeroArtwork } from '../../assets/images';
 import { COSMETICS_CATALOG } from '../../data/expansionData';
+import {
+  NITRO_AVATAR_FRAMES,
+  sanitizeAnimatedMediaUrl,
+} from '../../data/nitroProfileThemes';
 import type {
   CharacterAppearance,
   CollectibleCardDef,
+  NitroAvatarFrameId,
   PlayableHeroId,
   PresenceStatus,
 } from '../../types/game';
@@ -18,6 +23,8 @@ interface Character2DAvatarProps {
   presenceStatus?: PresenceStatus;
   prestigeTier?: number;
   showBannerBackdrop?: boolean;
+  customAvatarUrl?: string | null;
+  nitroFrameId?: NitroAvatarFrameId;
   className?: string;
 }
 
@@ -35,10 +42,20 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
   size = 'lg',
   presenceStatus,
   showBannerBackdrop = false,
+  customAvatarUrl,
+  nitroFrameId,
   className = '',
 }) => {
   const prefersReduced = useReducedMotion();
   const artwork = getHeroArtwork(heroId, characterClass);
+  const safeCustom = sanitizeAnimatedMediaUrl(customAvatarUrl);
+  const [imgSrc, setImgSrc] = useState(safeCustom || artwork);
+
+  useEffect(() => {
+    setImgSrc(safeCustom || artwork);
+  }, [safeCustom, artwork]);
+
+  const nitroFrame = nitroFrameId ? NITRO_AVATAR_FRAMES[nitroFrameId] : null;
   const frameItem = appearance?.frameId
     ? COSMETICS_CATALOG.find(c => c.id === appearance.frameId)
     : COSMETICS_CATALOG.find(c => c.id === 'frame_bronze_crest');
@@ -59,13 +76,29 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
     : null;
 
   const dims = SIZE_MAP[size];
-  const frameColor = frameItem?.accentHex || '#1677FF';
+  const frameColor = nitroFrame?.accentHex || frameItem?.accentHex || '#1677FF';
   const frameSecondary = frameItem?.primaryHex || '#0A1930';
-  const auraColor = auraItem?.primaryHex || '#00D9FF';
+  const auraColor = nitroFrame?.accentHex || auraItem?.primaryHex || '#00D9FF';
   const colorAccent = colorItem?.accentHex || outfitItem?.accentHex || '#38D9F5';
 
   return (
     <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
+      {nitroFrame && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-1 ${dims.radius} opacity-90 overflow-hidden`}
+          style={{
+            boxShadow: `0 0 24px -4px ${nitroFrame.glowColor}`,
+          }}
+        >
+          <div
+            className={`w-full h-full ${
+              prefersReduced ? '' : nitroFrame.isRare ? 'nitro-plasma-ring' : 'nitro-plasma-ring-slow'
+            }`}
+            style={{ background: nitroFrame.ringGradient }}
+          />
+        </div>
+      )}
       {showBannerBackdrop && bannerItem && (
         <div
           aria-hidden="true"
@@ -124,9 +157,12 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
         )}
 
         <img
-          src={artwork}
+          src={imgSrc}
           alt={characterClass ? `${characterClass} portrait` : 'Hero portrait'}
           referrerPolicy="no-referrer"
+          onError={() => {
+            if (imgSrc !== artwork) setImgSrc(artwork);
+          }}
           className="w-full h-full object-cover object-top"
         />
 

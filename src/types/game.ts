@@ -119,6 +119,7 @@ export interface UserAccount {
   legendTitleStyle?: GlobalTitleStyle | null;
   legendEmblem?: string | null;
   legendAchievementId?: string | null;
+  nitroProfile?: NitroProfileConfig;
 }
 
 export interface ExerciseCounterEntry {
@@ -808,6 +809,7 @@ export interface PublicPlayerProfile {
       description: string;
     }>;
     reputationScore?: number;
+    nitroProfile?: NitroProfileConfig;
     reputationTier?: string;
     joinedAt?: string | null;
   };
@@ -2861,6 +2863,8 @@ export interface SeasonalStatsRecap {
 // --- LEVEL-BASED DUNGEONS (2D SHADOW COMBAT DUNGEON SYSTEM) ---
 export type DungeonCombatAction = 'punch' | 'leg_attack' | 'defence_step_back';
 
+export type DungeonDifficultyTier = 'normal' | 'hard' | 'nightmare' | 'hell';
+
 export type ShadowFighterAnimState =
   | 'idle'
   | 'walk'
@@ -2946,9 +2950,12 @@ export interface ShadowDungeonEnemySpec {
   def: number;
   speed: number;
   isBoss: boolean;
+  isMiniBoss?: boolean;
+  spawnWave?: 1 | 2;
   signatureName?: string;
   signatureTelegraph?: string;
   phase2Threshold?: number;
+  phase3Threshold?: number;
 }
 
 export interface ShadowDungeonRoomSpec {
@@ -2957,6 +2964,8 @@ export interface ShadowDungeonRoomSpec {
   roomName: string;
   subtitle: string;
   enemies: ShadowDungeonEnemySpec[];
+  hazardsEnabled?: boolean;
+  ambushWarningText?: string;
   cleared: boolean;
 }
 
@@ -2974,6 +2983,9 @@ export interface DungeonBossSpec {
   realmName: string;
   artworkKey: 'void_stalker' | 'mountain_titan' | 'abyssal_hydra' | 'dune_sovereign' | 'void_sovereign';
   difficulty: string;
+  difficultyTier?: DungeonDifficultyTier;
+  difficultyLabel?: string;
+  rewardMult?: number;
   element: string;
   bossMaxHp: number;
   bossAtk: number;
@@ -3004,6 +3016,7 @@ export interface DungeonEncounterState {
   realmName: string;
   artworkKey: DungeonBossSpec['artworkKey'];
   difficulty: string;
+  difficultyTier?: DungeonDifficultyTier;
   element: string;
   tierNumber: number;
   tierRangeLabel: string;
@@ -3024,7 +3037,7 @@ export interface DungeonEncounterState {
   comboCount: number;
   telegraphActive: boolean;
   telegraphText: string | null;
-  phase?: 1 | 2;
+  phase?: 1 | 2 | 3;
   adaptedStrike?: DungeonCombatAction | null;
   bossGuarding?: boolean;
   status: 'active' | 'victory' | 'defeat';
@@ -3040,6 +3053,7 @@ export interface DungeonStatePayload {
   totalWins: number;
   totalEnemiesDefeated?: number;
   totalBossesDefeated?: number;
+  difficultyTier?: DungeonDifficultyTier;
   equippedWeaponId: string;
   equippedArmorId: string;
   unlockedWeaponIds: string[];
@@ -3083,3 +3097,48 @@ export interface ShadowRoomClearResult {
   error?: string;
   state?: DungeonStatePayload;
 }
+
+export type NitroProfileThemeId =
+  | 'cyber-night'
+  | 'nitro-synth'
+  | 'crimson-overdrive'
+  | 'emerald-matrix'
+  | 'solar-sovereign'
+  | 'aether-prism';
+
+export type NitroBannerPresetId =
+  | 'cyber-aurora'
+  | 'synth-grid'
+  | 'plasma-rift'
+  | 'solar-flare'
+  | 'void-matrix';
+
+export type NitroAvatarFrameId =
+  | 'cyber-pulse'
+  | 'nitro-plasma'
+  | 'crimson-reactor'
+  | 'legendary-aegis'
+  | 'holo-prismatic';
+
+export interface NitroProfileConfig {
+  themeId: NitroProfileThemeId;
+  bannerPresetId: NitroBannerPresetId;
+  frameId: NitroAvatarFrameId;
+  customAvatarUrl?: string | null;
+  customBannerUrl?: string | null;
+}
+
+export type CyberToastRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'levelup';
+
+export interface CyberToastPayload {
+  id?: string;
+  title: string;
+  message: string;
+  rarity?: CyberToastRarity;
+  xpAmount?: number;
+  goldAmount?: number;
+  badgeText?: string;
+  navigateTab?: string;
+  durationMs?: number;
+}
+

@@ -267,10 +267,10 @@ export const NotificationCenterView: React.FC = () => {
                   return (
                     <RpgStaggerItem key={notif.id}>
                       <div
-                        className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-3 ${
+                        className={`cyber-card-hover p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-start justify-between gap-3 ${
                           isUnread
-                            ? 'bg-[#102440] border-[#00D9FF]/55 shadow-[0_0_16px_-6px_rgba(0,217,255,0.22)]'
-                            : 'bg-[#061225]/85 border-[#1E3A63] opacity-85 hover:border-[#1677FF]/70'
+                            ? 'bg-gradient-to-r from-[#150F38] via-[#0B1638] to-[#080E27] border-[#A855F7]/65 shadow-[0_0_20px_-6px_rgba(168,85,247,0.35)]'
+                            : 'bg-[#070B1E]/88 border-[#1E3A63] opacity-90 hover:border-[#00D9FF]/65'
                         }`}
                       >
                         <button

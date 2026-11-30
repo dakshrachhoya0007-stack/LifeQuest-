@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import gsap from 'gsap';
 import {
   Dumbbell,
   Flame,
@@ -30,7 +32,8 @@ import { AtmosphereParticlesCanvas } from './AtmosphereParticlesCanvas';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { useGame } from '../../context/GameContext';
 import { AnimatedCounter, AnimatedProgressBar } from '../Motion/RpgMotionPrimitives';
-import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
+import { NitroAnimatedAvatarFrame } from '../Profile/NitroProfilePrimitives';
+import { NITRO_PROFILE_THEMES, normalizeNitroProfile } from '../../data/nitroProfileThemes';
 
 interface HeroCommandStageProps {
   user: UserAccount | null;
@@ -78,14 +81,34 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
   equippedSecondaryTitle,
   unreadNotificationsCount = 0,
 }) => {
-  const { equippedLegendMap } = useGame();
+  const { equippedLegendMap, myEffectivePresence } = useGame();
+  const prefersReduced = useReducedMotion();
   const [showAttributeSources, setShowAttributeSources] = useState(false);
+  const stageRef = useRef<HTMLElement | null>(null);
 
   const heroDef = useMemo(() => getHeroById(selectedHeroId), [selectedHeroId]);
   const heroArtSrc = useMemo(
     () => getHeroArtwork(selectedHeroId, user?.characterClass),
     [selectedHeroId, user?.characterClass]
   );
+  const nitro = useMemo(() => normalizeNitroProfile(user?.nitroProfile), [user?.nitroProfile]);
+  const nitroTheme = NITRO_PROFILE_THEMES[nitro.themeId];
+  const commandAvatarSrc = nitro.customAvatarUrl || heroArtSrc;
+
+  useEffect(() => {
+    if (prefersReduced || !stageRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.hero-stage-stagger', {
+        y: 14,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+    }, stageRef);
+    return () => ctx.revert();
+  }, [prefersReduced]);
 
   const equippedLegend = user
     ? user.legendTitle
@@ -123,49 +146,56 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
     ...RPG_ATTRIBUTE_META.map(m => rpgAttributes[m.key] + 8)
   );
 
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
   return (
     <section
+      ref={stageRef}
       data-tutorial-id="castle-courtyard"
       aria-label="Character Command Center"
-      className="relative rounded-2xl overflow-hidden border border-[#1E3A63] bg-[#0A1930] shadow-[0_22px_50px_-16px_rgba(2,8,20,0.92)]"
+      className="relative rounded-2xl overflow-hidden border border-[#A855F7]/35 bg-[#070B1E] shadow-[0_22px_58px_-14px_rgba(168,85,247,0.28),0_18px_46px_-16px_rgba(2,8,20,0.95)]"
     >
-      {/* Layered Atmospheric Citadel Backdrop */}
+      {/* Layered Cyberpunk + Atmospheric Citadel Backdrop */}
       <div className="absolute inset-0 pointer-events-none select-none">
         <img
           src={aetheriaCitadelKingdomImg}
           alt="Aetheria Sanctuary Vista"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center opacity-18 scale-105 filter blur-[1px]"
+          className="w-full h-full object-cover object-center opacity-16 scale-105 filter blur-[1px]"
         />
+        <div className="absolute inset-0 cyber-grid-backdrop opacity-25" />
         <div
           className="absolute inset-0"
           style={{
-            background: `radial-gradient(ellipse 58% 72% at 50% 48%, rgba(22, 119, 255, 0.22) 0%, rgba(10, 25, 48, 0.90) 56%, #061225 98%)`,
+            background: `radial-gradient(ellipse 60% 72% at 50% 48%, rgba(${nitroTheme.glowRgba}, 0.24) 0%, rgba(10, 16, 42, 0.90) 56%, #050816 98%)`,
           }}
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 65% 20%, rgba(0, 217, 255, 0.14) 0%, transparent 45%), radial-gradient(circle at 28% 78%, rgba(22, 119, 255, 0.16) 0%, transparent 48%)',
+              'radial-gradient(circle at 68% 18%, rgba(0, 217, 255, 0.16) 0%, transparent 46%), radial-gradient(circle at 26% 78%, rgba(168, 85, 247, 0.18) 0%, transparent 50%)',
           }}
         />
-        <AtmosphereParticlesCanvas qualityMode="rich" reducedMotion={Boolean(reducedMotion)} />
+        <AtmosphereParticlesCanvas qualityMode="rich" reducedMotion={Boolean(prefersReduced)} />
       </div>
 
       {/* TOP COMMAND HEADER: Player Identity, Level Crest & XP Progression */}
-      <div className="relative z-20 px-5 sm:px-7 py-4 border-b border-[#1E3A63] bg-[#061225]/82 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="hero-stage-stagger relative z-20 px-5 sm:px-7 py-4 border-b border-[#A855F7]/25 bg-[#06091E]/84 backdrop-blur-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div
-            className="w-10 h-10 rounded-xl bg-[#0A1930] border border-[#00D9FF]/45 flex items-center justify-center shrink-0"
-            aria-hidden="true"
+          <button
+            type="button"
+            onClick={() => onNavigate('character')}
+            className="shrink-0 focus:outline-none cursor-pointer"
+            title="Open Nitro Profile & Character Dossier"
           >
-            <GoldenWorldTreeEmblem className="w-6 h-6" />
-          </div>
+            <NitroAnimatedAvatarFrame
+              src={commandAvatarSrc}
+              fallbackSrc={heroArtSrc}
+              alt={heroDef.name}
+              frameId={nitro.frameId}
+              size="sm"
+              presenceStatus={myEffectivePresence}
+            />
+          </button>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -222,8 +252,8 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
               </div>
               <AnimatedProgressBar
                 percentage={xpPercent}
-                className="w-full h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
-                barClassName="bg-gradient-to-r from-[#1677FF] via-[#0099FF] to-[#00D9FF]"
+                className="w-full h-2.5 rounded-full bg-[#050816] border border-[#A855F7]/40 overflow-hidden"
+                barClassName="bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]"
               />
             </div>
           </div>
@@ -233,7 +263,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
               <button
                 type="button"
                 onClick={onOpenHeroSelect}
-                className="lq-btn-gold px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="cyber-btn lq-btn-gold px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Users className="w-3.5 h-3.5" />
                 Select Hero
@@ -242,7 +272,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('rivals')}
-              className="lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="cyber-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[#F43F5E]/60"
             >
               <Trophy className="w-3.5 h-3.5 text-[#F43F5E]" />
               Rivals
@@ -250,7 +280,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('notifications')}
-              className="lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="cyber-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:border-[#00D9FF]/70"
               title="Open Notification Center"
             >
               <Bell className="w-3.5 h-3.5 text-[#38D9F5]" />
@@ -261,9 +291,9 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('character')}
-              className="lq-btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="cyber-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 text-[#F2F7FF] shadow-[0_0_20px_rgba(168,85,247,0.4)] cursor-pointer"
             >
-              <User className="w-3.5 h-3.5 text-[#38D9F5]" />
+              <User className="w-3.5 h-3.5 text-[#F2F7FF]" />
               Profile
             </button>
           </div>
@@ -273,7 +303,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
       {/* MAIN COMMAND STAGE: Integrated 3-Column Composition (Clean Surface, Minimal Boxing) */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-[#1E3A63]/75">
         {/* LEFT COLUMN (4 cols): Champion Dossier, Rank & Bodyweight Stance */}
-        <div className="lg:col-span-4 p-5 sm:p-7 flex flex-col justify-between gap-5 order-2 lg:order-1 bg-[#0A1930]/55">
+        <div className="hero-stage-stagger lg:col-span-4 p-5 sm:p-7 flex flex-col justify-between gap-5 order-2 lg:order-1 bg-[#070B1E]/58">
           <div className="space-y-4">
             <div className="border-b border-[#1E3A63] pb-3.5">
               <div className="flex items-center justify-between gap-2">
@@ -373,23 +403,23 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
         </div>
 
         {/* CENTER COLUMN (4 cols): Full-Body Hero Centerpiece */}
-        <div className="lg:col-span-4 relative flex flex-col items-center justify-end min-h-[380px] sm:min-h-[450px] lg:min-h-[490px] py-6 px-4 order-1 lg:order-2 select-none">
+        <div className="hero-stage-stagger lg:col-span-4 relative flex flex-col items-center justify-end min-h-[380px] sm:min-h-[450px] lg:min-h-[490px] py-6 px-4 order-1 lg:order-2 select-none">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-80 rounded-full blur-3xl opacity-35"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-80 rounded-full blur-3xl opacity-40"
             style={{
-              background: `radial-gradient(circle, rgba(22, 119, 255, 0.75) 0%, rgba(0, 217, 255, 0.30) 55%, transparent 80%)`,
+              background: `radial-gradient(circle, rgba(168, 85, 247, 0.72) 0%, rgba(0, 217, 255, 0.34) 55%, transparent 80%)`,
             }}
           />
 
           {/* Subtle Rotating Runic Pedestal */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 w-60 h-60 opacity-55"
+            className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 w-60 h-60 opacity-60"
             style={{ perspective: '600px' }}
           >
-            <div className="w-full h-full rounded-full border border-[#00D9FF]/45 animate-runic-ring flex items-center justify-center shadow-[0_0_24px_rgba(22,119,255,0.32)]">
-              <div className="w-[82%] h-[82%] rounded-full border border-dashed border-[#1677FF]/70" />
+            <div className="w-full h-full rounded-full border border-[#A855F7]/55 animate-runic-ring flex items-center justify-center shadow-[0_0_28px_rgba(168,85,247,0.38)]">
+              <div className="w-[82%] h-[82%] rounded-full border border-dashed border-[#00D9FF]/75" />
             </div>
           </div>
 
@@ -423,7 +453,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
         {/* RIGHT COLUMN (4 cols): Six Character Attributes & Combat Readiness */}
         <div
           data-tutorial-id="character-attributes"
-          className="lg:col-span-4 p-5 sm:p-7 flex flex-col justify-between gap-4 order-3 bg-[#0A1930]/55"
+          className="hero-stage-stagger lg:col-span-4 p-5 sm:p-7 flex flex-col justify-between gap-4 order-3 bg-[#070B1E]/58"
         >
           <div className="space-y-3.5">
             <div className="flex items-center justify-between gap-2 border-b border-[#1E3A63] pb-3">

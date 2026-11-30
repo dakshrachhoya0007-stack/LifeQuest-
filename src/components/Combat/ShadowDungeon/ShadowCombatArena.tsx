@@ -16,10 +16,18 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type {
+  DungeonDifficultyTier,
   DungeonEncounterState,
+  ShadowDungeonEnemySpec,
   ShadowRoomClearResult,
 } from '../../../types/game';
-import { ENEMY_ARCHETYPE_META, getShadowArmorById, getShadowWeaponById } from '../../../data/shadowDungeonData';
+import {
+  ENEMY_ARCHETYPE_META,
+  getDungeonDifficultyConfig,
+  getShadowArmorById,
+  getShadowWeaponById,
+  normalizeDungeonDifficulty,
+} from '../../../data/shadowDungeonData';
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
@@ -34,13 +42,14 @@ import {
   type FloatingCombatText,
   type KeyBindingsMap,
   type PlayerCombatProfile,
+  type ShadowHazardZone,
   type ShadowParticle,
   type ShadowProjectile,
   type SlashArcEffect,
 } from './types';
 import { combatAudio } from './combatAudio';
 import { stepEnemyAI } from './enemyAI';
-import { renderShadowCombatFrame } from './shadowRenderer';
+import { renderShadowCombatFrame, type AmbushPortalVisual } from './shadowRenderer';
 import { KeybindSettingsModal } from './KeybindSettingsModal';
 import { MobileTouchControls } from './MobileTouchControls';
 
@@ -80,81 +89,120 @@ interface HudSnapshot {
   featuredEnemyHp: number;
   featuredEnemyMaxHp: number;
   featuredEnemyIsBoss: boolean;
-  bossPhase: 1 | 2;
+  bossPhase: 1 | 2 | 3;
+  difficultyTier: DungeonDifficultyTier;
   telegraphBanner: string | null;
   elapsedSec: number;
 }
 
 const GRAVITY = 1580;
 
-function createFighterEnemiesForRoom(encounter: DungeonEncounterState, roomIndex: number): FighterEntity[] {
-  const room = encounter.rooms[roomIndex];
-  if (!room) return [];
-  return room.enemies.map((spec, idx) => {
-    const meta = ENEMY_ARCHETYPE_META[spec.archetype] || ENEMY_ARCHETYPE_META.basic_warrior;
-    const bossTierTint =
-      spec.isBoss && encounter.element === 'Earth'
-        ? '#F97316'
-        : spec.isBoss && encounter.element === 'Water'
-        ? '#00D9FF'
-        : spec.isBoss && encounter.element === 'Sand'
-        ? '#FBBF24'
-        : spec.isBoss && encounter.element === 'Void'
-        ? '#E879F9'
-        : meta.rimHex;
+function createFighterFromSpec(
+  encounter: DungeonEncounterState,
+  spec: ShadowDungeonEnemySpec,
+  idx: number,
+  spawnX?: number
+): FighterEntity {
+  const meta = ENEMY_ARCHETYPE_META[spec.archetype] || ENEMY_ARCHETYPE_META.basic_warrior;
+  const difficultyTier = normalizeDungeonDifficulty(encounter.difficultyTier);
+  const bossTierTint =
+    spec.isBoss && encounter.element === 'Earth'
+      ? '#F97316'
+      : spec.isBoss && encounter.element === 'Water'
+      ? '#00D9FF'
+      : spec.isBoss && encounter.element === 'Sand'
+      ? '#FBBF24'
+      : spec.isBoss && encounter.element === 'Void'
+      ? '#E879F9'
+      : spec.isMiniBoss
+      ? '#FBBF24'
+      : meta.rimHex;
 
-    return {
-      id: spec.id,
-      name: spec.name,
-      title: spec.title,
-      isPlayer: false,
-      archetype: spec.archetype,
-      isBoss: spec.isBoss,
-      x: ARENA_WIDTH - 150 - idx * 105,
-      y: GROUND_Y - 120 - idx * 30,
-      vx: 0,
-      vy: 0,
-      facing: -1,
-      width: 46 * meta.scale,
-      height: 98 * meta.scale,
-      scale: meta.scale,
-      hp: spec.maxHp,
-      maxHp: spec.maxHp,
-      atk: spec.atk,
-      def: spec.def,
-      stamina: 100,
-      maxStamina: 100,
-      speed: spec.speed,
-      animState: 'fall',
-      animTime: 0,
-      stateTimer: 0,
-      currentAttack: null,
-      attackElapsed: 0,
-      attackHitIds: new Set<string>(),
-      comboStep: 0,
-      comboQueueTimer: 0,
-      queuedNextLight: false,
-      specialCooldown: 1.5 + idx * 0.6,
-      dodgeCooldown: 1.2,
-      iframeTimer: 0,
-      blockStaminaDrain: 0,
-      guardMeter: 100,
-      hitFlashTimer: 0,
-      hyperArmor: false,
-      phase: 1,
-      aiThinkTimer: 0.4 + idx * 0.25,
-      aiIntent: 'idle',
-      telegraphText: spec.isBoss ? `${spec.name} enters the Throne Chamber!` : null,
-      telegraphTimer: spec.isBoss ? 1.8 : 0,
-      pendingEnemyAttack: null,
-      spawnDropTimer: 0.35 + idx * 0.12,
-      weaponStyle: meta.weaponStyle,
-      armorStyle: spec.isBoss ? 'sovereign_mail' : spec.archetype === 'defensive_guardian' ? 'citadel_plate' : 'light_shroud',
-      rimHex: bossTierTint,
-      eyeHex: meta.eyeHex,
-      auraHex: bossTierTint,
-    };
-  });
+  const scale = spec.isMiniBoss ? meta.scale * 1.12 : meta.scale;
+
+  return {
+    id: spec.id,
+    name: spec.name,
+    title: spec.title,
+    isPlayer: false,
+    archetype: spec.archetype,
+    isBoss: spec.isBoss,
+    isMiniBoss: spec.isMiniBoss,
+    spawnWave: spec.spawnWave ?? 1,
+    difficultyTier,
+    x: spawnX ?? ARENA_WIDTH - 150 - idx * 105,
+    y: GROUND_Y - 120 - idx * 30,
+    vx: 0,
+    vy: 0,
+    facing: -1,
+    width: 46 * scale,
+    height: 98 * scale,
+    scale,
+    hp: spec.maxHp,
+    maxHp: spec.maxHp,
+    atk: spec.atk,
+    def: spec.def,
+    stamina: 100,
+    maxStamina: 100,
+    speed: spec.speed,
+    animState: 'fall',
+    animTime: 0,
+    stateTimer: 0,
+    currentAttack: null,
+    attackElapsed: 0,
+    attackHitIds: new Set<string>(),
+    comboStep: 0,
+    comboQueueTimer: 0,
+    queuedNextLight: false,
+    specialCooldown: 1.35 + idx * 0.55,
+    dodgeCooldown: 1.0,
+    iframeTimer: 0,
+    blockStaminaDrain: 0,
+    blockStartTimer: 0,
+    guardMeter: 100,
+    hitFlashTimer: 0,
+    hyperArmor: false,
+    vulnerabilityTimer: 0,
+    phase: 1,
+    aiThinkTimer: 0.35 + idx * 0.2,
+    aiIntent: 'idle',
+    telegraphText: spec.isBoss
+      ? `${spec.name} enters the Throne Chamber (${difficultyTier.toUpperCase()})!`
+      : spec.isMiniBoss
+      ? `Mini-Boss ${spec.name} blocks the Sanctum!`
+      : null,
+    telegraphTimer: spec.isBoss ? 1.8 : spec.isMiniBoss ? 1.4 : 0,
+    pendingEnemyAttack: null,
+    spawnDropTimer: 0.32 + idx * 0.12,
+    comboStepRemaining: 0,
+    nextComboKind: null,
+    lastBlockedHits: 0,
+    aiPatternIndex: idx,
+    weaponStyle: meta.weaponStyle,
+    armorStyle: spec.isBoss
+      ? 'sovereign_mail'
+      : spec.archetype === 'defensive_guardian' || spec.isMiniBoss
+      ? 'citadel_plate'
+      : 'light_shroud',
+    rimHex: bossTierTint,
+    eyeHex: meta.eyeHex,
+    auraHex: bossTierTint,
+  };
+}
+
+function splitRoomWaveEnemies(encounter: DungeonEncounterState, roomIndex: number): {
+  wave1: FighterEntity[];
+  wave2Specs: ShadowDungeonEnemySpec[];
+} {
+  const room = encounter.rooms[roomIndex];
+  if (!room) return { wave1: [], wave2Specs: [] };
+  const wave1Specs = room.enemies.filter(e => e.spawnWave !== 2);
+  const wave2Specs = room.enemies.filter(e => e.spawnWave === 2);
+  const initialSpecs = wave1Specs.length > 0 ? wave1Specs : room.enemies;
+  return {
+    wave1: initialSpecs.map((spec, idx) => createFighterFromSpec(encounter, spec, idx)),
+    wave2Specs: wave1Specs.length > 0 ? wave2Specs : [],
+  };
 }
 
 function createPlayerEntity(
@@ -195,9 +243,11 @@ function createPlayerEntity(
     dodgeCooldown: 0,
     iframeTimer: 0,
     blockStaminaDrain: 0,
+    blockStartTimer: 0,
     guardMeter: 100,
     hitFlashTimer: 0,
     hyperArmor: false,
+    vulnerabilityTimer: 0,
     phase: 1,
     aiThinkTimer: 0,
     aiIntent: 'idle',
@@ -205,6 +255,10 @@ function createPlayerEntity(
     telegraphTimer: 0,
     pendingEnemyAttack: null,
     spawnDropTimer: 0,
+    comboStepRemaining: 0,
+    nextComboKind: null,
+    lastBlockedHits: 0,
+    aiPatternIndex: 0,
     weaponStyle: profile.weapon.style,
     armorStyle: profile.armor.style,
     rimHex: profile.rimHex,
@@ -236,7 +290,13 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [victoryRewards, setVictoryRewards] = useState<ShadowRoomClearResult['rewards'] | null>(null);
 
+  const difficultyTier = normalizeDungeonDifficulty(encounter.difficultyTier);
   const initialRoom = encounter.rooms[encounter.currentRoomIndex] || encounter.rooms[0];
+  const initialSplit = useMemo(
+    () => splitRoomWaveEnemies(encounter, encounter.currentRoomIndex),
+    [encounter.encounterId, encounter.currentRoomIndex]
+  );
+
   const [hud, setHud] = useState<HudSnapshot>({
     playerHp: encounter.playerHp,
     playerMaxHp: profile.maxHp,
@@ -250,11 +310,16 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     enemiesAlive: initialRoom?.enemies.length || 1,
     enemiesTotal: initialRoom?.enemies.length || 1,
     featuredEnemyName: initialRoom?.enemies[0]?.name || encounter.bossName,
-    featuredEnemyRole: initialRoom?.enemies[0]?.isBoss ? 'Floor Boss' : 'Shadow Vanguard',
+    featuredEnemyRole: initialRoom?.enemies[0]?.isBoss
+      ? 'Floor Boss'
+      : initialRoom?.enemies[0]?.isMiniBoss
+      ? 'Mini-Boss'
+      : 'Shadow Vanguard',
     featuredEnemyHp: initialRoom?.enemies[0]?.maxHp || encounter.bossMaxHp,
     featuredEnemyMaxHp: initialRoom?.enemies[0]?.maxHp || encounter.bossMaxHp,
     featuredEnemyIsBoss: Boolean(initialRoom?.enemies[0]?.isBoss),
     bossPhase: 1,
+    difficultyTier,
     telegraphBanner: null,
     elapsedSec: 0,
   });
@@ -265,6 +330,15 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     roomIndex: number;
     player: FighterEntity;
     enemies: FighterEntity[];
+    pendingAmbushSpecs: ShadowDungeonEnemySpec[];
+    ambushTriggered: boolean;
+    ambushPortals: Array<{ spec: ShadowDungeonEnemySpec; x: number; remainingSec: number; maxSec: number; color: string }>;
+    ambushBanner: string | null;
+    ambushBannerTimer: number;
+    hazards: ShadowHazardZone[];
+    ambientHazardTimer: number;
+    playerLightSpamCount: number;
+    playerSpamDecayTimer: number;
     projectiles: ShadowProjectile[];
     particles: ShadowParticle[];
     slashArcs: SlashArcEffect[];
@@ -288,7 +362,16 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     encounterId: encounter.encounterId,
     roomIndex: encounter.currentRoomIndex,
     player: createPlayerEntity(playerName, profile, encounter.playerHp),
-    enemies: createFighterEnemiesForRoom(encounter, encounter.currentRoomIndex),
+    enemies: initialSplit.wave1,
+    pendingAmbushSpecs: initialSplit.wave2Specs,
+    ambushTriggered: false,
+    ambushPortals: [],
+    ambushBanner: null,
+    ambushBannerTimer: 0,
+    hazards: [],
+    ambientHazardTimer: 2.8,
+    playerLightSpamCount: 0,
+    playerSpamDecayTimer: 0,
     projectiles: [],
     particles: [],
     slashArcs: [],
@@ -304,7 +387,8 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     totalDamageDealt: 0,
     comboHitStreak: 0,
     comboResetTimer: 0,
-    outcomePhase: encounter.status === 'victory' ? 'victory' : encounter.status === 'defeat' ? 'defeat' : 'fighting',
+    outcomePhase:
+      encounter.status === 'victory' ? 'victory' : encounter.status === 'defeat' ? 'defeat' : 'fighting',
     outcomeDelayTimer: 0,
     roomClearSubmitted: false,
     defeatSubmitted: false,
@@ -334,10 +418,20 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   useEffect(() => {
     const sim = simRef.current;
     if (sim.encounterId !== encounter.encounterId) {
+      const split = splitRoomWaveEnemies(encounter, encounter.currentRoomIndex);
       sim.encounterId = encounter.encounterId;
       sim.roomIndex = encounter.currentRoomIndex;
       sim.player = createPlayerEntity(playerName, profile, encounter.playerHp);
-      sim.enemies = createFighterEnemiesForRoom(encounter, encounter.currentRoomIndex);
+      sim.enemies = split.wave1;
+      sim.pendingAmbushSpecs = split.wave2Specs;
+      sim.ambushTriggered = false;
+      sim.ambushPortals = [];
+      sim.ambushBanner = null;
+      sim.ambushBannerTimer = 0;
+      sim.hazards = [];
+      sim.ambientHazardTimer = 2.8;
+      sim.playerLightSpamCount = 0;
+      sim.playerSpamDecayTimer = 0;
       sim.projectiles = [];
       sim.particles = [];
       sim.slashArcs = [];
@@ -349,12 +443,14 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       sim.totalDamageDealt = 0;
       sim.comboHitStreak = 0;
       sim.roomTransitionAlpha = 0.85;
-      sim.outcomePhase = encounter.status === 'victory' ? 'victory' : encounter.status === 'defeat' ? 'defeat' : 'fighting';
+      sim.outcomePhase =
+        encounter.status === 'victory' ? 'victory' : encounter.status === 'defeat' ? 'defeat' : 'fighting';
       sim.roomClearSubmitted = false;
       sim.defeatSubmitted = false;
       setVictoryRewards(null);
       setSyncError(null);
     } else if (sim.roomIndex !== encounter.currentRoomIndex && encounter.status === 'active') {
+      const split = splitRoomWaveEnemies(encounter, encounter.currentRoomIndex);
       sim.roomIndex = encounter.currentRoomIndex;
       sim.player.x = 160;
       sim.player.y = GROUND_Y;
@@ -365,7 +461,17 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       sim.player.stamina = profile.maxStamina;
       sim.player.currentAttack = null;
       sim.player.animState = 'idle';
-      sim.enemies = createFighterEnemiesForRoom(encounter, encounter.currentRoomIndex);
+      sim.player.blockStartTimer = 0;
+      sim.enemies = split.wave1;
+      sim.pendingAmbushSpecs = split.wave2Specs;
+      sim.ambushTriggered = false;
+      sim.ambushPortals = [];
+      sim.ambushBanner = null;
+      sim.ambushBannerTimer = 0;
+      sim.hazards = [];
+      sim.ambientHazardTimer = 2.6;
+      sim.playerLightSpamCount = 0;
+      sim.playerSpamDecayTimer = 0;
       sim.projectiles = [];
       sim.slashArcs = [];
       sim.roomElapsedSec = 0;
@@ -626,21 +732,32 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       };
     };
 
+    const diffCfg = getDungeonDifficultyConfig(encounter.difficultyTier);
+
     const startPlayerAttack = (spec: ActiveAttackSpec) => {
-      const p = simRef.current.player;
+      const sim = simRef.current;
+      const p = sim.player;
+      const scaledStamina = Math.round(spec.staminaCost * diffCfg.playerStaminaCostMult);
       p.currentAttack = spec;
       p.attackElapsed = 0;
       p.attackHitIds.clear();
       p.animState = spec.animState;
       p.animTime = 0;
-      p.stamina = Math.max(0, p.stamina - spec.staminaCost);
+      p.stamina = Math.max(0, p.stamina - scaledStamina);
       p.vx = p.facing * spec.lungeVx;
       p.queuedNextLight = false;
+
+      if (spec.kind.startsWith('light_')) {
+        sim.playerLightSpamCount += 1;
+        sim.playerSpamDecayTimer = 1.35;
+      } else {
+        sim.playerLightSpamCount = 0;
+      }
 
       if (spec.kind === 'special') {
         p.specialCooldown = profile.specialCooldownSec;
         combatAudio.playSpecial();
-        simRef.current.particles.push({
+        sim.particles.push({
           x: p.x,
           y: p.y - 46,
           vx: 0,
@@ -654,7 +771,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         });
         // Staff or Spear special launches an energy wave projectile too
         if (profile.weapon.style === 'staff' || profile.weapon.style === 'spear') {
-          simRef.current.projectiles.push({
+          sim.projectiles.push({
             id: `pproj_${Date.now()}`,
             ownerIsPlayer: true,
             x: p.x + p.facing * 40,
@@ -674,7 +791,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         combatAudio.playSwing(spec.kind === 'heavy');
       }
 
-      simRef.current.slashArcs.push({
+      sim.slashArcs.push({
         x: p.x + p.facing * 24,
         y: p.y + spec.yOffsetPx,
         facing: p.facing,
@@ -696,7 +813,8 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       knockbackX: number,
       knockbackY: number,
       staggerSec: number,
-      trailColor: string
+      trailColor: string,
+      isUnblockable = false
     ) => {
       if (target.hp <= 0 || target.animState === 'death') return;
       if (target.iframeTimer > 0) {
@@ -708,33 +826,86 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       const isTargetBlocking =
         target.animState === 'block' && target.facing !== attacker.facing;
 
-      if (isTargetBlocking && !breaksGuard) {
-        const mitigated = Math.max(2, Math.round(rawDamage * 0.18));
-        target.hp = Math.max(0, target.hp - mitigated);
-        target.vx = attacker.facing * knockbackX * 0.35;
-        target.stamina = Math.max(0, target.stamina - 12);
-        combatAudio.playBlock();
-        spawnHitParticles(target.x - target.facing * 18, target.y - 52, '#38BDF8', 8);
-        spawnFloatingText(target.x, target.y - 98, `BLOCKED -${mitigated}`, '#7DD3FC', 0.92);
-        if (attacker.isPlayer) sim.damageDealtInRoom += mitigated;
+      // Perfect Parry for Player when raising guard within 0.22s against a non-unblockable strike
+      if (
+        target.isPlayer &&
+        isTargetBlocking &&
+        !isUnblockable &&
+        target.blockStartTimer <= 0.22 &&
+        target.stamina >= 6
+      ) {
+        target.stamina = Math.min(target.maxStamina, target.stamina + 14);
+        target.hitFlashTimer = 0.08;
+        combatAudio.playGuardBreak();
+        spawnHitParticles(target.x + target.facing * 20, target.y - 52, '#FBBF24', 14);
+        spawnFloatingText(target.x, target.y - 118, 'PERFECT PARRY! +STAM', '#FBBF24', 1.15);
+        sim.hitStopTimer = 0.055;
+        if (attacker && !attacker.isPlayer && attacker.hp > 0) {
+          attacker.currentAttack = null;
+          attacker.pendingEnemyAttack = null;
+          attacker.aiIntent = 'idle';
+          attacker.hyperArmor = false;
+          attacker.animState = 'stagger';
+          attacker.stateTimer = 0.78;
+          attacker.vulnerabilityTimer = 1.1;
+          attacker.vx = -attacker.facing * 190;
+          spawnFloatingText(attacker.x, attacker.y - 122, 'COUNTER WINDOW!', '#FDE047', 1.0);
+        }
         return;
       }
 
-      const guardBroken = isTargetBlocking && breaksGuard;
+      if (isTargetBlocking && !breaksGuard && !isUnblockable) {
+        if (target.isPlayer && target.stamina < 10) {
+          // Out-of-stamina Guard Crush!
+          target.stamina = 0;
+          target.animState = 'stagger';
+          target.stateTimer = 0.62;
+          combatAudio.playGuardBreak();
+          spawnFloatingText(target.x, target.y - 122, 'STAMINA BROKEN!', '#FB7185', 1.12);
+        } else {
+          const mitigated = Math.max(2, Math.round(rawDamage * 0.18));
+          target.hp = Math.max(0, target.hp - mitigated);
+          target.vx = attacker.facing * knockbackX * 0.35;
+          target.stamina = Math.max(0, target.stamina - (target.isPlayer ? 18 : 12));
+          if (!target.isPlayer && attacker.isPlayer) {
+            target.lastBlockedHits += 1;
+            sim.damageDealtInRoom += mitigated;
+          }
+          combatAudio.playBlock();
+          spawnHitParticles(target.x - target.facing * 18, target.y - 52, '#38BDF8', 8);
+          spawnFloatingText(target.x, target.y - 98, `BLOCKED -${mitigated}`, '#7DD3FC', 0.92);
+          return;
+        }
+      }
+
+      const guardBroken = isTargetBlocking && (breaksGuard || isUnblockable);
       if (guardBroken) {
+        if (target.isPlayer) target.stamina = Math.max(0, target.stamina - 28);
         combatAudio.playGuardBreak();
-        spawnFloatingText(target.x, target.y - 122, 'GUARD BREAK!', '#FBBF24', 1.15);
+        spawnFloatingText(
+          target.x,
+          target.y - 122,
+          isUnblockable ? 'UNBLOCKABLE!' : 'GUARD BREAK!',
+          '#FBBF24',
+          1.15
+        );
       }
 
       let finalDamage = rawDamage;
       let isCrit = false;
+      let isPunish = false;
       if (attacker.isPlayer) {
         isCrit = Math.random() < profile.critChance;
         if (isCrit) finalDamage = Math.round(finalDamage * profile.critMult);
         if (guardBroken) finalDamage = Math.round(finalDamage * 1.25);
-        finalDamage = Math.max(4, Math.round(finalDamage - target.def * 0.25));
+        if (target.vulnerabilityTimer > 0) {
+          isPunish = true;
+          finalDamage = Math.round(finalDamage * 1.35);
+        }
+        finalDamage = Math.max(4, Math.round(finalDamage - target.def * 0.28));
       } else {
-        finalDamage = Math.max(3, Math.round(finalDamage * (1 - profile.defenseMitigation)));
+        if (guardBroken) finalDamage = Math.round(finalDamage * 1.12);
+        finalDamage = Math.max(4, Math.round(finalDamage * (1 - profile.defenseMitigation)));
       }
 
       target.hp = Math.max(0, target.hp - finalDamage);
@@ -745,7 +916,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         sim.totalDamageDealt += finalDamage;
         sim.comboHitStreak += 1;
         sim.comboResetTimer = 2.6;
-        combatAudio.playHit(breaksGuard, isCrit);
+        combatAudio.playHit(breaksGuard || isPunish, isCrit || isPunish);
       } else {
         combatAudio.playHit(breaksGuard, false);
       }
@@ -773,23 +944,27 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         }
       }
 
-      sim.shakeIntensity = Math.max(sim.shakeIntensity, isCrit || breaksGuard ? 7 : 3.5);
-      if (isCrit || breaksGuard) {
+      sim.shakeIntensity = Math.max(sim.shakeIntensity, isCrit || breaksGuard || isPunish ? 7.5 : 3.5);
+      if (isCrit || breaksGuard || isPunish) {
         sim.hitStopTimer = 0.04;
       }
 
       spawnHitParticles(
         target.x,
         target.y - 52,
-        isCrit ? '#FBBF24' : trailColor,
-        isCrit ? 14 : 9
+        isPunish ? '#FDE047' : isCrit ? '#FBBF24' : trailColor,
+        isCrit || isPunish ? 14 : 9
       );
       spawnFloatingText(
         target.x,
         target.y - 98 * target.scale,
-        isCrit ? `${finalDamage}! CRIT` : `${finalDamage}`,
-        isCrit ? '#FBBF24' : target.isPlayer ? '#FB7185' : '#F2F7FF',
-        isCrit ? 1.25 : 1.0
+        isPunish
+          ? `${finalDamage}! PUNISH`
+          : isCrit
+          ? `${finalDamage}! CRIT`
+          : `${finalDamage}`,
+        isPunish ? '#FDE047' : isCrit ? '#FBBF24' : target.isPlayer ? '#FB7185' : '#F2F7FF',
+        isCrit || isPunish ? 1.24 : 1.0
       );
     };
 
@@ -846,6 +1021,14 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       if (sim.outcomePhase === 'fighting') {
         sim.roomElapsedSec += dt;
         sim.totalElapsedSec += dt;
+        if (sim.ambushBannerTimer > 0) {
+          sim.ambushBannerTimer = Math.max(0, sim.ambushBannerTimer - dt);
+          if (sim.ambushBannerTimer <= 0) sim.ambushBanner = null;
+        }
+        if (sim.playerSpamDecayTimer > 0) {
+          sim.playerSpamDecayTimer = Math.max(0, sim.playerSpamDecayTimer - dt);
+          if (sim.playerSpamDecayTimer <= 0) sim.playerLightSpamCount = 0;
+        }
       }
 
       // 1. Player Controls & State Machine
@@ -855,9 +1038,10 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           if (p.comboQueueTimer <= 0) p.comboStep = 0;
         }
 
-        // Regenerate stamina when not attacking or blocking
+        // Regenerate stamina when not attacking, blocking, or dodging
         if (!p.currentAttack && p.animState !== 'block' && p.animState !== 'dodge') {
           p.stamina = Math.min(p.maxStamina, p.stamina + profile.staminaRegenPerSec * dt);
+          p.blockStartTimer = 0;
         }
 
         const isGrounded = p.y >= GROUND_Y - 1;
@@ -872,9 +1056,11 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         if (p.animState === 'hurt' || p.animState === 'stagger') {
           p.stateTimer -= dt;
           p.vx *= Math.pow(0.05, dt);
+          p.blockStartTimer = 0;
           if (p.stateTimer <= 0) p.animState = 'idle';
         } else if (p.animState === 'dodge') {
           p.stateTimer -= dt;
+          p.blockStartTimer = 0;
           if (Math.random() < 0.7) {
             sim.afterimages.push({
               x: p.x,
@@ -895,20 +1081,23 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         }
 
         // Handle Dodge (can cancel idle/walk/run/block/recovery)
+        const dodgeCost = Math.round(14 * diffCfg.playerStaminaCostMult);
         if (
           justPressedRef.current.has('dodge') &&
           p.dodgeCooldown <= 0 &&
-          p.stamina >= 14 &&
+          p.stamina >= dodgeCost &&
           p.animState !== 'hurt' &&
           p.animState !== 'stagger' &&
           p.animState !== 'dodge'
         ) {
           p.currentAttack = null;
-          p.stamina = Math.max(0, p.stamina - 14);
+          p.stamina = Math.max(0, p.stamina - dodgeCost);
           p.dodgeCooldown = profile.dodgeCooldownSec;
           p.iframeTimer = profile.dodgeIframesSec;
           p.animState = 'dodge';
           p.stateTimer = 0.24;
+          p.blockStartTimer = 0;
+          sim.playerLightSpamCount = 0;
           const moveDir =
             heldActionsRef.current.moveLeft
               ? -1
@@ -932,14 +1121,17 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         }
 
         if (canAct) {
-          const blocking = heldActionsRef.current.block && isGrounded;
+          const blocking = heldActionsRef.current.block && isGrounded && p.stamina > 2;
           const crouching = heldActionsRef.current.crouch && isGrounded && !blocking;
+          const specialCost = Math.round(22 * diffCfg.playerStaminaCostMult);
+          const heavyCost = Math.round(16 * diffCfg.playerStaminaCostMult);
+          const lightCost = Math.round(4 * diffCfg.playerStaminaCostMult);
 
-          if (justPressedRef.current.has('specialAttack') && p.specialCooldown <= 0 && p.stamina >= 22) {
+          if (justPressedRef.current.has('specialAttack') && p.specialCooldown <= 0 && p.stamina >= specialCost) {
             startPlayerAttack(buildPlayerAttack('special'));
-          } else if (justPressedRef.current.has('heavyAttack') && p.stamina >= 16) {
+          } else if (justPressedRef.current.has('heavyAttack') && p.stamina >= heavyCost) {
             startPlayerAttack(buildPlayerAttack('heavy'));
-          } else if (justPressedRef.current.has('lightAttack') && p.stamina >= 4) {
+          } else if (justPressedRef.current.has('lightAttack') && p.stamina >= lightCost) {
             if (!isGrounded) {
               startPlayerAttack(buildPlayerAttack('jump'));
             } else if (crouching) {
@@ -950,12 +1142,20 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
               startPlayerAttack(buildPlayerAttack('light'));
             }
           } else if (blocking) {
+            if (p.animState !== 'block') {
+              p.blockStartTimer = 0;
+            } else {
+              p.blockStartTimer += dt;
+            }
             p.animState = 'block';
+            p.stamina = Math.max(0, p.stamina - 8 * diffCfg.playerStaminaCostMult * dt);
             p.vx *= Math.pow(0.04, dt);
           } else if (crouching) {
+            p.blockStartTimer = 0;
             p.animState = 'crouch';
             p.vx *= Math.pow(0.05, dt);
           } else {
+            p.blockStartTimer = 0;
             let moveAxis = 0;
             if (heldActionsRef.current.moveLeft) moveAxis -= 1;
             if (heldActionsRef.current.moveRight) moveAxis += 1;
@@ -1026,7 +1226,8 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                   atk.knockbackX,
                   atk.knockbackY,
                   atk.staggerSec,
-                  atk.trailColor
+                  atk.trailColor,
+                  Boolean(atk.isUnblockable)
                 );
               }
             }
@@ -1037,7 +1238,13 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
             f.currentAttack = null;
             f.hyperArmor = false;
             f.aiIntent = 'idle';
-            if (f.isPlayer && wasLight && f.queuedNextLight && f.stamina >= 4 && sim.outcomePhase === 'fighting') {
+            if (
+              f.isPlayer &&
+              wasLight &&
+              f.queuedNextLight &&
+              f.stamina >= Math.round(4 * diffCfg.playerStaminaCostMult) &&
+              sim.outcomePhase === 'fighting'
+            ) {
               p.comboStep = (p.comboStep % profile.weapon.comboMax) + 1;
               p.comboQueueTimer = 0.72;
               startPlayerAttack(buildPlayerAttack('light'));
@@ -1048,15 +1255,142 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         }
       }
 
-      // 3. Step Enemy AI & Physics
+      // 3. Step Enemy AI, Wave-2 Ambush Portals, Environmental Hazards & Physics
+      const roomMetaCurrent = encounter.rooms[sim.roomIndex];
+      if (sim.outcomePhase === 'fighting') {
+        // Trigger Telegraphed Wave-2 Ambush when wave-1 foes drop below 55% total HP or Boss enters Phase >= 2
+        if (!sim.ambushTriggered && sim.pendingAmbushSpecs.length > 0) {
+          const wave1TotalMax = sim.enemies.reduce((s, e) => s + e.maxHp, 0);
+          const wave1TotalHp = sim.enemies.reduce((s, e) => s + Math.max(0, e.hp), 0);
+          const bossPhaseTriggered = sim.enemies.some(e => e.isBoss && e.phase >= 2);
+          if (bossPhaseTriggered || wave1TotalHp <= wave1TotalMax * 0.55) {
+            sim.ambushTriggered = true;
+            sim.ambushBanner =
+              roomMetaCurrent?.ambushWarningText || 'SHADOW AMBUSH — Reinforcements incoming!';
+            sim.ambushBannerTimer = 2.4;
+            combatAudio.playTelegraph();
+            sim.pendingAmbushSpecs.forEach((spec, idx) => {
+              const spawnX = p.x > ARENA_WIDTH * 0.5 ? 115 + idx * 75 : ARENA_WIDTH - 115 - idx * 75;
+              sim.ambushPortals.push({
+                spec,
+                x: spawnX,
+                remainingSec: 1.35,
+                maxSec: 1.35,
+                color: '#F43F5E',
+              });
+            });
+            sim.pendingAmbushSpecs = [];
+          }
+        }
+
+        // Count down Ambush Portals and materialize enemies
+        for (let i = sim.ambushPortals.length - 1; i >= 0; i--) {
+          const portal = sim.ambushPortals[i];
+          portal.remainingSec -= dt;
+          if (portal.remainingSec <= 0) {
+            const spawned = createFighterFromSpec(encounter, portal.spec, i + 2, portal.x);
+            spawned.y = GROUND_Y - 90;
+            spawned.spawnDropTimer = 0.22;
+            sim.enemies.push(spawned);
+            spawnHitParticles(portal.x, GROUND_Y - 50, '#F43F5E', 14);
+            sim.ambushPortals.splice(i, 1);
+          }
+        }
+
+        // Periodic Realm Environmental Hazards in Hazard-enabled Chambers
+        if (roomMetaCurrent?.hazardsEnabled) {
+          const bossInRoom = sim.enemies.find(e => e.isBoss && e.hp > 0);
+          const hazardInterval = bossInRoom
+            ? bossInRoom.phase === 3
+              ? 3.1
+              : bossInRoom.phase === 2
+              ? 4.2
+              : 6.2
+            : diffCfg.hazardCooldownSec;
+          sim.ambientHazardTimer -= dt;
+          if (sim.ambientHazardTimer <= 0 && sim.enemies.some(e => e.hp > 0)) {
+            sim.ambientHazardTimer = hazardInterval;
+            const hazardColor =
+              encounter.element === 'Earth'
+                ? '#F97316'
+                : encounter.element === 'Water'
+                ? '#00D9FF'
+                : encounter.element === 'Sand'
+                ? '#FBBF24'
+                : '#A855F7';
+            const baseAtk = bossInRoom?.atk || sim.enemies.find(e => e.hp > 0)?.atk || 16;
+            sim.hazards.push({
+              id: `haz_env_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              x: Math.max(80, Math.min(ARENA_WIDTH - 80, p.x + (Math.random() - 0.5) * 90)),
+              y: GROUND_Y,
+              radius: 58,
+              damage: Math.round(baseAtk * 1.15),
+              warningSec: Math.max(0.95, 1.35 * diffCfg.windupTimeMult),
+              elapsedSec: 0,
+              activeSec: 0.25,
+              detonated: false,
+              breaksGuard: true,
+              groundOnly: true,
+              color: hazardColor,
+              label:
+                encounter.element === 'Earth'
+                  ? 'MAGMA ERUPTION'
+                  : encounter.element === 'Water'
+                  ? 'TIDAL GEYSER'
+                  : encounter.element === 'Sand'
+                  ? 'SAND VORTEX'
+                  : 'SHADOW RIFT',
+            });
+          }
+        }
+
+        // Step & Detonate Hazard Zones
+        for (let i = sim.hazards.length - 1; i >= 0; i--) {
+          const haz = sim.hazards[i];
+          haz.elapsedSec += dt;
+          if (!haz.detonated && haz.elapsedSec >= haz.warningSec) {
+            haz.detonated = true;
+            sim.shakeIntensity = Math.max(sim.shakeIntensity, 6);
+            spawnHitParticles(haz.x, GROUND_Y - 12, haz.color, 14);
+            // Check player hit (Jump or Dodge avoids ground hazards!)
+            const inRangeX = Math.abs(p.x - haz.x) <= haz.radius + p.width * 0.35;
+            const onGround = !haz.groundOnly || p.y >= GROUND_Y - 24;
+            if (inRangeX && onGround && p.hp > 0) {
+              const dummyAttacker: FighterEntity = {
+                ...p,
+                isPlayer: false,
+                facing: haz.x >= p.x ? -1 : 1,
+              };
+              applyHitToTarget(
+                dummyAttacker,
+                p,
+                haz.damage,
+                haz.breaksGuard,
+                180,
+                -150,
+                0.24,
+                haz.color,
+                true
+              );
+            }
+          }
+          if (haz.elapsedSec >= haz.warningSec + haz.activeSec) {
+            sim.hazards.splice(i, 1);
+          }
+        }
+      }
+
       for (const enemy of sim.enemies) {
         if (sim.outcomePhase === 'fighting') {
           stepEnemyAI(enemy, {
             dt,
             player: p,
             allEnemies: sim.enemies,
+            difficultyTier,
+            playerAttackStreak: sim.playerLightSpamCount,
             spawnProjectile: proj => sim.projectiles.push(proj),
             spawnParticle: pt => sim.particles.push(pt),
+            spawnHazard: haz => sim.hazards.push(haz),
           });
         }
         stepFighterPhysics(enemy, dt);
@@ -1149,16 +1483,17 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         });
       }
 
-      // 6. Check Room Clear or Player Defeat
+      // 6. Check Room Clear or Player Defeat (require Wave 1 + Ambush Wave 2 cleared!)
       if (sim.outcomePhase === 'fighting') {
         const aliveCount = sim.enemies.filter(e => e.hp > 0).length;
+        const pendingWave2Count = sim.pendingAmbushSpecs.length + sim.ambushPortals.length;
         if (p.hp <= 0) {
           p.hp = 0;
           p.animState = 'death';
           sim.outcomePhase = 'defeat';
           sim.outcomeDelayTimer = 0.7;
           combatAudio.playDefeat();
-        } else if (aliveCount === 0) {
+        } else if (aliveCount === 0 && pendingWave2Count === 0) {
           sim.outcomePhase = 'room_clearing';
           // Ensure brief death anim + minimum server anti-exploit time window (>= 3.05s)
           sim.outcomeDelayTimer = Math.max(0.75, 3.05 - sim.roomElapsedSec);
@@ -1215,6 +1550,12 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         const ctx = canvas.getContext('2d');
         if (ctx) {
           const sim = simRef.current;
+          const ambushPortalVisuals: AmbushPortalVisual[] = sim.ambushPortals.map(pt => ({
+            x: pt.x,
+            remainingSec: pt.remainingSec,
+            maxSec: pt.maxSec,
+            color: pt.color,
+          }));
           renderShadowCombatFrame({
             ctx,
             timeSec: sim.timeSec,
@@ -1223,6 +1564,8 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
             player: sim.player,
             enemies: sim.enemies,
             projectiles: sim.projectiles,
+            hazards: sim.hazards,
+            ambushPortals: ambushPortalVisuals,
             particles: sim.particles,
             slashArcs: sim.slashArcs,
             afterimages: sim.afterimages,
@@ -1239,12 +1582,21 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         const sim = simRef.current;
         const aliveEnemies = sim.enemies.filter(e => e.hp > 0);
         const featured =
-          aliveEnemies.find(e => e.isBoss) || aliveEnemies[0] || sim.enemies[0];
+          aliveEnemies.find(e => e.isBoss) ||
+          aliveEnemies.find(e => e.isMiniBoss) ||
+          aliveEnemies[0] ||
+          sim.enemies[0];
         const roomMeta = encounter.rooms[sim.roomIndex];
         const archMeta = featured?.archetype
           ? ENEMY_ARCHETYPE_META[featured.archetype]
           : null;
-        const telegraph = sim.enemies.find(e => e.hp > 0 && e.telegraphText)?.telegraphText || null;
+        const telegraph =
+          sim.ambushBanner ||
+          sim.enemies.find(e => e.hp > 0 && e.telegraphText)?.telegraphText ||
+          null;
+        const totalInRoom =
+          roomMeta?.enemies.length ||
+          sim.enemies.length + sim.pendingAmbushSpecs.length + sim.ambushPortals.length;
 
         setHud({
           playerHp: Math.max(0, Math.round(sim.player.hp)),
@@ -1256,16 +1608,19 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           comboCount: sim.comboHitStreak,
           roomIndex: sim.roomIndex,
           roomName: roomMeta?.roomName || `Room ${sim.roomIndex + 1}`,
-          enemiesAlive: aliveEnemies.length,
-          enemiesTotal: sim.enemies.length,
+          enemiesAlive: aliveEnemies.length + sim.pendingAmbushSpecs.length + sim.ambushPortals.length,
+          enemiesTotal: totalInRoom,
           featuredEnemyName: featured?.name || encounter.bossName,
           featuredEnemyRole: featured?.isBoss
             ? `Floor ${encounter.level} Boss`
+            : featured?.isMiniBoss
+            ? 'Sanctum Mini-Boss'
             : archMeta?.roleTag || 'Shadow Enemy',
           featuredEnemyHp: Math.max(0, Math.round(featured?.hp || 0)),
           featuredEnemyMaxHp: featured?.maxHp || 1,
           featuredEnemyIsBoss: Boolean(featured?.isBoss),
           bossPhase: featured?.phase || 1,
+          difficultyTier,
           telegraphBanner: telegraph,
           elapsedSec: Math.floor(sim.totalElapsedSec),
         });
@@ -1317,6 +1672,20 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-purple-300">
               FLOOR {encounter.level}
+            </span>
+            <span className="text-slate-600">·</span>
+            <span
+              className={`font-mono text-[11px] font-black uppercase tracking-wider ${
+                hud.difficultyTier === 'hell'
+                  ? 'text-rose-400'
+                  : hud.difficultyTier === 'nightmare'
+                  ? 'text-purple-300'
+                  : hud.difficultyTier === 'hard'
+                  ? 'text-amber-300'
+                  : 'text-cyan-300'
+              }`}
+            >
+              {hud.difficultyTier.toUpperCase()}
             </span>
             <span className="text-slate-600">·</span>
             <span className="font-['Cinzel'] font-bold text-white">{encounter.realmName}</span>
@@ -1478,9 +1847,13 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                 {hud.featuredEnemyHp} / {hud.featuredEnemyMaxHp} HP
               </span>
               <div className="flex items-center gap-2 truncate">
-                {hud.bossPhase === 2 && hud.featuredEnemyIsBoss && (
-                  <span className="font-mono text-[10px] font-bold uppercase text-amber-300">
-                    PHASE 2
+                {hud.bossPhase >= 2 && hud.featuredEnemyIsBoss && (
+                  <span
+                    className={`font-mono text-[10px] font-bold uppercase ${
+                      hud.bossPhase === 3 ? 'text-rose-400' : 'text-amber-300'
+                    }`}
+                  >
+                    PHASE {hud.bossPhase}
                   </span>
                 )}
                 <span className="font-mono text-[10px] text-amber-300">{hud.featuredEnemyRole}</span>

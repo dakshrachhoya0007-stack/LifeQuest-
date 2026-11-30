@@ -6,6 +6,8 @@ import { NOTIFICATION_CATEGORY_META } from '../../data/polish2Data';
 import { MANUAL_PRESENCE_OPTIONS } from '../../utils/presence';
 import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
 import { PresenceBadge } from '../Brand/PresenceBadge';
+import { NitroAnimatedAvatarFrame } from '../Profile/NitroProfilePrimitives';
+import { normalizeNitroProfile } from '../../data/nitroProfileThemes';
 import {
   AnimatedCounter,
   AnimatedProgressBar,
@@ -97,15 +99,20 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
     return activeTab === id;
   };
 
+  const userNitro = normalizeNitroProfile(user?.nitroProfile);
+  const topBarAvatarSrc =
+    userNitro.customAvatarUrl ||
+    resolveAssetUrl(user?.googleAvatar || user?.avatar, characterWarriorAvatarImg);
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#061225]/92 backdrop-blur-md border-b border-[#1E3A63] px-4 sm:px-6 py-3 shadow-[0_10px_28px_-12px_rgba(2,8,20,0.9)]">
+    <header className="sticky top-0 z-40 w-full bg-[#06091E]/92 backdrop-blur-xl border-b border-[#A855F7]/25 px-4 sm:px-6 py-3 shadow-[0_12px_34px_-12px_rgba(2,8,20,0.95),0_1px_0_rgba(0,217,255,0.2)]">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Brand Wordmark & Mobile Menu Trigger */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="lg:hidden p-2 rounded-lg bg-[#0A1930] border border-[#1E3A63] text-[#00D9FF] hover:border-[#00D9FF] hover:text-[#F2F7FF] transition-colors cursor-pointer"
+            className="lg:hidden p-2 rounded-lg bg-[#0A132C] border border-[#1E3A63] text-[#00D9FF] hover:border-[#A855F7] hover:text-[#F2F7FF] transition-colors cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             <Menu className="w-5 h-5" />
@@ -116,10 +123,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
             onClick={() => setActiveTab('dashboard')}
             className="group flex items-center gap-2.5 text-left focus:outline-none cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-lg bg-[#0A1930] border border-[#00D9FF]/45 flex items-center justify-center group-hover:border-[#00D9FF]/80 transition-colors shadow-[0_0_16px_rgba(0,217,255,0.16)]">
+            <div className="w-9 h-9 rounded-lg bg-[#0A132C] border border-[#A855F7]/50 flex items-center justify-center group-hover:border-[#00D9FF] transition-all shadow-[0_0_18px_rgba(168,85,247,0.28)]">
               <GoldenWorldTreeEmblem className="w-6 h-6 transition-transform duration-200 group-hover:scale-105" />
             </div>
-            <span className="font-['Cinzel'] font-black tracking-[0.16em] text-base sm:text-lg text-[#F2F7FF] group-hover:text-[#00D9FF] transition-colors whitespace-nowrap shrink-0">
+            <span className="font-['Cinzel'] font-black tracking-[0.16em] text-base sm:text-lg text-[#F2F7FF] group-hover:text-[#38D9F5] transition-colors whitespace-nowrap shrink-0">
               FITNESSFIGHT
             </span>
           </button>
@@ -150,9 +157,9 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                 {active && (
                   <motion.span
                     layoutId={prefersReduced ? undefined : 'topbar-active-underline'}
-                    transition={{ duration: 0.2, ease: LQ_EASE }}
+                    transition={{ duration: 0.22, ease: LQ_EASE }}
                     aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[1px] h-0.5 rounded-full bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#38D9F5]"
+                    className="absolute inset-x-0 -bottom-[1px] h-0.5 rounded-full bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF] shadow-[0_0_10px_rgba(0,217,255,0.75)]"
                   />
                 )}
               </button>
@@ -200,7 +207,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
 
               <RpgDropdown
                 isOpen={showNotifMenu}
-                className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-[#0A1930] border border-[#1E3A63] rounded-2xl shadow-[0_24px_54px_rgba(2,8,20,0.94)] p-4 z-50 space-y-3"
+                className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-[#080E27]/96 backdrop-blur-xl border border-[#A855F7]/45 rounded-2xl shadow-[0_24px_54px_rgba(2,8,20,0.96),0_0_26px_rgba(168,85,247,0.2)] p-4 z-50 space-y-3"
               >
                 <div className="flex items-center justify-between border-b border-[#1E3A63] pb-2">
                   <span className="font-['Cinzel'] font-bold text-xs text-[#38D9F5] uppercase tracking-wider">
@@ -401,21 +408,22 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
           )}
 
           {/* Compact Level, XP & Gold HUD */}
-          <div className="hidden sm:flex items-center gap-3 bg-[#0A1930] border border-[#1E3A63] rounded-xl px-3 py-1.5">
+          <div className="hidden sm:flex items-center gap-3 bg-[#09112B]/90 border border-[#A855F7]/35 rounded-xl px-3 py-1.5 shadow-[0_0_18px_-8px_rgba(168,85,247,0.45)]">
             <div className="flex items-center gap-2.5">
-              <span className="text-xs font-bold font-['Cinzel'] text-[#00D9FF] bg-[#102440] px-2 py-0.5 rounded border border-[#1677FF]/45 tabular-nums">
+              <span className="text-xs font-bold font-['Cinzel'] text-[#C084FC] bg-[#140E33] px-2 py-0.5 rounded border border-[#A855F7]/50 tabular-nums">
                 Lv.{stats.level}
               </span>
-              <div className="flex flex-col min-w-[90px]">
+              <div className="flex flex-col min-w-[96px]">
                 <div className="flex items-center justify-between text-[11px] text-[#94A8C7] gap-1.5 font-mono tabular-nums">
                   <AnimatedCounter value={stats.playerXP} className="text-[#F2F7FF] font-semibold" />
                   <span className="text-[#647A9E]">/ {stats.playerXPNextLevel}</span>
                 </div>
                 <AnimatedProgressBar
                   percentage={xpPercentage}
-                  className="w-full bg-[#061225] h-1.5 rounded-full overflow-hidden mt-0.5 border border-[#1E3A63]"
-                  barClassName="bg-gradient-to-r from-[#1677FF] via-[#0099FF] to-[#00D9FF]"
+                  className="w-full bg-[#050816] h-1.5 rounded-full overflow-hidden mt-0.5 border border-[#1E3A63]"
+                  barClassName="bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]"
                   shimmer={false}
+                  glowTip={false}
                 />
               </div>
             </div>
@@ -448,28 +456,23 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                   setShowPresenceMenu(v => !v);
                   setShowNotifMenu(false);
                 }}
-                className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-xl bg-[#0A1930] border border-[#1E3A63] hover:border-[#00D9FF] transition-colors focus:outline-none cursor-pointer"
-                title="Champion Status & Profile"
+                className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl bg-[#09112B] border border-[#A855F7]/40 hover:border-[#00D9FF] hover:shadow-[0_0_16px_rgba(0,217,255,0.28)] transition-all focus:outline-none cursor-pointer"
+                title="Champion Status & Nitro Profile"
               >
-                <div className="relative">
-                  <img
-                    src={resolveAssetUrl(user.googleAvatar || user.avatar, characterWarriorAvatarImg)}
-                    alt={user.username}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-lg object-cover border border-[#00D9FF]/50"
-                  />
-                  <PresenceBadge
-                    status={myEffectivePresence}
-                    size="xs"
-                    className="absolute -bottom-0.5 -right-0.5"
-                  />
-                </div>
+                <NitroAnimatedAvatarFrame
+                  src={topBarAvatarSrc}
+                  fallbackSrc={characterWarriorAvatarImg}
+                  alt={user.username}
+                  frameId={userNitro.frameId}
+                  size="xs"
+                  presenceStatus={myEffectivePresence}
+                />
                 <ChevronDown className="w-3.5 h-3.5 text-[#94A8C7] hidden sm:block" />
               </button>
 
               <RpgDropdown
                 isOpen={showPresenceMenu}
-                className="absolute right-0 mt-2 w-64 bg-[#0A1930] border border-[#1E3A63] rounded-2xl shadow-[0_24px_54px_rgba(2,8,20,0.94)] p-3.5 z-50 space-y-3"
+                className="absolute right-0 mt-2 w-64 bg-[#080E27]/96 backdrop-blur-xl border border-[#A855F7]/45 rounded-2xl shadow-[0_24px_54px_rgba(2,8,20,0.96),0_0_28px_rgba(168,85,247,0.24)] p-3.5 z-50 space-y-3"
               >
                 <div className="flex items-center justify-between border-b border-[#1E3A63] pb-2.5">
                   <div className="min-w-0">

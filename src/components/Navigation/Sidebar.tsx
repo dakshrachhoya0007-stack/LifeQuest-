@@ -26,8 +26,16 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
-import { PresenceBadge } from '../Brand/PresenceBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
+import {
+  NitroAnimatedAvatarFrame,
+  NitroAnimatedBanner,
+} from '../Profile/NitroProfilePrimitives';
+import {
+  NITRO_PROFILE_THEMES,
+  normalizeNitroProfile,
+  resolveProfileRarityTier,
+} from '../../data/nitroProfileThemes';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -66,6 +74,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   } = useGame();
   const prefersReduced = useReducedMotion();
   const heroDef = getHeroById(selectedHeroId);
+  const nitro = normalizeNitroProfile(user?.nitroProfile);
+  const nitroTheme = NITRO_PROFILE_THEMES[nitro.themeId];
+  const heroArtwork = getHeroArtwork(selectedHeroId, user?.characterClass);
+  const avatarSrc = nitro.customAvatarUrl || heroArtwork;
+  const rarityTier = resolveProfileRarityTier({
+    level: stats.level,
+    hasLegendTitle: Boolean(user?.legendTitle),
+    nitroThemeId: nitro.themeId,
+  });
 
   const incomingFriendCount = friends.filter(
     f => f.status === 'pending' && f.direction === 'incoming'
@@ -272,27 +289,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         key={item.id}
         type="button"
         onClick={() => handleSelect(item.id)}
-        className={`relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors group cursor-pointer ${
-          isActive ? 'text-[#F2F7FF]' : 'text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-[#102440]/65'
+        className={`relative w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group cursor-pointer ${
+          isActive
+            ? 'text-[#F2F7FF]'
+            : 'text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-[#12163A]/70 hover:translate-x-0.5'
         }`}
       >
         {isActive && (
           <motion.span
             layoutId={prefersReduced ? undefined : 'sidebar-active-pill'}
-            transition={{ duration: 0.2, ease: LQ_EASE }}
+            transition={{ duration: 0.22, ease: LQ_EASE }}
             aria-hidden="true"
-            className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#1677FF]/25 to-[#00D9FF]/10 border border-[#00D9FF]/55 shadow-[0_6px_18px_-8px_rgba(0,217,255,0.45)]"
+            className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#A855F7]/24 via-[#1677FF]/18 to-[#00D9FF]/12 border border-[#A855F7]/55 shadow-[0_6px_22px_-8px_rgba(168,85,247,0.55)]"
           />
         )}
 
+        {/* Discord-style Left Active Glow Pill */}
+        <span
+          aria-hidden="true"
+          className={`absolute -left-1.5 top-1/2 -translate-y-1/2 w-1 rounded-r-full transition-all duration-200 ${
+            isActive
+              ? 'h-6 bg-gradient-to-b from-[#A855F7] to-[#00D9FF] shadow-[0_0_10px_rgba(0,217,255,0.85)]'
+              : 'h-0 group-hover:h-3.5 bg-[#00D9FF]/70'
+          }`}
+        />
+
         <div className="relative z-10 flex items-center gap-3 min-w-0">
           <Icon
-            className={`w-4 h-4 shrink-0 transition-colors ${
+            className={`w-4 h-4 shrink-0 transition-all duration-200 group-hover:scale-110 ${
               isActive
-                ? 'text-[#00D9FF]'
+                ? 'text-[#00D9FF] drop-shadow-[0_0_8px_rgba(0,217,255,0.7)]'
                 : item.goldHighlight
                 ? 'text-[#FBBF24]'
-                : 'text-[#647A9E] group-hover:text-[#00D9FF]'
+                : 'text-[#647A9E] group-hover:text-[#C084FC]'
             }`}
           />
           <div className="min-w-0 text-left">
@@ -336,13 +365,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
       {/* Sidebar Rail */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#0A1930] border-r border-[#1E3A63] flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#070B1E]/96 backdrop-blur-xl border-r border-[#1E2E58] flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } lg:static lg:h-[calc(100vh-61px)] lg:sticky lg:top-[61px]`}
       >
         {/* Mobile Drawer Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E3A63] lg:hidden">
-          <span className="font-['Cinzel'] font-bold text-[#00D9FF] text-base tracking-[0.16em]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E2E58] lg:hidden">
+          <span className="font-['Cinzel'] font-bold bg-gradient-to-r from-[#C084FC] to-[#00D9FF] bg-clip-text text-transparent text-base tracking-[0.16em]">
             FITNESSFIGHT
           </span>
           <button
@@ -355,56 +384,74 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Player Identity Card */}
+        {/* Nitro Mini-Profile Card */}
         {user && (
-          <div className="p-3.5 mx-3 my-3 rounded-xl bg-[#102440]/80 border border-[#1E3A63] space-y-2.5">
-            <div className="flex items-center gap-3">
-              <div className="relative shrink-0">
-                <img
-                  src={getHeroArtwork(selectedHeroId, user.characterClass)}
-                  alt={heroDef.name}
-                  referrerPolicy="no-referrer"
-                  className="w-11 h-11 rounded-lg object-cover object-top border border-[#00D9FF]/50"
-                />
-                <PresenceBadge
-                  status={myEffectivePresence}
-                  size="xs"
-                  className="absolute -bottom-0.5 -right-0.5"
-                />
-              </div>
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="text-sm font-bold text-[#F2F7FF] truncate">{user.username}</p>
-                {equippedLegend && (
-                  <LegendTitleBadge
-                    title={equippedLegend.titleTag}
-                    style={equippedLegend.titleStyle}
-                    emblemIcon={equippedLegend.emblemIcon}
-                    size="xs"
+          <div
+            className="mx-3 my-3 rounded-2xl overflow-hidden border transition-all duration-300 cyber-card-hover"
+            style={{
+              background: nitroTheme.surfaceBg,
+              borderColor: `${nitroTheme.primaryHex}65`,
+              boxShadow: `0 10px 28px -10px rgba(${nitroTheme.glowRgba}, 0.42)`,
+            }}
+          >
+            <NitroAnimatedBanner
+              bannerPresetId={nitro.bannerPresetId}
+              customBannerUrl={nitro.customBannerUrl}
+              rarityTier={rarityTier}
+              heightClassName="h-12"
+            />
+            <div className="px-3.5 pb-3.5 -mt-6 relative z-10 space-y-2.5">
+              <div className="flex items-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleSelect('character')}
+                  className="shrink-0 focus:outline-none cursor-pointer"
+                  title="Open Nitro Profile & Character Dossier"
+                >
+                  <NitroAnimatedAvatarFrame
+                    src={avatarSrc}
+                    fallbackSrc={heroArtwork}
+                    alt={heroDef.name}
+                    frameId={nitro.frameId}
+                    size="sm"
+                    presenceStatus={myEffectivePresence}
+                    rarityTier={rarityTier}
                   />
-                )}
-                <p className="text-[11px] text-[#38D9F5] font-medium flex items-center gap-1 tabular-nums truncate">
-                  <Award className="w-3 h-3 text-[#00D9FF] shrink-0" />
-                  Lv.{stats.level} · {heroDef.name}
-                </p>
+                </button>
+                <div className="min-w-0 flex-1 pb-0.5 space-y-0.5">
+                  <p className="text-sm font-bold text-[#F2F7FF] truncate">{user.username}</p>
+                  {equippedLegend && (
+                    <LegendTitleBadge
+                      title={equippedLegend.titleTag}
+                      style={equippedLegend.titleStyle}
+                      emblemIcon={equippedLegend.emblemIcon}
+                      size="xs"
+                    />
+                  )}
+                  <p className="text-[11px] text-[#38D9F5] font-medium flex items-center gap-1 tabular-nums truncate">
+                    <Award className="w-3 h-3 text-[#C084FC] shrink-0" />
+                    Lv.{stats.level} · {heroDef.name}
+                  </p>
+                </div>
               </div>
+              {heroLocked ? (
+                <div className="w-full py-1 px-2.5 rounded-lg bg-[#050816]/85 border border-[#1E3A63] text-[10px] font-['Cinzel'] font-semibold uppercase tracking-wider text-[#94A8C7] flex items-center justify-center gap-1.5">
+                  <Lock className="w-3 h-3 text-[#00D9FF]" />
+                  Champion Bound
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowHeroSelectModal(true);
+                    onClose();
+                  }}
+                  className="cyber-btn w-full py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6]/25 to-[#00D9FF]/20 border border-[#A855F7]/50 text-[#F2F7FF] text-[10px] font-['Cinzel'] font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  Choose Champion
+                </button>
+              )}
             </div>
-            {heroLocked ? (
-              <div className="w-full py-1 px-2.5 rounded-lg bg-[#061225]/85 border border-[#1E3A63] text-[10px] font-['Cinzel'] font-semibold uppercase tracking-wider text-[#94A8C7] flex items-center justify-center gap-1.5">
-                <Lock className="w-3 h-3 text-[#00D9FF]" />
-                Champion Bound
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowHeroSelectModal(true);
-                  onClose();
-                }}
-                className="lq-btn-secondary w-full py-1.5 rounded-lg text-[10px] font-['Cinzel'] font-bold uppercase tracking-wider cursor-pointer"
-              >
-                Choose Champion
-              </button>
-            )}
           </div>
         )}
 

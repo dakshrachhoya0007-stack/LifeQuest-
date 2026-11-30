@@ -292,19 +292,19 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             </div>
             <AnimatedProgressBar
               percentage={pct}
-              className="w-full bg-[#061225] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
+              className="w-full bg-[#050816] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
               barClassName={
                 q.completed
-                  ? 'bg-[#10B981]'
+                  ? 'bg-gradient-to-r from-[#10B981] to-[#34D399]'
                   : spotlight
-                  ? 'bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]'
-                  : 'bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#38D9F5]'
+                  ? 'bg-gradient-to-r from-[#F59E0B] via-[#FFD978] to-[#A855F7]'
+                  : 'bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]'
               }
             />
           </div>
 
           {isEditingEvidence && !q.completed && (
-            <div className="rounded-xl bg-[#061225] border border-[#00D9FF]/40 p-3 space-y-2">
+            <div className="rounded-xl bg-[#050816] border border-[#00D9FF]/45 p-3 space-y-2">
               <label className="block text-[11px] font-semibold text-[#38D9F5]">
                 Record Genuine Reflection (min 12 chars)
               </label>
@@ -330,7 +330,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                 <button
                   type="button"
                   onClick={() => handleSubmitReflection(q.id)}
-                  className="lq-btn lq-btn-gold px-3 py-1.5 text-xs whitespace-nowrap shrink-0"
+                  className="cyber-btn lq-btn lq-btn-gold px-3 py-1.5 text-xs whitespace-nowrap shrink-0"
                 >
                   Confirm Completion
                 </button>
@@ -348,7 +348,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               type="button"
               disabled={claimingQuestId === q.id}
               onClick={() => handleClaimAiQuest(q.id)}
-              className="lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-110 disabled:opacity-60 text-[#061225] shadow-[0_8px_20px_rgba(16,185,129,0.3)] cursor-pointer"
+              className="cyber-btn lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-110 disabled:opacity-60 text-[#050816] shadow-[0_8px_22px_rgba(16,185,129,0.35)] cursor-pointer"
             >
               {claimingQuestId === q.id ? 'CLAIMING...' : 'CLAIM REWARD'}
             </button>
@@ -689,12 +689,12 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                   return (
                     <RpgStaggerItem key={q.id}>
                       <div
-                        className={`h-full p-5 rounded-2xl border flex flex-col justify-between transition-all ${
+                        className={`cyber-card-hover h-full p-5 rounded-2xl border flex flex-col justify-between transition-all ${
                           isClaimed
-                            ? 'bg-[#0A1930]/75 border-[#1E3A63] text-[#94A8C7]'
+                            ? 'bg-[#070B1E]/80 border-[#1E3A63] text-[#94A8C7]'
                             : isCompleted
-                            ? 'bg-[#102440] border-[#10B981]/60 shadow-[0_12px_28px_-14px_rgba(16,185,129,0.25)]'
-                            : 'bg-[#0A1930] border-[#1E3A63] hover:border-[#1677FF]/70 shadow-[0_12px_28px_-14px_rgba(3,10,24,0.8)]'
+                            ? 'nitro-holo-card bg-gradient-to-b from-[#0E2434] to-[#070B1E] border-[#10B981]/65 shadow-[0_12px_28px_-14px_rgba(16,185,129,0.28)]'
+                            : 'bg-[#070B1E] border-[#1E3A63] hover:border-[#A855F7]/70 shadow-[0_12px_28px_-14px_rgba(3,10,24,0.8)]'
                         }`}
                       >
                         <div>
@@ -735,11 +735,11 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                             </div>
                             <AnimatedProgressBar
                               percentage={Math.min(100, (q.progress / q.maxProgress) * 100)}
-                              className="w-full bg-[#061225] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
+                              className="w-full bg-[#050816] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
                               barClassName={
                                 isCompleted
                                   ? 'bg-[#10B981]'
-                                  : 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]'
+                                  : 'bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]'
                               }
                             />
                           </div>
@@ -749,7 +749,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                               type="button"
                               disabled={claimingQuestId === q.id}
                               onClick={() => handleClaimClassicQuest(q.id)}
-                              className="lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-110 disabled:opacity-60 text-[#061225] shadow-[0_8px_20px_rgba(16,185,129,0.3)] cursor-pointer"
+                              className="cyber-btn lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-110 disabled:opacity-60 text-[#050816] shadow-[0_8px_22px_rgba(16,185,129,0.32)] cursor-pointer"
                             >
                               {claimingQuestId === q.id ? 'CLAIMING...' : 'CLAIM REWARD'}
                             </button>

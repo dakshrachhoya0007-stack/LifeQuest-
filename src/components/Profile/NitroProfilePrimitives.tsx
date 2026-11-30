@@ -1,0 +1,744 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import gsap from 'gsap';
+import {
+  Check,
+  Crown,
+  Image as ImageIcon,
+  Palette,
+  RotateCcw,
+  Sparkles,
+  Upload,
+  X,
+} from 'lucide-react';
+import type {
+  NitroAvatarFrameId,
+  NitroBannerPresetId,
+  NitroProfileConfig,
+  NitroProfileThemeId,
+  PresenceStatus,
+} from '../../types/game';
+import {
+  DEFAULT_NITRO_PROFILE,
+  isAnimatedImageUrl,
+  NITRO_AVATAR_FRAMES,
+  NITRO_BANNER_PRESETS,
+  NITRO_PROFILE_THEMES,
+  normalizeNitroProfile,
+  ProfileRarityTier,
+  sanitizeAnimatedMediaUrl,
+} from '../../data/nitroProfileThemes';
+import { PresenceBadge } from '../Brand/PresenceBadge';
+import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
+import { pushCyberToast } from '../../utils/cyberToastBus';
+
+interface NitroAnimatedBannerProps {
+  bannerPresetId?: NitroBannerPresetId;
+  customBannerUrl?: string | null;
+  rarityTier?: ProfileRarityTier;
+  heightClassName?: string;
+  className?: string;
+  children?: React.ReactNode;
+}
+
+export const NitroAnimatedBanner: React.FC<NitroAnimatedBannerProps> = ({
+  bannerPresetId = 'cyber-aurora',
+  customBannerUrl,
+  rarityTier = 'rare',
+  heightClassName = 'h-32',
+  className = '',
+  children,
+}) => {
+  const prefersReduced = useReducedMotion();
+  const safeCustomBanner = sanitizeAnimatedMediaUrl(customBannerUrl);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [safeCustomBanner]);
+
+  const preset = NITRO_BANNER_PRESETS[bannerPresetId] || NITRO_BANNER_PRESETS['cyber-aurora'];
+  const showCustomImg = Boolean(safeCustomBanner && !imgFailed);
+  const isHighTier = rarityTier === 'epic' || rarityTier === 'legendary';
+
+  return (
+    <div
+      className={`relative overflow-hidden ${heightClassName} ${className}`}
+      style={{
+        background: preset.gradient,
+      }}
+    >
+      {/* Custom Animated GIF / WebP / Image Banner */}
+      {showCustomImg && safeCustomBanner && (
+        <img
+          src={safeCustomBanner}
+          alt="Animated profile banner"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+      )}
+
+      {/* Animated Cyber Aurora / Grid Overlay when using Preset (or subtle tint over custom) */}
+      {!showCustomImg && (
+        <>
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 ${prefersReduced ? '' : 'nitro-banner-aura'}`}
+            style={{
+              background: `radial-gradient(circle at 20% 25%, ${preset.primaryColor}55, transparent 52%), radial-gradient(circle at 82% 70%, ${preset.secondaryColor}50, transparent 55%), radial-gradient(circle at 50% 10%, ${preset.accentColor}30, transparent 48%)`,
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 cyber-grid-backdrop opacity-35"
+          />
+        </>
+      )}
+
+      {/* Subtle Darkening Scrim for Legibility */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-[#070B1E] via-[#070B1E]/25 to-transparent"
+      />
+
+      {/* Legendary / Epic Floating Neon Sparks */}
+      {isHighTier && !prefersReduced && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden opacity-75"
+        >
+          <span
+            className="absolute top-4 left-[14%] w-1.5 h-1.5 rounded-full animate-ping"
+            style={{ backgroundColor: preset.accentColor, animationDuration: '3.2s' }}
+          />
+          <span
+            className="absolute top-8 right-[22%] w-1.5 h-1.5 rounded-full animate-ping"
+            style={{ backgroundColor: preset.primaryColor, animationDuration: '4.1s' }}
+          />
+          <span
+            className="absolute bottom-6 left-[58%] w-1 h-1 rounded-full animate-ping"
+            style={{ backgroundColor: preset.secondaryColor, animationDuration: '3.6s' }}
+          />
+        </div>
+      )}
+
+      {/* Optional Animated GIF/WebP Pill Indicator */}
+      {showCustomImg && safeCustomBanner && isAnimatedImageUrl(safeCustomBanner) && (
+        <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md bg-[#050816]/80 border border-[#00D9FF]/50 text-[9px] font-mono font-bold uppercase tracking-wider text-[#38D9F5] backdrop-blur-sm">
+          ANIMATED
+        </span>
+      )}
+
+      {children}
+    </div>
+  );
+};
+
+interface NitroAnimatedAvatarFrameProps {
+  src: string;
+  fallbackSrc?: string;
+  alt: string;
+  frameId?: NitroAvatarFrameId;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  presenceStatus?: PresenceStatus | string | null;
+  rarityTier?: ProfileRarityTier;
+  className?: string;
+}
+
+const AVATAR_SIZE_MAP: Record<
+  'xs' | 'sm' | 'md' | 'lg' | 'xl',
+  { outer: string; radius: string; innerRadius: string; badge: 'xs' | 'sm' | 'md'; pad: string }
+> = {
+  xs: { outer: 'w-9 h-9', radius: 'rounded-xl', innerRadius: 'rounded-[10px]', badge: 'xs', pad: 'p-[2px]' },
+  sm: { outer: 'w-12 h-12', radius: 'rounded-2xl', innerRadius: 'rounded-[13px]', badge: 'xs', pad: 'p-[2.5px]' },
+  md: { outer: 'w-20 h-20', radius: 'rounded-2xl', innerRadius: 'rounded-[14px]', badge: 'sm', pad: 'p-[3px]' },
+  lg: { outer: 'w-24 h-24', radius: 'rounded-3xl', innerRadius: 'rounded-[21px]', badge: 'md', pad: 'p-[3px]' },
+  xl: { outer: 'w-32 h-32', radius: 'rounded-3xl', innerRadius: 'rounded-[21px]', badge: 'md', pad: 'p-[3.5px]' },
+};
+
+export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> = ({
+  src,
+  fallbackSrc,
+  alt,
+  frameId = 'cyber-pulse',
+  size = 'md',
+  presenceStatus,
+  rarityTier = 'rare',
+  className = '',
+}) => {
+  const prefersReduced = useReducedMotion();
+  const safeSrc = sanitizeAnimatedMediaUrl(src) || fallbackSrc || src;
+  const [activeSrc, setActiveSrc] = useState(safeSrc);
+
+  useEffect(() => {
+    setActiveSrc(safeSrc);
+  }, [safeSrc]);
+
+  const frame = NITRO_AVATAR_FRAMES[frameId] || NITRO_AVATAR_FRAMES['cyber-pulse'];
+  const dims = AVATAR_SIZE_MAP[size];
+  const isAnimated = isAnimatedImageUrl(activeSrc);
+
+  return (
+    <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
+      {/* Outer Ambient Neon Glow for Rare/Epic/Legendary */}
+      {!prefersReduced && (rarityTier !== 'standard' || frame.isRare) && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 blur-md opacity-60 rounded-3xl nitro-rarity-pulse"
+          style={{
+            background: frame.ringGradient,
+          }}
+        />
+      )}
+
+      {/* Animated Rotating Gradient Frame Container */}
+      <div
+        className={`relative ${dims.outer} ${dims.radius} ${dims.pad} overflow-hidden shadow-2xl`}
+        style={{
+          boxShadow: `0 0 24px -4px ${frame.glowColor}`,
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className={`absolute -inset-6 ${
+            prefersReduced ? '' : frame.isRare ? 'nitro-plasma-ring' : 'nitro-plasma-ring-slow'
+          }`}
+          style={{
+            background: frame.ringGradient,
+          }}
+        />
+
+        <div
+          className={`relative w-full h-full ${dims.innerRadius} overflow-hidden bg-[#050816] border border-white/10`}
+        >
+          <img
+            src={activeSrc}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              if (fallbackSrc && activeSrc !== fallbackSrc) {
+                setActiveSrc(fallbackSrc);
+              }
+            }}
+            className="w-full h-full object-cover object-top"
+          />
+          {isAnimated && size !== 'xs' && (
+            <span
+              className="absolute bottom-1 left-1 px-1 py-0.2 rounded bg-[#050816]/85 border border-[#00D9FF]/50 text-[8px] font-mono font-bold text-[#38D9F5] leading-tight"
+              title="Animated GIF/WebP Avatar"
+            >
+              GIF
+            </span>
+          )}
+        </div>
+      </div>
+
+      {presenceStatus && (
+        <PresenceBadge
+          status={presenceStatus}
+          size={dims.badge}
+          className="absolute -bottom-0.5 -right-0.5 z-20 ring-2 ring-[#050816]"
+        />
+      )}
+    </div>
+  );
+};
+
+interface NitroProfileCustomizerModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentConfig?: NitroProfileConfig | null;
+  heroName: string;
+  heroTitle: string;
+  heroArtwork: string;
+  level: number;
+  presenceStatus?: PresenceStatus;
+  onSave: (config: NitroProfileConfig) => Promise<{ success: boolean; error?: string }>;
+}
+
+export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalProps> = ({
+  isOpen,
+  onClose,
+  currentConfig,
+  heroName,
+  heroTitle,
+  heroArtwork,
+  level,
+  presenceStatus = 'online',
+  onSave,
+}) => {
+  const prefersReduced = useReducedMotion();
+  const [draft, setDraft] = useState<NitroProfileConfig>(() =>
+    normalizeNitroProfile(currentConfig)
+  );
+  const [avatarUrlInput, setAvatarUrlInput] = useState<string>(
+    currentConfig?.customAvatarUrl || ''
+  );
+  const [bannerUrlInput, setBannerUrlInput] = useState<string>(
+    currentConfig?.customBannerUrl || ''
+  );
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const previewCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const norm = normalizeNitroProfile(currentConfig);
+    setDraft(norm);
+    setAvatarUrlInput(norm.customAvatarUrl || '');
+    setBannerUrlInput(norm.customBannerUrl || '');
+    setErrorMsg(null);
+  }, [isOpen, currentConfig]);
+
+  useEffect(() => {
+    if (!isOpen || prefersReduced || !previewCardRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        previewCardRef.current,
+        { y: 10, opacity: 0.7 },
+        { y: 0, opacity: 1, duration: 0.32, ease: 'power2.out' }
+      );
+    }, previewCardRef);
+    return () => ctx.revert();
+  }, [isOpen, draft.themeId, draft.frameId, draft.bannerPresetId, prefersReduced]);
+
+  const handleFileUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'avatar' | 'banner'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2_000_000) {
+      setErrorMsg('Please choose a GIF, WebP, PNG, or JPG file under 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const safe = sanitizeAnimatedMediaUrl(result);
+      if (!safe) {
+        setErrorMsg('Unsupported image format. Use GIF, WebP, PNG, or JPG.');
+        return;
+      }
+      setErrorMsg(null);
+      if (target === 'avatar') {
+        setAvatarUrlInput(safe);
+        setDraft(prev => ({ ...prev, customAvatarUrl: safe }));
+      } else {
+        setBannerUrlInput(safe);
+        setDraft(prev => ({ ...prev, customBannerUrl: safe }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const applyUrlInput = (val: string, target: 'avatar' | 'banner') => {
+    if (target === 'avatar') setAvatarUrlInput(val);
+    else setBannerUrlInput(val);
+
+    if (!val.trim()) {
+      setErrorMsg(null);
+      setDraft(prev => ({
+        ...prev,
+        [target === 'avatar' ? 'customAvatarUrl' : 'customBannerUrl']: null,
+      }));
+      return;
+    }
+    const safe = sanitizeAnimatedMediaUrl(val);
+    if (!safe) {
+      setErrorMsg('URL must start with https://, http://, or be a valid image upload.');
+      return;
+    }
+    setErrorMsg(null);
+    setDraft(prev => ({
+      ...prev,
+      [target === 'avatar' ? 'customAvatarUrl' : 'customBannerUrl']: safe,
+    }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setErrorMsg(null);
+    try {
+      const normalized = normalizeNitroProfile(draft);
+      const res = await onSave(normalized);
+      if (!res.success) {
+        setErrorMsg(res.error || 'Could not save Nitro profile settings.');
+        return;
+      }
+      pushCyberToast({
+        title: 'Nitro Profile Updated',
+        message: `${NITRO_PROFILE_THEMES[normalized.themeId].name} is now active across your card and profile.`,
+        rarity:
+          normalized.themeId === 'solar-sovereign' || normalized.themeId === 'aether-prism'
+            ? 'legendary'
+            : 'rare',
+        badgeText: 'Nitro Style Equipped',
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const activeTheme = NITRO_PROFILE_THEMES[draft.themeId];
+  const previewAvatar = draft.customAvatarUrl || heroArtwork;
+
+  return (
+    <RpgModalWrapper
+      isOpen={isOpen}
+      onClose={onClose}
+      panelClassName="w-full max-w-4xl"
+    >
+      <div className="rounded-3xl border border-[#A855F7]/50 bg-[#070B1E]/98 shadow-[0_24px_70px_-14px_rgba(168,85,247,0.48)] overflow-hidden">
+        {/* Modal Header */}
+        <div className="px-6 py-4 border-b border-[#1E3A63] bg-gradient-to-r from-[#160D33]/90 via-[#091532]/90 to-[#070B1E]/95 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#A855F7]/30 to-[#00D9FF]/25 border border-[#A855F7]/60 flex items-center justify-center text-[#E879F9]">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-['Cinzel'] font-black text-lg text-[#F2F7FF] tracking-wide">
+                Nitro Profile &amp; Cyber Frame Studio
+              </h2>
+              <p className="text-xs text-[#94A8C7]">
+                Customize animated GIF/WebP avatars, plasma rings, banners, and Cyberpunk themes
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Nitro profile studio"
+            className="p-2 rounded-xl text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[82vh] overflow-y-auto">
+          {/* LEFT: Live Nitro Preview Card */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#38D9F5] font-bold">
+                Live Nitro Preview
+              </span>
+              <span
+                className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border"
+                style={{
+                  color: activeTheme.accentHex,
+                  borderColor: `${activeTheme.primaryHex}65`,
+                  backgroundColor: `${activeTheme.primaryHex}18`,
+                }}
+              >
+                {activeTheme.rarity}
+              </span>
+            </div>
+
+            <div
+              ref={previewCardRef}
+              className="rounded-2xl overflow-hidden border-2 transition-all duration-300"
+              style={{
+                background: activeTheme.surfaceBg,
+                borderColor: `${activeTheme.primaryHex}85`,
+                boxShadow: `0 18px 46px -12px rgba(${activeTheme.glowRgba}, 0.55)`,
+              }}
+            >
+              <NitroAnimatedBanner
+                bannerPresetId={draft.bannerPresetId}
+                customBannerUrl={draft.customBannerUrl}
+                rarityTier={
+                  activeTheme.rarity === 'Legendary' || activeTheme.rarity === 'Mythic'
+                    ? 'legendary'
+                    : activeTheme.rarity === 'Epic'
+                    ? 'epic'
+                    : 'rare'
+                }
+                heightClassName="h-28"
+              />
+
+              <div className="px-5 pb-5 -mt-11 relative z-10">
+                <div className="flex items-end justify-between gap-3">
+                  <NitroAnimatedAvatarFrame
+                    src={previewAvatar}
+                    fallbackSrc={heroArtwork}
+                    alt={heroName}
+                    frameId={draft.frameId}
+                    size="md"
+                    presenceStatus={presenceStatus}
+                    rarityTier={
+                      activeTheme.rarity === 'Legendary' || activeTheme.rarity === 'Mythic'
+                        ? 'legendary'
+                        : 'epic'
+                    }
+                  />
+                  <span className="px-2.5 py-1 rounded-lg bg-[#050816]/90 border border-[#FBBF24]/50 text-[#FFD978] font-mono font-bold text-xs inline-flex items-center gap-1">
+                    <Crown className="w-3.5 h-3.5" />
+                    LVL {level}
+                  </span>
+                </div>
+
+                <div className="mt-3">
+                  <h3 className="font-['Cinzel'] font-black text-base text-[#F2F7FF] truncate">
+                    {heroName}
+                  </h3>
+                  <p className="text-xs font-medium mt-0.5" style={{ color: activeTheme.accentHex }}>
+                    {heroTitle}
+                  </p>
+                  <p className="text-[11px] text-[#94A8C7] mt-2 leading-relaxed">
+                    {activeTheme.name} · {NITRO_AVATAR_FRAMES[draft.frameId].name}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(DEFAULT_NITRO_PROFILE);
+                setAvatarUrlInput('');
+                setBannerUrlInput('');
+                setErrorMsg(null);
+              }}
+              className="w-full py-2 rounded-xl border border-[#1E3A63] bg-[#061225]/80 hover:border-[#00D9FF]/50 text-xs font-semibold text-[#94A8C7] hover:text-[#F2F7FF] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset to Default Cyber Night
+            </button>
+          </div>
+
+          {/* RIGHT: Customization Controls */}
+          <div className="lg:col-span-7 space-y-5">
+            {errorMsg && (
+              <div className="p-3 rounded-xl border border-[#F43F5E]/60 bg-[#F43F5E]/10 text-xs text-[#FDA4AF]">
+                {errorMsg}
+              </div>
+            )}
+
+            {/* 1. Profile Theme */}
+            <div>
+              <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] mb-2.5 flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-[#A855F7]" />
+                Nitro Profile Theme
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {(Object.keys(NITRO_PROFILE_THEMES) as NitroProfileThemeId[]).map(tid => {
+                  const t = NITRO_PROFILE_THEMES[tid];
+                  const selected = draft.themeId === tid;
+                  return (
+                    <button
+                      key={tid}
+                      type="button"
+                      onClick={() => setDraft(prev => ({ ...prev, themeId: tid }))}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-[#00D9FF] bg-[#0B1736] shadow-[0_0_18px_rgba(0,217,255,0.28)]'
+                          : 'border-[#1E3A63] bg-[#061225]/70 hover:border-[#A855F7]/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className="w-5 h-5 rounded-full border border-white/25 shrink-0"
+                          style={{ background: t.borderGradient }}
+                        />
+                        {selected && <Check className="w-3.5 h-3.5 text-[#00D9FF]" />}
+                      </div>
+                      <p className="text-xs font-bold text-[#F2F7FF] mt-1.5 truncate">{t.name}</p>
+                      <p className="text-[10px] text-[#94A8C7] truncate">{t.rarity}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Animated Avatar Frame */}
+            <div>
+              <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] mb-2.5 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                Animated Avatar Frame
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {(Object.keys(NITRO_AVATAR_FRAMES) as NitroAvatarFrameId[]).map(fid => {
+                  const f = NITRO_AVATAR_FRAMES[fid];
+                  const selected = draft.frameId === fid;
+                  return (
+                    <button
+                      key={fid}
+                      type="button"
+                      onClick={() => setDraft(prev => ({ ...prev, frameId: fid }))}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-[#A855F7] bg-[#140E33] shadow-[0_0_18px_rgba(168,85,247,0.3)]'
+                          : 'border-[#1E3A63] bg-[#061225]/70 hover:border-[#00D9FF]/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="w-5 h-5 rounded-full p-[2px]"
+                          style={{ background: f.ringGradient }}
+                        >
+                          <span className="block w-full h-full rounded-full bg-[#061225]" />
+                        </span>
+                        {selected && <Check className="w-3.5 h-3.5 text-[#C084FC]" />}
+                      </div>
+                      <p className="text-xs font-bold text-[#F2F7FF] mt-1.5 truncate">{f.name}</p>
+                      <p className="text-[10px] text-[#94A8C7] truncate">
+                        {f.isRare ? 'Rare Plasma' : 'Standard Pulse'}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Animated Banner Preset */}
+            <div>
+              <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] mb-2.5 flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-[#38D9F5]" />
+                Animated Banner Preset
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {(Object.keys(NITRO_BANNER_PRESETS) as NitroBannerPresetId[]).map(bid => {
+                  const b = NITRO_BANNER_PRESETS[bid];
+                  const selected = draft.bannerPresetId === bid && !draft.customBannerUrl;
+                  return (
+                    <button
+                      key={bid}
+                      type="button"
+                      onClick={() => {
+                        setBannerUrlInput('');
+                        setDraft(prev => ({
+                          ...prev,
+                          bannerPresetId: bid,
+                          customBannerUrl: null,
+                        }));
+                      }}
+                      className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-[#00D9FF] bg-[#0B1736]'
+                          : 'border-[#1E3A63] bg-[#061225]/70 hover:border-[#A855F7]/50'
+                      }`}
+                    >
+                      <div
+                        className="h-7 w-full rounded-lg border border-white/10"
+                        style={{ background: b.gradient }}
+                      />
+                      <p className="text-[11px] font-bold text-[#F2F7FF] mt-1.5 truncate">
+                        {b.name}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 4. Custom Animated GIF / WebP Avatar & Banner */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1E3A63]">
+              <div className="p-3 rounded-2xl border border-[#1E3A63] bg-[#061225]/75 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#F2F7FF]">
+                    Animated Avatar (GIF / WebP)
+                  </span>
+                  <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#A855F7]/20 border border-[#A855F7]/50 text-[10px] font-bold text-[#E879F9] hover:bg-[#A855F7]/30 cursor-pointer">
+                    <Upload className="w-3 h-3" />
+                    Upload
+                    <input
+                      type="file"
+                      accept="image/gif,image/webp,image/png,image/jpeg"
+                      onChange={e => handleFileUpload(e, 'avatar')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  value={avatarUrlInput.startsWith('data:') ? '' : avatarUrlInput}
+                  onChange={e => applyUrlInput(e.target.value, 'avatar')}
+                  placeholder={
+                    avatarUrlInput.startsWith('data:')
+                      ? 'Uploaded GIF/WebP active'
+                      : 'https://.../avatar.gif or .webp'
+                  }
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E3A63] focus:border-[#00D9FF] outline-none text-xs text-[#F2F7FF] placeholder:text-[#647A9E]"
+                />
+                {draft.customAvatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarUrlInput('');
+                      setDraft(prev => ({ ...prev, customAvatarUrl: null }));
+                    }}
+                    className="text-[11px] text-[#94A8C7] hover:text-[#F43F5E] transition-colors cursor-pointer"
+                  >
+                    Use Hero Portrait Instead
+                  </button>
+                )}
+              </div>
+
+              <div className="p-3 rounded-2xl border border-[#1E3A63] bg-[#061225]/75 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#F2F7FF]">
+                    Animated Banner (GIF / WebP)
+                  </span>
+                  <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#00D9FF]/15 border border-[#00D9FF]/50 text-[10px] font-bold text-[#38D9F5] hover:bg-[#00D9FF]/25 cursor-pointer">
+                    <Upload className="w-3 h-3" />
+                    Upload
+                    <input
+                      type="file"
+                      accept="image/gif,image/webp,image/png,image/jpeg"
+                      onChange={e => handleFileUpload(e, 'banner')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  value={bannerUrlInput.startsWith('data:') ? '' : bannerUrlInput}
+                  onChange={e => applyUrlInput(e.target.value, 'banner')}
+                  placeholder={
+                    bannerUrlInput.startsWith('data:')
+                      ? 'Uploaded GIF/WebP banner active'
+                      : 'https://.../banner.gif or .webp'
+                  }
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E3A63] focus:border-[#00D9FF] outline-none text-xs text-[#F2F7FF] placeholder:text-[#647A9E]"
+                />
+                {draft.customBannerUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBannerUrlInput('');
+                      setDraft(prev => ({ ...prev, customBannerUrl: null }));
+                    }}
+                    className="text-[11px] text-[#94A8C7] hover:text-[#F43F5E] transition-colors cursor-pointer"
+                  >
+                    Use Preset Animated Banner
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-[#1E3A63] bg-[#061225]/90 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl border border-[#1E3A63] text-xs font-semibold text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="cyber-btn px-5 py-2 rounded-xl text-xs font-bold text-[#F2F7FF] bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 shadow-[0_0_24px_rgba(168,85,247,0.45)] disabled:opacity-60 cursor-pointer"
+          >
+            {saving ? 'Applying Nitro Style...' : 'Save Nitro Profile'}
+          </button>
+        </div>
+      </div>
+    </RpgModalWrapper>
+  );
+};

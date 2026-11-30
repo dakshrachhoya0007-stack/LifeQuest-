@@ -100,6 +100,8 @@ import {
   normalizeGranularPrivacySettings,
   normalizePresenceStatus,
 } from '../utils/presence';
+import { normalizeNitroProfile } from '../data/nitroProfileThemes';
+import { pushCyberToast } from '../utils/cyberToastBus';
 import type {
   CommunityEventPlayerState,
   MentorChatMessage,
@@ -1159,6 +1161,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [guildInvites, setGuildInvites] = useState<MyGuildInviteRecord[]>([]);
   const [selectedPublicProfileId, setSelectedPublicProfileId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const seenToastNotificationKeysRef = useRef<Set<string>>(new Set());
+  const notificationsHydratedRef = useRef<boolean>(false);
   const [unifiedBackendReady, setUnifiedBackendReady] = useState<boolean>(false);
 
   const [activeTab, setActiveTabState] = useState<string>('dashboard');
@@ -1936,6 +1940,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             legendTitleStyle: (p?.equipped_legend_style as GlobalTitleStyle) ?? existing?.legendTitleStyle ?? null,
             legendEmblem: p?.equipped_legend_emblem ?? existing?.legendEmblem ?? null,
             legendAchievementId: p?.equipped_legend_achievement_id ?? existing?.legendAchievementId ?? null,
+            nitroProfile: (() => {
+              let localCached: any = undefined;
+              try {
+                const raw = localStorage.getItem(`lifequest_nitro_profile_${sbUser.id}`);
+                if (raw) localCached = JSON.parse(raw);
+              } catch {
+                // ignore storage parse failure
+              }
+              return normalizeNitroProfile(
+                clientPrefs?.nitroProfile ||
+                  p?.client_preferences?.nitroProfile ||
+                  existing?.nitroProfile ||
+                  localCached
+              );
+            })(),
           };
         };
 
@@ -3386,7 +3405,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           particleCount: 95,
           spread: 75,
           origin: { y: 0.55 },
-          colors: ['#FFD978', '#00D9FF', '#38D9F5', '#35D69A'],
+          colors: ['#FFD978', '#A855F7', '#00D9FF', '#35D69A'],
+        });
+        pushCyberToast({
+          title:
+            nextLevel > prev.level
+              ? `Ascended to Level ${nextLevel}!`
+              : `Rank Promotion: ${nextStage}!`,
+          message:
+            nextLevel > prev.level
+              ? `Your Aetheria champion has reached Level ${nextLevel} (${nextStage} Rank).`
+              : `You have entered the ${nextStage} Aether tier.`,
+          rarity: 'levelup',
+          badgeText: 'Level Up!',
+          navigateTab: 'character',
+          durationMs: 5600,
         });
       }
       return reconcileLoadedStatsProgression({
@@ -3696,7 +3729,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 50,
         spread: 60,
         origin: { y: 0.7 },
-        colors: ['#FFD978', '#00D9FF', '#38D9F5'],
+        colors: ['#FFD978', '#A855F7', '#00D9FF'],
+      });
+      pushCyberToast({
+        title: q.title,
+        message: 'Quest reward claimed and added to your progression.',
+        rarity: xpAwarded >= 200 ? 'rare' : 'common',
+        xpAmount: xpAwarded,
+        goldAmount: goldAwarded,
+        badgeText: 'Quest Complete',
+        navigateTab: 'progression',
       });
 
       setQuests(prev => prev.map(item => (item.id === questId ? { ...item, progress: item.maxProgress, completed: true, claimed: true } : item)));
@@ -4875,7 +4917,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 60,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#1677FF', '#00D9FF', '#FFFFFF'],
+        colors: ['#A855F7', '#1677FF', '#00D9FF', '#FFD978'],
+      });
+      pushCyberToast({
+        title: a.name,
+        message: a.description || 'Achievement unlocked and credited to your profile!',
+        rarity: xpAwarded >= 250 ? 'legendary' : xpAwarded >= 140 ? 'epic' : 'rare',
+        xpAmount: xpAwarded,
+        goldAmount: goldAwarded,
+        badgeText: 'Achievement Unlocked',
+        navigateTab: 'progression',
+        durationMs: 5200,
       });
       setAchievements(prev => prev.map(item => (item.id === achievementId ? { ...item, progress: item.maxProgress, unlocked: true, claimed: true } : item)));
       setTransactions(prev => [
@@ -5832,7 +5884,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         show_stats: updated.showStats ?? true,
         show_guild: updated.showGuild ?? true,
       });
-      if (unifiedBackendReady) {
+      if (updated.nitroProfile) {
+        try {
+          localStorage.setItem(
+            `lifequest_nitro_profile_${updated.id}`,
+            JSON.stringify(updated.nitroProfile)
+          );
+        } catch {
+          // ignore localStorage quota errors
+        }
+      }
+      if (unifiedBackendReady || updates.nitroProfile) {
         void saveClientPreferencesServer({
           soundEnabled: stats.soundEnabled,
           ageYears: updated.ageYears ?? null,
@@ -5842,6 +5904,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           manualPresenceStatus: myManualPresenceRef.current,
           autoAwayEnabled: autoAwayEnabledRef.current,
           autoAwayMinutes: autoAwayMinutesRef.current,
+          nitroProfile: updated.nitroProfile,
         });
       }
       if (!res.success) {
@@ -6663,7 +6726,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: q.isSpecialChallenge ? 95 : 55,
         spread: 70,
         origin: { y: 0.65 },
-        colors: ['#FFD978', '#00D9FF', '#35D69A'],
+        colors: ['#FFD978', '#A855F7', '#00D9FF', '#35D69A'],
+      });
+      pushCyberToast({
+        title: q.title,
+        message: q.isSpecialChallenge ? 'Special daily challenge mastered!' : 'Daily directive claimed.',
+        rarity: q.isSpecialChallenge ? 'epic' : 'rare',
+        xpAmount: resolvedXp,
+        goldAmount: resolvedGold,
+        badgeText: q.isSpecialChallenge ? 'Special Directive' : 'Daily Quest',
+        navigateTab: 'progression',
       });
 
       setDynamicDailyQuests(prev =>
@@ -8407,6 +8479,29 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await fetchNotificationsStateServer(uid, category);
     if (res.ok && res.data) {
       const srvList = res.data.notifications || [];
+      if (!notificationsHydratedRef.current) {
+        srvList.forEach(n => seenToastNotificationKeysRef.current.add(n.eventKey || n.id));
+        notificationsHydratedRef.current = true;
+      } else {
+        const freshUnread = srvList.filter(
+          n => !n.readAt && !n.dismissedAt && !seenToastNotificationKeysRef.current.has(n.eventKey || n.id)
+        );
+        freshUnread.slice(0, 2).forEach(n => {
+          seenToastNotificationKeysRef.current.add(n.eventKey || n.id);
+          const isLegend =
+            n.preferenceKey === 'achievement' ||
+            n.preferenceKey === 'boss' ||
+            n.category === 'player_progression' ||
+            /legend|boss|rare|milestone/i.test(n.title);
+          pushCyberToast({
+            title: n.title,
+            message: n.body,
+            rarity: isLegend ? 'epic' : 'common',
+            badgeText: 'Realm Alert',
+            navigateTab: n.actionTab || 'notifications',
+          });
+        });
+      }
       if (category === 'all') {
         setNotifications(prev => {
           const seenKeys = new Set<string>(srvList.map(n => n.eventKey || n.id));

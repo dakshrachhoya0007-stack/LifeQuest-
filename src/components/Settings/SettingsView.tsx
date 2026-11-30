@@ -30,6 +30,11 @@ import { PresenceBadge } from '../Brand/PresenceBadge';
 import { FeatureBanner } from '../Theme/FeatureThemePrimitives';
 import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
 import {
+  NitroAnimatedAvatarFrame,
+  NitroProfileCustomizerModal,
+} from '../Profile/NitroProfilePrimitives';
+import { normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import {
   User,
   Shield,
   Volume2,
@@ -46,6 +51,7 @@ import {
   Bell,
   Eye,
   Radio,
+  Sparkles,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -114,6 +120,8 @@ export const SettingsView: React.FC = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [manualSyncing, setManualSyncing] = useState(false);
+  const [showNitroStudio, setShowNitroStudio] = useState(false);
+  const userNitro = normalizeNitroProfile(user?.nitroProfile);
 
   useEffect(() => {
     if (!showResetConfirm) return;
@@ -266,25 +274,47 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3 sm:border-l sm:border-[#1E3A63] sm:pl-3">
-              <img
-                src={resolveAssetUrl(user?.googleAvatar || user?.avatar, characterWarriorAvatarImg)}
+              <NitroAnimatedAvatarFrame
+                src={
+                  userNitro.customAvatarUrl ||
+                  resolveAssetUrl(user?.googleAvatar || user?.avatar, characterWarriorAvatarImg)
+                }
+                fallbackSrc={getHeroArtwork(selectedHeroId, characterClass)}
                 alt={user?.username || 'Account Photo'}
-                referrerPolicy="no-referrer"
-                className="w-14 h-14 rounded-full object-cover border-2 border-[#38D9F5]/80 shadow"
+                frameId={userNitro.frameId}
+                size="sm"
+                presenceStatus={myEffectivePresence}
               />
-              <div className="min-w-0">
-                <span className="text-[10px] uppercase tracking-wider text-[#38D9F5] font-bold block">
-                  Account Profile Photo
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#C084FC] font-bold block">
+                  Nitro Animated Avatar
                 </span>
                 <span className="text-xs font-semibold text-[#F2F7FF] block truncate">
                   {user?.email || user?.username}
                 </span>
-                <span className="text-[10px] text-[#94A8C7] block">
-                  Kept separate from RPG portrait
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowNitroStudio(true)}
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#38D9F5] hover:text-[#F2F7FF] transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3 text-[#A855F7]" />
+                  Customize GIF / WebP &amp; Frame →
+                </button>
               </div>
             </div>
           </div>
+
+          <NitroProfileCustomizerModal
+            isOpen={showNitroStudio}
+            onClose={() => setShowNitroStudio(false)}
+            currentConfig={user?.nitroProfile}
+            heroName={characterName || username || boundHero.name}
+            heroTitle={`${boundHero.name} · ${stats.aetherRank}`}
+            heroArtwork={getHeroArtwork(selectedHeroId, characterClass)}
+            level={stats.level}
+            presenceStatus={myEffectivePresence}
+            onSave={config => updateUser({ nitroProfile: config })}
+          />
 
           <form onSubmit={handleSave} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

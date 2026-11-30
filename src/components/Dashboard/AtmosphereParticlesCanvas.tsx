@@ -13,7 +13,7 @@ interface MoteParticle {
   radius: number;
   alpha: number;
   phase: number;
-  isEmber: boolean;
+  tone: 'purple' | 'cyan' | 'blue';
 }
 
 export const AtmosphereParticlesCanvas: React.FC<AtmosphereParticlesCanvasProps> = ({
@@ -29,7 +29,7 @@ export const AtmosphereParticlesCanvas: React.FC<AtmosphereParticlesCanvasProps>
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const count = qualityMode === 'eco' ? 18 : 38;
+    const count = qualityMode === 'eco' ? 22 : 42;
     const particles: MoteParticle[] = [];
 
     let width = Math.max(320, canvas.clientWidth);
@@ -46,16 +46,18 @@ export const AtmosphereParticlesCanvas: React.FC<AtmosphereParticlesCanvasProps>
     syncSize();
 
     for (let i = 0; i < count; i++) {
-      const isEmber = i % 5 === 0;
+      const tone: MoteParticle['tone'] =
+        i % 3 === 0 ? 'purple' : i % 2 === 0 ? 'cyan' : 'blue';
+      const isHighlight = i % 5 === 0;
       particles.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.35) * (isEmber ? 14 : 9),
-        vy: isEmber ? -(14 + Math.random() * 18) : -(4 + Math.random() * 7),
-        radius: isEmber ? 1.1 + Math.random() * 1.4 : 1.2 + Math.random() * 2.0,
-        alpha: isEmber ? 0.45 + Math.random() * 0.35 : 0.16 + Math.random() * 0.25,
+        vx: (Math.random() - 0.35) * (isHighlight ? 14 : 8),
+        vy: isHighlight ? -(12 + Math.random() * 16) : -(4 + Math.random() * 7),
+        radius: isHighlight ? 1.4 + Math.random() * 1.5 : 1.0 + Math.random() * 1.8,
+        alpha: isHighlight ? 0.5 + Math.random() * 0.32 : 0.2 + Math.random() * 0.25,
         phase: Math.random() * Math.PI * 2,
-        isEmber,
+        tone,
       });
     }
 
@@ -84,17 +86,25 @@ export const AtmosphereParticlesCanvas: React.FC<AtmosphereParticlesCanvasProps>
         if (p.x < -12) p.x = width + 8;
         if (p.x > width + 12) p.x = -8;
 
-        const flicker = 0.72 + 0.28 * Math.sin(now * 0.003 + p.phase);
+        const flicker = 0.68 + 0.32 * Math.sin(now * 0.0028 + p.phase);
         const a = p.alpha * flicker;
 
-        if (p.isEmber) {
-          ctx.fillStyle = `rgba(0, 217, 255, ${a.toFixed(3)})`;
-        } else if (i % 3 === 0) {
-          ctx.fillStyle = `rgba(148, 168, 199, ${(a * 0.72).toFixed(3)})`;
-        } else {
-          ctx.fillStyle = `rgba(22, 119, 255, ${a.toFixed(3)})`;
+        const rgb =
+          p.tone === 'purple'
+            ? '168, 85, 247'
+            : p.tone === 'cyan'
+            ? '0, 217, 255'
+            : '22, 119, 255';
+
+        // Soft outer halo for rich neon motes
+        if (p.radius > 1.7) {
+          ctx.fillStyle = `rgba(${rgb}, ${(a * 0.22).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * 2.5, 0, Math.PI * 2);
+          ctx.fill();
         }
 
+        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fill();

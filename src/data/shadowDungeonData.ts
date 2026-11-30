@@ -1,9 +1,149 @@
 import type {
   DungeonBossTierSummary,
+  DungeonDifficultyTier,
   ShadowArmorDef,
   ShadowEnemyArchetype,
   ShadowWeaponDef,
 } from '../types/game.ts';
+
+export interface DungeonDifficultyConfig {
+  tier: DungeonDifficultyTier;
+  label: string;
+  tagline: string;
+  accentHex: string;
+  enemyHpMult: number;
+  enemyAtkMult: number;
+  enemyDefMult: number;
+  enemySpeedMult: number;
+  aiReactionSpeedMult: number;
+  windupTimeMult: number;
+  recoveryTimeMult: number;
+  aggression: number;
+  comboChance: number;
+  dodgeChanceMult: number;
+  blockChanceMult: number;
+  counterPunishChance: number;
+  hazardsEnabled: boolean;
+  hazardCooldownSec: number;
+  ambushEnabled: boolean;
+  bossMaxPhases: 2 | 3;
+  playerHealBetweenRoomsPct: number;
+  playerStaminaCostMult: number;
+  rewardMult: number;
+}
+
+export const DUNGEON_DIFFICULTY_CONFIGS: Record<DungeonDifficultyTier, DungeonDifficultyConfig> = {
+  normal: {
+    tier: 'normal',
+    label: 'NORMAL',
+    tagline: 'Challenging tactical combat with readable telegraphs and fair recovery.',
+    accentHex: '#38D9F5',
+    enemyHpMult: 1.16,
+    enemyAtkMult: 1.24,
+    enemyDefMult: 1.15,
+    enemySpeedMult: 1.06,
+    aiReactionSpeedMult: 1.15,
+    windupTimeMult: 1.0,
+    recoveryTimeMult: 1.0,
+    aggression: 0.58,
+    comboChance: 0.34,
+    dodgeChanceMult: 1.0,
+    blockChanceMult: 1.0,
+    counterPunishChance: 0.38,
+    hazardsEnabled: false,
+    hazardCooldownSec: 6.5,
+    ambushEnabled: false,
+    bossMaxPhases: 2,
+    playerHealBetweenRoomsPct: 0.14,
+    playerStaminaCostMult: 1.0,
+    rewardMult: 1.0,
+  },
+  hard: {
+    tier: 'hard',
+    label: 'HARD',
+    tagline: 'Coordinated enemy squads, faster reactions, arena hazards, and 3-phase bosses.',
+    accentHex: '#F59E0B',
+    enemyHpMult: 1.38,
+    enemyAtkMult: 1.48,
+    enemyDefMult: 1.32,
+    enemySpeedMult: 1.14,
+    aiReactionSpeedMult: 1.32,
+    windupTimeMult: 0.88,
+    recoveryTimeMult: 0.86,
+    aggression: 0.74,
+    comboChance: 0.54,
+    dodgeChanceMult: 1.25,
+    blockChanceMult: 1.25,
+    counterPunishChance: 0.58,
+    hazardsEnabled: true,
+    hazardCooldownSec: 5.2,
+    ambushEnabled: true,
+    bossMaxPhases: 3,
+    playerHealBetweenRoomsPct: 0.1,
+    playerStaminaCostMult: 1.08,
+    rewardMult: 1.25,
+  },
+  nightmare: {
+    tier: 'nightmare',
+    label: 'NIGHTMARE',
+    tagline: 'Relentless multi-hit combos, flanked ambushes, and lethal 3-phase boss surges.',
+    accentHex: '#A855F7',
+    enemyHpMult: 1.65,
+    enemyAtkMult: 1.78,
+    enemyDefMult: 1.52,
+    enemySpeedMult: 1.24,
+    aiReactionSpeedMult: 1.55,
+    windupTimeMult: 0.78,
+    recoveryTimeMult: 0.76,
+    aggression: 0.86,
+    comboChance: 0.72,
+    dodgeChanceMult: 1.48,
+    blockChanceMult: 1.45,
+    counterPunishChance: 0.78,
+    hazardsEnabled: true,
+    hazardCooldownSec: 4.1,
+    ambushEnabled: true,
+    bossMaxPhases: 3,
+    playerHealBetweenRoomsPct: 0.06,
+    playerStaminaCostMult: 1.15,
+    rewardMult: 1.55,
+  },
+  hell: {
+    tier: 'hell',
+    label: 'HELL',
+    tagline: 'Apex mastery trial: aggressive counters, dense hazards, and punishing boss cataclysms.',
+    accentHex: '#F43F5E',
+    enemyHpMult: 1.95,
+    enemyAtkMult: 2.12,
+    enemyDefMult: 1.75,
+    enemySpeedMult: 1.34,
+    aiReactionSpeedMult: 1.82,
+    windupTimeMult: 0.7,
+    recoveryTimeMult: 0.68,
+    aggression: 0.96,
+    comboChance: 0.86,
+    dodgeChanceMult: 1.7,
+    blockChanceMult: 1.65,
+    counterPunishChance: 0.92,
+    hazardsEnabled: true,
+    hazardCooldownSec: 3.3,
+    ambushEnabled: true,
+    bossMaxPhases: 3,
+    playerHealBetweenRoomsPct: 0.03,
+    playerStaminaCostMult: 1.22,
+    rewardMult: 1.95,
+  },
+};
+
+export const normalizeDungeonDifficulty = (value?: unknown): DungeonDifficultyTier => {
+  const raw = typeof value === 'string' ? value.trim().toLowerCase() : 'normal';
+  if (raw === 'hard' || raw === 'nightmare' || raw === 'hell') return raw;
+  return 'normal';
+};
+
+export const getDungeonDifficultyConfig = (
+  tier?: DungeonDifficultyTier | string | null
+): DungeonDifficultyConfig => DUNGEON_DIFFICULTY_CONFIGS[normalizeDungeonDifficulty(tier)];
 
 export interface DungeonBossTierTemplate {
   tierIndex: number;
@@ -527,19 +667,28 @@ export const isArmorUnlockedForProgress = (armorId: string, highestClearedLevel:
   return highestClearedLevel + 1 >= a.unlockMinLevel;
 };
 
-export const getBossSpecForDungeonLevel = (level: number) => {
+export const getBossSpecForDungeonLevel = (
+  level: number,
+  difficulty?: DungeonDifficultyTier | string | null
+) => {
   const safeLevel = Math.max(1, Math.min(100, Math.floor(level)));
+  const difficultyTier = normalizeDungeonDifficulty(difficulty);
+  const diffCfg = getDungeonDifficultyConfig(difficultyTier);
   const rawTierIndex = Math.min(DUNGEON_BOSS_TIERS.length - 1, Math.floor((safeLevel - 1) / 10));
   const template = DUNGEON_BOSS_TIERS[rawTierIndex];
   const levelInTier = ((safeLevel - 1) % 10) + 1;
   const tierStart = rawTierIndex * 10 + 1;
   const tierEnd = tierStart + 9;
 
-  const bossMaxHp = Math.round(template.baseHp + (levelInTier - 1) * template.hpPerLevel);
-  const bossAtk = Math.round(template.baseAtk + (levelInTier - 1) * template.atkPerLevel);
-  const bossDef = Math.round(template.baseDef + (levelInTier - 1) * template.defPerLevel);
-  const rewardXp = Math.round(90 + safeLevel * 22);
-  const rewardGold = Math.round(55 + safeLevel * 14);
+  const baseHpRaw = template.baseHp + (levelInTier - 1) * template.hpPerLevel;
+  const baseAtkRaw = template.baseAtk + (levelInTier - 1) * template.atkPerLevel;
+  const baseDefRaw = template.baseDef + (levelInTier - 1) * template.defPerLevel;
+
+  const bossMaxHp = Math.round(baseHpRaw * diffCfg.enemyHpMult);
+  const bossAtk = Math.round(baseAtkRaw * diffCfg.enemyAtkMult);
+  const bossDef = Math.round(baseDefRaw * diffCfg.enemyDefMult);
+  const rewardXp = Math.round((90 + safeLevel * 22) * diffCfg.rewardMult);
+  const rewardGold = Math.round((55 + safeLevel * 14) * diffCfg.rewardMult);
 
   return {
     level: safeLevel,
@@ -550,6 +699,9 @@ export const getBossSpecForDungeonLevel = (level: number) => {
     tierRangeLabel: `Lv.${tierStart}–${tierEnd}`,
     levelsRemainingInTier: 10 - levelInTier,
     template,
+    difficultyTier,
+    difficultyLabel: diffCfg.label,
+    rewardMult: diffCfg.rewardMult,
     bossMaxHp,
     bossAtk,
     bossDef,

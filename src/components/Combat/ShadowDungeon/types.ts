@@ -1,4 +1,5 @@
 import type {
+  DungeonDifficultyTier,
   ShadowArmorDef,
   ShadowEnemyArchetype,
   ShadowFighterAnimState,
@@ -109,6 +110,8 @@ export interface ActiveAttackSpec {
   staggerSec: number;
   breaksGuard: boolean;
   isUnblockable?: boolean;
+  aoeRadius?: number;
+  groundShockwave?: boolean;
   lungeVx: number;
   trailColor: string;
 }
@@ -152,6 +155,9 @@ export interface FighterEntity {
   isPlayer: boolean;
   archetype?: ShadowEnemyArchetype;
   isBoss: boolean;
+  isMiniBoss?: boolean;
+  spawnWave?: 1 | 2;
+  difficultyTier?: DungeonDifficultyTier;
   x: number;
   y: number;
   vx: number;
@@ -184,18 +190,24 @@ export interface FighterEntity {
   dodgeCooldown: number;
   iframeTimer: number;
   blockStaminaDrain: number;
+  blockStartTimer: number;
   guardMeter: number;
   hitFlashTimer: number;
   hyperArmor: boolean;
+  vulnerabilityTimer: number;
 
   // Boss & AI specific
-  phase: 1 | 2;
+  phase: 1 | 2 | 3;
   aiThinkTimer: number;
   aiIntent: 'idle' | 'approach' | 'retreat' | 'strafe' | 'block' | 'windup' | 'attack' | 'dodge';
   telegraphText: string | null;
   telegraphTimer: number;
   pendingEnemyAttack: ActiveAttackSpec | null;
   spawnDropTimer: number;
+  comboStepRemaining: number;
+  nextComboKind: 'light' | 'heavy' | 'special' | null;
+  lastBlockedHits: number;
+  aiPatternIndex: number;
 
   // Visual style
   weaponStyle: ShadowWeaponDef['style'];
@@ -203,6 +215,22 @@ export interface FighterEntity {
   rimHex: string;
   eyeHex: string;
   auraHex: string;
+}
+
+export interface ShadowHazardZone {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  damage: number;
+  warningSec: number;
+  elapsedSec: number;
+  activeSec: number;
+  detonated: boolean;
+  breaksGuard: boolean;
+  groundOnly: boolean;
+  color: string;
+  label?: string;
 }
 
 export interface ShadowProjectile {

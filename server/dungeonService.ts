@@ -5,6 +5,7 @@ import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
 import type {
   DungeonCombatAction,
+  DungeonDifficultyTier,
   DungeonEncounterState,
   ShadowDungeonEnemySpec,
   ShadowDungeonRoomSpec,
@@ -16,13 +17,15 @@ import {
   SHADOW_WEAPONS,
   getBossSpecForDungeonLevel,
   getBossTierSummaries,
+  getDungeonDifficultyConfig,
   getShadowArmorById,
   getShadowWeaponById,
   isArmorUnlockedForProgress,
   isWeaponUnlockedForProgress,
+  normalizeDungeonDifficulty,
 } from '../src/data/shadowDungeonData.ts';
 
-export { DUNGEON_BOSS_TIERS, getBossSpecForDungeonLevel };
+export { DUNGEON_BOSS_TIERS, getBossSpecForDungeonLevel, normalizeDungeonDifficulty };
 
 interface PlayerDungeonRecord {
   userId: string;
@@ -31,6 +34,7 @@ interface PlayerDungeonRecord {
   totalWins: number;
   totalEnemiesDefeated: number;
   totalBossesDefeated: number;
+  difficultyTier: DungeonDifficultyTier;
   equippedWeaponId: string;
   equippedArmorId: string;
   claimedEncounterIds: string[];
@@ -51,46 +55,63 @@ function makeEnemySpec(
   archetype: ShadowEnemyArchetype,
   level: number,
   tierNumber: number,
-  realmName: string
+  realmName: string,
+  difficultyTier: DungeonDifficultyTier = 'normal',
+  options?: { isMiniBoss?: boolean; spawnWave?: 1 | 2 }
 ): ShadowDungeonEnemySpec {
+  const diffCfg = getDungeonDifficultyConfig(difficultyTier);
   const levelScale = 1 + (level - 1) * 0.14 + (tierNumber - 1) * 0.25;
+  const miniHpMult = options?.isMiniBoss ? 1.32 : 1;
+  const miniAtkMult = options?.isMiniBoss ? 1.18 : 1;
+  const miniDefMult = options?.isMiniBoss ? 1.15 : 1;
   const id = `${encounterId}_r${roomIndex}_e${slotIndex}`;
+  const hpMult = levelScale * diffCfg.enemyHpMult * miniHpMult;
+  const atkMult = levelScale * diffCfg.enemyAtkMult * miniAtkMult;
+  const defScale = diffCfg.enemyDefMult * miniDefMult;
+  const spdMult = diffCfg.enemySpeedMult;
+
   switch (archetype) {
     case 'fast_assassin':
       return {
         id,
-        name: 'Umbral Assassin',
-        title: `Shade Stalker · ${realmName}`,
+        name: options?.isMiniBoss ? 'Nightblade Stalker' : 'Umbral Assassin',
+        title: `${options?.isMiniBoss ? 'Mini-Boss · ' : ''}Shade Stalker · ${realmName}`,
         archetype,
-        maxHp: Math.round(92 * levelScale),
-        atk: Math.round(13 * levelScale),
-        def: Math.round(4 + level * 0.55),
-        speed: 285,
+        maxHp: Math.round(98 * hpMult),
+        atk: Math.round(14 * atkMult),
+        def: Math.round((5 + level * 0.6) * defScale),
+        speed: Math.round(290 * spdMult),
         isBoss: false,
+        isMiniBoss: options?.isMiniBoss,
+        spawnWave: options?.spawnWave ?? 1,
       };
     case 'heavy_brute':
       return {
         id,
-        name: 'Obsidian Brute',
-        title: `Crag Enforcer · ${realmName}`,
+        name: options?.isMiniBoss ? 'Crag Juggernaut' : 'Obsidian Brute',
+        title: `${options?.isMiniBoss ? 'Mini-Boss · ' : ''}Crag Enforcer · ${realmName}`,
         archetype,
-        maxHp: Math.round(185 * levelScale),
-        atk: Math.round(20 * levelScale),
-        def: Math.round(9 + level * 0.9),
-        speed: 145,
+        maxHp: Math.round(196 * hpMult),
+        atk: Math.round(21 * atkMult),
+        def: Math.round((10 + level * 0.95) * defScale),
+        speed: Math.round(152 * spdMult),
         isBoss: false,
+        isMiniBoss: options?.isMiniBoss,
+        spawnWave: options?.spawnWave ?? 1,
       };
     case 'defensive_guardian':
       return {
         id,
-        name: 'Bastion Warden',
-        title: `Shield Sentinel · ${realmName}`,
+        name: options?.isMiniBoss ? 'Aegis Commander' : 'Bastion Warden',
+        title: `${options?.isMiniBoss ? 'Mini-Boss · ' : ''}Shield Sentinel · ${realmName}`,
         archetype,
-        maxHp: Math.round(150 * levelScale),
-        atk: Math.round(14 * levelScale),
-        def: Math.round(12 + level * 1.05),
-        speed: 165,
+        maxHp: Math.round(162 * hpMult),
+        atk: Math.round(15 * atkMult),
+        def: Math.round((13 + level * 1.1) * defScale),
+        speed: Math.round(170 * spdMult),
         isBoss: false,
+        isMiniBoss: options?.isMiniBoss,
+        spawnWave: options?.spawnWave ?? 1,
       };
     case 'ranged_shadow':
       return {
@@ -98,23 +119,27 @@ function makeEnemySpec(
         name: 'Rift Channeler',
         title: `Void Caster · ${realmName}`,
         archetype,
-        maxHp: Math.round(88 * levelScale),
-        atk: Math.round(16 * levelScale),
-        def: Math.round(4 + level * 0.5),
-        speed: 175,
+        maxHp: Math.round(94 * hpMult),
+        atk: Math.round(17 * atkMult),
+        def: Math.round((5 + level * 0.55) * defScale),
+        speed: Math.round(180 * spdMult),
         isBoss: false,
+        isMiniBoss: options?.isMiniBoss,
+        spawnWave: options?.spawnWave ?? 1,
       };
     case 'elite_shadow':
       return {
         id,
-        name: 'Eclipse Duelist',
-        title: `Sanctum Champion · ${realmName}`,
+        name: options?.isMiniBoss ? 'Sanctum Executioner' : 'Eclipse Duelist',
+        title: `${options?.isMiniBoss ? 'Mini-Boss · ' : ''}Sanctum Champion · ${realmName}`,
         archetype,
-        maxHp: Math.round(215 * levelScale),
-        atk: Math.round(21 * levelScale),
-        def: Math.round(10 + level * 0.95),
-        speed: 240,
+        maxHp: Math.round(224 * hpMult),
+        atk: Math.round(22 * atkMult),
+        def: Math.round((11 + level * 1.0) * defScale),
+        speed: Math.round(248 * spdMult),
         isBoss: false,
+        isMiniBoss: options?.isMiniBoss,
+        spawnWave: options?.spawnWave ?? 1,
       };
     case 'basic_warrior':
     default:
@@ -123,37 +148,63 @@ function makeEnemySpec(
         name: 'Shadow Vanguard',
         title: `Oathbound Husk · ${realmName}`,
         archetype: 'basic_warrior',
-        maxHp: Math.round(115 * levelScale),
-        atk: Math.round(14 * levelScale),
-        def: Math.round(6 + level * 0.65),
-        speed: 195,
+        maxHp: Math.round(122 * hpMult),
+        atk: Math.round(15 * atkMult),
+        def: Math.round((6 + level * 0.7) * defScale),
+        speed: Math.round(200 * spdMult),
         isBoss: false,
+        isMiniBoss: options?.isMiniBoss,
+        spawnWave: options?.spawnWave ?? 1,
       };
   }
 }
 
 export function generateRoomsForDungeonFloor(
   encounterId: string,
-  level: number
+  level: number,
+  difficulty?: DungeonDifficultyTier | string | null
 ): ShadowDungeonRoomSpec[] {
-  const spec = getBossSpecForDungeonLevel(level);
+  const difficultyTier = normalizeDungeonDifficulty(difficulty);
+  const diffCfg = getDungeonDifficultyConfig(difficultyTier);
+  const spec = getBossSpecForDungeonLevel(level, difficultyTier);
   const realm = spec.template.realmName;
 
-  // Room 1: Vanguard Skirmish (2 enemies scaling with floor)
+  // Room 1: Vanguard Skirmish (tactical melee + flanker/ranged pairing, plus wave-2 ambush on Nightmare/Hell)
   const room1Enemies: ShadowDungeonEnemySpec[] = [
-    makeEnemySpec(encounterId, 0, 0, 'basic_warrior', level, spec.tierNumber, realm),
+    makeEnemySpec(encounterId, 0, 0, 'basic_warrior', level, spec.tierNumber, realm, difficultyTier),
     makeEnemySpec(
       encounterId,
       0,
       1,
-      level >= 4 ? (level % 2 === 0 ? 'fast_assassin' : 'ranged_shadow') : 'basic_warrior',
+      level >= 3 || difficultyTier !== 'normal'
+        ? level % 2 === 0
+          ? 'fast_assassin'
+          : 'ranged_shadow'
+        : 'basic_warrior',
       level,
       spec.tierNumber,
-      realm
+      realm,
+      difficultyTier
     ),
   ];
+  if (difficultyTier === 'hard' || difficultyTier === 'nightmare' || difficultyTier === 'hell') {
+    room1Enemies.push(
+      makeEnemySpec(
+        encounterId,
+        0,
+        2,
+        difficultyTier === 'hell' ? 'fast_assassin' : 'basic_warrior',
+        level,
+        spec.tierNumber,
+        realm,
+        difficultyTier,
+        { spawnWave: difficultyTier === 'nightmare' || difficultyTier === 'hell' ? 2 : 1 }
+      )
+    );
+  }
 
-  // Room 2: Tactical Elite / Wave Chamber (2-3 enemies with Defensive Guardian / Brute / Ranged / Elite)
+  // Room 2: Tactical Elite / Mini-Boss & Ambush Chamber
+  const hasMiniBoss = difficultyTier !== 'normal' || level >= 5;
   const room2Enemies: ShadowDungeonEnemySpec[] = [
     makeEnemySpec(
       encounterId,
@@ -162,25 +213,43 @@ export function generateRoomsForDungeonFloor(
       level % 3 === 0 ? 'heavy_brute' : 'defensive_guardian',
       level,
       spec.tierNumber,
-      realm
+      realm,
+      difficultyTier
     ),
     makeEnemySpec(
       encounterId,
       1,
       1,
-      level >= 10 ? 'elite_shadow' : 'fast_assassin',
+      level >= 8 || difficultyTier !== 'normal' ? 'elite_shadow' : 'fast_assassin',
       level,
       spec.tierNumber,
-      realm
+      realm,
+      difficultyTier,
+      { isMiniBoss: hasMiniBoss }
     ),
   ];
-  if (level >= 6) {
+  if (level >= 4 || difficultyTier !== 'normal') {
     room2Enemies.push(
-      makeEnemySpec(encounterId, 1, 2, 'ranged_shadow', level, spec.tierNumber, realm)
+      makeEnemySpec(encounterId, 1, 2, 'ranged_shadow', level, spec.tierNumber, realm, difficultyTier)
+    );
+  }
+  if (diffCfg.ambushEnabled) {
+    room2Enemies.push(
+      makeEnemySpec(
+        encounterId,
+        1,
+        3,
+        difficultyTier === 'hell' ? 'elite_shadow' : 'fast_assassin',
+        level,
+        spec.tierNumber,
+        realm,
+        difficultyTier,
+        { spawnWave: 2 }
+      )
     );
   }
 
-  // Room 3: Boss Sanctum
+  // Room 3: Boss Sanctum (3 phases on Hard+, hazards, and phase-2 escort on Nightmare/Hell or milestone floors)
   const bossEnemy: ShadowDungeonEnemySpec = {
     id: `${encounterId}_r2_boss`,
     name: spec.template.bossName,
@@ -189,17 +258,33 @@ export function generateRoomsForDungeonFloor(
     maxHp: spec.bossMaxHp,
     atk: spec.bossAtk,
     def: spec.bossDef,
-    speed: 215 + Math.min(40, spec.tierNumber * 4),
+    speed: Math.round((222 + Math.min(44, spec.tierNumber * 4)) * diffCfg.enemySpeedMult),
     isBoss: true,
+    spawnWave: 1,
     signatureName: spec.template.signatureName,
     signatureTelegraph: spec.template.signatureTelegraph,
-    phase2Threshold: 0.5,
+    phase2Threshold: 0.65,
+    phase3Threshold: diffCfg.bossMaxPhases >= 3 ? 0.3 : undefined,
   };
 
   const bossRoomEnemies: ShadowDungeonEnemySpec[] = [bossEnemy];
-  if (level >= 25 && level % 5 === 0) {
+  if (
+    difficultyTier === 'nightmare' ||
+    difficultyTier === 'hell' ||
+    (level >= 15 && level % 5 === 0)
+  ) {
     bossRoomEnemies.push(
-      makeEnemySpec(encounterId, 2, 1, 'ranged_shadow', Math.max(1, level - 3), spec.tierNumber, realm)
+      makeEnemySpec(
+        encounterId,
+        2,
+        1,
+        difficultyTier === 'hell' ? 'elite_shadow' : 'ranged_shadow',
+        Math.max(1, level - 2),
+        spec.tierNumber,
+        realm,
+        difficultyTier,
+        { spawnWave: 2 }
+      )
     );
   }
 
@@ -208,24 +293,38 @@ export function generateRoomsForDungeonFloor(
       roomIndex: 0,
       roomType: 'combat',
       roomName: 'Outer Threshold',
-      subtitle: `${realm} · Vanguard Patrol`,
+      subtitle: `${realm} · ${diffCfg.label} Vanguard`,
       enemies: room1Enemies,
+      hazardsEnabled: difficultyTier === 'nightmare' || difficultyTier === 'hell',
+      ambushWarningText:
+        difficultyTier === 'nightmare' || difficultyTier === 'hell'
+          ? 'Shadow Ambush incoming — watch both flanks!'
+          : undefined,
       cleared: false,
     },
     {
       roomIndex: 1,
       roomType: 'elite',
       roomName: 'Sanctum Gauntlet',
-      subtitle: `${realm} · Guarded Ambush`,
+      subtitle: `${realm} · ${hasMiniBoss ? 'Mini-Boss & Ambush' : 'Guarded Ambush'}`,
       enemies: room2Enemies,
+      hazardsEnabled: diffCfg.hazardsEnabled || level >= 6,
+      ambushWarningText: diffCfg.ambushEnabled
+        ? 'Sanctum Reinforcement Portal detected!'
+        : undefined,
       cleared: false,
     },
     {
       roomIndex: 2,
       roomType: 'boss',
       roomName: 'Throne Chamber',
-      subtitle: `${spec.template.bossName} Awaits`,
+      subtitle: `${spec.template.bossName} Awaits (${diffCfg.label})`,
       enemies: bossRoomEnemies,
+      hazardsEnabled: true,
+      ambushWarningText:
+        bossRoomEnemies.length > 1
+          ? `${spec.template.bossName} summons a Shadow Escort!`
+          : undefined,
       cleared: false,
     },
   ];
@@ -287,6 +386,7 @@ export function createDungeonService(
       // Hydrate fields from older ledger entries safely
       if (typeof existing.totalEnemiesDefeated !== 'number') existing.totalEnemiesDefeated = 0;
       if (typeof existing.totalBossesDefeated !== 'number') existing.totalBossesDefeated = existing.totalWins || 0;
+      existing.difficultyTier = normalizeDungeonDifficulty(existing.difficultyTier);
       if (!existing.equippedWeaponId || !isWeaponUnlockedForProgress(existing.equippedWeaponId, existing.highestClearedLevel)) {
         existing.equippedWeaponId = SHADOW_WEAPONS[0].id;
       }
@@ -309,6 +409,7 @@ export function createDungeonService(
       totalWins: 0,
       totalEnemiesDefeated: 0,
       totalBossesDefeated: 0,
+      difficultyTier: 'normal',
       equippedWeaponId: SHADOW_WEAPONS[0].id,
       equippedArmorId: SHADOW_ARMORS[0].id,
       claimedEncounterIds: [],
@@ -321,7 +422,10 @@ export function createDungeonService(
 
   const buildPublicState = (rec: PlayerDungeonRecord) => {
     const clampedLevel = Math.max(1, Math.min(100, rec.dungeonLevel || 1));
-    const spec = getBossSpecForDungeonLevel(clampedLevel);
+    const difficultyTier = normalizeDungeonDifficulty(
+      rec.activeEncounter?.difficultyTier || rec.difficultyTier
+    );
+    const spec = getBossSpecForDungeonLevel(clampedLevel, difficultyTier);
     const unlockedWeaponIds = SHADOW_WEAPONS.filter(w =>
       isWeaponUnlockedForProgress(w.id, rec.highestClearedLevel)
     ).map(w => w.id);
@@ -336,6 +440,7 @@ export function createDungeonService(
       totalWins: rec.totalWins,
       totalEnemiesDefeated: rec.totalEnemiesDefeated,
       totalBossesDefeated: rec.totalBossesDefeated,
+      difficultyTier,
       equippedWeaponId: rec.equippedWeaponId,
       equippedArmorId: rec.equippedArmorId,
       unlockedWeaponIds,
@@ -354,6 +459,9 @@ export function createDungeonService(
         realmName: spec.template.realmName,
         artworkKey: spec.template.artworkKey,
         difficulty: spec.template.difficulty,
+        difficultyTier: spec.difficultyTier,
+        difficultyLabel: spec.difficultyLabel,
+        rewardMult: spec.rewardMult,
         element: spec.template.element,
         bossMaxHp: spec.bossMaxHp,
         bossAtk: spec.bossAtk,
@@ -454,6 +562,7 @@ export function createDungeonService(
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const requestedLevel = Number(body.targetLevel);
+      const difficultyTier = normalizeDungeonDifficulty(body.difficulty);
       const playerPowerStats =
         body.playerStats && typeof body.playerStats === 'object' ? body.playerStats : {};
       const playerHeroLevel = Math.max(
@@ -473,9 +582,10 @@ export function createDungeonService(
             : Math.min(100, rec.dungeonLevel);
 
         rec.dungeonLevel = targetLevel;
-        const spec = getBossSpecForDungeonLevel(targetLevel);
+        rec.difficultyTier = difficultyTier;
+        const spec = getBossSpecForDungeonLevel(targetLevel, difficultyTier);
         const encounterId = `enc_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
-        const rooms = generateRoomsForDungeonFloor(encounterId, targetLevel);
+        const rooms = generateRoomsForDungeonFloor(encounterId, targetLevel, difficultyTier);
 
         const armor = getShadowArmorById(rec.equippedArmorId);
         const playerMaxHp = Math.round(
@@ -492,6 +602,7 @@ export function createDungeonService(
           realmName: spec.template.realmName,
           artworkKey: spec.template.artworkKey,
           difficulty: spec.template.difficulty,
+          difficultyTier,
           element: spec.template.element,
           tierNumber: spec.tierNumber,
           tierRangeLabel: spec.tierRangeLabel,
@@ -632,12 +743,16 @@ export function createDungeonService(
         }
         rec.totalEnemiesDefeated += room.enemies.length;
 
+        const encDiffCfg = getDungeonDifficultyConfig(enc.difficultyTier);
         const isFinalRoom = roomIndex >= enc.rooms.length - 1;
         if (!isFinalRoom) {
-          // Advance to next room with small Vitality recovery breath
+          // Advance to next room with difficulty-scaled Vitality recovery breath
           const healedHp = Math.min(
             enc.playerMaxHp,
-            Math.max(1, Math.round(remainingHp + enc.playerMaxHp * 0.16))
+            Math.max(
+              1,
+              Math.round(remainingHp + enc.playerMaxHp * encDiffCfg.playerHealBetweenRoomsPct)
+            )
           );
           enc.playerHp = healedHp;
           enc.playerStamina = 100;
@@ -683,7 +798,7 @@ export function createDungeonService(
         enc.bossHp = 0;
         enc.playerHp = Math.min(enc.playerMaxHp, Math.max(1, Math.round(remainingHp)));
 
-        const spec = getBossSpecForDungeonLevel(enc.level);
+        const spec = getBossSpecForDungeonLevel(enc.level, enc.difficultyTier);
         const newlyUnlockedWeaponIds = SHADOW_WEAPONS.filter(
           w =>
             isWeaponUnlockedForProgress(w.id, rec.highestClearedLevel) &&

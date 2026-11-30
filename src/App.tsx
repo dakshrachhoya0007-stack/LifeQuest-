@@ -32,9 +32,11 @@ import { RecordsMuseumView } from './components/Museum/RecordsMuseumView';
 import { NotificationCenterView } from './components/Notifications/NotificationCenterView';
 import {
   AetheriaAtmosphericBackdrop,
+  CyberRouteProgressBar,
   RpgPageTransition,
 } from './components/Motion/RpgMotionPrimitives';
 import { GoldenWorldTreeEmblem } from './components/Brand/GoldenWorldTreeEmblem';
+import { CyberToastContainer } from './components/Notifications/CyberToastContainer';
 
 const MainAppContent: React.FC = () => {
   const {
@@ -84,17 +86,21 @@ const MainAppContent: React.FC = () => {
   // 1. Loading gate while verifying existing Supabase session
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen bg-[#061225] text-[#F2F7FF] flex flex-col items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-[#0A1930] border border-[#00D9FF]/45 flex items-center justify-center shadow-[0_14px_34px_rgba(2,8,20,0.88)]">
+      <div className="min-h-screen bg-[#050816] text-[#F2F7FF] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(168,85,247,0.22),transparent_58%),radial-gradient(circle_at_70%_75%,rgba(0,217,255,0.12),transparent_50%)]"
+        />
+        <div className="relative z-10 flex flex-col items-center gap-4 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-[#0A132C] border border-[#A855F7]/55 flex items-center justify-center shadow-[0_14px_38px_rgba(168,85,247,0.35)]">
             <GoldenWorldTreeEmblem className="w-10 h-10 animate-ascendant-pulse" />
           </div>
           <div>
-            <h1 className="font-['Cinzel'] font-black tracking-[0.22em] text-xl text-[#00D9FF]">
+            <h1 className="font-['Cinzel'] font-black tracking-[0.22em] text-xl bg-gradient-to-r from-[#C084FC] via-[#38D9F5] to-[#00D9FF] bg-clip-text text-transparent">
               FITNESSFIGHT
             </h1>
             <p className="text-xs text-[#94A8C7] mt-1.5 tracking-wide">
-              Entering the Citadel of Aetheria...
+              Syncing Cyber Citadel of Aetheria...
             </p>
           </div>
         </div>
@@ -217,7 +223,8 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#061225] text-[#F2F7FF] flex flex-col antialiased selection:bg-[#1677FF] selection:text-[#F2F7FF]">
+    <div className="relative min-h-screen bg-[#050816] text-[#F2F7FF] flex flex-col antialiased selection:bg-[#A855F7] selection:text-[#F2F7FF]">
+      <CyberRouteProgressBar routeKey={activeTab} />
       <AetheriaAtmosphericBackdrop
         primaryRgb={activeFeatureTheme.primaryRgb}
         secondaryRgb={activeFeatureTheme.secondaryRgb}
@@ -272,6 +279,7 @@ const MainAppContent: React.FC = () => {
 
       <InteractiveTutorialOverlay />
       <GlobalLegendUnlockModal />
+      <CyberToastContainer />
     </div>
   );
 };

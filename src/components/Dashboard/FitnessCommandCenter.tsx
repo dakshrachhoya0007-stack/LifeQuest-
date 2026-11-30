@@ -251,12 +251,12 @@ export const FitnessCommandCenter: React.FC = () => {
   return (
     <section
       aria-label="Fitness Command Center"
-      className="lq-surface rounded-2xl overflow-hidden"
+      className="cyber-card-hover bg-[#070B1E]/92 backdrop-blur-md border border-[#A855F7]/30 rounded-2xl overflow-hidden shadow-[0_20px_48px_-14px_rgba(2,8,20,0.92)]"
     >
       {/* Header Bar */}
-      <div className="px-5 sm:px-7 py-5 border-b border-[#1E3A63] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#102440]/45">
+      <div className="px-5 sm:px-7 py-5 border-b border-[#A855F7]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#130D32]/75 via-[#0A132F]/75 to-[#070B1E]/85">
         <div>
-          <span className="text-[11px] font-['Cinzel'] font-bold uppercase tracking-widest text-[#10B981] block">
+          <span className="text-[11px] font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5] block">
             Physical Conditioning &amp; Real-Life Progression
           </span>
           <h2 className="font-['Cinzel'] font-black text-lg sm:text-xl text-[#F2F7FF] mt-0.5">
@@ -268,9 +268,9 @@ export const FitnessCommandCenter: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('vision-training')}
-            className="lq-btn-primary px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="cyber-btn px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 text-[#F2F7FF] shadow-[0_0_20px_rgba(0,217,255,0.3)] cursor-pointer"
           >
-            <Camera className="w-3.5 h-3.5 text-[#38D9F5]" />
+            <Camera className="w-3.5 h-3.5 text-[#F2F7FF]" />
             Verify Workout with Vision
           </button>
         </div>
@@ -313,9 +313,9 @@ export const FitnessCommandCenter: React.FC = () => {
               <svg className="w-full h-full -rotate-90" viewBox="0 0 132 132">
                 <defs>
                   <linearGradient id="fitnessRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#1677FF" />
-                    <stop offset="55%" stopColor="#00D9FF" />
-                    <stop offset="100%" stopColor="#10B981" />
+                    <stop offset="0%" stopColor="#A855F7" />
+                    <stop offset="50%" stopColor="#1677FF" />
+                    <stop offset="100%" stopColor="#00D9FF" />
                   </linearGradient>
                 </defs>
                 <circle
@@ -323,7 +323,7 @@ export const FitnessCommandCenter: React.FC = () => {
                   cy="66"
                   r={ringRadius}
                   fill="none"
-                  stroke="#061225"
+                  stroke="#050816"
                   strokeWidth="9"
                 />
                 <circle
@@ -336,7 +336,7 @@ export const FitnessCommandCenter: React.FC = () => {
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
-                  className="transition-all duration-700"
+                  className="transition-all duration-700 drop-shadow-[0_0_8px_rgba(0,217,255,0.45)]"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -472,14 +472,14 @@ export const FitnessCommandCenter: React.FC = () => {
                       >
                         {day.minutes > 0 ? `${day.minutes}m` : '0'}
                       </span>
-                      <div className="w-full max-w-[34px] flex-1 bg-[#061225] rounded-t-md flex items-end overflow-hidden border border-[#1E3A63]">
+                      <div className="w-full max-w-[34px] flex-1 bg-[#050816] rounded-t-md flex items-end overflow-hidden border border-[#1E3A63] group-hover:border-[#A855F7]/60 transition-colors">
                         <div
                           className={`w-full rounded-t-md transition-all duration-500 ${
                             hasActivity
                               ? isSelected
-                                ? 'bg-gradient-to-t from-[#1677FF] via-[#00D9FF] to-[#10B981]'
-                                : 'bg-gradient-to-t from-[#1E3A63] to-[#00D9FF] group-hover:to-[#38D9F5]'
-                              : 'bg-[#0A1930]'
+                                ? 'bg-gradient-to-t from-[#A855F7] via-[#1677FF] to-[#00D9FF] shadow-[0_0_12px_rgba(0,217,255,0.5)]'
+                                : 'bg-gradient-to-t from-[#24184E] via-[#1677FF] to-[#00D9FF] group-hover:brightness-125'
+                              : 'bg-[#0A132C]'
                           }`}
                           style={{ height: `${barHeightPct}%` }}
                         />
@@ -662,8 +662,8 @@ export const FitnessCommandCenter: React.FC = () => {
                       </div>
                       <AnimatedProgressBar
                         percentage={pct}
-                        className="w-full h-1.5 rounded-full bg-[#061225] overflow-hidden border border-[#1E3A63]"
-                        barClassName="bg-gradient-to-r from-[#1677FF] to-[#00D9FF]"
+                        className="w-full h-1.5 rounded-full bg-[#050816] overflow-hidden border border-[#1E3A63]"
+                        barClassName="bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]"
                         shimmer={false}
                       />
                       {q.completed && !q.claimed ? (
@@ -671,7 +671,7 @@ export const FitnessCommandCenter: React.FC = () => {
                           type="button"
                           disabled={claimingQuestId === q.id}
                           onClick={() => handleClaimPhysicalQuest(q)}
-                          className="lq-btn-gold w-full py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                          className="cyber-btn lq-btn-gold w-full py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-60"
                         >
                           {claimingQuestId === q.id ? 'Claiming...' : `Claim ${q.rewardLabel}`}
                         </button>
