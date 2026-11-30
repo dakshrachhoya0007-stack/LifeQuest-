@@ -2856,8 +2856,107 @@ export interface SeasonalStatsRecap {
   } | null;
 }
 
-// --- LEVEL-BASED DUNGEONS (2D ARCADE BOSS SYSTEM) ---
+// --- LEVEL-BASED DUNGEONS (2D SHADOW COMBAT DUNGEON SYSTEM) ---
 export type DungeonCombatAction = 'punch' | 'leg_attack' | 'defence_step_back';
+
+export type ShadowFighterAnimState =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'jump'
+  | 'fall'
+  | 'crouch'
+  | 'block'
+  | 'dodge'
+  | 'light_attack'
+  | 'heavy_attack'
+  | 'combo_attack'
+  | 'special_attack'
+  | 'hurt'
+  | 'stagger'
+  | 'death'
+  | 'victory';
+
+export type ShadowEnemyArchetype =
+  | 'basic_warrior'
+  | 'fast_assassin'
+  | 'heavy_brute'
+  | 'defensive_guardian'
+  | 'ranged_shadow'
+  | 'elite_shadow'
+  | 'dungeon_boss';
+
+export type ShadowWeaponStyle =
+  | 'gauntlets'
+  | 'sword'
+  | 'dual_blades'
+  | 'greatsword'
+  | 'spear'
+  | 'staff';
+
+export type ShadowArmorStyle =
+  | 'light_shroud'
+  | 'citadel_plate'
+  | 'umbral_cloak'
+  | 'sovereign_mail';
+
+export interface ShadowWeaponDef {
+  id: string;
+  name: string;
+  style: ShadowWeaponStyle;
+  rarity: ItemRarity;
+  description: string;
+  specialName: string;
+  specialDesc: string;
+  unlockMinLevel: number;
+  unlockRequirementText: string;
+  damageMult: number;
+  speedMult: number;
+  reachPx: number;
+  critBonus: number;
+  comboMax: number;
+  specialMultiplier: number;
+  accentHex: string;
+}
+
+export interface ShadowArmorDef {
+  id: string;
+  name: string;
+  style: ShadowArmorStyle;
+  rarity: ItemRarity;
+  description: string;
+  unlockMinLevel: number;
+  unlockRequirementText: string;
+  defenseBonusPct: number;
+  staminaRegenBonusPct: number;
+  dodgeDistanceMult: number;
+  poiseBonus: number;
+  accentHex: string;
+}
+
+export interface ShadowDungeonEnemySpec {
+  id: string;
+  name: string;
+  title: string;
+  archetype: ShadowEnemyArchetype;
+  maxHp: number;
+  atk: number;
+  def: number;
+  speed: number;
+  isBoss: boolean;
+  signatureName?: string;
+  signatureTelegraph?: string;
+  phase2Threshold?: number;
+}
+
+export interface ShadowDungeonRoomSpec {
+  roomIndex: number;
+  roomType: 'combat' | 'elite' | 'boss';
+  roomName: string;
+  subtitle: string;
+  enemies: ShadowDungeonEnemySpec[];
+  cleared: boolean;
+}
 
 export interface DungeonBossSpec {
   level: number;
@@ -2895,6 +2994,7 @@ export interface DungeonBossTierSummary {
 }
 
 export interface DungeonEncounterState {
+  encounterId: string;
   level: number;
   bossId: string;
   bossName: string;
@@ -2902,6 +3002,7 @@ export interface DungeonEncounterState {
   realmName: string;
   artworkKey: DungeonBossSpec['artworkKey'];
   difficulty: string;
+  element: string;
   tierNumber: number;
   tierRangeLabel: string;
   bossHp: number;
@@ -2911,6 +3012,12 @@ export interface DungeonEncounterState {
   playerHp: number;
   playerMaxHp: number;
   playerStamina: number;
+  equippedWeaponId: string;
+  equippedArmorId: string;
+  rooms: ShadowDungeonRoomSpec[];
+  currentRoomIndex: number;
+  clearedRoomIndices: number[];
+  roomStartedAt: number;
   turnCount: number;
   comboCount: number;
   telegraphActive: boolean;
@@ -2920,6 +3027,8 @@ export interface DungeonEncounterState {
   bossGuarding?: boolean;
   status: 'active' | 'victory' | 'defeat';
   startedAt: string;
+  rewardXp: number;
+  rewardGold: number;
 }
 
 export interface DungeonStatePayload {
@@ -2927,6 +3036,12 @@ export interface DungeonStatePayload {
   highestClearedLevel: number;
   maxSelectableLevel: number;
   totalWins: number;
+  totalEnemiesDefeated?: number;
+  totalBossesDefeated?: number;
+  equippedWeaponId: string;
+  equippedArmorId: string;
+  unlockedWeaponIds: string[];
+  unlockedArmorIds: string[];
   bossSpec: DungeonBossSpec;
   bossTiers: DungeonBossTierSummary[];
   activeEncounter: DungeonEncounterState | null;
@@ -2949,4 +3064,20 @@ export interface DungeonTurnOutcome {
   combatLog: string;
   rewards?: { xp: number; gold: number; firstTimeLevelClear: boolean };
   error?: string;
+}
+
+export interface ShadowRoomClearResult {
+  success: boolean;
+  encounterCompleted: boolean;
+  roomIndex: number;
+  nextRoomIndex?: number;
+  rewards?: {
+    xp: number;
+    gold: number;
+    firstTimeLevelClear: boolean;
+    newlyUnlockedWeaponIds?: string[];
+    newlyUnlockedArmorIds?: string[];
+  };
+  error?: string;
+  state?: DungeonStatePayload;
 }

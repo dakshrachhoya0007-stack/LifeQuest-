@@ -683,10 +683,37 @@ export const fetchDungeonStateServer = async (userId?: string): Promise<RpcResul
   }
 };
 
+export const equipDungeonLoadoutServer = async (params: {
+  userId?: string;
+  weaponId?: string;
+  armorId?: string;
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/equip', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        weaponId: params.weaponId,
+        armorId: params.armorId,
+      }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not equip shadow gear.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to equip shadow gear.' };
+  }
+};
+
 export const startDungeonBattleServer = async (params: {
   userId?: string;
   targetLevel?: number;
   playerLevel?: number;
+  resilience?: number;
+  vitality?: number;
 }): Promise<RpcResult<any>> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
@@ -695,7 +722,11 @@ export const startDungeonBattleServer = async (params: {
       headers,
       body: JSON.stringify({
         targetLevel: params.targetLevel,
-        playerStats: { level: params.playerLevel || 1 },
+        playerStats: {
+          level: params.playerLevel || 1,
+          resilience: params.resilience || 10,
+          vitality: params.vitality || 10,
+        },
       }),
     });
     const payload = await httpRes.json().catch(() => ({}));
@@ -705,6 +736,58 @@ export const startDungeonBattleServer = async (params: {
     return { ok: true, data: payload };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Unable to start Dungeon battle.' };
+  }
+};
+
+export const clearDungeonRoomServer = async (params: {
+  userId?: string;
+  encounterId: string;
+  roomIndex: number;
+  defeatedEnemyIds: string[];
+  remainingHp: number;
+  damageDealt: number;
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/room-clear', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        encounterId: params.encounterId,
+        roomIndex: params.roomIndex,
+        defeatedEnemyIds: params.defeatedEnemyIds,
+        remainingHp: params.remainingHp,
+        damageDealt: params.damageDealt,
+      }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not verify room clear.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to verify room clear.' };
+  }
+};
+
+export const failDungeonEncounterServer = async (params: {
+  userId?: string;
+  encounterId: string;
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/fail', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ encounterId: params.encounterId }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not record dungeon defeat.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to record dungeon defeat.' };
   }
 };
 

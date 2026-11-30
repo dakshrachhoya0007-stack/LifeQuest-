@@ -89,6 +89,7 @@ import {
   DungeonCombatAction,
   DungeonStatePayload,
   DungeonTurnOutcome,
+  ShadowRoomClearResult,
 } from '../types/game';
 import { estimateManualMealNutrition } from '../utils/nutritionGuidance';
 import { createEmptySkillTreeState, type VerifiedActivityMetadata } from '../data/skillTreeData';
@@ -282,7 +283,10 @@ import {
   logWaterGlassServer,
   resetWaterDailyServer,
   fetchDungeonStateServer,
+  equipDungeonLoadoutServer,
   startDungeonBattleServer,
+  clearDungeonRoomServer,
+  failDungeonEncounterServer,
   playDungeonTurnServer,
   resetDungeonBattleServer,
   rivalsDuelRoundServer,
@@ -616,15 +620,28 @@ interface GameContextType {
     durationMinutes: number;
     reflection: string;
   }) => Promise<SkillActivityAwardResult>;
-  // Level-Based 2D Arcade Dungeons
+  // Level-Based 2D Shadow Combat Dungeons
   dungeonState: DungeonStatePayload | null;
   dungeonLoading: boolean;
   refreshDungeonState: () => Promise<void>;
+  equipDungeonLoadout: (params: { weaponId?: string; armorId?: string }) => Promise<{
+    success: boolean;
+    error?: string;
+    state?: DungeonStatePayload;
+  }>;
   startDungeonBattle: (targetLevel?: number) => Promise<{
     success: boolean;
     state?: DungeonStatePayload;
     error?: string;
   }>;
+  clearDungeonRoom: (params: {
+    encounterId: string;
+    roomIndex: number;
+    defeatedEnemyIds: string[];
+    remainingHp: number;
+    damageDealt: number;
+  }) => Promise<ShadowRoomClearResult>;
+  failDungeonEncounter: (encounterId: string) => Promise<void>;
   playDungeonTurn: (action: DungeonCombatAction) => Promise<DungeonTurnOutcome>;
   resetDungeonBattle: () => Promise<void>;
   // Phase 2: Weekly Boss Battles
@@ -4360,6 +4377,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const equipDungeonLoadout = async (params: { weaponId?: string; armorId?: string }) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await equipDungeonLoadoutServer({ userId: uid, ...params });
+    if (!res.ok || res.data?.success === false) {
+      return { success: false, error: res.error || res.data?.error || 'Could not equip gear.' };
+    }
+    const nextState = res.data as DungeonStatePayload;
+    setDungeonState(nextState);
+    sound.playClick();
+    return { success: true, state: nextState };
+  };
+
   const startDungeonBattle = async (targetLevel?: number) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
@@ -4369,6 +4399,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userId: uid,
         targetLevel,
         playerLevel: stats.level,
+        resilience: rpgAttributes.resilience,
+        vitality: rpgAttributes.vitality,
       });
       if (!res.ok || res.data?.success === false) {
         return { success: false, error: res.error || res.data?.error || 'Could not start Dungeon battle.' };
@@ -4392,6 +4424,101 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true, state: nextState };
     } finally {
       setDungeonLoading(false);
+    }
+  };
+
+  const clearDungeonRoom = async (params: {
+    encounterId: string;
+    roomIndex: number;
+    defeatedEnemyIds: string[];
+    remainingHp: number;
+    damageDealt: number;
+  }): Promise<ShadowRoomClearResult> => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) {
+      return {
+        success: false,
+        encounterCompleted: false,
+        roomIndex: params.roomIndex,
+        error: 'Authentication required.',
+      };
+    }
+    const res = await clearDungeonRoomServer({ userId: uid, ...params });
+    if (!res.ok || res.data?.success === false) {
+      return {
+        success: false,
+        encounterCompleted: false,
+        roomIndex: params.roomIndex,
+        error: res.data?.error || res.error || 'Could not verify room completion.',
+      };
+    }
+
+    const d = res.data;
+    const nextState: DungeonStatePayload = {
+      dungeonLevel: d.dungeonLevel,
+      highestClearedLevel: d.highestClearedLevel,
+      maxSelectableLevel: d.maxSelectableLevel,
+      totalWins: d.totalWins,
+      totalEnemiesDefeated: d.totalEnemiesDefeated,
+      totalBossesDefeated: d.totalBossesDefeated,
+      equippedWeaponId: d.equippedWeaponId,
+      equippedArmorId: d.equippedArmorId,
+      unlockedWeaponIds: d.unlockedWeaponIds,
+      unlockedArmorIds: d.unlockedArmorIds,
+      bossSpec: d.bossSpec,
+      bossTiers: d.bossTiers,
+      activeEncounter: d.activeEncounter,
+    };
+    setDungeonState(nextState);
+
+    if (d.encounterCompleted && d.rewards) {
+      sound.playVictory();
+      confetti({
+        particleCount: 120,
+        spread: 90,
+        origin: { y: 0.5 },
+        colors: ['#FFD978', '#A855F7', '#00D9FF'],
+      });
+      const xpGain = Number(d.rewards.xp ?? 0);
+      const goldGain = Number(d.rewards.gold ?? 0);
+      const clearedLv = Number(d.activeEncounter?.level ?? d.highestClearedLevel ?? 1);
+      applyCentralRewardGrant(
+        `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`,
+        xpGain,
+        goldGain
+      );
+      setStats(prev => ({
+        ...prev,
+        totalBossesDefeated: prev.totalBossesDefeated + 1,
+      }));
+      setAchievements(achList =>
+        achList.map(a => {
+          if (a.id === 'ach-4') return { ...a, progress: 1, unlocked: true };
+          if (a.id === 'ach-6') {
+            const nextProg = Math.min(Math.max(a.progress + 1, Number(d.totalWins || 1)), 5);
+            return { ...a, progress: nextProg, unlocked: nextProg >= 5 };
+          }
+          return a;
+        })
+      );
+    }
+
+    return {
+      success: true,
+      encounterCompleted: Boolean(d.encounterCompleted),
+      roomIndex: Number(d.roomIndex ?? params.roomIndex),
+      nextRoomIndex: typeof d.nextRoomIndex === 'number' ? d.nextRoomIndex : undefined,
+      rewards: d.rewards,
+      state: nextState,
+    };
+  };
+
+  const failDungeonEncounter = async (encounterId: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    const res = await failDungeonEncounterServer({ userId: uid, encounterId });
+    if (res.ok && res.data?.success !== false) {
+      setDungeonState(res.data as DungeonStatePayload);
     }
   };
 
@@ -4438,15 +4565,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const d = res.data;
-    setDungeonState({
+    setDungeonState(prev => ({
       dungeonLevel: d.dungeonLevel,
       highestClearedLevel: d.highestClearedLevel,
       maxSelectableLevel: d.maxSelectableLevel,
       totalWins: d.totalWins,
+      totalEnemiesDefeated: d.totalEnemiesDefeated ?? prev?.totalEnemiesDefeated ?? 0,
+      totalBossesDefeated: d.totalBossesDefeated ?? prev?.totalBossesDefeated ?? 0,
+      equippedWeaponId: d.equippedWeaponId ?? prev?.equippedWeaponId ?? 'shadow_gauntlets',
+      equippedArmorId: d.equippedArmorId ?? prev?.equippedArmorId ?? 'initiate_shroud',
+      unlockedWeaponIds: d.unlockedWeaponIds ?? prev?.unlockedWeaponIds ?? ['shadow_gauntlets'],
+      unlockedArmorIds: d.unlockedArmorIds ?? prev?.unlockedArmorIds ?? ['initiate_shroud'],
       bossSpec: d.bossSpec,
       bossTiers: d.bossTiers,
       activeEncounter: d.activeEncounter,
-    });
+    }));
 
     if (d.bossDefeated) {
       sound.playVictory();
@@ -9285,7 +9418,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dungeonState,
         dungeonLoading,
         refreshDungeonState,
+        equipDungeonLoadout,
         startDungeonBattle,
+        clearDungeonRoom,
+        failDungeonEncounter,
         playDungeonTurn,
         resetDungeonBattle,
         weeklyBossState,

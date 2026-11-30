@@ -1,259 +1,39 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
-import { resolveUnifiedCombatTurn } from '../src/utils/combatEngine.ts';
+import type {
+  DungeonCombatAction,
+  DungeonEncounterState,
+  ShadowDungeonEnemySpec,
+  ShadowDungeonRoomSpec,
+  ShadowEnemyArchetype,
+} from '../src/types/game.ts';
+import {
+  DUNGEON_BOSS_TIERS,
+  SHADOW_ARMORS,
+  SHADOW_WEAPONS,
+  getBossSpecForDungeonLevel,
+  getBossTierSummaries,
+  getShadowArmorById,
+  getShadowWeaponById,
+  isArmorUnlockedForProgress,
+  isWeaponUnlockedForProgress,
+} from '../src/data/shadowDungeonData.ts';
 
-export type DungeonCombatAction = 'punch' | 'leg_attack' | 'defence_step_back';
-
-export interface DungeonBossTierTemplate {
-  tierIndex: number; // 0 = Lv 1-10, 1 = Lv 11-20, etc.
-  bossId: string;
-  bossName: string;
-  bossTitle: string;
-  realmName: string;
-  artworkKey: 'void_stalker' | 'mountain_titan' | 'abyssal_hydra' | 'dune_sovereign' | 'void_sovereign';
-  difficulty: 'Novice' | 'Challenging' | 'Heroic' | 'Nightmare' | 'Mythic';
-  element: 'Shadow' | 'Earth' | 'Water' | 'Sand' | 'Void';
-  baseHp: number;
-  hpPerLevel: number;
-  baseAtk: number;
-  atkPerLevel: number;
-  baseDef: number;
-  defPerLevel: number;
-  signatureName: string;
-  signatureTelegraph: string;
-  lore: string;
-}
-
-export const DUNGEON_BOSS_TIERS: DungeonBossTierTemplate[] = [
-  {
-    tierIndex: 0,
-    bossId: 'dungeon-boss-1',
-    bossName: 'Void Beast Mal’Drak',
-    bossTitle: 'Scourge of the Ancient Roots',
-    realmName: 'Forest of Discipline',
-    artworkKey: 'void_stalker',
-    difficulty: 'Novice',
-    element: 'Shadow',
-    baseHp: 260,
-    hpPerLevel: 42,
-    baseAtk: 18,
-    atkPerLevel: 3,
-    baseDef: 5,
-    defPerLevel: 1,
-    signatureName: 'Shadow Web Pounce',
-    signatureTelegraph: 'Mal’Drak crouches low, coiling venomous shadow threads — brace or step back!',
-    lore: 'Rules Dungeon Levels 1–10. Born from neglected intentions beneath the Elder Grove.',
-  },
-  {
-    tierIndex: 1,
-    bossId: 'dungeon-boss-2',
-    bossName: 'Titan Ignar-Golgoth',
-    bossTitle: 'Colossus of the Shattered Crag',
-    realmName: 'Mountain of Strength',
-    artworkKey: 'mountain_titan',
-    difficulty: 'Challenging',
-    element: 'Earth',
-    baseHp: 740,
-    hpPerLevel: 68,
-    baseAtk: 42,
-    atkPerLevel: 4,
-    baseDef: 14,
-    defPerLevel: 2,
-    signatureName: 'Earthshatter Slam',
-    signatureTelegraph: 'Ignar hoists both molten basalt fists overhead — step back before impact!',
-    lore: 'Rules Dungeon Levels 11–20. An obsidian sentinel forged inside magma vents.',
-  },
-  {
-    tierIndex: 2,
-    bossId: 'dungeon-boss-3',
-    bossName: 'Abyssal Hydra Thalassos',
-    bossTitle: 'Blight of the Crystal Tide',
-    realmName: 'Ocean of Balance',
-    artworkKey: 'abyssal_hydra',
-    difficulty: 'Heroic',
-    element: 'Water',
-    baseHp: 1480,
-    hpPerLevel: 92,
-    baseAtk: 68,
-    atkPerLevel: 5,
-    baseDef: 24,
-    defPerLevel: 2,
-    signatureName: 'Tsunami Triple Snap',
-    signatureTelegraph: 'All three serpent heads hiss as tidal whirlpools spin — guard or step back!',
-    lore: 'Rules Dungeon Levels 21–30. Guards the Sunken Sanctum with relentless surges.',
-  },
-  {
-    tierIndex: 3,
-    bossId: 'dungeon-boss-4',
-    bossName: 'Dune Sovereign Skar’Koth',
-    bossTitle: 'Lord of Shifting Sands',
-    realmName: 'Desert of Resilience',
-    artworkKey: 'dune_sovereign',
-    difficulty: 'Nightmare',
-    element: 'Sand',
-    baseHp: 2450,
-    hpPerLevel: 120,
-    baseAtk: 96,
-    atkPerLevel: 6,
-    baseDef: 36,
-    defPerLevel: 3,
-    signatureName: 'Sandstorm Ambush',
-    signatureTelegraph: 'Skar’Koth dives beneath the dunes as tremors shake the floor — step back!',
-    lore: 'Rules Dungeon Levels 31–40. An armored desert leviathan testing pure grit.',
-  },
-  {
-    tierIndex: 4,
-    bossId: 'dungeon-boss-5',
-    bossName: 'Void Sovereign Malakor',
-    bossTitle: 'Heart of the Eclipse Rift',
-    realmName: 'Citadel of Champions',
-    artworkKey: 'void_sovereign',
-    difficulty: 'Mythic',
-    element: 'Void',
-    baseHp: 3750,
-    hpPerLevel: 155,
-    baseAtk: 128,
-    atkPerLevel: 8,
-    baseDef: 48,
-    defPerLevel: 3,
-    signatureName: 'Eclipse Nova Cataclysm',
-    signatureTelegraph: 'A dark cosmic singularity gathers above Malakor — defend & step back!',
-    lore: 'Rules Dungeon Levels 41–50. Supreme warden of the mid-citadel rift.',
-  },
-  {
-    tierIndex: 5,
-    bossId: 'dungeon-boss-6',
-    bossName: 'Umbral Stalker Nyx’Vael',
-    bossTitle: 'Blade of the Endless Dusk',
-    realmName: 'Obsidian Canopy',
-    artworkKey: 'void_stalker',
-    difficulty: 'Mythic',
-    element: 'Shadow',
-    baseHp: 5400,
-    hpPerLevel: 190,
-    baseAtk: 175,
-    atkPerLevel: 10,
-    baseDef: 64,
-    defPerLevel: 4,
-    signatureName: 'Phantom Lunge Flurry',
-    signatureTelegraph: 'Nyx’Vael vanishes into twilight mist — prepare to guard & step back!',
-    lore: 'Rules Dungeon Levels 51–60. A shadow duelist who punishes reckless swings.',
-  },
-  {
-    tierIndex: 6,
-    bossId: 'dungeon-boss-7',
-    bossName: 'Magma Warden Vaelgor',
-    bossTitle: 'Anvil of the Deep Core',
-    realmName: 'Caldera of Iron',
-    artworkKey: 'mountain_titan',
-    difficulty: 'Mythic',
-    element: 'Earth',
-    baseHp: 7450,
-    hpPerLevel: 230,
-    baseAtk: 225,
-    atkPerLevel: 12,
-    baseDef: 82,
-    defPerLevel: 4,
-    signatureName: 'Volcanic Meteor Crush',
-    signatureTelegraph: 'Molten runes erupt across Vaelgor’s gauntlets — evade or brace!',
-    lore: 'Rules Dungeon Levels 61–70. Forged in the tectonic crucible beneath Aetheria.',
-  },
-  {
-    tierIndex: 7,
-    bossId: 'dungeon-boss-8',
-    bossName: 'Maelstrom Leviathan Koryx',
-    bossTitle: 'Tempest of the Trench',
-    realmName: 'Abyssal Trench',
-    artworkKey: 'abyssal_hydra',
-    difficulty: 'Mythic',
-    element: 'Water',
-    baseHp: 9900,
-    hpPerLevel: 275,
-    baseAtk: 280,
-    atkPerLevel: 14,
-    baseDef: 102,
-    defPerLevel: 5,
-    signatureName: 'Riptide Vortex Fang',
-    signatureTelegraph: 'A crushing whirlpool charges around Koryx — step back cleanly!',
-    lore: 'Rules Dungeon Levels 71–80. Unrelenting sea sovereign of the sunken abyss.',
-  },
-  {
-    tierIndex: 8,
-    bossId: 'dungeon-boss-9',
-    bossName: 'Chrono-Scarab Aethel-Ra',
-    bossTitle: 'Keeper of Obsidian Hourglasses',
-    realmName: 'Sunken Sun Spire',
-    artworkKey: 'dune_sovereign',
-    difficulty: 'Mythic',
-    element: 'Sand',
-    baseHp: 12800,
-    hpPerLevel: 325,
-    baseAtk: 340,
-    atkPerLevel: 16,
-    baseDef: 124,
-    defPerLevel: 5,
-    signatureName: 'Sands of Entropy',
-    signatureTelegraph: 'Golden temporal shards swirl around Aethel-Ra — guard against the blast!',
-    lore: 'Rules Dungeon Levels 81–90. Guards the high spire where discipline meets eternity.',
-  },
-  {
-    tierIndex: 9,
-    bossId: 'dungeon-boss-10',
-    bossName: 'Astral Overlord Vesperon',
-    bossTitle: 'Apex Sovereign of Level 100',
-    realmName: 'Throne of the Eclipse Zenith',
-    artworkKey: 'void_sovereign',
-    difficulty: 'Mythic',
-    element: 'Void',
-    baseHp: 16200,
-    hpPerLevel: 420,
-    baseAtk: 410,
-    atkPerLevel: 20,
-    baseDef: 150,
-    defPerLevel: 6,
-    signatureName: 'Singularity Judgment',
-    signatureTelegraph: 'Vesperon ignites cosmic thunder across the Throne — defend & counter!',
-    lore: 'Rules Dungeon Levels 91–100. The ultimate 2D Shadow-Realm Trial.',
-  },
-];
-
-export interface DungeonEncounterState {
-  level: number;
-  bossId: string;
-  bossName: string;
-  bossTitle: string;
-  realmName: string;
-  artworkKey: DungeonBossTierTemplate['artworkKey'];
-  difficulty: string;
-  tierNumber: number;
-  tierRangeLabel: string;
-  bossHp: number;
-  bossMaxHp: number;
-  bossAtk: number;
-  bossDef: number;
-  playerHp: number;
-  playerMaxHp: number;
-  playerStamina: number;
-  turnCount: number;
-  comboCount: number;
-  telegraphActive: boolean;
-  telegraphText: string | null;
-  phase?: 1 | 2;
-  adaptedStrike?: DungeonCombatAction | null;
-  bossGuarding?: boolean;
-  lastPlayerAction?: DungeonCombatAction | null;
-  consecutiveActionCount?: number;
-  status: 'active' | 'victory' | 'defeat';
-  startedAt: string;
-}
+export { DUNGEON_BOSS_TIERS, getBossSpecForDungeonLevel };
 
 interface PlayerDungeonRecord {
   userId: string;
   dungeonLevel: number;
   highestClearedLevel: number;
   totalWins: number;
+  totalEnemiesDefeated: number;
+  totalBossesDefeated: number;
+  equippedWeaponId: string;
+  equippedArmorId: string;
+  claimedEncounterIds: string[];
   activeEncounter: DungeonEncounterState | null;
   updatedAt: string;
 }
@@ -262,36 +42,194 @@ interface DungeonLedgerFile {
   players: Record<string, PlayerDungeonRecord>;
 }
 
-export const getBossSpecForDungeonLevel = (level: number) => {
-  const safeLevel = Math.max(1, Math.min(100, Math.floor(level)));
-  const rawTierIndex = Math.min(DUNGEON_BOSS_TIERS.length - 1, Math.floor((safeLevel - 1) / 10));
-  const template = DUNGEON_BOSS_TIERS[rawTierIndex];
-  const levelInTier = ((safeLevel - 1) % 10) + 1;
-  const tierStart = rawTierIndex * 10 + 1;
-  const tierEnd = tierStart + 9;
+const MIN_ROOM_CLEAR_DURATION_MS = 2800;
 
-  const bossMaxHp = Math.round(template.baseHp + (levelInTier - 1) * template.hpPerLevel);
-  const bossAtk = Math.round(template.baseAtk + (levelInTier - 1) * template.atkPerLevel);
-  const bossDef = Math.round(template.baseDef + (levelInTier - 1) * template.defPerLevel);
-  const rewardXp = Math.round(70 + safeLevel * 18);
-  const rewardGold = Math.round(45 + safeLevel * 12);
+function makeEnemySpec(
+  encounterId: string,
+  roomIndex: number,
+  slotIndex: number,
+  archetype: ShadowEnemyArchetype,
+  level: number,
+  tierNumber: number,
+  realmName: string
+): ShadowDungeonEnemySpec {
+  const levelScale = 1 + (level - 1) * 0.14 + (tierNumber - 1) * 0.25;
+  const id = `${encounterId}_r${roomIndex}_e${slotIndex}`;
+  switch (archetype) {
+    case 'fast_assassin':
+      return {
+        id,
+        name: 'Umbral Assassin',
+        title: `Shade Stalker · ${realmName}`,
+        archetype,
+        maxHp: Math.round(92 * levelScale),
+        atk: Math.round(13 * levelScale),
+        def: Math.round(4 + level * 0.55),
+        speed: 285,
+        isBoss: false,
+      };
+    case 'heavy_brute':
+      return {
+        id,
+        name: 'Obsidian Brute',
+        title: `Crag Enforcer · ${realmName}`,
+        archetype,
+        maxHp: Math.round(185 * levelScale),
+        atk: Math.round(20 * levelScale),
+        def: Math.round(9 + level * 0.9),
+        speed: 145,
+        isBoss: false,
+      };
+    case 'defensive_guardian':
+      return {
+        id,
+        name: 'Bastion Warden',
+        title: `Shield Sentinel · ${realmName}`,
+        archetype,
+        maxHp: Math.round(150 * levelScale),
+        atk: Math.round(14 * levelScale),
+        def: Math.round(12 + level * 1.05),
+        speed: 165,
+        isBoss: false,
+      };
+    case 'ranged_shadow':
+      return {
+        id,
+        name: 'Rift Channeler',
+        title: `Void Caster · ${realmName}`,
+        archetype,
+        maxHp: Math.round(88 * levelScale),
+        atk: Math.round(16 * levelScale),
+        def: Math.round(4 + level * 0.5),
+        speed: 175,
+        isBoss: false,
+      };
+    case 'elite_shadow':
+      return {
+        id,
+        name: 'Eclipse Duelist',
+        title: `Sanctum Champion · ${realmName}`,
+        archetype,
+        maxHp: Math.round(215 * levelScale),
+        atk: Math.round(21 * levelScale),
+        def: Math.round(10 + level * 0.95),
+        speed: 240,
+        isBoss: false,
+      };
+    case 'basic_warrior':
+    default:
+      return {
+        id,
+        name: 'Shadow Vanguard',
+        title: `Oathbound Husk · ${realmName}`,
+        archetype: 'basic_warrior',
+        maxHp: Math.round(115 * levelScale),
+        atk: Math.round(14 * levelScale),
+        def: Math.round(6 + level * 0.65),
+        speed: 195,
+        isBoss: false,
+      };
+  }
+}
 
-  return {
-    level: safeLevel,
-    tierNumber: rawTierIndex + 1,
-    levelInTier,
-    tierStart,
-    tierEnd,
-    tierRangeLabel: `Lv.${tierStart}–${tierEnd}`,
-    levelsRemainingInTier: 10 - levelInTier,
-    template,
-    bossMaxHp,
-    bossAtk,
-    bossDef,
-    rewardXp,
-    rewardGold,
+export function generateRoomsForDungeonFloor(
+  encounterId: string,
+  level: number
+): ShadowDungeonRoomSpec[] {
+  const spec = getBossSpecForDungeonLevel(level);
+  const realm = spec.template.realmName;
+
+  // Room 1: Vanguard Skirmish (2 enemies scaling with floor)
+  const room1Enemies: ShadowDungeonEnemySpec[] = [
+    makeEnemySpec(encounterId, 0, 0, 'basic_warrior', level, spec.tierNumber, realm),
+    makeEnemySpec(
+      encounterId,
+      0,
+      1,
+      level >= 4 ? (level % 2 === 0 ? 'fast_assassin' : 'ranged_shadow') : 'basic_warrior',
+      level,
+      spec.tierNumber,
+      realm
+    ),
+  ];
+
+  // Room 2: Tactical Elite / Wave Chamber (2-3 enemies with Defensive Guardian / Brute / Ranged / Elite)
+  const room2Enemies: ShadowDungeonEnemySpec[] = [
+    makeEnemySpec(
+      encounterId,
+      1,
+      0,
+      level % 3 === 0 ? 'heavy_brute' : 'defensive_guardian',
+      level,
+      spec.tierNumber,
+      realm
+    ),
+    makeEnemySpec(
+      encounterId,
+      1,
+      1,
+      level >= 10 ? 'elite_shadow' : 'fast_assassin',
+      level,
+      spec.tierNumber,
+      realm
+    ),
+  ];
+  if (level >= 6) {
+    room2Enemies.push(
+      makeEnemySpec(encounterId, 1, 2, 'ranged_shadow', level, spec.tierNumber, realm)
+    );
+  }
+
+  // Room 3: Boss Sanctum
+  const bossEnemy: ShadowDungeonEnemySpec = {
+    id: `${encounterId}_r2_boss`,
+    name: spec.template.bossName,
+    title: spec.template.bossTitle,
+    archetype: 'dungeon_boss',
+    maxHp: spec.bossMaxHp,
+    atk: spec.bossAtk,
+    def: spec.bossDef,
+    speed: 215 + Math.min(40, spec.tierNumber * 4),
+    isBoss: true,
+    signatureName: spec.template.signatureName,
+    signatureTelegraph: spec.template.signatureTelegraph,
+    phase2Threshold: 0.5,
   };
-};
+
+  const bossRoomEnemies: ShadowDungeonEnemySpec[] = [bossEnemy];
+  if (level >= 25 && level % 5 === 0) {
+    bossRoomEnemies.push(
+      makeEnemySpec(encounterId, 2, 1, 'ranged_shadow', Math.max(1, level - 3), spec.tierNumber, realm)
+    );
+  }
+
+  return [
+    {
+      roomIndex: 0,
+      roomType: 'combat',
+      roomName: 'Outer Threshold',
+      subtitle: `${realm} · Vanguard Patrol`,
+      enemies: room1Enemies,
+      cleared: false,
+    },
+    {
+      roomIndex: 1,
+      roomType: 'elite',
+      roomName: 'Sanctum Gauntlet',
+      subtitle: `${realm} · Guarded Ambush`,
+      enemies: room2Enemies,
+      cleared: false,
+    },
+    {
+      roomIndex: 2,
+      roomType: 'boss',
+      roomName: 'Throne Chamber',
+      subtitle: `${spec.template.bossName} Awaits`,
+      enemies: bossRoomEnemies,
+      cleared: false,
+    },
+  ];
+}
 
 export function createDungeonService(
   rootDir: string,
@@ -345,12 +283,35 @@ export function createDungeonService(
 
   const ensurePlayerRecord = (ledger: DungeonLedgerFile, userId: string): PlayerDungeonRecord => {
     const existing = ledger.players[userId];
-    if (existing) return existing;
+    if (existing) {
+      // Hydrate fields from older ledger entries safely
+      if (typeof existing.totalEnemiesDefeated !== 'number') existing.totalEnemiesDefeated = 0;
+      if (typeof existing.totalBossesDefeated !== 'number') existing.totalBossesDefeated = existing.totalWins || 0;
+      if (!existing.equippedWeaponId || !isWeaponUnlockedForProgress(existing.equippedWeaponId, existing.highestClearedLevel)) {
+        existing.equippedWeaponId = SHADOW_WEAPONS[0].id;
+      }
+      if (!existing.equippedArmorId || !isArmorUnlockedForProgress(existing.equippedArmorId, existing.highestClearedLevel)) {
+        existing.equippedArmorId = SHADOW_ARMORS[0].id;
+      }
+      if (!Array.isArray(existing.claimedEncounterIds)) {
+        existing.claimedEncounterIds = [];
+      }
+      // Clear incompatible legacy turn-only encounters safely
+      if (existing.activeEncounter && !Array.isArray((existing.activeEncounter as any).rooms)) {
+        existing.activeEncounter = null;
+      }
+      return existing;
+    }
     const created: PlayerDungeonRecord = {
       userId,
       dungeonLevel: 1,
       highestClearedLevel: 0,
       totalWins: 0,
+      totalEnemiesDefeated: 0,
+      totalBossesDefeated: 0,
+      equippedWeaponId: SHADOW_WEAPONS[0].id,
+      equippedArmorId: SHADOW_ARMORS[0].id,
+      claimedEncounterIds: [],
       activeEncounter: null,
       updatedAt: new Date().toISOString(),
     };
@@ -361,11 +322,24 @@ export function createDungeonService(
   const buildPublicState = (rec: PlayerDungeonRecord) => {
     const clampedLevel = Math.max(1, Math.min(100, rec.dungeonLevel || 1));
     const spec = getBossSpecForDungeonLevel(clampedLevel);
+    const unlockedWeaponIds = SHADOW_WEAPONS.filter(w =>
+      isWeaponUnlockedForProgress(w.id, rec.highestClearedLevel)
+    ).map(w => w.id);
+    const unlockedArmorIds = SHADOW_ARMORS.filter(a =>
+      isArmorUnlockedForProgress(a.id, rec.highestClearedLevel)
+    ).map(a => a.id);
+
     return {
       dungeonLevel: clampedLevel,
       highestClearedLevel: Math.min(100, rec.highestClearedLevel),
       maxSelectableLevel: Math.min(100, rec.highestClearedLevel + 1),
       totalWins: rec.totalWins,
+      totalEnemiesDefeated: rec.totalEnemiesDefeated,
+      totalBossesDefeated: rec.totalBossesDefeated,
+      equippedWeaponId: rec.equippedWeaponId,
+      equippedArmorId: rec.equippedArmorId,
+      unlockedWeaponIds,
+      unlockedArmorIds,
       bossSpec: {
         level: spec.level,
         tierNumber: spec.tierNumber,
@@ -389,16 +363,7 @@ export function createDungeonService(
         rewardXp: spec.rewardXp,
         rewardGold: spec.rewardGold,
       },
-      bossTiers: DUNGEON_BOSS_TIERS.map((t, idx) => ({
-        tierNumber: idx + 1,
-        levelStart: idx * 10 + 1,
-        levelEnd: (idx + 1) * 10,
-        bossName: t.bossName,
-        bossTitle: t.bossTitle,
-        realmName: t.realmName,
-        artworkKey: t.artworkKey,
-        difficulty: t.difficulty,
-      })),
+      bossTiers: getBossTierSummaries(),
       activeEncounter: rec.activeEncounter,
     };
   };
@@ -423,6 +388,61 @@ export function createDungeonService(
       res.json({ success: true, ...payload });
     });
 
+    app.post('/api/dungeons/equip', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res
+          .status(auth.status || 401)
+          .json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const reqWeaponId = typeof body.weaponId === 'string' ? body.weaponId.trim() : null;
+      const reqArmorId = typeof body.armorId === 'string' ? body.armorId.trim() : null;
+
+      const result = await withLock(() => {
+        const ledger = readLedger();
+        const rec = ensurePlayerRecord(ledger, auth.userId!);
+
+        if (reqWeaponId) {
+          const valid = SHADOW_WEAPONS.some(w => w.id === reqWeaponId);
+          if (!valid) {
+            return { status: 400, payload: { success: false, error: 'Unknown shadow weapon.' } };
+          }
+          if (!isWeaponUnlockedForProgress(reqWeaponId, rec.highestClearedLevel)) {
+            const w = getShadowWeaponById(reqWeaponId);
+            return {
+              status: 403,
+              payload: { success: false, error: `Locked: ${w.unlockRequirementText}` },
+            };
+          }
+          rec.equippedWeaponId = reqWeaponId;
+        }
+
+        if (reqArmorId) {
+          const valid = SHADOW_ARMORS.some(a => a.id === reqArmorId);
+          if (!valid) {
+            return { status: 400, payload: { success: false, error: 'Unknown shadow armor.' } };
+          }
+          if (!isArmorUnlockedForProgress(reqArmorId, rec.highestClearedLevel)) {
+            const a = getShadowArmorById(reqArmorId);
+            return {
+              status: 403,
+              payload: { success: false, error: `Locked: ${a.unlockRequirementText}` },
+            };
+          }
+          rec.equippedArmorId = reqArmorId;
+        }
+
+        rec.updatedAt = new Date().toISOString();
+        writeLedger(ledger);
+        return { status: 200, payload: { success: true, ...buildPublicState(rec) } };
+      });
+
+      res.status(result.status).json(result.payload);
+    });
+
     app.post('/api/dungeons/start', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req);
       if (!auth.ok || !auth.userId) {
@@ -434,8 +454,14 @@ export function createDungeonService(
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const requestedLevel = Number(body.targetLevel);
-      const playerPowerStats = body.playerStats && typeof body.playerStats === 'object' ? body.playerStats : {};
-      const playerHeroLevel = Math.max(1, Math.min(200, Math.round(Number(playerPowerStats.level || 1))));
+      const playerPowerStats =
+        body.playerStats && typeof body.playerStats === 'object' ? body.playerStats : {};
+      const playerHeroLevel = Math.max(
+        1,
+        Math.min(200, Math.round(Number(playerPowerStats.level || 1)))
+      );
+      const resAttr = Math.max(5, Math.min(250, Math.round(Number(playerPowerStats.resilience || 10))));
+      const vitAttr = Math.max(5, Math.min(250, Math.round(Number(playerPowerStats.vitality || 10))));
 
       const payload = await withLock(() => {
         const ledger = readLedger();
@@ -448,9 +474,17 @@ export function createDungeonService(
 
         rec.dungeonLevel = targetLevel;
         const spec = getBossSpecForDungeonLevel(targetLevel);
-        const playerMaxHp = 220 + playerHeroLevel * 18 + targetLevel * 8;
+        const encounterId = `enc_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+        const rooms = generateRoomsForDungeonFloor(encounterId, targetLevel);
+
+        const armor = getShadowArmorById(rec.equippedArmorId);
+        const playerMaxHp = Math.round(
+          (230 + playerHeroLevel * 18 + resAttr * 3 + vitAttr * 2 + targetLevel * 10) *
+            (1 + armor.defenseBonusPct * 0.004)
+        );
 
         rec.activeEncounter = {
+          encounterId,
           level: targetLevel,
           bossId: spec.template.bossId,
           bossName: spec.template.bossName,
@@ -458,6 +492,7 @@ export function createDungeonService(
           realmName: spec.template.realmName,
           artworkKey: spec.template.artworkKey,
           difficulty: spec.template.difficulty,
+          element: spec.template.element,
           tierNumber: spec.tierNumber,
           tierRangeLabel: spec.tierRangeLabel,
           bossHp: spec.bossMaxHp,
@@ -467,6 +502,12 @@ export function createDungeonService(
           playerHp: playerMaxHp,
           playerMaxHp,
           playerStamina: 100,
+          equippedWeaponId: rec.equippedWeaponId,
+          equippedArmorId: rec.equippedArmorId,
+          rooms,
+          currentRoomIndex: 0,
+          clearedRoomIndices: [],
+          roomStartedAt: Date.now(),
           turnCount: 1,
           comboCount: 0,
           telegraphActive: false,
@@ -474,10 +515,10 @@ export function createDungeonService(
           phase: 1,
           adaptedStrike: null,
           bossGuarding: false,
-          lastPlayerAction: null,
-          consecutiveActionCount: 0,
           status: 'active',
           startedAt: new Date().toISOString(),
+          rewardXp: spec.rewardXp,
+          rewardGold: spec.rewardGold,
         };
         rec.updatedAt = new Date().toISOString();
         writeLedger(ledger);
@@ -487,7 +528,7 @@ export function createDungeonService(
       res.json({ success: true, ...payload });
     });
 
-    app.post('/api/dungeons/turn', async (req: Request, res: Response) => {
+    app.post('/api/dungeons/room-clear', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req);
       if (!auth.ok || !auth.userId) {
         res
@@ -497,132 +538,170 @@ export function createDungeonService(
       }
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
-      const rawAction = String(body.action || '').trim() as DungeonCombatAction;
-      if (
-        rawAction !== 'punch' &&
-        rawAction !== 'leg_attack' &&
-        rawAction !== 'defence_step_back'
-      ) {
-        res.status(400).json({
-          success: false,
-          error: 'Invalid combat action. Allowed actions: punch, leg_attack, defence_step_back.',
-        });
+      const encounterId = String(body.encounterId || '').trim();
+      const roomIndex = Number(body.roomIndex);
+      const defeatedEnemyIds = Array.isArray(body.defeatedEnemyIds)
+        ? body.defeatedEnemyIds.map((x: unknown) => String(x || '').trim())
+        : [];
+      const remainingHp = Number(body.remainingHp);
+      const damageDealt = Number(body.damageDealt || 0);
+
+      if (!encounterId || !Number.isInteger(roomIndex)) {
+        res.status(400).json({ success: false, error: 'Missing encounterId or roomIndex.' });
         return;
       }
-
-      const playerAttrs = body.attributes && typeof body.attributes === 'object' ? body.attributes : {};
-      const strAttr = Math.max(5, Math.min(250, Number(playerAttrs.strength || 10)));
-      const agiAttr = Math.max(5, Math.min(250, Number(playerAttrs.agility || 10)));
-      const resAttr = Math.max(5, Math.min(250, Number(playerAttrs.resilience || 10)));
-      const heroLevel = Math.max(1, Math.min(200, Number(playerAttrs.level || 1)));
 
       const outcome = await withLock(async () => {
         const ledger = readLedger();
         const rec = ensurePlayerRecord(ledger, auth.userId!);
-        if (!rec.activeEncounter || rec.activeEncounter.status !== 'active') {
+        const enc = rec.activeEncounter;
+
+        if (!enc || enc.encounterId !== encounterId) {
+          return {
+            status: 404,
+            payload: { success: false, error: 'Active dungeon encounter not found.' },
+          };
+        }
+        if (enc.status !== 'active') {
+          return {
+            status: 409,
+            payload: { success: false, error: 'Encounter already concluded.' },
+          };
+        }
+        if (roomIndex !== enc.currentRoomIndex) {
           return {
             status: 400,
             payload: {
               success: false,
-              error: 'No active dungeon encounter. Start the battle first.',
+              error: `Room sequence mismatch (expected room ${enc.currentRoomIndex + 1}).`,
+            },
+          };
+        }
+        const room = enc.rooms[roomIndex];
+        if (!room) {
+          return { status: 400, payload: { success: false, error: 'Invalid room index.' } };
+        }
+
+        // Anti-exploit minimum combat duration guard
+        const elapsedMs = Date.now() - (enc.roomStartedAt || 0);
+        if (elapsedMs < MIN_ROOM_CLEAR_DURATION_MS) {
+          return {
+            status: 400,
+            payload: {
+              success: false,
+              error: 'Room combat completed too rapidly to verify.',
             },
           };
         }
 
-        const enc = rec.activeEncounter;
-        const spec = getBossSpecForDungeonLevel(enc.level);
-
-        const turnRes = resolveUnifiedCombatTurn({
-          action: rawAction,
-          opponentName: enc.bossName,
-          tierOrDifficulty: enc.tierNumber || spec.tierNumber,
-          combatLevel: enc.level,
-          playerHp: enc.playerHp,
-          playerMaxHp: enc.playerMaxHp,
-          playerStamina: enc.playerStamina,
-          opponentHp: enc.bossHp,
-          opponentMaxHp: enc.bossMaxHp,
-          opponentAtk: enc.bossAtk,
-          opponentDef: enc.bossDef,
-          turnCount: enc.turnCount,
-          comboCount: enc.comboCount,
-          telegraphActive: enc.telegraphActive,
-          telegraphText: enc.telegraphText,
-          signatureTelegraphText: spec.template.signatureTelegraph,
-          opponentGuarding: Boolean(enc.bossGuarding),
-          phase: enc.phase || 1,
-          lastPlayerAction: enc.lastPlayerAction || null,
-          consecutiveActionCount: enc.consecutiveActionCount || 0,
-          heroLevel,
-          strAttr,
-          agiAttr,
-          resAttr,
-          enablePhase2Enrage: enc.level === 100,
-          phase2Title: `PHASE 2 ENRAGE! ${enc.bossName} unleashes Singularity Overdrive!`,
-        });
-
-        enc.bossHp = turnRes.nextOpponentHp;
-        enc.bossAtk = turnRes.nextOpponentAtk;
-        enc.playerHp = turnRes.nextPlayerHp;
-        enc.playerStamina = turnRes.nextPlayerStamina;
-        enc.turnCount = turnRes.nextTurnCount;
-        enc.comboCount = turnRes.nextComboCount;
-        enc.telegraphActive = turnRes.nextTelegraphActive;
-        enc.telegraphText = turnRes.nextTelegraphText;
-        enc.bossGuarding = turnRes.nextOpponentGuarding;
-        enc.phase = turnRes.nextPhase;
-        enc.adaptedStrike = turnRes.adaptedStrike;
-        enc.lastPlayerAction = turnRes.nextLastPlayerAction;
-        enc.consecutiveActionCount = turnRes.nextConsecutiveActionCount;
-
-        const playerDamage = turnRes.playerDamage;
-        const bossDamage = turnRes.opponentDamage;
-        const isCrit = turnRes.isCrit;
-        const isDefended = turnRes.isDefended;
-        const isCountered = turnRes.isCountered;
-        const bossDefeated = turnRes.opponentDefeated;
-        const playerDefeated = turnRes.playerDefeated;
-        let combatLog = turnRes.combatLog;
-        let rewards: { xp: number; gold: number; firstTimeLevelClear: boolean } | undefined;
-
-        if (bossDefeated) {
-          enc.status = 'victory';
-          enc.telegraphActive = false;
-          enc.telegraphText = null;
-          enc.bossGuarding = false;
-          const firstTimeLevelClear = enc.level > rec.highestClearedLevel;
-          if (firstTimeLevelClear) {
-            rec.highestClearedLevel = Math.min(100, enc.level);
-          }
-          rec.totalWins += 1;
-          rec.dungeonLevel = Math.min(100, Math.max(rec.dungeonLevel, enc.level + 1));
-
-          rewards = {
-            xp: spec.rewardXp,
-            gold: spec.rewardGold,
-            firstTimeLevelClear,
+        // Verify all room enemy IDs are accounted for
+        const expectedIds = room.enemies.map(e => e.id);
+        const providedSet = new Set(defeatedEnemyIds);
+        const allEnemiesDefeated = expectedIds.every(id => providedSet.has(id));
+        if (!allEnemiesDefeated) {
+          return {
+            status: 400,
+            payload: {
+              success: false,
+              error: 'Cannot advance room while shadow enemies remain standing.',
+            },
           };
+        }
 
-          if (deps?.creditGold) {
-            await deps.creditGold(
-              auth.userId!,
-              spec.rewardGold,
-              `Dungeon Lv.${enc.level} Victory: ${enc.bossName}`,
-              `dungeon_win:${auth.userId}:${enc.level}:${rec.totalWins}`
-            );
-          }
+        // Verify damage plausibility & clamp HP
+        const minExpectedDamage = room.enemies.reduce((s, e) => s + e.maxHp, 0);
+        if (!Number.isFinite(damageDealt) || damageDealt < minExpectedDamage * 0.85) {
+          return {
+            status: 400,
+            payload: {
+              success: false,
+              error: 'Combat damage log inconsistent with defeated enemies.',
+            },
+          };
+        }
+        if (!Number.isFinite(remainingHp) || remainingHp <= 0) {
+          return {
+            status: 400,
+            payload: { success: false, error: 'Cannot clear room with 0 HP.' },
+          };
+        }
 
-          combatLog = `${
-            rawAction === 'leg_attack'
-              ? 'LEG ATTACK'
-              : rawAction === 'defence_step_back'
-              ? 'COUNTER'
-              : 'PUNCH'
-          } felled ${enc.bossName} at Dungeon Level ${enc.level}! Earned +${spec.rewardXp} XP and +${spec.rewardGold} Gold.`;
-        } else if (playerDefeated) {
-          enc.status = 'defeat';
-          enc.bossGuarding = false;
-          combatLog = `You fell at Dungeon Level ${enc.level} against ${enc.bossName}. Catch your breath and challenge again!`;
+        room.cleared = true;
+        if (!enc.clearedRoomIndices.includes(roomIndex)) {
+          enc.clearedRoomIndices.push(roomIndex);
+        }
+        rec.totalEnemiesDefeated += room.enemies.length;
+
+        const isFinalRoom = roomIndex >= enc.rooms.length - 1;
+        if (!isFinalRoom) {
+          // Advance to next room with small Vitality recovery breath
+          const healedHp = Math.min(
+            enc.playerMaxHp,
+            Math.max(1, Math.round(remainingHp + enc.playerMaxHp * 0.16))
+          );
+          enc.playerHp = healedHp;
+          enc.playerStamina = 100;
+          enc.currentRoomIndex = roomIndex + 1;
+          enc.roomStartedAt = Date.now();
+          rec.updatedAt = new Date().toISOString();
+          writeLedger(ledger);
+
+          return {
+            status: 200,
+            payload: {
+              success: true,
+              encounterCompleted: false,
+              roomIndex,
+              nextRoomIndex: enc.currentRoomIndex,
+              ...buildPublicState(rec),
+            },
+          };
+        }
+
+        // Final Boss Room cleared — Prevent duplicate reward claims
+        if (rec.claimedEncounterIds.includes(enc.encounterId)) {
+          return {
+            status: 409,
+            payload: { success: false, error: 'Encounter rewards already claimed.' },
+          };
+        }
+
+        const prevHighest = rec.highestClearedLevel;
+        const firstTimeLevelClear = enc.level > prevHighest;
+        if (firstTimeLevelClear) {
+          rec.highestClearedLevel = Math.min(100, enc.level);
+        }
+        rec.totalWins += 1;
+        rec.totalBossesDefeated += 1;
+        rec.dungeonLevel = Math.min(100, Math.max(rec.dungeonLevel, enc.level + 1));
+        rec.claimedEncounterIds.push(enc.encounterId);
+        if (rec.claimedEncounterIds.length > 50) {
+          rec.claimedEncounterIds = rec.claimedEncounterIds.slice(-50);
+        }
+
+        enc.status = 'victory';
+        enc.bossHp = 0;
+        enc.playerHp = Math.min(enc.playerMaxHp, Math.max(1, Math.round(remainingHp)));
+
+        const spec = getBossSpecForDungeonLevel(enc.level);
+        const newlyUnlockedWeaponIds = SHADOW_WEAPONS.filter(
+          w =>
+            isWeaponUnlockedForProgress(w.id, rec.highestClearedLevel) &&
+            !isWeaponUnlockedForProgress(w.id, prevHighest)
+        ).map(w => w.id);
+        const newlyUnlockedArmorIds = SHADOW_ARMORS.filter(
+          a =>
+            isArmorUnlockedForProgress(a.id, rec.highestClearedLevel) &&
+            !isArmorUnlockedForProgress(a.id, prevHighest)
+        ).map(a => a.id);
+
+        if (deps?.creditGold) {
+          await deps.creditGold(
+            auth.userId!,
+            spec.rewardGold,
+            `Dungeon Lv.${enc.level} Victory: ${enc.bossName}`,
+            `dungeon_win:${auth.userId}:${enc.encounterId}`
+          );
         }
 
         rec.updatedAt = new Date().toISOString();
@@ -632,26 +711,48 @@ export function createDungeonService(
           status: 200,
           payload: {
             success: true,
-            actionUsed: rawAction,
-            playerDamage,
-            bossDamage,
-            isCrit,
-            isDefended,
-            isCountered,
-            guardBroken: turnRes.guardBroken,
-            bossBlocked: turnRes.opponentBlocked,
-            isSpecialAttack: turnRes.isSpecialAttack,
-            bossGuardingNext: turnRes.nextOpponentGuarding,
-            bossDefeated,
-            playerDefeated,
-            combatLog,
-            rewards,
+            encounterCompleted: true,
+            roomIndex,
+            rewards: {
+              xp: spec.rewardXp,
+              gold: spec.rewardGold,
+              firstTimeLevelClear,
+              newlyUnlockedWeaponIds,
+              newlyUnlockedArmorIds,
+            },
             ...buildPublicState(rec),
           },
         };
       });
 
       res.status(outcome.status).json(outcome.payload);
+    });
+
+    app.post('/api/dungeons/fail', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res
+          .status(auth.status || 401)
+          .json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const encounterId = String(body.encounterId || '').trim();
+
+      const payload = await withLock(() => {
+        const ledger = readLedger();
+        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        if (rec.activeEncounter && (!encounterId || rec.activeEncounter.encounterId === encounterId)) {
+          rec.activeEncounter.status = 'defeat';
+          rec.activeEncounter.playerHp = 0;
+          rec.updatedAt = new Date().toISOString();
+          writeLedger(ledger);
+        }
+        return buildPublicState(rec);
+      });
+
+      res.json({ success: true, ...payload });
     });
 
     app.post('/api/dungeons/reset', async (req: Request, res: Response) => {
@@ -673,6 +774,20 @@ export function createDungeonService(
       });
 
       res.json({ success: true, ...payload });
+    });
+
+    // Legacy compatibility stub (keeps old route path non-crashing if probed)
+    app.post('/api/dungeons/turn', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+      const rawAction = String(req.body?.action || '').trim() as DungeonCombatAction;
+      res.status(410).json({
+        success: false,
+        error: `Turn action "${rawAction || 'unknown'}" replaced by real-time 2D Shadow Combat.`,
+      });
     });
   };
 
