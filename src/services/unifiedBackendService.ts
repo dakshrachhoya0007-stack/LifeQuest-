@@ -30,6 +30,7 @@ import {
   GranularPrivacySettings,
   RelationshipStatus,
   ShopItem,
+  ConstellationUpgradeResult,
   PlayerSkillTreeState,
   SkillActivityAwardResult,
   SkillActivityType,
@@ -43,6 +44,10 @@ import {
   getSkillNodeById,
   type VerifiedActivityMetadata,
 } from '../data/skillTreeData';
+import {
+  buildConstellationProgressSummary,
+  getConstellationNodeById,
+} from '../data/constellationSkillTree';
 import { getRpgAvatarForClass } from '../assets/images';
 
 export const resolveSocialRpgAvatar = (
@@ -844,28 +849,20 @@ export const resetDungeonBattleServer = async (userId?: string): Promise<RpcResu
   }
 };
 
-export const rivalsDuelRoundServer = async (params: {
-  userId?: string;
-  matchId?: string;
-  won: boolean;
-  turns: number;
-  timezone?: string;
-}): Promise<RpcResult<any>> => {
-  try {
-    const headers = await getLifequestAuthHeaders(params.userId, true);
-    const httpRes = await fetchWithTimeout('/api/rivals/duel-round', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(params),
-    });
-    const payload = await httpRes.json().catch(() => ({}));
-    if (!httpRes.ok || payload?.success === false) {
-      return { ok: false, error: payload?.error || 'Could not record duel victory.' };
-    }
-    return { ok: true, data: payload };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Unable to record duel victory.' };
-  }
+export const claimRivalryBattleRewardSupabaseServer = (
+  battleId: string,
+  outcome: 'winner' | 'loser' | 'draw' | 'win' | 'loss'
+) => {
+  const normalizedOutcome =
+    outcome === 'winner' || outcome === 'win'
+      ? 'win'
+      : outcome === 'loser' || outcome === 'loss'
+      ? 'loss'
+      : 'draw';
+  return callRpc<any>('rpc_claim_rivalry_battle_reward', {
+    p_battle_id: battleId,
+    p_outcome: normalizedOutcome,
+  });
 };
 
 export const discoverBossWeaknessServer = (kingdomId: string) =>
@@ -2030,6 +2027,27 @@ export const normalizeSkillTreeState = (raw: any): PlayerSkillTreeState => {
   if (raw.analytics && typeof raw.analytics === 'object') {
     base.analytics = raw.analytics;
   }
+
+  const rawCon = raw.constellation && typeof raw.constellation === 'object' ? raw.constellation : null;
+  base.constellation = buildConstellationProgressSummary({
+    attributes: base.attributes,
+    claimedMilestonesCount: base.claimedMilestoneIds.length,
+    nodeLevels: rawCon?.nodeLevels && typeof rawCon.nodeLevels === 'object' ? rawCon.nodeLevels : {},
+    spentSkillPoints: Number(rawCon?.spentSkillPoints || 0),
+    recentPointTransactions: Array.isArray(rawCon?.recentPointTransactions)
+      ? rawCon.recentPointTransactions
+      : [],
+  });
+  if (rawCon && typeof rawCon.earnedSkillPoints === 'number' && Number.isFinite(rawCon.earnedSkillPoints)) {
+    base.constellation.earnedSkillPoints = rawCon.earnedSkillPoints;
+    base.constellation.availableSkillPoints = Math.max(
+      0,
+      rawCon.earnedSkillPoints - base.constellation.spentSkillPoints
+    );
+    if (rawCon.pointSourcesBreakdown) {
+      base.constellation.pointSourcesBreakdown = rawCon.pointSourcesBreakdown;
+    }
+  }
   return base;
 };
 
@@ -2268,6 +2286,85 @@ export const claimSkillMilestoneServer = async (params: {
     return {
       success: true,
       alreadyClaimed: Boolean(json.alreadyClaimed),
+      state: normalizeSkillTreeState(json.state),
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Skill Tree service unavailable.' };
+  }
+};
+
+export const upgradeConstellationNodeServer = async (params: {
+  userId: string;
+  nodeId: string;
+  idempotencyKey?: string;
+  timezone?: string;
+}): Promise<ConstellationUpgradeResult> => {
+  if (!params.userId) return { success: false, error: 'Authentication required.' };
+  const node = getConstellationNodeById(params.nodeId);
+  if (!node) return { success: false, error: 'Constellation skill node not found.' };
+  const idempotencyKey = params.idempotencyKey || createIdempotencyKey();
+
+  const rpcRes = await callRpc<any>('rpc_upgrade_constellation_node', {
+    p_node_id: node.id,
+    p_idempotency_key: idempotencyKey,
+  });
+
+  if (rpcRes.ok && rpcRes.data?.success) {
+    return {
+      success: true,
+      alreadyProcessed: Boolean(rpcRes.data.alreadyProcessed),
+      action: rpcRes.data.action,
+      nodeId: rpcRes.data.nodeId || node.id,
+      newLevel: Number(rpcRes.data.newLevel || 1),
+      costSpent: Number(rpcRes.data.costSpent || node.pointCostPerLevel),
+      branchActivated: Boolean(rpcRes.data.branchActivated),
+      milestoneCompleted: Boolean(rpcRes.data.milestoneCompleted),
+      state: normalizeSkillTreeState(rpcRes.data.state),
+    };
+  }
+
+  if (rpcRes.ok && rpcRes.data?.success === false) {
+    return {
+      success: false,
+      error: rpcRes.data.error || 'Could not unlock or upgrade constellation skill.',
+    };
+  }
+
+  if (!shouldUseSkillTreeExpressFallback(rpcRes)) {
+    return { success: false, error: rpcRes.error || 'Could not upgrade constellation skill.' };
+  }
+
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const resp = await fetchWithTimeout(
+      '/api/skill-tree/constellation/upgrade',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          nodeId: node.id,
+          idempotencyKey,
+          timezone: params.timezone || getUserTimezone(),
+        }),
+      },
+      15000
+    );
+    const json = await resp.json();
+    if (!resp.ok || json?.success === false) {
+      return {
+        success: false,
+        error: json?.error || 'Requirements not yet met for this skill.',
+      };
+    }
+    return {
+      success: true,
+      alreadyProcessed: Boolean(json.alreadyProcessed),
+      action: json.action,
+      nodeId: json.nodeId || node.id,
+      newLevel: Number(json.newLevel || 1),
+      costSpent: Number(json.costSpent || node.pointCostPerLevel),
+      branchActivated: Boolean(json.branchActivated),
+      milestoneCompleted: Boolean(json.milestoneCompleted),
       state: normalizeSkillTreeState(json.state),
     };
   } catch (err: any) {

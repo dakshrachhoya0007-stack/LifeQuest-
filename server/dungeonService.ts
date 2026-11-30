@@ -589,8 +589,9 @@ export function createDungeonService(
         const rooms = generateRoomsForDungeonFloor(encounterId, targetLevel, difficultyTier);
 
         const armor = getShadowArmorById(rec.equippedArmorId);
+        const effectiveHeroLv = Math.min(25, playerHeroLevel) + Math.max(0, playerHeroLevel - 25) * 0.35;
         const playerMaxHp = Math.round(
-          (165 + playerHeroLevel * 12 + resAttr * 2.2 + vitAttr * 1.8 + targetLevel * 7) *
+          (185 + effectiveHeroLv * 7.5 + resAttr * 1.7 + vitAttr * 1.5 + targetLevel * 7) *
             (1 + armor.defenseBonusPct * 0.004)
         );
 

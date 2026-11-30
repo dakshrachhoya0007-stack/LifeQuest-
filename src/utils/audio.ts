@@ -27,6 +27,91 @@ class SoundEngine {
     this.isMuted = muted;
   }
 
+  public getMuted(): boolean {
+    return this.isMuted;
+  }
+
+  public playConstellationSelect() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(528, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(792, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.09);
+    } catch {}
+  }
+
+  public playConstellationInspect() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      [440, 659.25].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.03);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime + i * 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14 + i * 0.03);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.03);
+        osc.stop(ctx.currentTime + 0.16 + i * 0.03);
+      });
+    } catch {}
+  }
+
+  public playConstellationUnlock() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.045);
+        gain.gain.setValueAtTime(0.11, ctx.currentTime + i * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45 + i * 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.045);
+        osc.stop(ctx.currentTime + 0.48 + i * 0.045);
+      });
+    } catch {}
+  }
+
+  public playConstellationBranchComplete() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const chord = [261.63, 392.0, 523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.04);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.75 + i * 0.04);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.04);
+        osc.stop(ctx.currentTime + 0.8 + i * 0.04);
+      });
+    } catch {}
+  }
+
+  public playConstellationMilestone() {
+    this.playRarityAscension('Divine');
+  }
+
   public playClick() {
     const ctx = this.getContext();
     if (!ctx) return;

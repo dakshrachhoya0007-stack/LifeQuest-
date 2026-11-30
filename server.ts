@@ -1680,26 +1680,33 @@ async function startServer() {
   });
 
   const rivalService = createRivalService(__dirname, {
+    broadcastDomainEvent: (eventType, payload, targetUserIds) =>
+      presenceHelper.broadcastDomainEvent(eventType, payload, targetUserIds),
     getPresenceStatus: (targetUserId, viewerId) =>
       presenceHelper.computeEffectivePresenceForTarget(targetUserId, viewerId).status,
+    getKnownUserIds: () => presenceHelper.getKnownUserIds(),
+    getProfileSnapshot: userId => presenceHelper.getProfileSnapshot(userId),
     isFriendsWith: (a, b) => presenceHelper.getRelationForUsers(a, b).relation === 'friends',
-    getCompetitorLoadoutSummary: userId => {
-      const app = customizationService.getAppearanceSync(userId);
-      const pieces = [app?.colorId, app?.frameId, app?.auraId].filter(Boolean);
-      return pieces.length > 0 ? pieces.slice(0, 2).join(' · ') : 'Citadel Vanguard';
-    },
-    onGrantTitle: async p => {
-      await identityService.grantDirectTitle(p);
-    },
-    onUnlockCosmetic: async p => {
-      await customizationService.grantDirectCosmetic(p);
+    creditGold: (userId, amount, source, idempotencyKey) =>
+      aaaEconomyCardsService.creditGold(userId, amount, source, idempotencyKey),
+    onEmitNotification: async ({ userId, eventKey, type, title, body }) => {
+      await notificationService.emitNotification({
+        userId,
+        category: 'social',
+        preferenceKey: 'social',
+        eventKey,
+        type,
+        title,
+        body,
+        actionTab: 'rivals',
+      });
     },
     onFriendDuelSettled: async ({ challengerId, opponentId, matchId, challengeTitle }) => {
       await socialEngagementService.awardVerifiedCoopInternal({
         userId: challengerId,
         friendId: opponentId,
         sourceType: 'shared_rivalry',
-        label: `Completed Rivals Match: ${challengeTitle}`,
+        label: `Completed 1v1 Battle: ${challengeTitle}`,
         idempotencyKey: `riv:${matchId}`,
       });
     },
@@ -1718,8 +1725,8 @@ async function startServer() {
         idempotencyKey: `rivalry_win:${rivalry.id}`,
         category: 'rivalry',
         metricKey: `rivalry_win_${rivalry.id}`,
-        title: `Rivals Victory: ${rivalry.challengeTitle}`,
-        description: `Prevailed against ${opponentName} in a competitive Rivals match.`,
+        title: `1v1 Fitness Victory vs ${opponentName}`,
+        description: `Prevailed against ${opponentName} in a real-time 1v1 exercise battle.`,
         numericValue: winScore,
         displayValue: `${winScore} pts`,
         trackAsPersonalBest: false,
@@ -1731,8 +1738,8 @@ async function startServer() {
         authorUsername: rivalry.winnerId === rivalry.challengerId ? rivalry.challengerName : rivalry.opponentName,
         category: 'competition',
         eventKey: `rivalry_win:${rivalry.id}`,
-        title: `Won Competitive Duel: ${rivalry.challengeTitle}`,
-        summary: `Prevailed against ${opponentName} with ${winScore} verified pts.`,
+        title: `Won 1v1 Fitness Battle vs ${opponentName}`,
+        summary: `Prevailed in real-time exercise combat with ${winScore} pts.`,
         highlightValue: `${winScore} pts`,
       });
       await notificationService.emitNotification({
@@ -1741,8 +1748,8 @@ async function startServer() {
         preferenceKey: 'social',
         eventKey: `rival_win:${rivalry.id}`,
         type: 'rivalry_victory',
-        title: 'Rivals Match Victory!',
-        body: `You prevailed against ${opponentName} in ${rivalry.challengeTitle}.`,
+        title: '1v1 Battle Victory!',
+        body: `You prevailed against ${opponentName} with ${winScore} pts.`,
         actionTab: 'rivals',
       });
     },

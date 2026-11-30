@@ -185,9 +185,11 @@ export interface FighterEntity {
   currentAttack: ActiveAttackSpec | null;
   attackElapsed: number;
   attackHitIds: Set<string>;
+  currentAttackLanded?: boolean;
   comboStep: number;
   comboQueueTimer: number;
   queuedNextLight: boolean;
+  comboCooldownTimer: number;
 
   specialCooldown: number;
   dodgeCooldown: number;
@@ -212,6 +214,8 @@ export interface FighterEntity {
 
   // Boss & AI specific
   phase: 1 | 2 | 3;
+  phaseTransitionTimer: number;
+  pendingLandingSlam: boolean;
   aiThinkTimer: number;
   aiIntent: 'idle' | 'approach' | 'retreat' | 'strafe' | 'block' | 'windup' | 'attack' | 'dodge';
   telegraphText: string | null;

@@ -46,10 +46,7 @@ import {
   PresenceStatus,
   GranularPrivacySettings,
   CompetitiveRivalMode,
-  CompetitiveMatchRules,
-  CompetitiveMatchVisibility,
-  CompetitiveLeaderboardEntry,
-  CompetitiveRivalMatch,
+  ConstellationUpgradeResult,
   PlayerSkillTreeState,
   SkillActivityAwardResult,
   SkillActivityType,
@@ -91,6 +88,12 @@ import {
   DungeonStatePayload,
   DungeonTurnOutcome,
   ShadowRoomClearResult,
+  RivalryArenaStateResponse,
+  RivalryBattle,
+  RivalryBattleEvent,
+  RivalryExerciseId,
+  RivalryRewardClaimInfo,
+  RivalryVerificationMode,
 } from '../types/game';
 import { estimateManualMealNutrition } from '../utils/nutritionGuidance';
 import { createEmptySkillTreeState, type VerifiedActivityMetadata } from '../data/skillTreeData';
@@ -110,7 +113,6 @@ import type {
   MentorWeeklyAnalysis,
   MuseumCategory,
   MuseumRecord,
-  RivalChallengeType,
   WeeklyBossStatePayload,
 } from '../types/game';
 import {
@@ -118,32 +120,29 @@ import {
   archiveSkillNodeMuseumServer,
   blockRivalUserServer,
   cancelRivalInviteServer,
-  cancelRivalsQueueServer,
+  cancelRivalryQuickMatchServer,
+  challengeFriendRivalServer,
   claimCommunityMilestoneServer,
+  claimRivalryBattleRewardServer,
   claimWeeklyBossRewardServer,
+  confirmRivalryReadyServer,
+  disconnectRivalryBattleServer,
   dispatchVerifiedEcosystemActivityServer,
-  disputeRivalMatchServer,
-  endActiveRivalryServer,
   fetchAiMentorStateServer,
   fetchCommunityEventsStateServer,
   fetchMuseumRecordsServer,
   fetchRivalsArenaStateServer,
-  fetchRivalsLeaderboardServer,
-  fetchRivalsStateServer,
   fetchWeeklyBossStateServer,
-  inviteRivalServer,
-  joinRivalsQueueServer,
+  heartbeatRivalryBattleServer,
+  joinRivalryQuickMatchServer,
   reconcileMuseumServer,
   reconcileSkillTreeServer,
-  rematchRivalServer,
   requestMentorWeeklyAnalysisServer,
   respondRivalInviteServer,
   sendAiMentorMessageServer,
-  sendDirectRivalChallengeServer,
+  submitRivalryRepsServer,
   syncMuseumPrivacyServer,
-  updateRivalsPrivacyServer,
   type MuseumQueryResponse,
-  type RivalsStateResponse,
 } from '../services/ecosystemService';
 import {
   claimGlobalRareBadgeServer,
@@ -295,7 +294,7 @@ import {
   failDungeonEncounterServer,
   playDungeonTurnServer,
   resetDungeonBattleServer,
-  rivalsDuelRoundServer,
+  claimRivalryBattleRewardSupabaseServer,
   fetchClaimsStateServer,
   claimQuestServer,
   claimAchievementServer,
@@ -361,6 +360,7 @@ import {
   recordVerifiedSkillActivityServer,
   unlockSkillNodeServer,
   claimSkillMilestoneServer,
+  upgradeConstellationNodeServer,
   setPresenceStatusServer,
   sendPresenceHeartbeatServer,
   sendPresenceOfflineBeacon,
@@ -620,6 +620,7 @@ interface GameContextType {
   refreshSkillTreeState: () => Promise<void>;
   reconcileSkillTree: () => Promise<{ ok: boolean; reconciledCount?: number }>;
   unlockSkillNode: (nodeId: string) => Promise<{ success: boolean; error?: string }>;
+  upgradeConstellationNode: (nodeId: string) => Promise<ConstellationUpgradeResult>;
   claimSkillMilestone: (milestoneId: string) => Promise<{ success: boolean; error?: string }>;
   logVerifiedStudySession: (params: {
     topic: string;
@@ -658,47 +659,55 @@ interface GameContextType {
     claimType: 'mission' | 'milestone' | 'participation' | 'defeat' | 'top_contributor',
     claimId: string
   ) => Promise<{ success: boolean; error?: string; rewards?: { xp: number; gold: number } }>;
-  // Phase 2 (Competitive Arena): Independent Rivals Platform
-  rivalsState: RivalsStateResponse | null;
+  // Real-Time 1v1 Fitness Battle Arena
+  rivalsState: RivalryArenaStateResponse | null;
   rivalsLoading: boolean;
   refreshRivalsState: () => Promise<void>;
-  joinRivalsQueue: (
-    mode: CompetitiveRivalMode
-  ) => Promise<{ success: boolean; matched?: boolean; match?: CompetitiveRivalMatch | null; error?: string }>;
-  cancelRivalsQueue: () => Promise<{ success: boolean; error?: string }>;
-  sendDirectRivalChallenge: (params: {
+  joinRivalsQuickMatch: () => Promise<{
+    success: boolean;
+    matched?: boolean;
+    battle?: RivalryBattle | null;
+    error?: string;
+  }>;
+  cancelRivalsQuickMatch: () => Promise<{ success: boolean; error?: string }>;
+  challengeFriendRival: (params: {
     opponentId: string;
     opponentName: string;
-    mode?: CompetitiveRivalMode;
-    challengeType?: RivalChallengeType;
-    visibility?: CompetitiveMatchVisibility;
-    rules?: Partial<CompetitiveMatchRules>;
-  }) => Promise<{ success: boolean; error?: string }>;
-  sendRivalInvite: (
-    opponentId: string,
-    opponentName: string,
-    challengeType: RivalChallengeType
-  ) => Promise<{ success: boolean; error?: string }>;
+  }) => Promise<{ success: boolean; battle?: RivalryBattle; error?: string }>;
   respondRivalInvite: (
-    rivalryId: string,
+    battleId: string,
     decision: 'accept' | 'decline'
-  ) => Promise<{ success: boolean; error?: string }>;
-  cancelRivalInvite: (rivalryId: string) => Promise<{ success: boolean; error?: string }>;
-  endActiveRivalry: (rivalryId: string) => Promise<{ success: boolean; error?: string }>;
-  rematchRival: (matchId: string) => Promise<{ success: boolean; error?: string }>;
-  disputeRivalMatch: (matchId: string, reason: string) => Promise<{ success: boolean; error?: string }>;
-  updateRivalsPrivacy: (allowNonFriendChallenges: boolean) => Promise<{ success: boolean; error?: string }>;
-  fetchRivalsLeaderboard: (params?: {
-    scope?: 'global' | 'friends' | 'seasonal' | 'weekly';
-    mode?: CompetitiveRivalMode | 'all';
-    division?: string;
-  }) => Promise<{ ok: boolean; leaderboard?: CompetitiveLeaderboardEntry[]; error?: string }>;
+  ) => Promise<{ success: boolean; battle?: RivalryBattle; error?: string }>;
+  cancelRivalInvite: (battleId: string) => Promise<{ success: boolean; error?: string }>;
+  confirmRivalReady: (
+    battleId: string,
+    ready?: boolean
+  ) => Promise<{ success: boolean; battle?: RivalryBattle; error?: string }>;
+  submitBattleReps: (params: {
+    battleId: string;
+    exerciseType: RivalryExerciseId;
+    reps: number;
+    verificationMode: RivalryVerificationMode;
+    confidence?: number | null;
+    clientEventId: string;
+  }) => Promise<{
+    success: boolean;
+    duplicate?: boolean;
+    event?: RivalryBattleEvent;
+    battle?: RivalryBattle;
+    error?: string;
+  }>;
+  heartbeatRivalBattle: (
+    battleId?: string,
+    currentExercise?: RivalryExerciseId
+  ) => Promise<void>;
+  disconnectRivalBattle: (
+    battleId: string
+  ) => Promise<{ success: boolean; battle?: RivalryBattle; error?: string }>;
+  claimRivalBattleReward: (
+    battleId: string
+  ) => Promise<{ success: boolean; rewardClaim?: RivalryRewardClaimInfo; error?: string }>;
   blockRivalUser: (targetUserId: string, unblock?: boolean) => Promise<{ success: boolean; error?: string }>;
-  playRivalsDuelRound: (params: {
-    matchId?: string;
-    won: boolean;
-    turns: number;
-  }) => Promise<{ success: boolean; error?: string; pointsAwarded?: number; duplicateCapReached?: boolean }>;
   // Phase 4: AI Fitness Mentor
   mentorMessages: MentorChatMessage[];
   mentorQuests: MentorRecommendedQuest[];
@@ -1228,7 +1237,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [dungeonLoading, setDungeonLoading] = useState<boolean>(false);
   const [weeklyBossState, setWeeklyBossState] = useState<WeeklyBossStatePayload | null>(null);
   const [weeklyBossLoading, setWeeklyBossLoading] = useState<boolean>(false);
-  const [rivalsState, setRivalsState] = useState<RivalsStateResponse | null>(null);
+  const [rivalsState, setRivalsState] = useState<RivalryArenaStateResponse | null>(null);
   const [rivalsLoading, setRivalsLoading] = useState<boolean>(false);
   const [mentorMessages, setMentorMessages] = useState<MentorChatMessage[]>([]);
   const [mentorQuests, setMentorQuests] = useState<MentorRecommendedQuest[]>([]);
@@ -7318,6 +7327,67 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               void refreshTerritoryWars();
             } else if (msg.type === 'community_moment:update') {
               void refreshCommunityEventState();
+            } else if (msg.type === 'rivalry:update' && msg.payload?.battle) {
+              const updatedBattle = msg.payload.battle as RivalryBattle;
+              const serverNow =
+                typeof msg.payload.serverNow === 'string'
+                  ? msg.payload.serverNow
+                  : new Date().toISOString();
+              setRivalsState(prev => {
+                if (!prev) return prev;
+                const isLive =
+                  updatedBattle.status === 'accepted' ||
+                  updatedBattle.status === 'ready' ||
+                  updatedBattle.status === 'countdown' ||
+                  updatedBattle.status === 'active';
+                const isSameActive = prev.activeBattle?.id === updatedBattle.id;
+                const nextActive = isLive || isSameActive ? updatedBattle : prev.activeBattle;
+                const nextIncoming =
+                  updatedBattle.status === 'waiting' && updatedBattle.player2.userId === uid
+                    ? [updatedBattle, ...prev.incomingInvites.filter(b => b.id !== updatedBattle.id)]
+                    : prev.incomingInvites.filter(b => b.id !== updatedBattle.id);
+                const nextOutgoing =
+                  updatedBattle.status === 'waiting' && updatedBattle.player1.userId === uid
+                    ? [updatedBattle, ...prev.outgoingInvites.filter(b => b.id !== updatedBattle.id)]
+                    : prev.outgoingInvites.filter(b => b.id !== updatedBattle.id);
+                return {
+                  ...prev,
+                  serverNow,
+                  queueEntry:
+                    prev.queueEntry && (isLive || updatedBattle.status === 'accepted')
+                      ? null
+                      : prev.queueEntry,
+                  activeBattle: nextActive,
+                  incomingInvites: nextIncoming,
+                  outgoingInvites: nextOutgoing,
+                  stats: {
+                    ...prev.stats,
+                    activeCount: nextActive && isLive ? 1 : 0,
+                    pendingIncomingCount: nextIncoming.length,
+                  },
+                };
+              });
+              if (
+                updatedBattle.status === 'completed' ||
+                updatedBattle.status === 'disconnected' ||
+                updatedBattle.status === 'cancelled' ||
+                updatedBattle.status === 'waiting'
+              ) {
+                void refreshRivalsState();
+              }
+            } else if (msg.type === 'rivalry:event' && msg.payload?.event) {
+              const newEvt = msg.payload.event as RivalryBattleEvent;
+              const serverNow =
+                typeof msg.payload.serverNow === 'string' ? msg.payload.serverNow : undefined;
+              setRivalsState(prev => {
+                if (!prev) return prev;
+                const exists = prev.activeEvents.some(e => e.id === newEvt.id);
+                return {
+                  ...prev,
+                  ...(serverNow ? { serverNow } : {}),
+                  activeEvents: exists ? prev.activeEvents : [newEvt, ...prev.activeEvents].slice(0, 60),
+                };
+              });
             }
           } catch {
             // ignore malformed frame
@@ -7764,6 +7834,51 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: res.error || 'Could not unlock skill node.' };
   };
 
+  const upgradeConstellationNode = async (
+    nodeId: string
+  ): Promise<ConstellationUpgradeResult> => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const tz = user?.timezone || getUserTimezone();
+    const res = await upgradeConstellationNodeServer({
+      userId: uid,
+      nodeId,
+      idempotencyKey: createIdempotencyKey(),
+      timezone: tz,
+    });
+    if (res.success && res.state) {
+      setSkillTreeState(res.state);
+      if (!res.alreadyProcessed) {
+        if (res.milestoneCompleted) {
+          sound.playConstellationMilestone();
+          confetti({
+            particleCount: 80,
+            spread: 80,
+            origin: { y: 0.6 },
+            colors: ['#D6A84B', '#8B5CF6', '#FB7185', '#34D399', '#38BDF8'],
+          });
+        } else if (res.branchActivated) {
+          sound.playConstellationBranchComplete();
+          confetti({
+            particleCount: 55,
+            spread: 65,
+            origin: { y: 0.64 },
+            colors: ['#D6A84B', '#8B5CF6', '#FBBF24'],
+          });
+        } else {
+          sound.playConstellationUnlock();
+        }
+        void archiveSkillNodeMuseumServer(uid, nodeId).then(() => refreshMuseumRecords());
+        void refreshIdentityState();
+      }
+      return res;
+    }
+    return {
+      success: false,
+      error: res.error || 'Could not unlock or upgrade this constellation skill.',
+    };
+  };
+
   const claimSkillMilestone = async (
     milestoneId: string
   ): Promise<{ success: boolean; error?: string }> => {
@@ -7915,7 +8030,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: res.error || 'Could not claim reward.' };
   };
 
-  // --- PHASE 2 (COMPETITIVE ARENA): INDEPENDENT RIVALS PLATFORM ---
+  // --- REAL-TIME 1V1 FITNESS BATTLE ARENA ---
   const refreshRivalsState = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return;
@@ -7935,12 +8050,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const joinRivalsQueue = async (mode: CompetitiveRivalMode) => {
+  const joinRivalsQuickMatch = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
-    const res = await joinRivalsQueueServer({
+    const res = await joinRivalryQuickMatchServer({
       userId: uid,
-      mode,
       username: user.username,
       characterClass: user.characterClass,
       level: stats.level,
@@ -7949,15 +8063,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.data) setRivalsState(res.data);
       if (res.matched) sound.playQuestComplete();
       else sound.playClick();
-      return { success: true, matched: res.matched, match: res.match || null };
+      return { success: true, matched: res.matched, battle: res.battle || null };
     }
     return { success: false, error: res.error };
   };
 
-  const cancelRivalsQueue = async () => {
+  const cancelRivalsQuickMatch = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await cancelRivalsQueueServer(uid);
+    const res = await cancelRivalryQuickMatchServer(uid);
     if (res.ok) {
       if (res.data) setRivalsState(res.data);
       sound.playClick();
@@ -7966,62 +8080,44 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: res.error };
   };
 
-  const sendDirectRivalChallenge = async (params: {
+  const challengeFriendRival = async (params: {
     opponentId: string;
     opponentName: string;
-    mode?: CompetitiveRivalMode;
-    challengeType?: RivalChallengeType;
-    visibility?: CompetitiveMatchVisibility;
-    rules?: Partial<CompetitiveMatchRules>;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
-    const isAcceptedFriend = friends.some(
-      f => f.status === 'accepted' && f.champion.id === params.opponentId
-    );
-    const res = await sendDirectRivalChallengeServer({
+    const res = await challengeFriendRivalServer({
       userId: uid,
       challengerName: user.username,
+      characterClass: user.characterClass,
+      level: stats.level,
       opponentId: params.opponentId,
       opponentName: params.opponentName,
-      mode: params.mode,
-      challengeType: params.challengeType,
-      isFriend: isAcceptedFriend,
-      visibility: params.visibility,
-      rules: params.rules,
     });
     if (res.ok && res.data) {
       setRivalsState(res.data);
       sound.playClick();
-      return { success: true };
+      return { success: true, battle: res.battle };
     }
     return { success: false, error: res.error };
   };
 
-  const sendRivalInvite = async (
-    opponentId: string,
-    opponentName: string,
-    challengeType: RivalChallengeType
-  ) => {
-    return sendDirectRivalChallenge({ opponentId, opponentName, challengeType });
-  };
-
-  const respondRivalInvite = async (rivalryId: string, decision: 'accept' | 'decline') => {
+  const respondRivalInvite = async (battleId: string, decision: 'accept' | 'decline') => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await respondRivalInviteServer({ userId: uid, rivalryId, decision });
+    const res = await respondRivalInviteServer({ userId: uid, battleId, decision });
     if (res.ok && res.data) {
       setRivalsState(res.data);
       if (decision === 'accept') sound.playQuestComplete();
-      return { success: true };
+      return { success: true, battle: res.battle };
     }
     return { success: false, error: res.error };
   };
 
-  const cancelRivalInvite = async (rivalryId: string) => {
+  const cancelRivalInvite = async (battleId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await cancelRivalInviteServer({ userId: uid, rivalryId });
+    const res = await cancelRivalInviteServer({ userId: uid, battleId });
     if (res.ok && res.data) {
       setRivalsState(res.data);
       return { success: true };
@@ -8029,68 +8125,117 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: res.error };
   };
 
-  const endActiveRivalry = async (rivalryId: string) => {
+  const confirmRivalReady = async (battleId: string, ready: boolean = true) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await endActiveRivalryServer({ userId: uid, rivalryId });
-    if (res.ok && res.data) {
-      setRivalsState(res.data);
-      return { success: true };
-    }
-    return { success: false, error: res.error };
-  };
-
-  const rematchRival = async (matchId: string) => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await rematchRivalServer({ userId: uid, matchId });
+    const res = await confirmRivalryReadyServer({ userId: uid, battleId, ready });
     if (res.ok && res.data) {
       setRivalsState(res.data);
       sound.playClick();
-      return { success: true };
+      return { success: true, battle: res.battle };
     }
     return { success: false, error: res.error };
   };
 
-  const disputeRivalMatch = async (matchId: string, reason: string) => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await disputeRivalMatchServer({ userId: uid, matchId, reason });
-    if (res.ok && res.data) {
-      setRivalsState(res.data);
-      sound.playClick();
-      return { success: true };
-    }
-    return { success: false, error: res.error };
-  };
-
-  const updateRivalsPrivacy = async (allowNonFriendChallenges: boolean) => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await updateRivalsPrivacyServer({ userId: uid, allowNonFriendChallenges });
-    if (res.ok && res.data) {
-      setRivalsState(res.data);
-      sound.playClick();
-      return { success: true };
-    }
-    return { success: false, error: res.error };
-  };
-
-  const fetchRivalsLeaderboard = async (params?: {
-    scope?: 'global' | 'friends' | 'seasonal' | 'weekly';
-    mode?: CompetitiveRivalMode | 'all';
-    division?: string;
+  const submitBattleReps = async (params: {
+    battleId: string;
+    exerciseType: RivalryExerciseId;
+    reps: number;
+    verificationMode: RivalryVerificationMode;
+    confidence?: number | null;
+    clientEventId: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { ok: false, error: 'Authentication required.' };
-    const acceptedFriendIds = friends.filter(f => f.status === 'accepted').map(f => f.champion.id);
-    return fetchRivalsLeaderboardServer({
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await submitRivalryRepsServer({
       userId: uid,
-      scope: params?.scope || 'global',
-      mode: params?.mode || 'all',
-      division: params?.division,
-      friendIds: acceptedFriendIds,
+      battleId: params.battleId,
+      exerciseType: params.exerciseType,
+      reps: params.reps,
+      verificationMode: params.verificationMode,
+      confidence: params.confidence,
+      clientEventId: params.clientEventId,
     });
+    if (res.ok && res.data) {
+      setRivalsState(res.data);
+      sound.playClick();
+      return { success: true, event: res.event, battle: res.battle };
+    }
+    return { success: false, duplicate: res.duplicate, error: res.error };
+  };
+
+  const heartbeatRivalBattle = async (battleId?: string, currentExercise?: RivalryExerciseId) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    const res = await heartbeatRivalryBattleServer({ userId: uid, battleId, currentExercise });
+    if (res.ok && res.data) {
+      setRivalsState(res.data);
+    }
+  };
+
+  const disconnectRivalBattle = async (battleId: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await disconnectRivalryBattleServer({ userId: uid, battleId });
+    if (res.ok && res.data) {
+      setRivalsState(res.data);
+      return { success: true, battle: res.battle };
+    }
+    return { success: false, error: res.error };
+  };
+
+  const claimRivalBattleReward = async (battleId: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await claimRivalryBattleRewardServer({ userId: uid, battleId });
+    if (!res.ok || !res.rewardClaim) {
+      return { success: false, error: res.error || 'Could not claim battle reward.' };
+    }
+    if (res.data) setRivalsState(res.data);
+
+    const claim = res.rewardClaim;
+    if (claim.xpEarned > 0 || claim.coinsEarned > 0) {
+      const outcomeForRpc: 'winner' | 'loser' | 'draw' =
+        claim.outcome === 'winner'
+          ? 'winner'
+          : claim.outcome === 'draw'
+          ? 'draw'
+          : 'loser';
+
+      if (isSupabaseConfigured()) {
+        const rpcRes = await claimRivalryBattleRewardSupabaseServer(battleId, outcomeForRpc);
+        if (rpcRes.ok && rpcRes.data?.profile) {
+          syncProfileWithCelebration(rpcRes.data.profile);
+        } else if (rpcRes.schemaMissing) {
+          // Fallback to existing permanent external reward RPC if battle migration hasn't been pushed yet
+          const fallbackSync = await syncExternalActivityRewardToSupabaseServer({
+            sourceType: 'community_challenge',
+            rewardKey: `rivalry_battle:${battleId}`,
+            xpAwarded: claim.xpEarned,
+            goldAwarded: claim.coinsEarned,
+            label: `1v1 Fitness Battle (${claim.outcome})`,
+          });
+          if (fallbackSync.ok && fallbackSync.data?.profile) {
+            syncProfileWithCelebration(fallbackSync.data.profile);
+          } else {
+            applyCentralRewardGrant(
+              `1v1 Fitness Battle (${claim.outcome})`,
+              claim.xpEarned,
+              claim.coinsEarned
+            );
+          }
+        }
+      } else {
+        applyCentralRewardGrant(
+          `1v1 Fitness Battle (${claim.outcome})`,
+          claim.xpEarned,
+          claim.coinsEarned
+        );
+      }
+      if (claim.outcome === 'winner') sound.playVictory();
+      else sound.playQuestComplete();
+    }
+    return { success: true, rewardClaim: claim };
   };
 
   const blockRivalUser = async (targetUserId: string, unblock: boolean = false) => {
@@ -8102,39 +8247,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     }
     return { success: false, error: res.error };
-  };
-
-  const playRivalsDuelRound = async (params: {
-    matchId?: string;
-    won: boolean;
-    turns: number;
-  }) => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return { success: false, error: 'Authentication required.' };
-    const tz = user?.timezone || getUserTimezone();
-    const res = await rivalsDuelRoundServer({
-      userId: uid,
-      matchId: params.matchId,
-      won: params.won,
-      turns: params.turns,
-      timezone: tz,
-    });
-    if (!res.ok || res.data?.success === false) {
-      return { success: false, error: res.error || res.data?.error || 'Could not record duel result.' };
-    }
-    if (res.data?.state) {
-      setRivalsState(res.data.state);
-    } else {
-      await refreshRivalsState();
-    }
-    if (params.won && Number(res.data?.pointsAwarded || 0) > 0) {
-      sound.playVictory();
-    }
-    return {
-      success: true,
-      pointsAwarded: Number(res.data?.pointsAwarded || 0),
-      duplicateCapReached: Boolean(res.data?.duplicateCapReached),
-    };
   };
 
   // --- PHASE 4: AI FITNESS MENTOR ---
@@ -9669,6 +9781,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshSkillTreeState,
         reconcileSkillTree,
         unlockSkillNode,
+        upgradeConstellationNode,
         claimSkillMilestone,
         logVerifiedStudySession,
         dungeonState,
@@ -9687,19 +9800,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rivalsState,
         rivalsLoading,
         refreshRivalsState,
-        joinRivalsQueue,
-        cancelRivalsQueue,
-        sendDirectRivalChallenge,
-        sendRivalInvite,
+        joinRivalsQuickMatch,
+        cancelRivalsQuickMatch,
+        challengeFriendRival,
         respondRivalInvite,
         cancelRivalInvite,
-        endActiveRivalry,
-        rematchRival,
-        disputeRivalMatch,
-        updateRivalsPrivacy,
-        fetchRivalsLeaderboard,
+        confirmRivalReady,
+        submitBattleReps,
+        heartbeatRivalBattle,
+        disconnectRivalBattle,
+        claimRivalBattleReward,
         blockRivalUser,
-        playRivalsDuelRound,
         mentorMessages,
         mentorQuests,
         mentorWeeklyAnalysis,

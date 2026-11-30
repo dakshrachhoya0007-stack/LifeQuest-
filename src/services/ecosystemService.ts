@@ -3,21 +3,17 @@ import { fetchWithTimeout, getLifequestAuthHeaders } from './unifiedBackendServi
 import type {
   CharacterClass,
   CommunityEventPlayerState,
-  CompetitiveLeaderboardEntry,
-  CompetitiveMatchRules,
-  CompetitiveMatchVisibility,
-  CompetitiveRivalMatch,
-  CompetitiveRivalMode,
   MentorChatMessage,
   MentorRecommendedQuest,
   MentorWeeklyAnalysis,
   MuseumCategory,
   MuseumRecord,
-  RivalChallengeType,
-  RivalryRecord,
-  RivalryScoreEntry,
-  RivalryStatsSummary,
-  RivalsArenaStateResponse,
+  RivalryArenaStateResponse,
+  RivalryBattle,
+  RivalryBattleEvent,
+  RivalryExerciseId,
+  RivalryRewardClaimInfo,
+  RivalryVerificationMode,
   SkillActivityType,
   SkillAttributeId,
   WeeklyBossStatePayload,
@@ -94,39 +90,26 @@ export const claimWeeklyBossRewardServer = async (params: {
   }
 };
 
-// --- PHASE 2 (COMPETITIVE ARENA): INDEPENDENT RIVALS PLATFORM ---
+// --- REAL-TIME 1V1 FITNESS BATTLE ARENA ---
 
-export interface RivalsStateResponse extends Partial<RivalsArenaStateResponse> {
-  rivalries: RivalryRecord[];
-  recentScores: RivalryScoreEntry[];
-  stats: RivalryStatsSummary;
-  notifications: Array<{
-    id: string;
-    type: string;
-    title: string;
-    body: string;
-    rivalryId: string;
-    createdAt: string;
-  }>;
-  blockedIds: string[];
-}
+export type RivalsStateResponse = RivalryArenaStateResponse;
 
 export const fetchRivalsArenaStateServer = async (params: {
   userId: string;
   username?: string;
   characterClass?: CharacterClass;
   level?: number;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+}): Promise<{ ok: boolean; data?: RivalryArenaStateResponse; error?: string }> => {
   try {
     const qs = new URLSearchParams();
     if (params.username) qs.set('username', params.username);
     if (params.characterClass) qs.set('characterClass', params.characterClass);
     if (typeof params.level === 'number') qs.set('level', String(params.level));
     const headers = await getLifequestAuthHeaders(params.userId, false);
-    const res = await fetch(`/api/rivals/state?${qs.toString()}`, { headers });
+    const res = await fetchWithTimeout(`/api/rivals/state?${qs.toString()}`, { headers }, 12000);
     const parsed = await safeJson(res);
     if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Failed to load Rivals Arena.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
+    return { ok: true, data: parsed.data as RivalryArenaStateResponse };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error loading Rivals Arena.' };
   }
@@ -134,253 +117,336 @@ export const fetchRivalsArenaStateServer = async (params: {
 
 export const fetchRivalsStateServer = async (
   userId: string
-): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+): Promise<{ ok: boolean; data?: RivalryArenaStateResponse; error?: string }> => {
   return fetchRivalsArenaStateServer({ userId });
 };
 
-export const fetchRivalsLeaderboardServer = async (params: {
-  userId: string;
-  scope?: 'global' | 'friends' | 'seasonal' | 'weekly';
-  mode?: CompetitiveRivalMode | 'all';
-  division?: string;
-  friendIds?: string[];
-}): Promise<{
-  ok: boolean;
-  leaderboard?: CompetitiveLeaderboardEntry[];
-  error?: string;
-}> => {
-  try {
-    const qs = new URLSearchParams({
-      scope: params.scope || 'global',
-      mode: params.mode || 'all',
-      ...(params.division && params.division !== 'all' ? { division: params.division } : {}),
-      ...(params.friendIds?.length ? { friendIds: params.friendIds.join(',') } : {}),
-    });
-    const headers = await getLifequestAuthHeaders(params.userId, false);
-    const res = await fetch(`/api/rivals/leaderboard?${qs.toString()}`, { headers });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Failed to load competitive rankings.' };
-    return { ok: true, leaderboard: (parsed.data?.leaderboard || []) as CompetitiveLeaderboardEntry[] };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error loading rankings.' };
-  }
-};
-
-export const joinRivalsQueueServer = async (params: {
-  userId: string;
-  mode: CompetitiveRivalMode;
-  username?: string;
-  characterClass?: CharacterClass;
-  level?: number;
-}): Promise<{
-  ok: boolean;
-  matched?: boolean;
-  match?: CompetitiveRivalMatch | null;
-  data?: RivalsStateResponse;
-  error?: string;
-}> => {
-  try {
-    const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/queue/join', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        mode: params.mode,
-        username: params.username,
-        characterClass: params.characterClass,
-        level: params.level,
-      }),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not enter matchmaking queue.' };
-    return {
-      ok: true,
-      matched: Boolean(parsed.data?.matched),
-      match: (parsed.data?.match as CompetitiveRivalMatch) || null,
-      data: parsed.data as RivalsStateResponse,
-    };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error joining queue.' };
-  }
-};
-
-export const cancelRivalsQueueServer = async (
-  userId: string
-): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
-  try {
-    const headers = await getLifequestAuthHeaders(userId, true);
-    const res = await fetch('/api/rivals/queue/cancel', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({}),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not leave queue.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error cancelling queue.' };
-  }
-};
-
-export const sendDirectRivalChallengeServer = async (params: {
+export const challengeFriendRivalServer = async (params: {
   userId: string;
   challengerName: string;
+  characterClass?: CharacterClass;
+  level?: number;
   opponentId: string;
   opponentName: string;
-  mode?: CompetitiveRivalMode;
-  challengeType?: RivalChallengeType;
-  isFriend?: boolean;
-  visibility?: CompetitiveMatchVisibility;
-  rules?: Partial<CompetitiveMatchRules>;
-  rematchOfMatchId?: string;
-}): Promise<{ ok: boolean; match?: CompetitiveRivalMatch; data?: RivalsStateResponse; error?: string }> => {
+}): Promise<{ ok: boolean; battle?: RivalryBattle; data?: RivalryArenaStateResponse; error?: string }> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/challenge', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(params),
-    });
+    const res = await fetchWithTimeout(
+      '/api/rivals/challenge-friend',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          challengerName: params.challengerName,
+          characterClass: params.characterClass,
+          level: params.level,
+          opponentId: params.opponentId,
+          opponentName: params.opponentName,
+        }),
+      },
+      12000
+    );
     const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not send rival challenge.' };
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not send challenge.' };
     return {
       ok: true,
-      match: parsed.data?.match as CompetitiveRivalMatch,
-      data: parsed.data as RivalsStateResponse,
+      battle: parsed.data?.battle as RivalryBattle,
+      data: parsed.data as RivalryArenaStateResponse,
     };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error sending challenge.' };
   }
 };
 
-export const inviteRivalServer = async (params: {
+export const joinRivalryQuickMatchServer = async (params: {
   userId: string;
-  challengerName: string;
-  opponentId: string;
-  opponentName: string;
-  challengeType: RivalChallengeType;
-  isFriend: boolean;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
-  return sendDirectRivalChallengeServer(params);
+  username?: string;
+  characterClass?: CharacterClass;
+  level?: number;
+}): Promise<{
+  ok: boolean;
+  matched?: boolean;
+  battle?: RivalryBattle | null;
+  data?: RivalryArenaStateResponse;
+  error?: string;
+}> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout(
+      '/api/rivals/quick-match/join',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          username: params.username,
+          characterClass: params.characterClass,
+          level: params.level,
+        }),
+      },
+      12000
+    );
+    const parsed = await safeJson(res);
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not join Quick Match.' };
+    return {
+      ok: true,
+      matched: Boolean(parsed.data?.matched),
+      battle: (parsed.data?.battle as RivalryBattle) || null,
+      data: parsed.data as RivalryArenaStateResponse,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error joining Quick Match.' };
+  }
+};
+
+export const cancelRivalryQuickMatchServer = async (
+  userId: string
+): Promise<{ ok: boolean; data?: RivalryArenaStateResponse; error?: string }> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const res = await fetchWithTimeout(
+      '/api/rivals/quick-match/cancel',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({}),
+      },
+      12000
+    );
+    const parsed = await safeJson(res);
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not cancel search.' };
+    return { ok: true, data: parsed.data as RivalryArenaStateResponse };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error cancelling search.' };
+  }
 };
 
 export const respondRivalInviteServer = async (params: {
   userId: string;
-  rivalryId: string;
+  battleId: string;
   decision: 'accept' | 'decline';
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+}): Promise<{ ok: boolean; battle?: RivalryBattle; data?: RivalryArenaStateResponse; error?: string }> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/respond', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ matchId: params.rivalryId, rivalryId: params.rivalryId, decision: params.decision }),
-    });
+    const res = await fetchWithTimeout(
+      '/api/rivals/respond',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ battleId: params.battleId, decision: params.decision }),
+      },
+      12000
+    );
     const parsed = await safeJson(res);
     if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not respond to challenge.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
+    return {
+      ok: true,
+      battle: parsed.data?.battle as RivalryBattle,
+      data: parsed.data as RivalryArenaStateResponse,
+    };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error responding to challenge.' };
   }
 };
 
-export const cancelRivalInviteServer = async (params: {
+export const confirmRivalryReadyServer = async (params: {
   userId: string;
-  rivalryId: string;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+  battleId: string;
+  ready?: boolean;
+}): Promise<{ ok: boolean; battle?: RivalryBattle; data?: RivalryArenaStateResponse; error?: string }> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/cancel', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ matchId: params.rivalryId, rivalryId: params.rivalryId }),
-    });
+    const res = await fetchWithTimeout(
+      '/api/rivals/ready',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ battleId: params.battleId, ready: params.ready !== false }),
+      },
+      12000
+    );
     const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not cancel challenge.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
-};
-
-export const endActiveRivalryServer = async (params: {
-  userId: string;
-  rivalryId: string;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
-  try {
-    const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/end', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ matchId: params.rivalryId, rivalryId: params.rivalryId }),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not conclude match.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
-};
-
-export const rematchRivalServer = async (params: {
-  userId: string;
-  matchId: string;
-}): Promise<{ ok: boolean; match?: CompetitiveRivalMatch; data?: RivalsStateResponse; error?: string }> => {
-  try {
-    const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/rematch', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ matchId: params.matchId }),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not request rematch.' };
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not update ready state.' };
     return {
       ok: true,
-      match: parsed.data?.match as CompetitiveRivalMatch,
-      data: parsed.data as RivalsStateResponse,
+      battle: parsed.data?.battle as RivalryBattle,
+      data: parsed.data as RivalryArenaStateResponse,
     };
   } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error requesting rematch.' };
+    return { ok: false, error: err?.message || 'Network error updating ready state.' };
   }
 };
 
-export const disputeRivalMatchServer = async (params: {
+export const submitRivalryRepsServer = async (params: {
   userId: string;
-  matchId: string;
-  reason: string;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+  battleId: string;
+  exerciseType: RivalryExerciseId;
+  reps: number;
+  verificationMode: RivalryVerificationMode;
+  confidence?: number | null;
+  clientEventId: string;
+  clientTimestamp?: string;
+}): Promise<{
+  ok: boolean;
+  duplicate?: boolean;
+  event?: RivalryBattleEvent;
+  battle?: RivalryBattle;
+  data?: RivalryArenaStateResponse;
+  error?: string;
+}> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/dispute', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ matchId: params.matchId, reason: params.reason }),
-    });
+    const res = await fetchWithTimeout(
+      '/api/rivals/submit-reps',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          battleId: params.battleId,
+          exerciseType: params.exerciseType,
+          reps: params.reps,
+          verificationMode: params.verificationMode,
+          confidence: params.confidence ?? null,
+          clientEventId: params.clientEventId,
+          clientTimestamp: params.clientTimestamp || new Date().toISOString(),
+        }),
+      },
+      12000
+    );
     const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not dispute match.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        duplicate: Boolean(parsed.data?.duplicate),
+        error: parsed.data?.error || 'Could not record exercise reps.',
+      };
+    }
+    return {
+      ok: true,
+      event: parsed.data?.event as RivalryBattleEvent,
+      battle: parsed.data?.battle as RivalryBattle,
+      data: parsed.data as RivalryArenaStateResponse,
+    };
   } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error disputing match.' };
+    return { ok: false, error: err?.message || 'Network error recording reps.' };
   }
 };
 
-export const updateRivalsPrivacyServer = async (params: {
+export const heartbeatRivalryBattleServer = async (params: {
   userId: string;
-  allowNonFriendChallenges: boolean;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+  battleId?: string;
+  currentExercise?: RivalryExerciseId;
+}): Promise<{ ok: boolean; data?: RivalryArenaStateResponse; error?: string }> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/privacy', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ allowNonFriendChallenges: params.allowNonFriendChallenges }),
-    });
+    const res = await fetchWithTimeout(
+      '/api/rivals/heartbeat',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          battleId: params.battleId || '',
+          currentExercise: params.currentExercise,
+        }),
+      },
+      10000
+    );
     const parsed = await safeJson(res);
-    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not update challenge privacy.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Heartbeat failed.' };
+    return { ok: true, data: parsed.data as RivalryArenaStateResponse };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const disconnectRivalryBattleServer = async (params: {
+  userId: string;
+  battleId: string;
+}): Promise<{ ok: boolean; battle?: RivalryBattle; data?: RivalryArenaStateResponse; error?: string }> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout(
+      '/api/rivals/disconnect',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ battleId: params.battleId }),
+      },
+      12000
+    );
+    const parsed = await safeJson(res);
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not leave battle.' };
+    return {
+      ok: true,
+      battle: parsed.data?.battle as RivalryBattle,
+      data: parsed.data as RivalryArenaStateResponse,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error leaving battle.' };
+  }
+};
+
+export const cancelRivalInviteServer = async (params: {
+  userId: string;
+  battleId: string;
+}): Promise<{ ok: boolean; data?: RivalryArenaStateResponse; error?: string }> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout(
+      '/api/rivals/cancel',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ battleId: params.battleId }),
+      },
+      12000
+    );
+    const parsed = await safeJson(res);
+    if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not cancel challenge.' };
+    return { ok: true, data: parsed.data as RivalryArenaStateResponse };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const claimRivalryBattleRewardServer = async (params: {
+  userId: string;
+  battleId: string;
+}): Promise<{
+  ok: boolean;
+  alreadyClaimed?: boolean;
+  rewardClaim?: RivalryRewardClaimInfo;
+  battle?: RivalryBattle;
+  data?: RivalryArenaStateResponse;
+  error?: string;
+}> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout(
+      '/api/rivals/claim-reward',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ battleId: params.battleId }),
+      },
+      12000
+    );
+    const parsed = await safeJson(res);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        alreadyClaimed: Boolean(parsed.data?.alreadyClaimed),
+        rewardClaim: parsed.data?.rewardClaim as RivalryRewardClaimInfo | undefined,
+        error: parsed.data?.error || 'Could not claim battle reward.',
+      };
+    }
+    return {
+      ok: true,
+      rewardClaim: parsed.data?.rewardClaim as RivalryRewardClaimInfo,
+      battle: parsed.data?.battle as RivalryBattle,
+      data: parsed.data as RivalryArenaStateResponse,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error claiming battle reward.' };
   }
 };
 
@@ -388,17 +454,21 @@ export const blockRivalUserServer = async (params: {
   userId: string;
   targetUserId: string;
   unblock?: boolean;
-}): Promise<{ ok: boolean; data?: RivalsStateResponse; error?: string }> => {
+}): Promise<{ ok: boolean; data?: RivalryArenaStateResponse; error?: string }> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
-    const res = await fetch('/api/rivals/block', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ targetUserId: params.targetUserId, unblock: Boolean(params.unblock) }),
-    });
+    const res = await fetchWithTimeout(
+      '/api/rivals/block',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ targetUserId: params.targetUserId, unblock: Boolean(params.unblock) }),
+      },
+      12000
+    );
     const parsed = await safeJson(res);
     if (!parsed.ok) return { ok: false, error: parsed.data?.error || 'Could not update block setting.' };
-    return { ok: true, data: parsed.data as RivalsStateResponse };
+    return { ok: true, data: parsed.data as RivalryArenaStateResponse };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error.' };
   }

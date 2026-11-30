@@ -1357,12 +1357,139 @@ export interface SkillTreeAnalyticsPayload {
   lastUpdatedAt: string;
 }
 
+export type ConstellationBranchId = 'strength' | 'agility' | 'vitality' | 'discipline';
+
+export type ConstellationNodeTier = 1 | 2 | 3 | 4 | 5;
+
+export type ConstellationVisualState =
+  | 'locked'
+  | 'discovered'
+  | 'available'
+  | 'unlocked'
+  | 'maxed';
+
+export type ConstellationGlyphId =
+  | 'anvil_heart'
+  | 'crimson_surge'
+  | 'forged_blade'
+  | 'titan_shield'
+  | 'unbreakable_crown'
+  | 'iron_grip'
+  | 'momentum_cleave'
+  | 'colossus_core'
+  | 'swift_wing'
+  | 'reflex_eye'
+  | 'flow_ribbon'
+  | 'lightning_bolt'
+  | 'phantom_veil'
+  | 'wind_step'
+  | 'kinetic_orb'
+  | 'tempest_crest'
+  | 'living_seed'
+  | 'endurance_pulse'
+  | 'resilient_oak'
+  | 'recovery_chalice'
+  | 'eternal_tree'
+  | 'spring_droplet'
+  | 'breath_spiral'
+  | 'phoenix_flame'
+  | 'oath_seal'
+  | 'unbroken_chain'
+  | 'focus_prism'
+  | 'relentless_hourglass'
+  | 'ascended_halo'
+  | 'citadel_key'
+  | 'scholar_tome'
+  | 'cosmic_compass';
+
+export interface ConstellationBranchMeta {
+  id: ConstellationBranchId;
+  name: string;
+  regionTitle: string;
+  subtitle: string;
+  description: string;
+  linkedAttributeIds: SkillAttributeId[];
+  primaryHex: string;
+  secondaryHex: string;
+  glowRgba: string;
+  anchorX: number;
+  anchorY: number;
+  focusZoom: number;
+}
+
+export interface ConstellationNodeDefinition {
+  id: string;
+  branchId: ConstellationBranchId;
+  linkedAttributeId: SkillAttributeId;
+  name: string;
+  subtitle: string;
+  description: string;
+  tier: ConstellationNodeTier;
+  isMilestone: boolean;
+  isHiddenFuture?: boolean;
+  glyph: ConstellationGlyphId;
+  x: number;
+  y: number;
+  maxLevel: number;
+  pointCostPerLevel: number;
+  prerequisites: string[];
+  minAttributeLevel: number;
+  minVerifiedActivities: number;
+  benefitsPerLevel: string[];
+  unlockConditionText: string;
+  masteryTitle: string;
+}
+
+export interface ConstellationConnection {
+  id: string;
+  fromId: string;
+  toId: string;
+  branchId: ConstellationBranchId;
+  isConvergence?: boolean;
+}
+
+export interface SkillPointTransaction {
+  id: string;
+  idempotencyKey: string;
+  txType: 'unlock' | 'upgrade';
+  nodeId: string;
+  delta: number;
+  balanceAfter: number;
+  description: string;
+  createdAt: string;
+}
+
+export interface ConstellationBranchProgress {
+  unlockedCount: number;
+  totalCount: number;
+  currentRanks: number;
+  maxRanks: number;
+  completionPercent: number;
+  milestoneCompleted: boolean;
+}
+
+export interface ConstellationProgressSummary {
+  earnedSkillPoints: number;
+  spentSkillPoints: number;
+  availableSkillPoints: number;
+  pointSourcesBreakdown: {
+    baseAwakening: number;
+    attributeLevels: number;
+    verifiedActivities: number;
+    milestonesAndQuests: number;
+  };
+  nodeLevels: Record<string, number>;
+  branchProgress: Record<ConstellationBranchId, ConstellationBranchProgress>;
+  recentPointTransactions: SkillPointTransaction[];
+}
+
 export interface PlayerSkillTreeState {
   attributes: Record<SkillAttributeId, PlayerAttributeProgress>;
   unlockedNodeIds: string[];
   claimedMilestoneIds: string[];
   recentEvents: SkillActivityLedgerEntry[];
   analytics?: SkillTreeAnalyticsPayload;
+  constellation?: ConstellationProgressSummary;
 }
 
 export interface SkillActivityAwardResult {
@@ -1374,6 +1501,19 @@ export interface SkillActivityAwardResult {
   previousLevel?: number;
   newLevel?: number;
   leveledUp?: boolean;
+  state?: PlayerSkillTreeState;
+  error?: string;
+}
+
+export interface ConstellationUpgradeResult {
+  success: boolean;
+  alreadyProcessed?: boolean;
+  action?: 'unlock' | 'upgrade';
+  nodeId?: string;
+  newLevel?: number;
+  costSpent?: number;
+  branchActivated?: boolean;
+  milestoneCompleted?: boolean;
   state?: PlayerSkillTreeState;
   error?: string;
 }
@@ -1681,6 +1821,165 @@ export interface RivalsArenaStateResponse {
   // Legacy-compatible projection
   rivalries: RivalryRecord[];
   summary: RivalryStatsSummary;
+}
+
+// --- REAL-TIME 1V1 FITNESS BATTLE SYSTEM ---
+
+export type RivalryExerciseId =
+  | 'pushup'
+  | 'squat'
+  | 'jumping_jack'
+  | 'situp'
+  | 'burpee'
+  | 'lunge';
+
+export type RivalryBattleStatus =
+  | 'waiting'
+  | 'accepted'
+  | 'ready'
+  | 'countdown'
+  | 'active'
+  | 'completed'
+  | 'cancelled'
+  | 'disconnected';
+
+export type RivalryMatchType = 'challenge_friend' | 'quick_match';
+export type RivalryVerificationMode = 'camera_pose' | 'self_reported';
+
+export interface RivalryExerciseRule {
+  id: RivalryExerciseId;
+  name: string;
+  pointsPerRep: number;
+  cameraSupported: boolean;
+  minMsPerRep: number;
+  maxRepsPerSubmission: number;
+  maxRepsPerMin: number;
+  description: string;
+}
+
+export interface RivalryRewardConfig {
+  winner: { xp: number; coins: number };
+  loser: { xp: number; coins: number };
+  draw: { xp: number; coins: number };
+  defaultDurationSeconds: number;
+  countdownSeconds: number;
+}
+
+export interface RivalryBattlePlayerInfo {
+  userId: string;
+  username: string;
+  characterClass: CharacterClass;
+  level: number;
+  ready: boolean;
+  score: number;
+  totalReps: number;
+  currentExercise: RivalryExerciseId | null;
+  exerciseCounts: Partial<Record<RivalryExerciseId, number>>;
+  connected: boolean;
+  lastSeenAt: string;
+}
+
+export interface RivalryRewardClaimInfo {
+  userId: string;
+  outcome: 'winner' | 'loser' | 'draw' | 'forfeit' | 'cancelled';
+  xpEarned: number;
+  coinsEarned: number;
+  claimedAt: string;
+}
+
+export interface RivalryBattle {
+  id: string;
+  matchType: RivalryMatchType;
+  status: RivalryBattleStatus;
+  durationSeconds: number;
+  player1: RivalryBattlePlayerInfo;
+  player2: RivalryBattlePlayerInfo;
+  winnerId: string | null;
+  isDraw: boolean;
+  disconnectUserId: string | null;
+  cancelReason: string | null;
+  createdAt: string;
+  acceptedAt: string | null;
+  countdownStartsAt: string | null;
+  startedAt: string | null;
+  endsAt: string | null;
+  completedAt: string | null;
+  rewardClaims: Record<string, RivalryRewardClaimInfo>;
+}
+
+export interface RivalryBattleEvent {
+  id: string;
+  battleId: string;
+  userId: string;
+  username: string;
+  exerciseType: RivalryExerciseId;
+  exerciseName: string;
+  reps: number;
+  pointsAwarded: number;
+  verificationMode: RivalryVerificationMode;
+  confidence: number | null;
+  clientEventId: string;
+  recordedAt: string;
+}
+
+export interface RivalryQuickMatchEntry {
+  id: string;
+  userId: string;
+  username: string;
+  characterClass: CharacterClass;
+  level: number;
+  status: 'searching' | 'matched' | 'cancelled';
+  matchedBattleId: string | null;
+  createdAt: string;
+}
+
+export interface RivalryBattleCandidate {
+  userId: string;
+  username: string;
+  characterClass: CharacterClass;
+  level: number;
+  presenceStatus?: PresenceStatus;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface RivalryMatchHistoryItem {
+  battleId: string;
+  matchType: RivalryMatchType;
+  opponentId: string;
+  opponentName: string;
+  date: string;
+  durationSeconds: number;
+  playerScore: number;
+  opponentScore: number;
+  result: 'win' | 'loss' | 'draw' | 'cancelled' | 'disconnected';
+  xpEarned: number;
+  coinsEarned: number;
+  rewardClaimed: boolean;
+}
+
+export interface RivalryArenaStateResponse {
+  serverNow: string;
+  rules: RivalryExerciseRule[];
+  rewardConfig: RivalryRewardConfig;
+  queueEntry: RivalryQuickMatchEntry | null;
+  activeBattle: RivalryBattle | null;
+  activeEvents: RivalryBattleEvent[];
+  incomingInvites: RivalryBattle[];
+  outgoingInvites: RivalryBattle[];
+  recentBattles: RivalryBattle[];
+  history: RivalryMatchHistoryItem[];
+  candidates: RivalryBattleCandidate[];
+  blockedIds: string[];
+  stats: {
+    wins: number;
+    losses: number;
+    draws: number;
+    ties: number;
+    activeCount: number;
+    pendingIncomingCount: number;
+  };
 }
 
 // --- PHASE 4: AI FITNESS MENTOR ---

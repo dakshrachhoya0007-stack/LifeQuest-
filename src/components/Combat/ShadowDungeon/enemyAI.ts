@@ -23,24 +23,28 @@ export interface EnemyAIStepContext {
   onBossPhaseChange?: (boss: FighterEntity, newPhase: 2 | 3) => void;
 }
 
-export function getEnemyBasePoise(archetype: FighterEntity['archetype'], isBoss: boolean, isMiniBoss?: boolean): number {
-  if (isBoss) return 115;
-  const miniMult = isMiniBoss ? 1.35 : 1;
+export function getEnemyBasePoise(
+  archetype: FighterEntity['archetype'],
+  isBoss: boolean,
+  isMiniBoss?: boolean
+): number {
+  if (isBoss) return 135;
+  const miniMult = isMiniBoss ? 1.32 : 1;
   switch (archetype) {
     case 'heavy_brute':
-      return Math.round(92 * miniMult);
+      return Math.round(105 * miniMult);
     case 'elite_shadow':
-      return Math.round(64 * miniMult);
+      return Math.round(74 * miniMult);
     case 'defensive_guardian':
-      return Math.round(58 * miniMult);
+      return Math.round(68 * miniMult);
     case 'basic_warrior':
-      return Math.round(36 * miniMult);
+      return Math.round(42 * miniMult);
     case 'fast_assassin':
-      return Math.round(24 * miniMult);
+      return Math.round(30 * miniMult);
     case 'ranged_shadow':
-      return Math.round(22 * miniMult);
+      return Math.round(26 * miniMult);
     default:
-      return 34;
+      return 38;
   }
 }
 
@@ -51,9 +55,9 @@ export function buildEnemyAttackSpec(
   options?: { delayedFeint?: boolean }
 ): ActiveAttackSpec {
   const arch = enemy.archetype || 'basic_warrior';
-  const phaseDmgMult = enemy.phase === 3 ? 1.28 : enemy.phase === 2 ? 1.15 : 1;
-  const phaseSpeedMult = enemy.phase === 3 ? 0.8 : enemy.phase === 2 ? 0.9 : 1;
-  const miniBossMult = enemy.isMiniBoss ? 1.14 : 1;
+  const phaseDmgMult = enemy.phase === 3 ? 1.26 : enemy.phase === 2 ? 1.14 : 1;
+  const phaseSpeedMult = enemy.phase === 3 ? 0.82 : enemy.phase === 2 ? 0.91 : 1;
+  const miniBossMult = enemy.isMiniBoss ? 1.12 : 1;
   const windupScale = diffCfg.windupTimeMult * phaseSpeedMult;
   const recoveryScale = diffCfg.recoveryTimeMult * phaseSpeedMult;
 
@@ -65,51 +69,53 @@ export function buildEnemyAttackSpec(
       kind: 'special',
       animState: 'special_attack',
       startupSec: (delayed ? 0.68 : isBoss ? 0.48 : isBrute ? 0.46 : 0.38) * windupScale,
-      activeSec: isBoss ? 0.22 : 0.18,
-      recoverySec: (isBoss ? 0.62 : isBrute ? 0.56 : 0.42) * recoveryScale,
-      reachPx: isBoss ? 168 : isBrute ? 138 : 124,
+      activeSec: isBoss ? 0.2 : 0.17,
+      recoverySec: (isBoss ? 0.72 : isBrute ? 0.66 : 0.5) * recoveryScale,
+      reachPx: isBoss ? 174 : isBrute ? 142 : 132,
       heightPx: isBoss ? 124 : 98,
       yOffsetPx: -54,
-      damageMult: (isBoss ? 1.75 : isBrute ? 1.58 : 1.46) * phaseDmgMult * miniBossMult,
+      damageMult: (isBoss ? 1.65 : isBrute ? 1.5 : 1.4) * phaseDmgMult * miniBossMult,
       staminaCost: 0,
-      knockbackX: isBoss ? 380 : 300,
-      knockbackY: -225,
-      staggerSec: 0.42,
-      poiseDamage: isBoss ? 72 : 55,
+      knockbackX: isBoss ? 350 : 280,
+      knockbackY: -195,
+      staggerSec: 0.35,
+      poiseDamage: isBoss ? 68 : 52,
       breaksGuard: true,
       isUnblockable: isBoss && enemy.phase >= 2,
       hasHyperArmor: true,
       isDelayedFeint: delayed,
       groundShockwave: isBrute || isBoss,
-      aoeRadius: isBoss ? 156 : isBrute ? 126 : undefined,
-      lungeVx: isBoss ? 255 : isBrute ? 150 : 205,
+      aoeRadius: isBoss ? 154 : isBrute ? 128 : undefined,
+      lungeVx: isBoss ? 275 : isBrute ? 175 : 225,
       trailColor: enemy.eyeHex,
     };
   }
 
   if (kind === 'heavy') {
-    const isBrute = arch === 'heavy_brute' || arch === 'dungeon_boss';
+    const isBoss = arch === 'dungeon_boss';
+    const isBrute = arch === 'heavy_brute';
     const isGuardian = arch === 'defensive_guardian';
+    const isElite = arch === 'elite_shadow';
     const delayed = Boolean(options?.delayedFeint);
     return {
       kind: 'heavy',
       animState: 'heavy_attack',
-      startupSec: (delayed ? 0.58 : isBrute ? 0.38 : isGuardian ? 0.28 : 0.28) * windupScale,
-      activeSec: 0.16,
-      recoverySec: (isBrute ? 0.48 : 0.36) * recoveryScale,
-      reachPx: isBrute ? 132 : isGuardian ? 112 : 102,
+      startupSec: (delayed ? 0.58 : isBrute || isBoss ? 0.42 : isGuardian ? 0.34 : 0.32) * windupScale,
+      activeSec: 0.15,
+      recoverySec: (isBrute || isBoss ? 0.56 : 0.42) * recoveryScale,
+      reachPx: isBoss ? 142 : isBrute ? 136 : isGuardian ? 118 : 112,
       heightPx: 92,
       yOffsetPx: -48,
-      damageMult: (isBrute ? 1.44 : 1.28) * phaseDmgMult * miniBossMult,
+      damageMult: (isBrute || isBoss ? 1.38 : 1.24) * phaseDmgMult * miniBossMult,
       staminaCost: 0,
-      knockbackX: isBrute ? 320 : 240,
-      knockbackY: -150,
-      staggerSec: 0.32,
-      poiseDamage: isBrute ? 52 : 38,
-      breaksGuard: isBrute || isGuardian || arch === 'elite_shadow' || arch === 'dungeon_boss',
-      hasHyperArmor: isBrute || isGuardian || arch === 'elite_shadow' || Boolean(enemy.isMiniBoss),
+      knockbackX: isBrute || isBoss ? 290 : 225,
+      knockbackY: -130,
+      staggerSec: 0.28,
+      poiseDamage: isBrute || isBoss ? 50 : 38,
+      breaksGuard: isBrute || isBoss || isGuardian || isElite,
+      hasHyperArmor: isBrute || isBoss || isGuardian || isElite || Boolean(enemy.isMiniBoss),
       isDelayedFeint: delayed,
-      lungeVx: isBrute ? 155 : isGuardian ? 175 : 165,
+      lungeVx: isBoss ? 205 : isBrute ? 175 : isGuardian ? 185 : 180,
       trailColor: delayed ? '#F43F5E' : enemy.rimHex,
     };
   }
@@ -119,23 +125,46 @@ export function buildEnemyAttackSpec(
   return {
     kind: 'light_1',
     animState: 'light_attack',
-    startupSec: (fast ? 0.12 : isBoss ? 0.16 : 0.18) * windupScale,
+    startupSec: (fast ? 0.2 : isBoss ? 0.24 : 0.26) * windupScale,
     activeSec: 0.13,
-    recoverySec: (fast ? 0.17 : 0.23) * recoveryScale,
-    reachPx: arch === 'defensive_guardian' ? 110 : fast ? 88 : isBoss ? 112 : 96,
-    heightPx: 76,
+    recoverySec: (fast ? 0.26 : 0.32) * recoveryScale,
+    reachPx: arch === 'defensive_guardian' ? 114 : fast ? 98 : isBoss ? 122 : 104,
+    heightPx: 78,
     yOffsetPx: -46,
-    damageMult: (fast ? 0.94 : isBoss ? 1.04 : 0.96) * phaseDmgMult * miniBossMult,
+    damageMult: (fast ? 0.9 : isBoss ? 1.0 : 0.94) * phaseDmgMult * miniBossMult,
     staminaCost: 0,
-    knockbackX: 155,
-    knockbackY: -55,
-    staggerSec: 0.18,
-    poiseDamage: isBoss ? 26 : 18,
+    knockbackX: 145,
+    knockbackY: -45,
+    staggerSec: 0.16,
+    poiseDamage: isBoss ? 24 : 16,
     breaksGuard: false,
-    hasHyperArmor: isBoss && enemy.phase >= 2,
-    lungeVx: fast ? 210 : isBoss ? 150 : 120,
+    hasHyperArmor: isBoss || arch === 'heavy_brute' || Boolean(enemy.isMiniBoss),
+    lungeVx: fast ? 230 : isBoss ? 185 : 155,
     trailColor: enemy.rimHex,
   };
+}
+
+function getBaseAttackCooldown(enemy: FighterEntity, diffCfg: DungeonDifficultyConfig): number {
+  const arch = enemy.archetype || 'basic_warrior';
+  const base =
+    arch === 'dungeon_boss'
+      ? enemy.phase === 3
+        ? 0.9
+        : enemy.phase === 2
+        ? 1.08
+        : 1.24
+      : arch === 'fast_assassin'
+      ? 1.18
+      : arch === 'elite_shadow'
+      ? 1.34
+      : arch === 'heavy_brute'
+      ? 1.62
+      : arch === 'defensive_guardian'
+      ? 1.4
+      : arch === 'ranged_shadow'
+      ? 1.85
+      : 1.32;
+  return Math.max(0.58, base / diffCfg.aiReactionSpeedMult);
 }
 
 function createWindupAttack(
@@ -143,13 +172,15 @@ function createWindupAttack(
   atk: ActiveAttackSpec,
   windupSec: number,
   telegraph?: string,
-  telegraphDur = 0.85,
+  telegraphDur = 0.8,
   grantHyperArmor = true
 ): void {
   enemy.pendingEnemyAttack = atk;
   enemy.aiIntent = 'windup';
   enemy.stateTimer = Math.max(0.16, windupSec);
-  enemy.hyperArmor = grantHyperArmor && Boolean(atk.hasHyperArmor || enemy.isBoss || enemy.archetype === 'heavy_brute');
+  enemy.hyperArmor =
+    grantHyperArmor &&
+    Boolean(atk.hasHyperArmor || enemy.isBoss || enemy.archetype === 'heavy_brute');
   if (telegraph) {
     enemy.telegraphText = telegraph;
     enemy.telegraphTimer = telegraphDur;
@@ -161,24 +192,34 @@ function executeImmediateAttack(
   enemy: FighterEntity,
   atk: ActiveAttackSpec,
   thinkAfterSec: number,
+  diffCfg: DungeonDifficultyConfig,
   hyperArmor = false
 ): void {
   enemy.currentAttack = atk;
   enemy.attackElapsed = 0;
   enemy.attackHitIds.clear();
+  enemy.currentAttackLanded = false;
   enemy.animState = atk.animState;
   enemy.animTime = 0;
   enemy.hyperArmor = hyperArmor || Boolean(atk.hasHyperArmor);
   enemy.vx = enemy.facing * atk.lungeVx;
   enemy.aiThinkTimer = Math.max(0.08, thinkAfterSec);
+  if (enemy.comboStepRemaining <= 0) {
+    enemy.attackCooldownTimer = getBaseAttackCooldown(enemy, diffCfg);
+  }
   combatAudio.playSwing(atk.kind !== 'light_1');
 }
 
-function triggerEnemyDodge(enemy: FighterEntity, dir: 1 | -1, speed: number, cooldown: number): void {
+function triggerEnemyDodge(
+  enemy: FighterEntity,
+  dir: 1 | -1,
+  speed: number,
+  cooldown: number
+): void {
   enemy.animState = 'dodge';
   enemy.aiIntent = 'dodge';
   enemy.stateTimer = 0.22;
-  enemy.iframeTimer = 0.18;
+  enemy.iframeTimer = 0.17;
   enemy.dodgeCooldown = cooldown;
   enemy.hyperArmor = false;
   enemy.vx = dir * speed;
@@ -217,32 +258,42 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
   if (enemy.blockLockTimer > 0) {
     enemy.blockLockTimer = Math.max(0, enemy.blockLockTimer - dt);
   }
+  if (enemy.phaseTransitionTimer > 0) {
+    enemy.phaseTransitionTimer = Math.max(0, enemy.phaseTransitionTimer - dt);
+  }
 
-  // Regenerate poise smoothly after brief delay outside hurt/stagger
+  // Smooth poise regeneration outside stagger
   if (enemy.poiseRegenDelay > 0) {
     enemy.poiseRegenDelay = Math.max(0, enemy.poiseRegenDelay - dt);
   } else if (enemy.animState !== 'stagger' && enemy.poiseHealth < enemy.maxPoise) {
-    enemy.poiseHealth = Math.min(enemy.maxPoise, enemy.poiseHealth + enemy.maxPoise * 0.45 * dt);
+    enemy.poiseHealth = Math.min(enemy.maxPoise, enemy.poiseHealth + enemy.maxPoise * 0.42 * dt);
   }
 
-  // Dramatic drop-in entrance
+  // Drop-in entrance
   if (enemy.spawnDropTimer > 0) {
     enemy.spawnDropTimer = Math.max(0, enemy.spawnDropTimer - dt);
     return;
   }
 
-  // Boss Phase 2 (<= 65% HP) & Phase 3 (<= 30% HP) Transitions
-  if (enemy.isBoss) {
+  // Boss Phase 2 (<= 65% HP) & Phase 3 (<= 30% HP) with transition lock so Phase 2 cannot be skipped
+  if (enemy.isBoss && enemy.phaseTransitionTimer <= 0) {
     if (enemy.phase === 1 && enemy.hp <= enemy.maxHp * 0.65) {
       enemy.phase = 2;
+      enemy.phaseTransitionTimer = 0.7;
       enemy.maxPoise = Math.round(enemy.maxPoise * 1.18);
       enemy.poiseHealth = enemy.maxPoise;
-      enemy.antiStunlockTimer = 0.85;
+      enemy.antiStunlockTimer = 1.0;
       enemy.currentAttack = null;
       enemy.pendingEnemyAttack = null;
+      enemy.pendingLandingSlam = false;
+      enemy.comboStepRemaining = 0;
+      enemy.nextComboKind = null;
       enemy.aiIntent = 'idle';
-      enemy.aiThinkTimer = 0.2;
-      enemy.telegraphText = `PHASE 2 AWAKENED — ${enemy.name} unlocks Delayed Slams & Rift Eruptions!`;
+      enemy.animState = 'special_attack';
+      enemy.animTime = 0;
+      enemy.aiThinkTimer = 0.25;
+      enemy.attackCooldownTimer = 0.4;
+      enemy.telegraphText = `PHASE 2 AWAKENED — ${enemy.name} unlocks Delayed Cleaves & Leap Slams!`;
       enemy.telegraphTimer = 2.4;
       enemy.speed = Math.round(enemy.speed * 1.14);
       enemy.specialCooldown = Math.min(enemy.specialCooldown, 0.55);
@@ -253,14 +304,14 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
           sourceId: enemy.id,
           x: enemy.x,
           y: GROUND_Y,
-          radius: 135,
-          damage: Math.round(enemy.atk * 1.1),
-          warningSec: 0.45,
+          radius: 138,
+          damage: Math.round(enemy.atk * 1.05),
+          warningSec: 0.9,
           elapsedSec: 0,
           activeSec: 0.25,
           detonated: false,
           breaksGuard: true,
-          groundOnly: false,
+          groundOnly: true,
           color: enemy.eyeHex,
           label: 'PHASE SURGE',
         });
@@ -281,20 +332,28 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         });
       }
       onBossPhaseChange?.(enemy, 2);
+      return;
     } else if (
       enemy.phase === 2 &&
       diffCfg.bossMaxPhases >= 3 &&
       enemy.hp <= enemy.maxHp * 0.3
     ) {
       enemy.phase = 3;
+      enemy.phaseTransitionTimer = 0.75;
       enemy.maxPoise = Math.round(enemy.maxPoise * 1.15);
       enemy.poiseHealth = enemy.maxPoise;
-      enemy.antiStunlockTimer = 0.95;
+      enemy.antiStunlockTimer = 1.15;
       enemy.currentAttack = null;
       enemy.pendingEnemyAttack = null;
+      enemy.pendingLandingSlam = false;
+      enemy.comboStepRemaining = 0;
+      enemy.nextComboKind = null;
       enemy.aiIntent = 'idle';
-      enemy.aiThinkTimer = 0.16;
-      enemy.telegraphText = `PHASE 3 ECLIPSE DESPERATION — ${enemy.name} unleashes full cataclysm!`;
+      enemy.animState = 'special_attack';
+      enemy.animTime = 0;
+      enemy.aiThinkTimer = 0.2;
+      enemy.attackCooldownTimer = 0.35;
+      enemy.telegraphText = `PHASE 3 ECLIPSE DESPERATION — ${enemy.name} unleashes Cataclysm!`;
       enemy.telegraphTimer = 2.6;
       enemy.speed = Math.round(enemy.speed * 1.12);
       enemy.specialCooldown = 0.35;
@@ -306,13 +365,13 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
           x: enemy.x,
           y: GROUND_Y,
           radius: 165,
-          damage: Math.round(enemy.atk * 1.3),
-          warningSec: 0.45,
+          damage: Math.round(enemy.atk * 1.24),
+          warningSec: 0.92,
           elapsedSec: 0,
           activeSec: 0.28,
           detonated: false,
           breaksGuard: true,
-          groundOnly: false,
+          groundOnly: true,
           color: '#F43F5E',
           label: 'ECLIPSE ERUPTION',
         });
@@ -333,7 +392,13 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         });
       }
       onBossPhaseChange?.(enemy, 3);
+      return;
     }
+  }
+
+  if (enemy.phaseTransitionTimer > 0) {
+    enemy.vx *= Math.pow(0.05, dt);
+    return;
   }
 
   if (enemy.telegraphTimer > 0) {
@@ -350,24 +415,33 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
     if (enemy.stateTimer <= 0) {
       enemy.animState = 'idle';
       enemy.hyperArmor = false;
-      enemy.aiThinkTimer = Math.min(enemy.aiThinkTimer, 0.08);
-      // Anti-stunlock reactive escape / guard / counter after sustained hits
+      enemy.aiThinkTimer = 0.04;
+      // Anti-stunlock escape / guard / counter-slash after 2 hits
       if (enemy.consecutiveHurtHits >= 2) {
         enemy.consecutiveHurtHits = 0;
-        enemy.antiStunlockTimer = 0.9;
+        enemy.antiStunlockTimer = 1.05;
         if (
-          (enemy.archetype === 'fast_assassin' || enemy.archetype === 'ranged_shadow' || enemy.archetype === 'elite_shadow') &&
+          (enemy.archetype === 'fast_assassin' ||
+            enemy.archetype === 'ranged_shadow' ||
+            enemy.archetype === 'elite_shadow') &&
           enemy.dodgeCooldown <= 0
         ) {
-          const dir = (enemy.archetype === 'fast_assassin' ? enemy.facing : enemy.x >= player.x ? 1 : -1) as 1 | -1;
-          triggerEnemyDodge(enemy, dir, 490, 1.5);
+          const dir = (
+            enemy.archetype === 'fast_assassin' ? enemy.facing : enemy.x >= player.x ? 1 : -1
+          ) as 1 | -1;
+          triggerEnemyDodge(enemy, dir, 490, 1.35);
           return;
         }
-        if (enemy.archetype === 'defensive_guardian' || enemy.archetype === 'elite_shadow' || enemy.isBoss) {
+        if (
+          enemy.archetype === 'defensive_guardian' ||
+          enemy.archetype === 'elite_shadow' ||
+          enemy.archetype === 'basic_warrior' ||
+          enemy.isBoss
+        ) {
           enemy.aiIntent = 'block';
           enemy.lastBlockedHits = 0;
-          enemy.stateTimer = 0.45;
-          enemy.blockLockTimer = 0.28;
+          enemy.stateTimer = 0.42;
+          enemy.blockLockTimer = 0.24;
           enemy.animState = 'block';
           return;
         }
@@ -382,22 +456,27 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
       enemy.animState = 'idle';
       enemy.aiIntent = 'idle';
       enemy.vx = 0;
-      enemy.aiThinkTimer = 0.05;
+      enemy.aiThinkTimer = 0.04;
     }
     return;
   }
 
-  // Ongoing attack execution is stepped in combatSimulation.ts
+  // Active melee attack is stepped by combatSimulation.ts
   if (enemy.currentAttack) {
     return;
   }
 
-  // Automatic chained combo follow-up after finishing previous swing
+  // Wait while airborne Leap Slam completes
+  if (enemy.pendingLandingSlam && enemy.y < GROUND_Y - 1) {
+    return;
+  }
+
+  // Chained combo follow-up after previous swing finishes
   if (enemy.comboStepRemaining > 0 && enemy.nextComboKind) {
     const dx = player.x - enemy.x;
     const absDx = Math.abs(dx);
     enemy.facing = dx >= 0 ? 1 : -1;
-    if (absDx <= 185) {
+    if (absDx <= 178) {
       const nextKind = enemy.nextComboKind;
       enemy.comboStepRemaining -= 1;
       const isBossP3Final = enemy.isBoss && enemy.phase === 3 && enemy.comboStepRemaining === 0;
@@ -429,6 +508,7 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
           enemy,
           comboAtk,
           0.16 / diffCfg.aiReactionSpeedMult,
+          diffCfg,
           enemy.isBoss || enemy.archetype === 'heavy_brute'
         );
       }
@@ -439,12 +519,12 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
     }
   }
 
-  // Telegraphed Windup state before Heavy / Special / Ranged / AoE
+  // Telegraphed Windup before Heavy / Special / Ranged / AoE
   if (enemy.aiIntent === 'windup' && enemy.pendingEnemyAttack) {
     enemy.stateTimer -= dt;
     enemy.vx *= Math.pow(0.08, dt);
-    // Lock facing slightly during final half of delayed feint so clean cross-up dodges can evade!
-    if (!enemy.pendingEnemyAttack.isDelayedFeint || enemy.stateTimer > 0.2) {
+    // Lock facing slightly earlier on delayed feints so clean cross-up dodges evade behind
+    if (!enemy.pendingEnemyAttack.isDelayedFeint || enemy.stateTimer > 0.24) {
       enemy.facing = player.x >= enemy.x ? 1 : -1;
     }
     if (Math.random() < 0.55) {
@@ -468,7 +548,8 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
 
       // Ranged Shadow telegraphed cast release
       if (arch === 'ranged_shadow' && atk.kind !== 'heavy') {
-        const boltSpeed = 385 + (difficultyTier === 'hell' ? 85 : difficultyTier === 'nightmare' ? 55 : 20);
+        const boltSpeed =
+          395 + (difficultyTier === 'hell' ? 85 : difficultyTier === 'nightmare' ? 55 : 20);
         const boltCount = difficultyTier === 'hell' || difficultyTier === 'nightmare' ? 2 : 1;
         for (let b = 0; b < boltCount; b++) {
           spawnProjectile({
@@ -476,9 +557,9 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
             sourceId: enemy.id,
             ownerIsPlayer: false,
             x: enemy.x + enemy.facing * 34,
-            y: enemy.y - (52 + b * 24),
+            y: enemy.y - (50 + b * 22),
             vx: enemy.facing * (boltSpeed - b * 40),
-            vy: b === 1 ? 14 : 0,
+            vy: b === 1 ? 12 : 0,
             radius: 12,
             damage: Math.round(enemy.atk * 1.12),
             color: enemy.rimHex,
@@ -489,16 +570,20 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
             trail: [],
           });
         }
-        // Rift Channeler plants delayed Void Rift beneath stationary/blocking players
-        if (spawnHazard && (diffCfg.hazardsEnabled || Math.random() < 0.45) && Math.random() < 0.55) {
+        // Rift Channeler punishes stationary or turtling players with a periodic Void Rift
+        if (
+          spawnHazard &&
+          enemy.aiPatternIndex % 2 === 0 &&
+          (player.animState === 'block' || Math.abs(player.vx) < 25)
+        ) {
           spawnHazard({
             id: `haz_rift_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             sourceId: enemy.id,
             x: Math.max(70, Math.min(ARENA_WIDTH - 70, player.x)),
             y: GROUND_Y,
             radius: 58,
-            damage: Math.round(enemy.atk * 1.24),
-            warningSec: Math.max(0.85, 1.25 * diffCfg.windupTimeMult),
+            damage: Math.round(enemy.atk * 1.18),
+            warningSec: Math.max(0.88, 1.25 * diffCfg.windupTimeMult),
             elapsedSec: 0,
             activeSec: 0.26,
             detonated: false,
@@ -513,37 +598,43 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         enemy.animState = 'special_attack';
         enemy.stateTimer = 0.22;
         enemy.hyperArmor = false;
-        enemy.aiThinkTimer = 0.55 / diffCfg.aiReactionSpeedMult;
+        enemy.attackCooldownTimer = getBaseAttackCooldown(enemy, diffCfg);
+        enemy.aiThinkTimer = 0.45 / diffCfg.aiReactionSpeedMult;
         return;
       }
 
+      const releaseAtk: ActiveAttackSpec = {
+        ...atk,
+        startupSec: 0.07,
+      };
       enemy.aiIntent = 'attack';
-      enemy.currentAttack = atk;
+      enemy.currentAttack = releaseAtk;
       enemy.attackElapsed = 0;
       enemy.attackHitIds.clear();
-      enemy.animState = atk.animState;
+      enemy.currentAttackLanded = false;
+      enemy.animState = releaseAtk.animState;
       enemy.animTime = 0;
-      enemy.hyperArmor = Boolean(atk.hasHyperArmor || arch === 'heavy_brute' || enemy.isBoss || enemy.isMiniBoss);
-      enemy.vx = enemy.facing * atk.lungeVx;
-      enemy.aiThinkTimer = 0.28 / diffCfg.aiReactionSpeedMult;
-      combatAudio.playSwing(atk.kind !== 'light_1');
-
-      // Punishable recovery window after Brute / Boss / Elite heavy & special strikes
-      if (atk.kind === 'special' || arch === 'heavy_brute') {
-        enemy.vulnerabilityTimer = enemy.isBoss && enemy.phase === 3 ? 1.2 : 0.85;
+      enemy.hyperArmor = Boolean(
+        releaseAtk.hasHyperArmor || arch === 'heavy_brute' || enemy.isBoss || enemy.isMiniBoss
+      );
+      enemy.vx = enemy.facing * releaseAtk.lungeVx;
+      if (enemy.comboStepRemaining <= 0) {
+        enemy.attackCooldownTimer = getBaseAttackCooldown(enemy, diffCfg);
       }
+      enemy.aiThinkTimer = 0.24 / diffCfg.aiReactionSpeedMult;
+      combatAudio.playSwing(releaseAtk.kind !== 'light_1');
 
-      // Ground Shockwave AoE Hazard on Brute / Boss slam
+      // Ground Shockwave AoE Hazard on Brute / Boss slam (spaced clearly after melee swing)
       if (atk.groundShockwave && spawnHazard) {
-        const slamX = Math.max(85, Math.min(ARENA_WIDTH - 85, enemy.x + enemy.facing * 98));
+        const slamX = Math.max(85, Math.min(ARENA_WIDTH - 85, enemy.x + enemy.facing * 92));
         spawnHazard({
           id: `haz_slam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           sourceId: enemy.id,
           x: slamX,
           y: GROUND_Y,
-          radius: atk.aoeRadius || 126,
-          damage: Math.round(enemy.atk * (enemy.isBoss ? 1.52 : 1.38)),
-          warningSec: 0.34,
+          radius: enemy.isBoss ? 128 : Math.min(112, atk.aoeRadius || 112),
+          damage: Math.round(enemy.atk * (enemy.isBoss ? 1.32 : 1.24)),
+          warningSec: 0.96,
           elapsedSec: 0,
           activeSec: 0.25,
           detonated: false,
@@ -554,23 +645,28 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         });
       }
 
-      // Boss or Elite Special fires projectile waves
-      if (atk.kind === 'special' && (enemy.isBoss || arch === 'elite_shadow')) {
-        const waveCount = enemy.isBoss && enemy.phase === 3 ? 3 : enemy.isBoss && enemy.phase === 2 ? 2 : 1;
+      // Boss or Elite Special fires projectile waves when not overlapping point-blank melee+shockwave
+      if (
+        atk.kind === 'special' &&
+        (enemy.isBoss || arch === 'elite_shadow') &&
+        (!atk.groundShockwave || Math.abs(player.x - enemy.x) > 145)
+      ) {
+        const waveCount =
+          enemy.isBoss && enemy.phase === 3 ? 2 : enemy.isBoss && enemy.phase === 2 ? 2 : 1;
         for (let w = 0; w < waveCount; w++) {
           spawnProjectile({
             id: `proj_${Date.now()}_${w}_${Math.random().toString(36).slice(2, 6)}`,
             sourceId: enemy.id,
             ownerIsPlayer: false,
             x: enemy.x + enemy.facing * 44,
-            y: enemy.y - (52 + w * 28),
-            vx: enemy.facing * ((enemy.phase >= 2 ? 465 : 385) - w * 35),
+            y: enemy.y - (50 + w * 28),
+            vx: enemy.facing * ((enemy.phase >= 2 ? 430 : 370) - w * 40),
             vy: 0,
-            radius: enemy.isBoss ? 17 : 13,
-            damage: Math.round(enemy.atk * (enemy.phase === 3 ? 1.28 : 1.15)),
+            radius: enemy.isBoss ? 15 : 13,
+            damage: Math.round(enemy.atk * (enemy.phase === 3 ? 1.2 : 1.1)),
             color: enemy.rimHex,
             coreColor: enemy.eyeHex,
-            breaksGuard: w > 0 || enemy.phase === 3,
+            breaksGuard: enemy.phase === 3 && w === 0,
             isUnblockable: enemy.isBoss && enemy.phase === 3 && w === 0,
             life: 2.3,
             trail: [],
@@ -582,7 +678,7 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
     return;
   }
 
-  // Active guard state for Guardian / Elite / Boss (directional facing lock allows skilled cross-up!)
+  // Active guard state for Guardian / Elite / Boss / Vanguard
   if (enemy.aiIntent === 'block') {
     enemy.stateTimer -= dt;
     enemy.vx *= Math.pow(0.1, dt);
@@ -592,16 +688,16 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
     enemy.animState = 'block';
 
     // Immediate Shield Bash Riposte if player hits their shield!
-    if (enemy.lastBlockedHits >= 1 && Math.abs(player.x - enemy.x) <= 132) {
+    if (enemy.lastBlockedHits >= 1 && Math.abs(player.x - enemy.x) <= 135) {
       enemy.lastBlockedHits = 0;
       const riposte = buildEnemyAttackSpec(enemy, 'heavy', diffCfg);
-      riposte.startupSec *= 0.65;
+      riposte.startupSec *= 0.85;
       createWindupAttack(
         enemy,
         riposte,
-        0.22 * diffCfg.windupTimeMult,
+        0.44 * diffCfg.windupTimeMult,
         `${enemy.name} triggers a Shield Riposte!`,
-        0.7,
+        0.75,
         true
       );
       return;
@@ -610,7 +706,7 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
     if (enemy.stateTimer <= 0) {
       enemy.aiIntent = 'idle';
       enemy.animState = 'idle';
-      enemy.aiThinkTimer = 0.12 / diffCfg.aiReactionSpeedMult;
+      enemy.aiThinkTimer = 0.08 / diffCfg.aiReactionSpeedMult;
     }
     return;
   }
@@ -619,7 +715,7 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
   const absDx = Math.abs(dx);
   enemy.facing = dx >= 0 ? 1 : -1;
 
-  // Squad coordination awareness
+  // Squad coordination awareness (prevent unavoidable multi-enemy dogpiles on Normal/Hard)
   const activeMeleeAttackers = allEnemies.filter(
     other =>
       other.id !== enemy.id &&
@@ -627,9 +723,37 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
       other.archetype !== 'ranged_shadow' &&
       (other.currentAttack !== null || other.aiIntent === 'windup')
   ).length;
+  const activeTotalAttackers = allEnemies.filter(
+    other =>
+      other.id !== enemy.id &&
+      other.hp > 0 &&
+      (other.currentAttack !== null || other.aiIntent === 'windup')
+  ).length;
+  const hasAliveMiniBoss = allEnemies.some(other => other.hp > 0 && other.isMiniBoss);
+  const maxConcurrentMelee =
+    difficultyTier === 'normal'
+      ? 1
+      : difficultyTier === 'hard'
+      ? hasAliveMiniBoss
+        ? 1
+        : 2
+      : 2;
+  const arch = enemy.archetype || 'basic_warrior';
+  const maxConcurrentTotal =
+    difficultyTier === 'normal'
+      ? 1
+      : difficultyTier === 'hard'
+      ? hasAliveMiniBoss
+        ? 1
+        : 2
+      : 3;
+  const slotAvailable =
+    arch === 'ranged_shadow'
+      ? activeTotalAttackers < maxConcurrentTotal
+      : activeMeleeAttackers < maxConcurrentMelee && activeTotalAttackers < maxConcurrentTotal;
+  const canAttackNow = enemy.attackCooldownTimer <= 0 && slotAvailable;
 
   enemy.aiThinkTimer -= dt;
-  const arch = enemy.archetype || 'basic_warrior';
 
   if (enemy.aiThinkTimer <= 0) {
     const playerAttacking = Boolean(player.currentAttack);
@@ -644,44 +768,52 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
 
     // 1. RANGED SHADOW (Rift Channeler)
     if (arch === 'ranged_shadow') {
-      if (absDx < 190 && roll < 0.8) {
-        if (roll < 0.52 * diffCfg.dodgeChanceMult && enemy.dodgeCooldown <= 0) {
-          triggerEnemyDodge(enemy, (-enemy.facing as 1 | -1), 460, 1.55 / diffCfg.aiReactionSpeedMult);
+      if (absDx < 195 && roll < 0.85) {
+        if (roll < 0.56 * diffCfg.dodgeChanceMult && enemy.dodgeCooldown <= 0) {
+          triggerEnemyDodge(
+            enemy,
+            (-enemy.facing as 1 | -1),
+            475,
+            1.45 / diffCfg.aiReactionSpeedMult
+          );
           return;
         }
         enemy.aiIntent = 'retreat';
-        enemy.aiThinkTimer = 0.3 * thinkScale;
-      } else if (absDx >= 155 && enemy.specialCooldown <= 0) {
-        enemy.specialCooldown = Math.max(1.1, (1.85 - diffCfg.aggression * 0.65) + Math.random() * 0.35);
+        enemy.aiThinkTimer = 0.24 * thinkScale;
+      } else if (absDx >= 165 && enemy.specialCooldown <= 0 && canAttackNow) {
+        enemy.specialCooldown = Math.max(
+          1.15,
+          1.9 - diffCfg.aggression * 0.65 + Math.random() * 0.35
+        );
         const castSpec = buildEnemyAttackSpec(enemy, 'light', diffCfg);
         createWindupAttack(
           enemy,
           castSpec,
-          0.32 * diffCfg.windupTimeMult,
-          absDx < 300 ? `${enemy.name} weaves a Rift Bolt!` : undefined,
+          0.34 * diffCfg.windupTimeMult,
+          absDx < 320 ? `${enemy.name} weaves a Rift Bolt!` : undefined,
           0.55,
           false
         );
         return;
       } else {
-        enemy.aiIntent = absDx > 430 ? 'approach' : 'strafe';
-        enemy.aiThinkTimer = 0.24 * thinkScale;
+        enemy.aiIntent = absDx > 420 ? 'approach' : 'strafe';
+        enemy.aiThinkTimer = 0.18 * thinkScale;
       }
     }
-    // 2. DEFENSIVE GUARDIAN & ELITE DUELIST (Mini-Boss capable)
+    // 2. DEFENSIVE GUARDIAN & ELITE DUELIST
     else if (arch === 'defensive_guardian' || arch === 'elite_shadow') {
       if (
         playerAttacking &&
-        absDx < 158 &&
+        absDx < 152 &&
         roll <
-          (arch === 'defensive_guardian' ? 0.62 : 0.44) *
+          (arch === 'defensive_guardian' ? 0.66 : 0.48) *
             diffCfg.blockChanceMult *
-            (isLightSpamming ? 1.35 : 1)
+            (isLightSpamming ? 1.4 : 1)
       ) {
         enemy.aiIntent = 'block';
         enemy.lastBlockedHits = 0;
-        enemy.stateTimer = 0.62 + Math.random() * 0.3;
-        enemy.blockLockTimer = 0.34;
+        enemy.stateTimer = 0.58 + Math.random() * 0.26;
+        enemy.blockLockTimer = 0.32;
         enemy.animState = 'block';
         return;
       }
@@ -689,18 +821,18 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
       if (
         arch === 'elite_shadow' &&
         playerAttacking &&
-        absDx < 155 &&
+        absDx < 150 &&
         enemy.dodgeCooldown <= 0 &&
-        roll < 0.48 * diffCfg.dodgeChanceMult
+        roll < 0.5 * diffCfg.dodgeChanceMult
       ) {
-        const flankDir = (isLightSpamming || roll < 0.32 ? enemy.facing : -enemy.facing) as 1 | -1;
-        triggerEnemyDodge(enemy, flankDir, 490, 1.45 / diffCfg.aiReactionSpeedMult);
+        const flankDir = (isLightSpamming || roll < 0.4 ? enemy.facing : -enemy.facing) as 1 | -1;
+        triggerEnemyDodge(enemy, flankDir, 505, 1.35 * thinkScale);
         return;
       }
 
-      // Punish player blocking with Guard-Breaking Heavy/Special
-      if (playerBlocking && absDx <= 142 && enemy.specialCooldown <= 0) {
-        enemy.specialCooldown = 2.8 * thinkScale;
+      // Punish player blocking with Guard-Breaker
+      if (playerBlocking && absDx <= 136 && canAttackNow && enemy.specialCooldown <= 0) {
+        enemy.specialCooldown = 2.6 * thinkScale;
         const breaker = buildEnemyAttackSpec(enemy, 'heavy', diffCfg);
         createWindupAttack(
           enemy,
@@ -713,19 +845,19 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         return;
       }
 
-      if (absDx <= 126) {
+      if (absDx <= 116 && canAttackNow) {
         if (
-          (roll < 0.42 * diffCfg.aggression || playerRecovering) &&
+          (roll < 0.44 * diffCfg.aggression || playerRecovering) &&
           enemy.specialCooldown <= 0
         ) {
-          enemy.specialCooldown = 2.9 * thinkScale;
+          enemy.specialCooldown = 2.8 * thinkScale;
           const kind = arch === 'elite_shadow' && enemy.isMiniBoss ? 'special' : 'heavy';
           const atk = buildEnemyAttackSpec(enemy, kind, diffCfg);
           createWindupAttack(
             enemy,
             atk,
             atk.startupSec,
-            `${enemy.name} charges a lethal ${kind === 'special' ? 'Eclipse Crescent' : 'Piercing Thrust'}!`,
+            `${enemy.name} charges a ${kind === 'special' ? 'Eclipse Crescent' : 'Piercing Thrust'}!`,
             0.78,
             true
           );
@@ -734,70 +866,72 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         const atk = buildEnemyAttackSpec(enemy, 'light', diffCfg);
         if (Math.random() < diffCfg.comboChance) {
           enemy.comboStepRemaining = arch === 'elite_shadow' ? 2 : 1;
-          enemy.nextComboKind = arch === 'elite_shadow' && Math.random() < 0.5 ? 'heavy' : 'light';
+          enemy.nextComboKind =
+            arch === 'elite_shadow' && Math.random() < 0.55 ? 'heavy' : 'light';
         }
-        executeImmediateAttack(enemy, atk, 0.3 * thinkScale, Boolean(enemy.isMiniBoss));
+        executeImmediateAttack(enemy, atk, 0.26 * thinkScale, diffCfg, Boolean(enemy.isMiniBoss));
         return;
       }
 
-      if (activeMeleeAttackers >= 2 && absDx < 200 && Math.random() < 0.4) {
+      if (!slotAvailable && absDx < 180) {
         enemy.aiIntent = 'strafe';
-        enemy.aiThinkTimer = 0.2 * thinkScale;
+        enemy.aiThinkTimer = 0.16 * thinkScale;
       } else {
         enemy.aiIntent = 'approach';
-        enemy.aiThinkTimer = 0.18 * thinkScale;
+        enemy.aiThinkTimer = 0.14 * thinkScale;
       }
     }
-    // 3. FAST ASSASSIN (Agile Flanker)
+    // 3. FAST ASSASSIN (Agile Flanker — crosses behind player!)
     else if (arch === 'fast_assassin') {
       if (
         playerAttacking &&
-        absDx < 145 &&
+        absDx < 142 &&
         enemy.dodgeCooldown <= 0 &&
-        roll < 0.58 * diffCfg.dodgeChanceMult * (isLightSpamming ? 1.3 : 1)
+        roll < 0.62 * diffCfg.dodgeChanceMult * (isLightSpamming ? 1.35 : 1)
       ) {
-        // Prefer crossing behind player for a flank pincer!
-        const dir = (roll < 0.48 ? enemy.facing : -enemy.facing) as 1 | -1;
-        triggerEnemyDodge(enemy, dir, 560, 1.3 * thinkScale);
+        // Cross-up behind player!
+        const dir = (roll < 0.62 ? enemy.facing : -enemy.facing) as 1 | -1;
+        triggerEnemyDodge(enemy, dir, 580, 1.25 * thinkScale);
         return;
       }
 
-      if (absDx <= 104) {
-        const useHeavy = playerBlocking || roll < 0.3 * diffCfg.aggression;
+      if (absDx <= 96 && canAttackNow) {
+        const useHeavy = playerBlocking || roll < 0.34 * diffCfg.aggression;
         const atk = buildEnemyAttackSpec(enemy, useHeavy ? 'heavy' : 'light', diffCfg);
         if (!useHeavy && Math.random() < diffCfg.comboChance) {
-          enemy.comboStepRemaining = difficultyTier === 'hell' || difficultyTier === 'nightmare' ? 2 : 1;
-          enemy.nextComboKind = Math.random() < 0.4 ? 'heavy' : 'light';
+          enemy.comboStepRemaining =
+            difficultyTier === 'hell' || difficultyTier === 'nightmare' ? 2 : 1;
+          enemy.nextComboKind = Math.random() < 0.45 ? 'heavy' : 'light';
         }
-        executeImmediateAttack(enemy, atk, 0.24 * thinkScale, false);
+        executeImmediateAttack(enemy, atk, 0.22 * thinkScale, diffCfg, false);
         return;
       }
 
-      if (absDx > 135 && absDx < 330 && roll < 0.55 * diffCfg.aggression && enemy.dodgeCooldown <= 0) {
-        triggerEnemyDodge(enemy, enemy.facing, 555, 1.45 * thinkScale);
+      if (absDx > 130 && absDx < 320 && roll < 0.52 * diffCfg.aggression && enemy.dodgeCooldown <= 0) {
+        triggerEnemyDodge(enemy, enemy.facing, 565, 1.35 * thinkScale);
         return;
       }
 
-      enemy.aiIntent = 'approach';
-      enemy.aiThinkTimer = 0.16 * thinkScale;
+      enemy.aiIntent = !slotAvailable && absDx < 155 ? 'strafe' : 'approach';
+      enemy.aiThinkTimer = 0.12 * thinkScale;
     }
-    // 4. HEAVY BRUTE (Obsidian Brute — AoE Slam + Poise + Punish Window)
+    // 4. HEAVY BRUTE (Obsidian Brute — AoE Slam + Poise + Clear Punish Window)
     else if (arch === 'heavy_brute') {
-      if (absDx <= 138) {
-        if (enemy.specialCooldown <= 0 && (roll < 0.48 || playerBlocking)) {
-          enemy.specialCooldown = 3.8 * thinkScale;
+      if (absDx <= 126 && canAttackNow) {
+        if (enemy.specialCooldown <= 0 && (roll < 0.5 || playerBlocking)) {
+          enemy.specialCooldown = 3.6 * thinkScale;
           const slam = buildEnemyAttackSpec(enemy, 'special', diffCfg);
           createWindupAttack(
             enemy,
             slam,
             slam.startupSec,
-            `${enemy.name} raises both fists for an Obsidian Ground Slam — JUMP or DODGE!`,
+            `${enemy.name} raises both fists — Obsidian Ground Slam (JUMP or DODGE)!`,
             0.92,
             true
           );
           return;
         }
-        if (roll < 0.62) {
+        if (roll < 0.66) {
           const cleave = buildEnemyAttackSpec(enemy, 'heavy', diffCfg);
           createWindupAttack(
             enemy,
@@ -810,29 +944,32 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
           return;
         }
         const atk = buildEnemyAttackSpec(enemy, 'light', diffCfg);
-        executeImmediateAttack(enemy, atk, 0.4 * thinkScale, true);
+        executeImmediateAttack(enemy, atk, 0.34 * thinkScale, diffCfg, true);
         return;
       }
-      enemy.aiIntent = 'approach';
-      enemy.aiThinkTimer = 0.22 * thinkScale;
+      enemy.aiIntent = !slotAvailable && absDx < 170 ? 'strafe' : 'approach';
+      enemy.aiThinkTimer = 0.16 * thinkScale;
     }
     // 5. DUNGEON BOSS (3-Phase Adaptive Sovereign)
     else if (arch === 'dungeon_boss') {
       const p2 = enemy.phase >= 2;
       const p3 = enemy.phase === 3;
 
-      // Punish light-spamming or aggressive pressure with reactive guard or shadow counter-step
-      if (
-        playerAttacking &&
-        absDx < 162 &&
-        roll < (p3 ? 0.42 : p2 ? 0.34 : 0.25) * diffCfg.blockChanceMult * (isLightSpamming ? 1.4 : 1)
-      ) {
-        if (enemy.dodgeCooldown <= 0 && isLightSpamming && Math.random() < 0.5) {
-          triggerEnemyDodge(enemy, (-enemy.facing as 1 | -1), 475, 1.65 * thinkScale);
+      // Punish light-spamming, heavy-spamming, or reckless pressure with reactive guard + riposte or counter-step
+      const playerHeavyWinding =
+        player.currentAttack?.kind === 'heavy' &&
+        player.attackElapsed < player.currentAttack.startupSec;
+      const bossCounterChance =
+        isLightSpamming || playerHeavyWinding
+          ? 0.74
+          : (p3 ? 0.56 : p2 ? 0.46 : 0.38) * diffCfg.blockChanceMult;
+      if (playerAttacking && absDx < 162 && roll < bossCounterChance) {
+        if (enemy.dodgeCooldown <= 0 && (isLightSpamming || playerHeavyWinding) && Math.random() < 0.44) {
+          triggerEnemyDodge(enemy, (-enemy.facing as 1 | -1), 505, 1.35 * thinkScale);
         } else {
           enemy.aiIntent = 'block';
           enemy.lastBlockedHits = 0;
-          enemy.stateTimer = 0.44;
+          enemy.stateTimer = 0.52;
           enemy.blockLockTimer = 0.28;
           enemy.animState = 'block';
         }
@@ -840,20 +977,27 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
       }
 
       // Phase-specific Special Cataclysm + Arena Hazard
-      if (enemy.specialCooldown <= 0 && absDx <= 340 && roll < (p3 ? 0.68 : p2 ? 0.56 : 0.42)) {
-        enemy.specialCooldown = (p3 ? 2.8 : p2 ? 3.5 : 4.4) * thinkScale;
+      if (
+        enemy.attackCooldownTimer <= 0 &&
+        enemy.specialCooldown <= 0 &&
+        absDx <= 330 &&
+        roll < (p3 ? 0.66 : p2 ? 0.55 : 0.44)
+      ) {
+        enemy.specialCooldown = (p3 ? 2.9 : p2 ? 3.6 : 4.4) * thinkScale;
         const useDelayed = p2 && enemy.aiPatternIndex % 2 === 1;
-        const specAtk = buildEnemyAttackSpec(enemy, 'special', diffCfg, { delayedFeint: useDelayed });
+        const specAtk = buildEnemyAttackSpec(enemy, 'special', diffCfg, {
+          delayedFeint: useDelayed,
+        });
 
-        if (p2 && spawnHazard) {
+        if (p2 && spawnHazard && absDx > 165) {
           spawnHazard({
             id: `haz_boss_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             sourceId: enemy.id,
             x: Math.max(80, Math.min(ARENA_WIDTH - 80, player.x)),
             y: GROUND_Y,
-            radius: p3 ? 84 : 70,
-            damage: Math.round(enemy.atk * (p3 ? 1.48 : 1.28)),
-            warningSec: Math.max(0.82, 1.18 * diffCfg.windupTimeMult),
+            radius: p3 ? 76 : 64,
+            damage: Math.round(enemy.atk * (p3 ? 1.36 : 1.2)),
+            warningSec: Math.max(0.92, 1.24 * diffCfg.windupTimeMult),
             elapsedSec: 0,
             activeSec: 0.28,
             detonated: false,
@@ -880,9 +1024,9 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
       }
 
       // Close-range melee & phase-scaled boss combos
-      if (absDx <= 145) {
+      if (absDx <= 132 && enemy.attackCooldownTimer <= 0) {
         if (playerBlocking || roll < (p3 ? 0.56 : 0.46)) {
-          const useDelayed = p2 && Math.random() < 0.45;
+          const useDelayed = p2 && Math.random() < 0.5;
           const hvy = buildEnemyAttackSpec(enemy, 'heavy', diffCfg, { delayedFeint: useDelayed });
           createWindupAttack(
             enemy,
@@ -897,87 +1041,82 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
           return;
         }
         const atk = buildEnemyAttackSpec(enemy, 'light', diffCfg);
-        if (Math.random() < Math.min(0.95, diffCfg.comboChance + (p2 ? 0.22 : 0))) {
+        if (Math.random() < Math.min(0.92, diffCfg.comboChance + (p2 ? 0.22 : 0))) {
           enemy.comboStepRemaining = p3 ? 2 : 1;
-          enemy.nextComboKind = p2 && Math.random() < 0.6 ? 'heavy' : 'light';
+          enemy.nextComboKind = p2 && Math.random() < 0.62 ? 'heavy' : 'light';
         }
-        executeImmediateAttack(enemy, atk, (p3 ? 0.2 : p2 ? 0.26 : 0.34) * thinkScale, true);
+        executeImmediateAttack(
+          enemy,
+          atk,
+          (p3 ? 0.18 : p2 ? 0.24 : 0.3) * thinkScale,
+          diffCfg,
+          true
+        );
         return;
       }
 
-      // Leap Slam / Gap-closer when player camps at range
-      if (absDx > 235 && enemy.dodgeCooldown <= 0 && roll < (p2 ? 0.68 : 0.52)) {
-        enemy.dodgeCooldown = (p3 ? 1.45 : 2.0) * thinkScale;
-        enemy.vx = enemy.facing * (p3 ? 445 : 385);
+      // Phase 2+ Leap Slam / Gap-closer when player camps at range
+      if (absDx > 220 && enemy.dodgeCooldown <= 0 && roll < (p2 ? 0.68 : 0.48)) {
+        enemy.dodgeCooldown = (p3 ? 1.55 : 2.1) * thinkScale;
+        enemy.vx = enemy.facing * (p3 ? 470 : 410);
         if (enemy.y >= GROUND_Y - 1) {
-          enemy.vy = -465;
+          enemy.vy = -480;
           enemy.animState = 'jump';
+          enemy.pendingLandingSlam = p2;
+          if (p2) {
+            enemy.telegraphText = `${enemy.name} leaps skyward — LEAP SLAM INCOMING!`;
+            enemy.telegraphTimer = 0.85;
+            combatAudio.playTelegraph();
+          }
         }
-        if (p2 && spawnHazard && absDx > 300) {
-          spawnHazard({
-            id: `haz_leap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            sourceId: enemy.id,
-            x: Math.max(80, Math.min(ARENA_WIDTH - 80, player.x)),
-            y: GROUND_Y,
-            radius: 76,
-            damage: Math.round(enemy.atk * 1.22),
-            warningSec: 0.92,
-            elapsedSec: 0,
-            activeSec: 0.24,
-            detonated: false,
-            breaksGuard: true,
-            groundOnly: true,
-            color: enemy.rimHex,
-            label: 'LEAP SLAM',
-          });
-        }
-        enemy.aiThinkTimer = 0.28 * thinkScale;
+        enemy.aiThinkTimer = 0.26 * thinkScale;
         return;
       }
 
       enemy.aiIntent = 'approach';
-      enemy.aiThinkTimer = 0.16 * thinkScale;
+      enemy.aiThinkTimer = 0.13 * thinkScale;
     }
-    // 6. BASIC WARRIOR (Shadow Vanguard — aggressive melee + 2-hit combos + punish)
+    // 6. BASIC WARRIOR (Shadow Vanguard — aggressive melee + 2-hit combos + anti-mash guard)
     else {
       if (
         playerAttacking &&
-        absDx < 130 &&
+        absDx < 132 &&
         (difficultyTier !== 'normal' || isLightSpamming) &&
-        roll < 0.34 * diffCfg.blockChanceMult
+        roll < (isLightSpamming ? 0.68 : 0.44 * diffCfg.blockChanceMult)
       ) {
         enemy.aiIntent = 'block';
         enemy.lastBlockedHits = 0;
-        enemy.stateTimer = 0.42;
-        enemy.blockLockTimer = 0.26;
+        enemy.stateTimer = 0.46;
+        enemy.blockLockTimer = 0.25;
         enemy.animState = 'block';
         return;
       }
-      if (absDx <= 105) {
-        const heavyChoice = playerBlocking || playerRecovering || roll < 0.35 * diffCfg.aggression;
+      if (absDx <= 102 && canAttackNow) {
+        const heavyChoice =
+          playerBlocking || playerRecovering || isLightSpamming || roll < 0.38 * diffCfg.aggression;
         const atk = buildEnemyAttackSpec(enemy, heavyChoice ? 'heavy' : 'light', diffCfg);
         if (heavyChoice) {
-          createWindupAttack(enemy, atk, atk.startupSec, undefined, 0.5, false);
+          createWindupAttack(enemy, atk, atk.startupSec, undefined, 0.5, isLightSpamming);
           return;
         }
-        if (Math.random() < diffCfg.comboChance * 0.9) {
+        if (Math.random() < diffCfg.comboChance * 0.92) {
           enemy.comboStepRemaining = 1;
-          enemy.nextComboKind = Math.random() < 0.3 ? 'heavy' : 'light';
+          enemy.nextComboKind = Math.random() < 0.35 ? 'heavy' : 'light';
         }
-        executeImmediateAttack(enemy, atk, 0.32 * thinkScale, false);
+        executeImmediateAttack(enemy, atk, 0.26 * thinkScale, diffCfg, false);
         return;
       }
-      if (activeMeleeAttackers >= 2 && absDx < 185 && Math.random() < 0.42) {
+      if (!slotAvailable && absDx < 170) {
         enemy.aiIntent = 'strafe';
-        enemy.aiThinkTimer = 0.22 * thinkScale;
+        enemy.aiThinkTimer = 0.16 * thinkScale;
       } else {
         enemy.aiIntent = 'approach';
-        enemy.aiThinkTimer = 0.18 * thinkScale;
+        enemy.aiThinkTimer = 0.13 * thinkScale;
       }
     }
   }
 
-  // Execute movement intent smoothly
+  // Movement intent execution
   if (enemy.y >= GROUND_Y - 1) {
     if (enemy.aiIntent === 'approach') {
       enemy.vx = enemy.facing * enemy.speed;
@@ -989,8 +1128,9 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
         enemy.vx = -enemy.vx;
       }
     } else if (enemy.aiIntent === 'strafe') {
-      const orbitDir = Math.sin(enemy.animTime * 2.5 + enemy.aiPatternIndex) >= 0 ? 1 : -1;
-      enemy.vx = orbitDir * enemy.speed * 0.66;
+      // Flankers attempt to orbit to the opposite side of the player if crowded
+      const orbitDir = Math.sin(enemy.animTime * 2.8 + enemy.aiPatternIndex) >= 0 ? 1 : -1;
+      enemy.vx = orbitDir * enemy.speed * 0.72;
       enemy.animState = 'walk';
       if (enemy.x < 70 || enemy.x > ARENA_WIDTH - 70) {
         enemy.vx = -enemy.vx;

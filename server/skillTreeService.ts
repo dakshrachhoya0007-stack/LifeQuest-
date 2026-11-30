@@ -12,12 +12,19 @@ import {
   getSkillNodeById,
   type VerifiedActivityMetadata,
 } from '../src/data/skillTreeData.ts';
+import {
+  buildConstellationProgressSummary,
+  CONSTELLATION_NODES,
+  evaluateConstellationNode,
+  getConstellationNodeById,
+} from '../src/data/constellationSkillTree.ts';
 import type {
   PlayerAttributeProgress,
   PlayerSkillTreeState,
   SkillActivityLedgerEntry,
   SkillActivityType,
   SkillAttributeId,
+  SkillPointTransaction,
   SkillTreeAnalyticsPayload,
   SkillTreeDailyPoint,
 } from '../src/types/game.ts';
@@ -46,6 +53,9 @@ interface StoredUserSkillTree {
   events: SkillActivityLedgerEntry[];
   processedKeys?: string[];
   dailyHistory?: Record<string, StoredDailyBucketRecord>;
+  constellationNodeLevels?: Record<string, number>;
+  constellationSpentPoints?: number;
+  pointTransactions?: SkillPointTransaction[];
 }
 
 interface SkillTreeLedgerFile {
@@ -107,6 +117,9 @@ const createEmptyUserRecord = (): StoredUserSkillTree => {
     events: [],
     processedKeys: [],
     dailyHistory: {},
+    constellationNodeLevels: {},
+    constellationSpentPoints: 0,
+    pointTransactions: [],
   };
 };
 
@@ -188,12 +201,21 @@ const buildPlayerStateResponse = (
     lastUpdatedAt: new Date().toISOString(),
   };
 
+  const constellation = buildConstellationProgressSummary({
+    attributes,
+    claimedMilestonesCount: record.claimedMilestoneIds.length,
+    nodeLevels: record.constellationNodeLevels || {},
+    spentSkillPoints: record.constellationSpentPoints || 0,
+    recentPointTransactions: record.pointTransactions || [],
+  });
+
   return {
     attributes,
     unlockedNodeIds: [...record.unlockedNodeIds],
     claimedMilestoneIds: [...record.claimedMilestoneIds],
     recentEvents: record.events.slice(0, 40),
     analytics,
+    constellation,
   };
 };
 
@@ -265,6 +287,13 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
     if (!Array.isArray(u.unlockedNodeIds)) u.unlockedNodeIds = [];
     if (!Array.isArray(u.claimedMilestoneIds)) u.claimedMilestoneIds = [];
     if (!Array.isArray(u.events)) u.events = [];
+    if (!u.constellationNodeLevels || typeof u.constellationNodeLevels !== 'object') {
+      u.constellationNodeLevels = {};
+    }
+    if (typeof u.constellationSpentPoints !== 'number' || !Number.isFinite(u.constellationSpentPoints)) {
+      u.constellationSpentPoints = 0;
+    }
+    if (!Array.isArray(u.pointTransactions)) u.pointTransactions = [];
 
     // Hydrate permanent processedKeys & dailyHistory from existing events if migrating from older ledger shape
     if (!Array.isArray(u.processedKeys)) {
@@ -736,6 +765,160 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
           success: true,
           claimedMilestoneId: milestone.id,
           state: buildPlayerStateResponse(userRecord, todayBucket),
+        },
+      };
+    });
+
+    res.status(outcome.status).json(outcome.payload);
+  });
+
+  app.post('/api/skill-tree/constellation/upgrade', async (req: Request, res: Response) => {
+    const auth = await resolveAuthenticatedUserId(req);
+    if (!auth.userId) {
+      res.status(auth.status || 401).json({ success: false, error: auth.error });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    // Never accept client-submitted skill point balances, costs, levels, or XP overrides
+    if (
+      'skillPoints' in body ||
+      'availableSkillPoints' in body ||
+      'balance' in body ||
+      'cost' in body ||
+      'points' in body ||
+      'xp' in body ||
+      'level' in body ||
+      'currentLevel' in body
+    ) {
+      res.status(400).json({
+        success: false,
+        error: 'Untrusted balance, cost, or level overrides are rejected. Progression is validated server-side.',
+      });
+      return;
+    }
+
+    const nodeId = String(body.nodeId || '').trim();
+    const idempotencyKey = String(body.idempotencyKey || '').trim();
+    const timezone = typeof body.timezone === 'string' ? body.timezone : 'UTC';
+
+    if (idempotencyKey.length < 4) {
+      res.status(400).json({ success: false, error: 'Valid idempotencyKey is required.' });
+      return;
+    }
+
+    const node = getConstellationNodeById(nodeId);
+    if (!node) {
+      res.status(404).json({ success: false, error: 'Constellation skill node not found.' });
+      return;
+    }
+
+    const todayBucket = getTodayBucket(timezone);
+
+    const outcome = await withLock(() => {
+      const ledger = readLedger();
+      const userRecord = ensureUserRecord(ledger, auth.userId!);
+      const txs = userRecord.pointTransactions || (userRecord.pointTransactions = []);
+      const existingTx = txs.find(t => t.idempotencyKey === idempotencyKey);
+      if (existingTx) {
+        const currentState = buildPlayerStateResponse(userRecord, todayBucket);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            alreadyProcessed: true,
+            action: existingTx.txType,
+            nodeId: existingTx.nodeId,
+            newLevel: userRecord.constellationNodeLevels?.[existingTx.nodeId] || 1,
+            state: currentState,
+          },
+        };
+      }
+
+      const currentState = buildPlayerStateResponse(userRecord, todayBucket);
+      const constellation = currentState.constellation!;
+      const evalResult = evaluateConstellationNode(
+        node,
+        constellation.nodeLevels,
+        currentState.attributes,
+        constellation.availableSkillPoints
+      );
+
+      if (evalResult.currentLevel >= node.maxLevel) {
+        return {
+          status: 400,
+          payload: {
+            success: false,
+            error: `"${node.name}" is already at maximum level (${node.maxLevel}/${node.maxLevel}).`,
+          },
+        };
+      }
+
+      if (!evalResult.requirementsMet) {
+        return {
+          status: 400,
+          payload: {
+            success: false,
+            error: evalResult.unmetReasons[0] || 'Prerequisites or attribute mastery not yet met.',
+          },
+        };
+      }
+
+      if (!evalResult.canAfford) {
+        return {
+          status: 400,
+          payload: {
+            success: false,
+            error: `Insufficient Skill Points: requires ${evalResult.nextCost} SP (${constellation.availableSkillPoints} available).`,
+          },
+        };
+      }
+
+      const branchUnlockedBefore = CONSTELLATION_NODES.filter(
+        n => n.branchId === node.branchId && (userRecord.constellationNodeLevels?.[n.id] || 0) >= 1
+      ).length;
+
+      const prevLevel = evalResult.currentLevel;
+      const newLevel = prevLevel + 1;
+      const costSpent = node.pointCostPerLevel;
+      const newBalance = Math.max(0, constellation.availableSkillPoints - costSpent);
+      const action: 'unlock' | 'upgrade' = prevLevel === 0 ? 'unlock' : 'upgrade';
+
+      userRecord.constellationNodeLevels = userRecord.constellationNodeLevels || {};
+      userRecord.constellationNodeLevels[node.id] = newLevel;
+      userRecord.constellationSpentPoints = (userRecord.constellationSpentPoints || 0) + costSpent;
+
+      const tx: SkillPointTransaction = {
+        id: `sptx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        idempotencyKey,
+        txType: action,
+        nodeId: node.id,
+        delta: -costSpent,
+        balanceAfter: newBalance,
+        description: `${action === 'unlock' ? 'Unlocked' : 'Upgraded'} ${node.name} to Lv.${newLevel}`,
+        createdAt: new Date().toISOString(),
+      };
+      txs.unshift(tx);
+      if (txs.length > 200) {
+        userRecord.pointTransactions = txs.slice(0, 200);
+      }
+
+      writeLedger(ledger);
+      const updatedState = buildPlayerStateResponse(userRecord, todayBucket);
+
+      return {
+        status: 200,
+        payload: {
+          success: true,
+          alreadyProcessed: false,
+          action,
+          nodeId: node.id,
+          newLevel,
+          costSpent,
+          branchActivated: prevLevel === 0 && branchUnlockedBefore === 0,
+          milestoneCompleted: Boolean(node.isMilestone && prevLevel === 0),
+          state: updatedState,
         },
       };
     });

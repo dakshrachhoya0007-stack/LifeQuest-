@@ -172,9 +172,11 @@ export function createFighterFromSpec(
     currentAttack: null,
     attackElapsed: 0,
     attackHitIds: new Set<string>(),
+    currentAttackLanded: false,
     comboStep: 0,
     comboQueueTimer: 0,
     queuedNextLight: false,
+    comboCooldownTimer: 0,
     specialCooldown: 1.15 + idx * 0.4,
     dodgeCooldown: 0.7,
     iframeTimer: 0,
@@ -192,9 +194,11 @@ export function createFighterFromSpec(
     blockLockTimer: 0,
     consecutiveHurtHits: 0,
     antiStunlockTimer: 0,
-    attackCooldownTimer: 0,
+    attackCooldownTimer: 0.35 + idx * 0.18,
     phase: 1,
-    aiThinkTimer: 0.22 + idx * 0.14,
+    phaseTransitionTimer: 0,
+    pendingLandingSlam: false,
+    aiThinkTimer: 0.14 + idx * 0.1,
     aiIntent: 'idle',
     telegraphText: spec.isBoss
       ? `${spec.name} enters the Throne Chamber (${difficultyTier.toUpperCase()})!`
@@ -270,9 +274,11 @@ export function createPlayerEntity(
     currentAttack: null,
     attackElapsed: 0,
     attackHitIds: new Set<string>(),
+    currentAttackLanded: false,
     comboStep: 0,
     comboQueueTimer: 0,
     queuedNextLight: false,
+    comboCooldownTimer: 0,
     specialCooldown: 0,
     dodgeCooldown: 0,
     iframeTimer: 0,
@@ -292,6 +298,8 @@ export function createPlayerEntity(
     antiStunlockTimer: 0,
     attackCooldownTimer: 0,
     phase: 1,
+    phaseTransitionTimer: 0,
+    pendingLandingSlam: false,
     aiThinkTimer: 0,
     aiIntent: 'idle',
     telegraphText: null,
@@ -417,21 +425,21 @@ export function buildPlayerAttack(
     return {
       kind: 'special',
       animState: 'special_attack',
-      startupSec: 0.19 * spd,
-      activeSec: 0.2,
-      recoverySec: 0.32 * spd,
-      reachPx: w.reachPx + 54,
+      startupSec: 0.24 * spd,
+      activeSec: 0.18,
+      recoverySec: 0.4 * spd,
+      reachPx: w.reachPx + 48,
       heightPx: 110,
       yOffsetPx: -54,
       damageMult: profile.baseSpecialDamage / Math.max(1, profile.baseLightDamage),
-      staminaCost: 30,
-      knockbackX: 340,
-      knockbackY: -210,
-      staggerSec: 0.45,
-      poiseDamage: 65,
+      staminaCost: 26,
+      knockbackX: 310,
+      knockbackY: -185,
+      staggerSec: 0.4,
+      poiseDamage: 56,
       breaksGuard: true,
       hasHyperArmor: false,
-      lungeVx: w.style === 'sword' || w.style === 'dual_blades' ? 300 : 175,
+      lungeVx: w.style === 'sword' || w.style === 'dual_blades' ? 275 : 165,
       trailColor: w.accentHex,
     };
   }
@@ -439,21 +447,21 @@ export function buildPlayerAttack(
     return {
       kind: 'heavy',
       animState: 'heavy_attack',
-      startupSec: 0.26 * spd,
-      activeSec: 0.14,
-      recoverySec: 0.36 * spd,
-      reachPx: w.reachPx + 22,
+      startupSec: 0.36 * spd,
+      activeSec: 0.13,
+      recoverySec: 0.48 * spd,
+      reachPx: w.reachPx + 20,
       heightPx: 92,
       yOffsetPx: -48,
       damageMult: profile.baseHeavyDamage / Math.max(1, profile.baseLightDamage),
       staminaCost: 24,
-      knockbackX: 280,
-      knockbackY: -135,
-      staggerSec: 0.34,
-      poiseDamage: 48,
+      knockbackX: 255,
+      knockbackY: -120,
+      staggerSec: 0.3,
+      poiseDamage: 36,
       breaksGuard: true,
       hasHyperArmor: false,
-      lungeVx: 140,
+      lungeVx: 135,
       trailColor: '#F59E0B',
     };
   }
@@ -461,20 +469,20 @@ export function buildPlayerAttack(
     return {
       kind: 'jump_attack',
       animState: 'combo_attack',
-      startupSec: 0.09 * spd,
-      activeSec: 0.16,
-      recoverySec: 0.18 * spd,
-      reachPx: w.reachPx + 12,
-      heightPx: 86,
+      startupSec: 0.11 * spd,
+      activeSec: 0.15,
+      recoverySec: 0.24 * spd,
+      reachPx: w.reachPx + 10,
+      heightPx: 84,
       yOffsetPx: -34,
-      damageMult: 1.18,
-      staminaCost: 13,
-      knockbackX: 185,
-      knockbackY: -85,
-      staggerSec: 0.2,
-      poiseDamage: 22,
+      damageMult: 1.12,
+      staminaCost: 12,
+      knockbackX: 165,
+      knockbackY: -75,
+      staggerSec: 0.18,
+      poiseDamage: 16,
       breaksGuard: false,
-      lungeVx: 85,
+      lungeVx: 80,
       trailColor: profile.eyeHex,
     };
   }
@@ -482,44 +490,44 @@ export function buildPlayerAttack(
     return {
       kind: 'crouch_attack',
       animState: 'light_attack',
-      startupSec: 0.09 * spd,
+      startupSec: 0.1 * spd,
       activeSec: 0.13,
-      recoverySec: 0.2 * spd,
-      reachPx: w.reachPx + 10,
+      recoverySec: 0.24 * spd,
+      reachPx: w.reachPx + 8,
       heightPx: 46,
       yOffsetPx: -20,
-      damageMult: 0.94,
-      staminaCost: 11,
-      knockbackX: 135,
-      knockbackY: -130,
-      staggerSec: 0.18,
-      poiseDamage: 16,
+      damageMult: 0.92,
+      staminaCost: 10,
+      knockbackX: 125,
+      knockbackY: -115,
+      staggerSec: 0.16,
+      poiseDamage: 12,
       breaksGuard: false,
-      lungeVx: 120,
+      lungeVx: 110,
       trailColor: profile.rimHex,
     };
   }
 
-  // Light combo chain (1 -> 2 -> 3 -> optional 4) with real recovery commitment
+  // Light combo chain (1 -> 2 -> 3 -> optional 4) with real startup & recovery commitment
   const step = ((sim.player.comboStep - 1 + w.comboMax) % w.comboMax) + 1;
   const isFinisher = step === w.comboMax;
   return {
     kind: step === 1 ? 'light_1' : step === 2 ? 'light_2' : step === 3 ? 'light_3' : 'light_4',
     animState: step % 2 === 0 ? 'combo_attack' : 'light_attack',
-    startupSec: (isFinisher ? 0.12 : 0.09) * spd,
-    activeSec: 0.11,
-    recoverySec: (isFinisher ? 0.34 : 0.2) * spd,
-    reachPx: w.reachPx + (isFinisher ? 16 : 0),
+    startupSec: (isFinisher ? 0.15 : 0.11) * spd,
+    activeSec: isFinisher ? 0.12 : 0.1,
+    recoverySec: (isFinisher ? 0.42 : 0.26) * spd,
+    reachPx: w.reachPx + (isFinisher ? 14 : 0),
     heightPx: 74,
     yOffsetPx: -46,
-    damageMult: isFinisher ? 1.32 : 1 + (step - 1) * 0.12,
-    staminaCost: isFinisher ? 13 : 10,
-    knockbackX: isFinisher ? 225 : 85,
-    knockbackY: isFinisher ? -110 : -30,
-    staggerSec: isFinisher ? 0.22 : 0.13,
-    poiseDamage: isFinisher ? 24 : 12,
+    damageMult: isFinisher ? 1.28 : 1 + (step - 1) * 0.11,
+    staminaCost: isFinisher ? 13 : step === 2 ? 10 : 9,
+    knockbackX: isFinisher ? 205 : 75,
+    knockbackY: isFinisher ? -95 : -25,
+    staggerSec: isFinisher ? 0.2 : 0.11,
+    poiseDamage: isFinisher ? 18 : step === 2 ? 11 : 9,
     breaksGuard: false,
-    lungeVx: isFinisher ? 145 : 82,
+    lungeVx: isFinisher ? 135 : 76,
     trailColor: isFinisher ? w.accentHex : profile.eyeHex,
   };
 }
@@ -610,69 +618,79 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
   } = params;
 
   if (target.hp <= 0 || target.animState === 'death') return false;
+  if (target.phaseTransitionTimer > 0) {
+    spawnHitParticles(sim, target.x, target.y - 52, target.eyeHex, 6);
+    return false;
+  }
   if (isMelee && attacker && (attacker.hp <= 0 || attacker.animState === 'death')) return false;
 
   if (target.iframeTimer > 0) {
-    if (target.isPlayer) {
-      sim.metrics.dodgesEvaded += 1;
+    if (target.animState === 'dodge') {
+      if (target.isPlayer) {
+        sim.metrics.dodgesEvaded += 1;
+      }
+      spawnFloatingText(sim, target.x, target.y - 102, 'DODGE!', '#38D9F5', 0.95);
     }
-    spawnFloatingText(sim, target.x, target.y - 102, 'DODGE!', '#38D9F5', 0.95);
     return false;
   }
 
   const isTargetBlocking =
-    target.animState === 'block' && target.facing !== attackerFacing;
+    target.animState === 'block' &&
+    (target.facing !== attackerFacing ||
+      (attacker !== null && Math.abs(target.x - attacker.x) < 28));
 
-  // Tight skill-based Perfect Parry (0.13s window, non-unblockable, not locked out)
+  // Tight skill-based Perfect Parry (0.11s window, melee-only, non-unblockable, strict release lockout)
   if (
     target.isPlayer &&
     isTargetBlocking &&
+    isMelee &&
     !isUnblockable &&
-    target.blockStartTimer <= 0.13 &&
+    target.blockStartTimer <= 0.11 &&
     target.parryLockoutTimer <= 0 &&
-    target.stamina >= 10
+    target.stamina >= 4
   ) {
     sim.metrics.perfectParries += 1;
-    target.stamina = Math.min(target.maxStamina, target.stamina + 10);
+    target.stamina = Math.min(target.maxStamina, target.stamina + 12);
+    target.blockStartTimer = -1;
     target.hitFlashTimer = 0.08;
     combatAudio.playGuardBreak();
     spawnHitParticles(sim, target.x + target.facing * 20, target.y - 52, '#FBBF24', 14);
     spawnFloatingText(sim, target.x, target.y - 118, 'PERFECT PARRY!', '#FBBF24', 1.15);
-    sim.hitStopTimer = 0.055;
-    if (attacker && !attacker.isPlayer && attacker.hp > 0 && isMelee) {
+    sim.hitStopTimer = 0.05;
+    if (attacker && !attacker.isPlayer && attacker.hp > 0) {
       attacker.currentAttack = null;
       attacker.pendingEnemyAttack = null;
       attacker.aiIntent = 'idle';
       attacker.hyperArmor = false;
       attacker.poiseHealth = attacker.maxPoise;
       attacker.animState = 'stagger';
-      attacker.stateTimer = 0.72;
-      attacker.vulnerabilityTimer = 1.05;
-      attacker.vx = -attacker.facing * 185;
+      attacker.stateTimer = attacker.isBoss ? 0.45 : 0.68;
+      attacker.vulnerabilityTimer = attacker.isBoss ? 0.72 : 0.98;
+      attacker.vx = -attacker.facing * (attacker.isBoss ? 120 : 185);
       spawnFloatingText(sim, attacker.x, attacker.y - 122, 'COUNTER WINDOW!', '#FDE047', 1.0);
     }
     return false;
   }
 
+  let staminaGuardBroken = false;
   if (isTargetBlocking && !breaksGuard && !isUnblockable) {
-    if (target.isPlayer && target.stamina < 12) {
-      // Out-of-stamina Guard Crush!
+    const blockDrain = target.isPlayer ? (rawDamage >= 28 ? 16 : 11) : 12;
+    if (target.isPlayer && target.stamina - blockDrain < 4) {
+      // Out-of-stamina Guard Crush — deals full unmitigated hit and staggers!
+      staminaGuardBroken = true;
       target.stamina = 0;
-      target.staminaRegenDelay = 0.7;
-      target.animState = 'stagger';
-      target.stateTimer = 0.68;
-      target.vulnerabilityTimer = 0.65;
+      target.staminaRegenDelay = 0.85;
       combatAudio.playGuardBreak();
-      spawnFloatingText(sim, target.x, target.y - 122, 'STAMINA BROKEN!', '#FB7185', 1.15);
+      spawnFloatingText(sim, target.x, target.y - 122, 'STAMINA BROKEN!', '#FB7185', 1.18);
     } else {
       const mitigated = Math.max(
         3,
-        Math.round(rawDamage * (target.isPlayer ? 0.3 : 0.22))
+        Math.round(rawDamage * (target.isPlayer ? 0.22 : 0.24))
       );
       target.hp = Math.max(0, target.hp - mitigated);
       target.vx = attackerFacing * knockbackX * 0.35;
-      target.stamina = Math.max(0, target.stamina - (target.isPlayer ? 20 : 12));
-      target.staminaRegenDelay = 0.55;
+      target.stamina = Math.max(0, target.stamina - blockDrain);
+      target.staminaRegenDelay = 0.48;
       if (target.isPlayer) {
         sim.metrics.blocksTriggered += 1;
         sim.metrics.damageTaken += mitigated;
@@ -681,7 +699,10 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
         target.lastBlockedHits += 1;
         sim.damageDealtInRoom += mitigated;
         sim.metrics.damageDealt += mitigated;
-        sim.metrics.playerAttacksLanded += 1;
+        if (attacker && !attacker.currentAttackLanded) {
+          attacker.currentAttackLanded = true;
+          sim.metrics.playerAttacksLanded += 1;
+        }
       }
       combatAudio.playBlock();
       spawnHitParticles(sim, target.x - target.facing * 18, target.y - 52, '#38BDF8', 8);
@@ -697,11 +718,11 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
     }
   }
 
-  const guardBroken = isTargetBlocking && (breaksGuard || isUnblockable);
-  if (guardBroken) {
+  const guardBroken = staminaGuardBroken || (isTargetBlocking && (breaksGuard || isUnblockable));
+  if (guardBroken && !staminaGuardBroken) {
     if (target.isPlayer) {
-      target.stamina = Math.max(0, target.stamina - 30);
-      target.staminaRegenDelay = 0.7;
+      target.stamina = Math.max(0, target.stamina - 32);
+      target.staminaRegenDelay = 0.85;
     }
     combatAudio.playGuardBreak();
     spawnFloatingText(
@@ -714,12 +735,10 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
     );
   }
 
-  // Counter-hit detection: caught mid-startup or recovery
-  const targetRecovering =
-    target.currentAttack !== null &&
-    target.attackElapsed > target.currentAttack.startupSec + target.currentAttack.activeSec;
-  const targetMidSwing = target.currentAttack !== null && !target.hyperArmor;
-  const isCounterHit = Boolean(target.isPlayer && (targetRecovering || targetMidSwing));
+  // Counter-hit detection: struck during attack startup/recovery or late dodge frames
+  const targetInAttack = target.currentAttack !== null && !target.hyperArmor;
+  const targetLateDodge = target.animState === 'dodge' && target.iframeTimer <= 0;
+  const isCounterHit = Boolean(target.isPlayer && (targetInAttack || targetLateDodge));
 
   let finalDamage = rawDamage;
   let isCrit = false;
@@ -728,27 +747,30 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
   if (attackerIsPlayer) {
     isCrit = Math.random() < profile.critChance;
     if (isCrit) finalDamage = Math.round(finalDamage * profile.critMult);
-    if (guardBroken) finalDamage = Math.round(finalDamage * 1.25);
-    if (target.vulnerabilityTimer > 0) {
+    if (guardBroken) finalDamage = Math.round(finalDamage * 1.28);
+    if (target.vulnerabilityTimer > 0 || target.animState === 'stagger') {
       isPunish = true;
-      finalDamage = Math.round(finalDamage * 1.35);
+      finalDamage = Math.round(finalDamage * 1.45);
     }
-    finalDamage = Math.max(4, Math.round(finalDamage - target.def * 0.32));
+    finalDamage = Math.max(4, Math.round(finalDamage - target.def * 0.34));
   } else {
-    if (guardBroken) finalDamage = Math.round(finalDamage * 1.15);
-    if (isCounterHit) finalDamage = Math.round(finalDamage * 1.22);
+    if (guardBroken) finalDamage = Math.round(finalDamage * 1.25);
+    if (isCounterHit) finalDamage = Math.round(finalDamage * 1.48);
     finalDamage = Math.max(5, Math.round(finalDamage * (1 - profile.defenseMitigation)));
   }
 
   target.hp = Math.max(0, target.hp - finalDamage);
   target.hitFlashTimer = 0.11;
-  target.poiseRegenDelay = 1.4;
+  target.poiseRegenDelay = 1.45;
 
   if (attackerIsPlayer) {
     sim.damageDealtInRoom += finalDamage;
     sim.totalDamageDealt += finalDamage;
     sim.metrics.damageDealt += finalDamage;
-    sim.metrics.playerAttacksLanded += 1;
+    if (!attacker || !attacker.currentAttackLanded) {
+      if (attacker) attacker.currentAttackLanded = true;
+      sim.metrics.playerAttacksLanded += 1;
+    }
     sim.comboHitStreak += 1;
     sim.comboResetTimer = 2.6;
     combatAudio.playHit(breaksGuard || isPunish, isCrit || isPunish);
@@ -763,6 +785,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
     target.animTime = 0;
     target.currentAttack = null;
     target.pendingEnemyAttack = null;
+    target.pendingLandingSlam = false;
     target.hyperArmor = false;
     target.vx = attackerFacing * knockbackX * 0.9;
     target.vy = -160;
@@ -770,14 +793,22 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       sim.metrics.enemiesDefeated += 1;
     }
     sim.shakeIntensity = Math.max(sim.shakeIntensity, target.isBoss ? 14 : 8);
-    sim.hitStopTimer = target.isBoss ? 0.12 : 0.05;
+    sim.hitStopTimer = target.isBoss ? 0.11 : 0.045;
     spawnHitParticles(sim, target.x, target.y - 52, target.rimHex, target.isBoss ? 28 : 16);
   } else {
-    // Poise & HyperArmor resolution
+    // Poise & HyperArmor resolution: enemy windups/attacks resist light hits unless Poise Broken!
     target.poiseHealth = Math.max(0, target.poiseHealth - poiseDamage);
     const poiseBroken = target.poiseHealth <= 0;
-    const antiStunlockActive = !target.isPlayer && target.antiStunlockTimer > 0 && !guardBroken && !poiseBroken;
-    const canIgnoreFlinch = (target.hyperArmor && !guardBroken && !poiseBroken) || antiStunlockActive;
+    const enemyCommittingAttack =
+      !target.isPlayer &&
+      (target.currentAttack !== null || target.aiIntent === 'windup' || target.pendingEnemyAttack !== null);
+    const antiStunlockActive =
+      !target.isPlayer && target.antiStunlockTimer > 0 && !guardBroken && !poiseBroken;
+    const hasActivePoise =
+      (target.hyperArmor || (enemyCommittingAttack && target.poiseHealth > 0)) &&
+      !guardBroken &&
+      !poiseBroken;
+    const canIgnoreFlinch = hasActivePoise || antiStunlockActive;
 
     if (!canIgnoreFlinch) {
       if (target.isPlayer && target.currentAttack) {
@@ -785,16 +816,33 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       }
       target.currentAttack = null;
       target.pendingEnemyAttack = null;
+      target.pendingLandingSlam = false;
       target.aiIntent = 'idle';
       target.hyperArmor = false;
-      target.animState = guardBroken || poiseBroken || staggerSec >= 0.28 ? 'stagger' : 'hurt';
+      target.animState =
+        guardBroken || poiseBroken || isCounterHit || staggerSec >= 0.28 ? 'stagger' : 'hurt';
       target.animTime = 0;
-      target.stateTimer = poiseBroken ? 0.68 : guardBroken ? 0.56 : staggerSec;
+      target.stateTimer = staminaGuardBroken
+        ? 0.78
+        : poiseBroken
+        ? 0.68
+        : guardBroken
+        ? 0.58
+        : isCounterHit
+        ? Math.max(0.38, staggerSec * 1.2)
+        : staggerSec;
       target.vx = attackerFacing * knockbackX;
       if (knockbackY < -100 && target.y >= GROUND_Y - 2) {
         target.vy = knockbackY * 0.65;
       }
-      if (!target.isPlayer) {
+      if (target.isPlayer) {
+        // Brief post-hurt grace (0.20s) prevents same-frame multi-enemy instant-deletes,
+        // while keeping combos/hazards/follow-ups dangerous
+        target.iframeTimer = Math.max(target.iframeTimer, 0.2);
+        if (staminaGuardBroken) {
+          target.vulnerabilityTimer = Math.max(target.vulnerabilityTimer, 0.85);
+        }
+      } else {
         target.consecutiveHurtHits += 1;
       }
       if (poiseBroken) {
@@ -802,16 +850,17 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
         target.vulnerabilityTimer = Math.max(target.vulnerabilityTimer, 0.9);
         spawnFloatingText(sim, target.x, target.y - 122, 'POISE BROKEN!', '#FBBF24', 1.12);
       }
-    } else if (poiseBroken && target.hyperArmor) {
-      // Heavy/Special stripped hyper-armor poise!
+    } else if (poiseBroken) {
+      // Heavy/Special stripped enemy hyper-armor or windup poise!
       target.currentAttack = null;
       target.pendingEnemyAttack = null;
+      target.pendingLandingSlam = false;
       target.aiIntent = 'idle';
       target.hyperArmor = false;
       target.poiseHealth = target.maxPoise;
       target.animState = 'stagger';
       target.animTime = 0;
-      target.stateTimer = 0.72;
+      target.stateTimer = target.isBoss ? 0.52 : 0.72;
       target.vulnerabilityTimer = Math.max(target.vulnerabilityTimer, 0.95);
       target.vx = attackerFacing * knockbackX * 0.8;
       spawnFloatingText(sim, target.x, target.y - 122, 'POISE BROKEN!', '#FBBF24', 1.15);
@@ -823,7 +872,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
     isCrit || breaksGuard || isPunish || isCounterHit ? 7.5 : 3.5
   );
   if (isCrit || breaksGuard || isPunish || isCounterHit) {
-    sim.hitStopTimer = 0.04;
+    sim.hitStopTimer = 0.038;
   }
 
   spawnHitParticles(
@@ -869,17 +918,18 @@ export function startPlayerAttack(
   p.currentAttack = spec;
   p.attackElapsed = 0;
   p.attackHitIds.clear();
+  p.currentAttackLanded = false;
   p.animState = spec.animState;
   p.animTime = 0;
   p.stamina = Math.max(0, p.stamina - scaledStamina);
-  p.staminaRegenDelay = 0.54;
+  p.staminaRegenDelay = 0.62;
   p.vx = p.facing * spec.lungeVx;
   p.queuedNextLight = false;
   sim.metrics.playerAttacksAttempted += 1;
 
-  if (spec.kind.startsWith('light_')) {
+  if (spec.kind.startsWith('light_') || spec.kind === 'heavy') {
     sim.playerLightSpamCount += 1;
-    sim.playerSpamDecayTimer = 1.5;
+    sim.playerSpamDecayTimer = 1.6;
   } else {
     sim.playerLightSpamCount = 0;
   }
@@ -945,6 +995,7 @@ export function stepFighterPhysics(f: FighterEntity, dt: number): void {
   if (f.iframeTimer > 0) f.iframeTimer = Math.max(0, Math.min(0.32, f.iframeTimer - dt));
   if (f.specialCooldown > 0) f.specialCooldown = Math.max(0, f.specialCooldown - dt);
   if (f.dodgeCooldown > 0) f.dodgeCooldown = Math.max(0, f.dodgeCooldown - dt);
+  if (f.comboCooldownTimer > 0) f.comboCooldownTimer = Math.max(0, f.comboCooldownTimer - dt);
   if (f.staminaRegenDelay > 0) f.staminaRegenDelay = Math.max(0, f.staminaRegenDelay - dt);
   if (f.parryLockoutTimer > 0) f.parryLockoutTimer = Math.max(0, f.parryLockoutTimer - dt);
 
@@ -1060,9 +1111,24 @@ export function stepArenaSimulation(params: {
       p.stamina = Math.min(p.maxStamina, p.stamina + profile.staminaRegenPerSec * dt);
     }
 
-    // Track parry lockout if block was released quickly
-    if (p.animState === 'block' && !input.held.block && p.blockStartTimer < 0.25) {
-      p.parryLockoutTimer = 0.45;
+    // Track parry lockout on unrewarded block release so tapping block cannot spam infinite parries
+    if (p.animState === 'block' && !input.held.block && p.blockStartTimer >= 0) {
+      p.parryLockoutTimer = 0.36;
+    }
+
+    // Allow responsive guard-cancel out of light/jump/crouch recovery frames (startup & active stay committed)
+    if (
+      p.currentAttack &&
+      input.held.block &&
+      p.y >= GROUND_Y - 1 &&
+      p.stamina >= 4 &&
+      (p.currentAttack.kind.startsWith('light_') ||
+        p.currentAttack.kind === 'jump_attack' ||
+        p.currentAttack.kind === 'crouch_attack') &&
+      p.attackElapsed >= p.currentAttack.startupSec + p.currentAttack.activeSec + 0.03
+    ) {
+      p.currentAttack = null;
+      p.queuedNextLight = false;
     }
 
     const isGrounded = p.y >= GROUND_Y - 1;
@@ -1101,15 +1167,20 @@ export function stepArenaSimulation(params: {
       }
     }
 
-    // Dodge cancel rules: allowed from idle/walk/run/block/crouch or LATE recovery (>0.12s after active end)
-    // Heavy & Special startups/active frames CANNOT be free-canceled!
+    // Dodge cancel rules: disallowed during startup/active frames; light/aerial recovery can dodge-cancel cleanly
+    const isLightOrQuickAtk =
+      p.currentAttack !== null &&
+      (p.currentAttack.kind.startsWith('light_') ||
+        p.currentAttack.kind === 'jump_attack' ||
+        p.currentAttack.kind === 'crouch_attack');
     const dodgeAllowedDuringAttack =
       !p.currentAttack ||
-      (p.currentAttack.kind.startsWith('light_') &&
-        p.attackElapsed >= p.currentAttack.startupSec + p.currentAttack.activeSec) ||
-      p.attackElapsed >= p.currentAttack.startupSec + p.currentAttack.activeSec + 0.14;
+      p.attackElapsed >=
+        p.currentAttack.startupSec +
+          p.currentAttack.activeSec +
+          (isLightOrQuickAtk ? 0.02 : 0.12);
 
-    const dodgeCost = Math.round(18 * diffCfg.playerStaminaCostMult);
+    const dodgeCost = Math.round(16 * diffCfg.playerStaminaCostMult);
     if (
       input.justPressed.has('dodge') &&
       dodgeAllowedDuringAttack &&
@@ -1121,11 +1192,11 @@ export function stepArenaSimulation(params: {
     ) {
       p.currentAttack = null;
       p.stamina = Math.max(0, p.stamina - dodgeCost);
-      p.staminaRegenDelay = 0.52;
+      p.staminaRegenDelay = 0.42;
       p.dodgeCooldown = profile.dodgeCooldownSec;
       p.iframeTimer = profile.dodgeIframesSec;
       p.animState = 'dodge';
-      p.stateTimer = 0.28;
+      p.stateTimer = 0.34;
       p.blockStartTimer = 0;
       sim.playerLightSpamCount = 0;
       sim.metrics.dodgesAttempted += 1;
@@ -1140,14 +1211,23 @@ export function stepArenaSimulation(params: {
       p.facing = moveDir;
       p.vx = moveDir * profile.dodgeSpeed;
       combatAudio.playDodge();
+    } else if (
+      input.justPressed.has('dodge') &&
+      dodgeAllowedDuringAttack &&
+      p.dodgeCooldown <= 0 &&
+      p.stamina < dodgeCost &&
+      p.animState !== 'dodge'
+    ) {
+      spawnFloatingText(sim, p.x, p.y - 110, 'LOW STAMINA!', '#94A3B8', 0.85);
     }
 
-    // Queue next combo hit only after active window begins
+    // Queue next combo hit only after active window begins (and not after finisher)
     if (
       input.justPressed.has('lightAttack') &&
       p.currentAttack &&
       p.currentAttack.kind.startsWith('light_') &&
-      p.attackElapsed >= p.currentAttack.startupSec
+      p.comboStep < profile.weapon.comboMax &&
+      p.attackElapsed >= p.currentAttack.startupSec + 0.02
     ) {
       p.queuedNextLight = true;
     }
@@ -1155,15 +1235,15 @@ export function stepArenaSimulation(params: {
     if (canAct) {
       const blocking = input.held.block && isGrounded && p.stamina >= 4;
       const crouching = input.held.crouch && isGrounded && !blocking;
-      const specialCost = Math.round(30 * diffCfg.playerStaminaCostMult);
+      const specialCost = Math.round(26 * diffCfg.playerStaminaCostMult);
       const heavyCost = Math.round(24 * diffCfg.playerStaminaCostMult);
-      const lightCost = Math.round(10 * diffCfg.playerStaminaCostMult);
+      const lightCost = Math.round(9 * diffCfg.playerStaminaCostMult);
 
       if (input.justPressed.has('specialAttack') && p.specialCooldown <= 0 && p.stamina >= specialCost) {
         startPlayerAttack(sim, profile, diffCfg, buildPlayerAttack(sim, profile, 'special'));
-      } else if (input.justPressed.has('heavyAttack') && p.stamina >= heavyCost) {
+      } else if (input.justPressed.has('heavyAttack') && p.comboCooldownTimer <= 0 && p.stamina >= heavyCost) {
         startPlayerAttack(sim, profile, diffCfg, buildPlayerAttack(sim, profile, 'heavy'));
-      } else if (input.justPressed.has('lightAttack') && p.stamina >= lightCost) {
+      } else if (input.justPressed.has('lightAttack') && p.comboCooldownTimer <= 0 && p.stamina >= lightCost) {
         if (!isGrounded) {
           startPlayerAttack(sim, profile, diffCfg, buildPlayerAttack(sim, profile, 'jump'));
         } else if (crouching) {
@@ -1183,12 +1263,13 @@ export function stepArenaSimulation(params: {
       } else if (blocking) {
         if (p.animState !== 'block') {
           p.blockStartTimer = 0;
-        } else {
+          p.stamina = Math.max(0, p.stamina - 3 * diffCfg.playerStaminaCostMult);
+        } else if (p.blockStartTimer >= 0) {
           p.blockStartTimer += dt;
         }
         p.animState = 'block';
-        p.stamina = Math.max(0, p.stamina - 10 * diffCfg.playerStaminaCostMult * dt);
-        p.staminaRegenDelay = 0.45;
+        p.stamina = Math.max(0, p.stamina - 6 * diffCfg.playerStaminaCostMult * dt);
+        p.staminaRegenDelay = 0.42;
         p.vx *= Math.pow(0.04, dt);
       } else if (crouching) {
         p.blockStartTimer = 0;
@@ -1213,7 +1294,10 @@ export function stepArenaSimulation(params: {
           if (isGrounded && Math.abs(p.vx) < 15) p.animState = 'idle';
         }
 
-        if ((input.justPressed.has('jump') || input.held.jump) && isGrounded) {
+        const jumpCost = Math.round(8 * diffCfg.playerStaminaCostMult);
+        if ((input.justPressed.has('jump') || input.held.jump) && isGrounded && p.stamina >= jumpCost) {
+          p.stamina = Math.max(0, p.stamina - jumpCost);
+          p.staminaRegenDelay = 0.4;
           p.vy = profile.jumpVelocity;
           p.y -= 2;
           p.animState = 'jump';
@@ -1245,7 +1329,27 @@ export function stepArenaSimulation(params: {
       sim.metrics.enemyAttacksAttempted += 1;
     }
     f.attackElapsed += dt;
-    f.vx *= Math.pow(0.18, dt);
+    // Prevent melee lunges from ghosting through a grounded non-dodging opponent
+    if (f.attackElapsed < atk.startupSec + atk.activeSec) {
+      if (!f.isPlayer && p.animState !== 'dodge' && p.y >= GROUND_Y - 12) {
+        const distToPlayer = p.x - f.x;
+        if (Math.sign(distToPlayer) === f.facing && Math.abs(distToPlayer) < 44 && Math.sign(f.vx) === f.facing) {
+          f.vx = 0;
+        }
+      } else if (f.isPlayer) {
+        for (const e of sim.enemies) {
+          if (e.hp <= 0 || e.animState === 'dodge' || e.y < GROUND_Y - 12) continue;
+          const distToEnemy = e.x - f.x;
+          if (Math.sign(distToEnemy) === f.facing && Math.abs(distToEnemy) < 42 && Math.sign(f.vx) === f.facing) {
+            f.vx = 0;
+            break;
+          }
+        }
+      }
+    }
+    // Allow forward lunge momentum during startup, then brake sharply during active/recovery
+    const dragPow = f.attackElapsed < atk.startupSec * 0.55 ? 0.38 : 0.1;
+    f.vx *= Math.pow(dragPow, dt);
 
     const activeStart = atk.startupSec;
     const activeEnd = atk.startupSec + atk.activeSec;
@@ -1267,7 +1371,7 @@ export function stepArenaSimulation(params: {
             attackerFacing: f.facing,
             attackerIsPlayer: f.isPlayer,
             target: t,
-            rawDamage,
+            rawDamage: rawDmg,
             poiseDamage: atk.poiseDamage,
             breaksGuard: atk.breaksGuard,
             knockbackX: atk.knockbackX,
@@ -1281,17 +1385,45 @@ export function stepArenaSimulation(params: {
       }
     }
 
+    if (f.attackElapsed > activeEnd && !f.isPlayer) {
+      if (atk.kind === 'special' || atk.kind === 'heavy' || !f.currentAttackLanded) {
+        f.vulnerabilityTimer = Math.max(
+          f.vulnerabilityTimer,
+          atk.kind === 'special' ? 0.55 : 0.35
+        );
+      }
+    }
+
     if (f.attackElapsed >= totalDur) {
       const wasLight = atk.kind.startsWith('light_');
+      const wasFinisher =
+        atk.kind === 'light_4' ||
+        (atk.kind === 'light_3' && profile.weapon.comboMax <= 3);
+      const whiffed = !f.currentAttackLanded;
       f.currentAttack = null;
       f.hyperArmor = false;
       f.aiIntent = 'idle';
       const nextStep = (p.comboStep % profile.weapon.comboMax) + 1;
-      const nextLightCost = Math.round((nextStep === profile.weapon.comboMax ? 13 : 10) * diffCfg.playerStaminaCostMult);
+      const nextLightCost = Math.round(
+        (nextStep === profile.weapon.comboMax ? 13 : nextStep === 2 ? 10 : 9) *
+          diffCfg.playerStaminaCostMult
+      );
+
+      if (!f.isPlayer) {
+        // Real post-recovery punish window after Heavy / Special / whiffed swings!
+        if (atk.kind === 'special') {
+          f.vulnerabilityTimer = Math.max(f.vulnerabilityTimer, f.isBoss && f.phase === 3 ? 0.95 : 0.82);
+        } else if (atk.kind === 'heavy' || f.archetype === 'heavy_brute') {
+          f.vulnerabilityTimer = Math.max(f.vulnerabilityTimer, 0.72);
+        } else if (whiffed) {
+          f.vulnerabilityTimer = Math.max(f.vulnerabilityTimer, 0.48);
+        }
+      }
 
       if (
         f.isPlayer &&
         wasLight &&
+        !wasFinisher &&
         f.queuedNextLight &&
         f.stamina >= nextLightCost &&
         sim.outcomePhase === 'fighting'
@@ -1300,6 +1432,11 @@ export function stepArenaSimulation(params: {
         p.comboQueueTimer = 0.72;
         startPlayerAttack(sim, profile, diffCfg, buildPlayerAttack(sim, profile, 'light'));
       } else {
+        if (f.isPlayer && (wasFinisher || atk.kind === 'heavy')) {
+          const spd = 1 / profile.weapon.speedMult;
+          f.comboCooldownTimer = (wasFinisher ? 0.28 : 0.24) * spd;
+          if (wasFinisher) p.comboStep = 0;
+        }
         f.animState = f.y < GROUND_Y - 1 ? 'fall' : 'idle';
       }
     }
@@ -1453,6 +1590,50 @@ export function stepArenaSimulation(params: {
       });
     }
     stepFighterPhysics(enemy, dt);
+    // Boss Leap Slam real landing shockwave & melee slam hitbox!
+    if (enemy.isBoss && enemy.pendingLandingSlam && enemy.hp > 0 && enemy.y >= GROUND_Y - 1) {
+      enemy.pendingLandingSlam = false;
+      enemy.vulnerabilityTimer = Math.max(enemy.vulnerabilityTimer, 0.52);
+      enemy.attackCooldownTimer = Math.max(enemy.attackCooldownTimer, 0.65);
+      sim.shakeIntensity = Math.max(sim.shakeIntensity, 10);
+      spawnHitParticles(sim, enemy.x, GROUND_Y - 10, enemy.eyeHex, 18);
+      if (sim.outcomePhase === 'fighting' && p.hp > 0 && Math.abs(p.x - enemy.x) <= 132 && p.y >= GROUND_Y - 26) {
+        sim.metrics.enemyAttacksAttempted += 1;
+        applyHitToTarget({
+          sim,
+          profile,
+          attacker: enemy,
+          attackerFacing: p.x >= enemy.x ? 1 : -1,
+          attackerIsPlayer: false,
+          target: p,
+          rawDamage: Math.round(enemy.atk * (enemy.phase === 3 ? 1.38 : 1.2)),
+          poiseDamage: 48,
+          breaksGuard: true,
+          knockbackX: 250,
+          knockbackY: -170,
+          staggerSec: 0.3,
+          trailColor: enemy.eyeHex,
+          isUnblockable: false,
+          isMelee: true,
+        });
+      }
+      sim.hazards.push({
+        id: `haz_leap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        sourceId: enemy.id,
+        x: Math.max(80, Math.min(ARENA_WIDTH - 80, enemy.x)),
+        y: GROUND_Y,
+        radius: 105,
+        damage: Math.round(enemy.atk * 1.18),
+        warningSec: 0.42,
+        elapsedSec: 0,
+        activeSec: 0.24,
+        detonated: false,
+        breaksGuard: true,
+        groundOnly: true,
+        color: enemy.rimHex,
+        label: 'LEAP SHOCKWAVE',
+      });
+    }
   }
   separateEnemies(sim.enemies, dt);
   stepFighterPhysics(p, dt);

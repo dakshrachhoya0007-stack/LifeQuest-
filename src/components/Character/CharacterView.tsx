@@ -5,6 +5,12 @@ import { useGame } from '../../context/GameContext';
 import { getHeroById, RPG_ATTRIBUTE_META } from '../../data/heroesData';
 import { getHeroArtwork } from '../../assets/images';
 import {
+  CONSTELLATION_BRANCHES,
+  CONSTELLATION_NODES,
+  buildConstellationProgressSummary,
+} from '../../data/constellationSkillTree';
+import { ConstellationGlyphIcon } from '../SkillTree/ConstellationGlyphs';
+import {
   EXERCISE_COUNTER_CATALOG,
   reconcileExerciseCounters,
   summarizeSeparateExerciseCounters,
@@ -113,7 +119,6 @@ export const CharacterView: React.FC = () => {
     identityState?.lifetimeStats.totalPersonalRecords ??
     0;
   const authoritativeRivalWins =
-    rivalsState?.profile?.wins ??
     rivalsState?.stats?.wins ??
     identityState?.lifetimeStats.rivalryWins ??
     0;
@@ -166,8 +171,28 @@ export const CharacterView: React.FC = () => {
     10 + Math.round(rpgAttributes.agility * 0.25) + (critBuff ? critBuff.effectValue : 0)
   );
 
+  const constellationSummary = React.useMemo(() => {
+    if (skillTreeState?.constellation) return skillTreeState.constellation;
+    return buildConstellationProgressSummary({
+      attributes: skillTreeState.attributes,
+      claimedMilestoneIds: skillTreeState.claimedMilestoneIds,
+      nodeLevels: {},
+      spentSkillPoints: 0,
+      recentTransactions: [],
+    });
+  }, [skillTreeState]);
+
+  const unlockedConstellationNodes = React.useMemo(
+    () =>
+      CONSTELLATION_NODES.filter(n => (constellationSummary.nodeLevels[n.id] || 0) >= 1).map(n => ({
+        node: n,
+        level: constellationSummary.nodeLevels[n.id] || 1,
+      })),
+    [constellationSummary.nodeLevels]
+  );
+
   const unlockedSkillNodesCount = Math.max(
-    skillTreeState?.unlockedNodeIds?.length || 0,
+    constellationSummary.unlockedNodeCount + (skillTreeState?.unlockedNodeIds?.length || 0),
     lifetime?.skillNodesUnlocked ?? 0
   );
 
@@ -880,6 +905,138 @@ export const CharacterView: React.FC = () => {
                     );
                   })}
                 </div>
+              </section>
+            </RpgScrollReveal>
+
+            {/* 4. LIVING CONSTELLATION MASTERY — Active Constellation Skills & Keystones */}
+            <RpgScrollReveal>
+              <section className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-[#2D2448]">
+                  <div>
+                    <h3 className="font-['Cinzel'] font-bold text-base sm:text-lg text-[#F2F7FF] flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#D6A84B]" />
+                      Living Constellation Mastery
+                    </h3>
+                    <p className="text-xs text-[#94A8C7] mt-0.5 tabular-nums">
+                      {constellationSummary.unlockedNodeCount} / {constellationSummary.totalNodeCount} Stars Awakened
+                      <span className="mx-1.5 text-[#647A9E]" aria-hidden="true">·</span>
+                      {constellationSummary.totalRanksEarned} / {constellationSummary.totalPossibleRanks} Ranks
+                      <span className="mx-1.5 text-[#647A9E]" aria-hidden="true">·</span>
+                      <span className="text-[#D6A84B] font-semibold">
+                        {constellationSummary.availableSkillPoints} Skill Points Available
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('skill-tree')}
+                    className="lq-btn lq-btn-secondary px-3.5 py-2 rounded-xl text-xs font-['Cinzel'] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    Explore Constellation
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#D6A84B]" />
+                  </button>
+                </div>
+
+                {/* 4 Branch Summary Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {CONSTELLATION_BRANCHES.map(branch => {
+                    const bp = constellationSummary.branchProgress[branch.id];
+                    return (
+                      <div
+                        key={branch.id}
+                        className="lq-surface rounded-2xl p-4 border border-[#251F3E] space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span
+                            className="font-['Cinzel'] font-bold uppercase tracking-wider"
+                            style={{ color: branch.primaryHex }}
+                          >
+                            {branch.name}
+                          </span>
+                          <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                            {bp.unlockedCount}/{bp.totalCount}
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#090812] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                              width: `${bp.completionPercent}%`,
+                              backgroundColor: branch.primaryHex,
+                            }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-mono text-[#94A8C7] tabular-nums">
+                          <span>{bp.earnedRanks}/{bp.maxRanks} Ranks</span>
+                          <span style={{ color: bp.milestoneUnlocked ? '#D6A84B' : '#94A8C7' }}>
+                            {bp.milestoneUnlocked ? 'Keystone Complete' : `${bp.completionPercent}%`}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Unlocked Constellation Abilities */}
+                {unlockedConstellationNodes.length === 0 ? (
+                  <div className="lq-surface rounded-2xl p-5 border border-[#251F3E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="text-xs text-[#94A8C7]">
+                      You have <strong className="text-[#D6A84B]">{constellationSummary.availableSkillPoints} Skill Points</strong> ready to invest in your Living Constellation. Awaken your first star to unlock passive RPG benefits and Mastery Titles.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('skill-tree')}
+                      className="lq-btn lq-btn-gold px-4 py-2 text-xs font-['Cinzel'] font-bold uppercase tracking-wider shrink-0 cursor-pointer"
+                    >
+                      Awaken First Star
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {unlockedConstellationNodes.map(({ node, level }) => {
+                      const branch = CONSTELLATION_BRANCHES.find(b => b.id === node.branchId)!;
+                      const activeEffect =
+                        node.benefitsPerLevel[Math.min(node.benefitsPerLevel.length - 1, level - 1)] ||
+                        node.benefitsPerLevel[0];
+                      return (
+                        <div
+                          key={node.id}
+                          className="lq-surface rounded-2xl p-4 border border-[#251F3E] flex items-start gap-3"
+                        >
+                          <div
+                            className="w-10 h-10 rounded-xl shrink-0 bg-[#090812] border flex items-center justify-center"
+                            style={{
+                              borderColor: `${branch.primaryHex}66`,
+                              color: level >= node.maxLevel ? '#D6A84B' : branch.primaryHex,
+                            }}
+                          >
+                            <ConstellationGlyphIcon glyph={node.glyph} className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase">
+                              <span style={{ color: branch.primaryHex }}>{branch.name}</span>
+                              <span className="text-[#D6A84B] font-bold tabular-nums">
+                                Lv.{level}/{node.maxLevel}
+                              </span>
+                            </div>
+                            <div className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] truncate mt-0.5">
+                              {node.name}
+                            </div>
+                            <div className="text-[11px] text-[#34D399] font-medium mt-0.5">
+                              {activeEffect}
+                            </div>
+                            {node.isMilestone && (
+                              <div className="text-[10px] text-[#D6A84B] font-semibold mt-1 inline-flex items-center gap-1">
+                                <Crown className="w-3 h-3" />
+                                Keystone · {node.masteryTitle}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             </RpgScrollReveal>
           </div>
