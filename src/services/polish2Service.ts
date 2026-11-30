@@ -470,6 +470,7 @@ export const claimSeasonMilestoneServer = async (
 ): Promise<{
   ok: boolean;
   rewardLabel?: string;
+  rewardGold?: number;
   wallet?: PlayerWalletState;
   data?: PlayerSeasonStateResponse;
   error?: string;
@@ -488,6 +489,7 @@ export const claimSeasonMilestoneServer = async (
     return {
       ok: true,
       rewardLabel: parsed.data.rewardLabel,
+      rewardGold: typeof parsed.data.rewardGold === 'number' ? parsed.data.rewardGold : 0,
       wallet: parsed.data.wallet,
       data: parsed.data as PlayerSeasonStateResponse,
     };

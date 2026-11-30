@@ -696,6 +696,32 @@ export function createAaaEconomyCardsService(
       res.json({ success: true, wallet });
     });
 
+    app.post('/api/economy/ack-profile-gold', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const rawGold = Number(req.body?.profileGold);
+      if (!Number.isFinite(rawGold) || rawGold < 0) {
+        res.status(400).json({ success: false, error: 'Invalid profileGold value.' });
+        return;
+      }
+      const safeBaseline = Math.max(0, Math.min(1000000, Math.round(rawGold)));
+      const wallet = await withLock(() => {
+        const ledger = readLedger();
+        const w = ensureWallet(ledger, auth.userId!);
+        w.initializedFromClient = true;
+        w.lastSyncedProfileGold =
+          typeof w.lastSyncedProfileGold === 'number'
+            ? Math.max(w.lastSyncedProfileGold, safeBaseline)
+            : safeBaseline;
+        writeLedger(ledger);
+        return toWalletResponse(auth.userId!, w);
+      });
+      res.json({ success: true, wallet });
+    });
+
     // --- COLLECTIBLE CARDS ROUTES ---
     app.get('/api/cards/state', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req);

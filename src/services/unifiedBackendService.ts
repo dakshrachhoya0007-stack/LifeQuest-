@@ -537,10 +537,33 @@ export const resetWaterDailyServer = async (
   }
 };
 
+export const fetchClaimsStateServer = async (
+  userId: string,
+  timezone?: string
+): Promise<{
+  success: boolean;
+  currentDailyPeriod?: string;
+  currentWeeklyPeriod?: string;
+  questClaims?: any[];
+  dynamicClaims?: any[];
+  achievementClaims?: any[];
+} | null> => {
+  try {
+    const qs = timezone ? `?timezone=${encodeURIComponent(timezone)}` : '';
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const httpRes = await fetchWithTimeout(`/api/quests/claims-state${qs}`, { headers });
+    const payload = await httpRes.json().catch(() => null);
+    return payload && payload.success ? payload : null;
+  } catch {
+    return null;
+  }
+};
+
 export const claimQuestServer = async (
   questId: string,
   periodKey?: string,
-  userId?: string
+  userId?: string,
+  timezone?: string
 ): Promise<RpcResult<any>> => {
   const res = await callRpc<any>('rpc_claim_quest', {
     p_quest_id: questId,
@@ -549,12 +572,25 @@ export const claimQuestServer = async (
   if (res.ok && res.data?.success !== false) {
     return res;
   }
+  if (getSupabase() && !res.schemaMissing) {
+    const errMsg = res.data?.error || res.error || 'Could not claim quest.';
+    return {
+      ok: false,
+      error: errMsg,
+      data: {
+        ...(res.data || {}),
+        alreadyClaimed:
+          Boolean(res.data?.alreadyClaimed) ||
+          String(errMsg).toLowerCase().includes('already claimed'),
+      },
+    };
+  }
   try {
     const headers = await getLifequestAuthHeaders(userId, true);
     const httpRes = await fetchWithTimeout('/api/quests/claim', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ questId, periodKey }),
+      body: JSON.stringify({ questId, periodKey, timezone: timezone || getUserTimezone() }),
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
@@ -583,6 +619,19 @@ export const claimAchievementServer = async (
   const res = await callRpc<any>('rpc_claim_achievement', { p_achievement_id: achievementId });
   if (res.ok && res.data?.success !== false) {
     return res;
+  }
+  if (getSupabase() && !res.schemaMissing) {
+    const errMsg = res.data?.error || res.error || 'Could not claim achievement.';
+    return {
+      ok: false,
+      error: errMsg,
+      data: {
+        ...(res.data || {}),
+        alreadyClaimed:
+          Boolean(res.data?.alreadyClaimed) ||
+          String(errMsg).toLowerCase().includes('already claimed'),
+      },
+    };
   }
   try {
     const headers = await getLifequestAuthHeaders(userId, true);
@@ -1597,7 +1646,7 @@ export const updateDynamicQuestProgressServer = (
 export const claimDynamicQuestServer = async (
   questId: string,
   periodKey: string,
-  meta?: { userId?: string; title?: string; playerXpReward?: number; goldReward?: number }
+  meta?: { userId?: string; title?: string; playerXpReward?: number; goldReward?: number; timezone?: string }
 ): Promise<RpcResult<any>> => {
   const res = await callRpc<any>('rpc_claim_dynamic_quest', {
     p_quest_id: questId,
@@ -1605,6 +1654,19 @@ export const claimDynamicQuestServer = async (
   });
   if (res.ok && res.data?.success !== false) {
     return res;
+  }
+  if (getSupabase() && !res.schemaMissing) {
+    const errMsg = res.data?.error || res.error || 'Could not claim daily quest.';
+    return {
+      ok: false,
+      error: errMsg,
+      data: {
+        ...(res.data || {}),
+        alreadyClaimed:
+          Boolean(res.data?.alreadyClaimed) ||
+          String(errMsg).toLowerCase().includes('already claimed'),
+      },
+    };
   }
   try {
     const headers = await getLifequestAuthHeaders(meta?.userId, true);
@@ -1617,6 +1679,7 @@ export const claimDynamicQuestServer = async (
         title: meta?.title,
         playerXpReward: meta?.playerXpReward,
         goldReward: meta?.goldReward,
+        timezone: meta?.timezone || getUserTimezone(),
       }),
     });
     const payload = await httpRes.json().catch(() => ({}));
@@ -2324,6 +2387,51 @@ export const enforceDirectoryPrivacyServer = async (
     return entries;
   }
 };
+
+export const syncDungeonProgressToSupabaseServer = async (params: {
+  eventKey: string;
+  eventType: 'entry' | 'victory';
+  dungeonLevel: number;
+  totalWins: number;
+  highestCleared: number;
+  xpAwarded?: number;
+  goldAwarded?: number;
+  label?: string;
+}): Promise<RpcResult<any>> => {
+  if (!getSupabase()) {
+    return { ok: false, schemaMissing: true, error: 'Supabase not configured' };
+  }
+  return callRpc<any>('rpc_sync_dungeon_state', {
+    p_event_key: params.eventKey,
+    p_event_type: params.eventType,
+    p_dungeon_level: params.dungeonLevel,
+    p_total_wins: params.totalWins,
+    p_highest_cleared: params.highestCleared,
+    p_xp_awarded: params.xpAwarded ?? 0,
+    p_gold_awarded: params.goldAwarded ?? 0,
+    p_label: params.label ?? 'Dungeon Victory',
+  });
+};
+
+export const syncExternalActivityRewardToSupabaseServer = async (params: {
+  sourceType: 'weekly_boss_reward' | 'community_milestone' | 'season_milestone_gold';
+  rewardKey: string;
+  xpAwarded?: number;
+  goldAwarded?: number;
+  label?: string;
+}): Promise<RpcResult<any>> => {
+  if (!getSupabase()) {
+    return { ok: false, schemaMissing: true, error: 'Supabase not configured' };
+  }
+  return callRpc<any>('rpc_claim_external_activity_reward', {
+    p_source_type: params.sourceType,
+    p_reward_key: params.rewardKey,
+    p_xp_awarded: params.xpAwarded ?? 0,
+    p_gold_awarded: params.goldAwarded ?? 0,
+    p_label: params.label ?? 'Realm Reward',
+  });
+};
+
 
 
 

@@ -102,20 +102,63 @@ export const createEmptyQuestsLedger = (): QuestsClaimsLedgerFile => ({
   achievementClaimsByUser: {},
 });
 
-export function resolveServerPeriodKey(questType: 'daily' | 'weekly' | 'special', requestedPeriodKey?: string): string {
+const getDatePartsInTz = (date: Date, timeZone?: string): { year: number; month: number; day: number } => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone || 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const y = Number(parts.find(p => p.type === 'year')?.value || date.getUTCFullYear());
+    const m = Number(parts.find(p => p.type === 'month')?.value || date.getUTCMonth() + 1);
+    const d = Number(parts.find(p => p.type === 'day')?.value || date.getUTCDate());
+    return { year: y, month: m, day: d };
+  } catch {
+    return {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate(),
+    };
+  }
+};
+
+export function resolveServerPeriodKey(
+  questType: 'daily' | 'weekly' | 'special' | 'once',
+  requestedPeriodKey?: string,
+  timezone?: string
+): string {
+  if (questType === 'special' || questType === 'once') return 'once';
   const clean = String(requestedPeriodKey || '').trim();
-  if (clean && /^[a-zA-Z0-9_-]{3,40}$/.test(clean)) return clean;
-  if (questType === 'special') return 'special';
-  const now = new Date();
+  if (clean && /^[a-zA-Z0-9_-]{3,40}$/.test(clean)) {
+    return clean === 'special' ? 'once' : clean;
+  }
+  const { year, month, day } = getDatePartsInTz(new Date(), timezone);
   if (questType === 'weekly') {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const d = new Date(Date.UTC(year, month - 1, day));
     const dayNum = d.getUTCDay() || 7;
     d.setUTCDate(d.getUTCDate() + 4 - dayNum);
     const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
     const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
     return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
   }
-  return now.toISOString().slice(0, 10);
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function isQuestClaimMatchingPeriod(
+  claim: Pick<QuestClaimRecord, 'questId' | 'periodKey'>,
+  questType: 'daily' | 'weekly' | 'special' | 'once',
+  currentDailyPeriod: string,
+  currentWeeklyPeriod: string
+): boolean {
+  const pk = claim.periodKey === 'special' ? 'once' : claim.periodKey;
+  if (questType === 'special' || questType === 'once') {
+    return pk === 'once';
+  }
+  if (questType === 'weekly') {
+    return pk === currentWeeklyPeriod;
+  }
+  return pk === currentDailyPeriod;
 }
 
 export function createQuestsClaimService(
@@ -174,10 +217,19 @@ export function createQuestsClaimService(
         res.status(auth.status || 401).json({ success: false, error: auth.error });
         return;
       }
+      const timezone = typeof req.query.timezone === 'string' ? req.query.timezone : undefined;
+      const currentDailyPeriod = resolveServerPeriodKey('daily', undefined, timezone);
+      const currentWeeklyPeriod = resolveServerPeriodKey('weekly', undefined, timezone);
       const data = await withLock(() => {
         const ledger = readLedger();
+        const rawClaims = Object.values(ledger.questClaimsByUser[auth.userId!] || {}).map(c => ({
+          ...c,
+          periodKey: c.periodKey === 'special' ? 'once' : c.periodKey,
+        }));
         return {
-          questClaims: Object.values(ledger.questClaimsByUser[auth.userId!] || {}),
+          currentDailyPeriod,
+          currentWeeklyPeriod,
+          questClaims: rawClaims,
           dynamicClaims: Object.values(ledger.dynamicClaimsByUser[auth.userId!] || {}),
           achievementClaims: Object.values(ledger.achievementClaimsByUser[auth.userId!] || {}),
         };
@@ -204,7 +256,8 @@ export function createQuestsClaimService(
         return;
       }
 
-      const periodKey = resolveServerPeriodKey(spec.questType, body.periodKey);
+      const timezone = typeof body.timezone === 'string' ? body.timezone : undefined;
+      const periodKey = resolveServerPeriodKey(spec.questType, body.periodKey, timezone);
       const claimKey = `${questId}:${periodKey}`;
 
       const outcome = await withLock(() => {
@@ -212,7 +265,11 @@ export function createQuestsClaimService(
         if (!ledger.questClaimsByUser[auth.userId!]) {
           ledger.questClaimsByUser[auth.userId!] = {};
         }
-        const existing = ledger.questClaimsByUser[auth.userId!][claimKey];
+        const existing =
+          ledger.questClaimsByUser[auth.userId!][claimKey] ||
+          (spec.questType === 'special'
+            ? ledger.questClaimsByUser[auth.userId!][`${questId}:special`]
+            : undefined);
         if (existing) {
           return {
             status: 409,
@@ -282,7 +339,8 @@ export function createQuestsClaimService(
         res.status(400).json({ success: false, error: 'Missing dynamic questId.' });
         return;
       }
-      const periodKey = resolveServerPeriodKey('daily', body.periodKey);
+      const timezone = typeof body.timezone === 'string' ? body.timezone : undefined;
+      const periodKey = resolveServerPeriodKey('daily', body.periodKey, timezone);
       const claimKey = `${questId}:${periodKey}`;
       const rewards = clampDynamicQuestReward(body.playerXpReward, body.goldReward);
       const questTitle = String(body.title || 'Daily Activity Quest').trim().slice(0, 80);

@@ -844,6 +844,7 @@ export function createSeasonService(
         if (g.gold && g.gold > 0 && opts?.onGrantGold) {
           await opts.onGrantGold(auth.userId!, g.gold, `Battle Pass ${track === 'elite' ? 'Premium' : 'Free'} Tier`, `${keyBase}:g`);
         }
+        (result.payload as any).rewardGold = g.gold || 0;
       }
 
       if (result.status === 200 && result.notifyInfo && opts?.onSeasonMilestoneReached) {

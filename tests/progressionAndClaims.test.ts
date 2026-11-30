@@ -119,7 +119,7 @@ test('Quest & Achievement reward specs and clamping stay balanced', () => {
   const clampedLow = clampDynamicQuestReward(-10, -5);
   assert.deepEqual(clampedLow, { playerXpReward: 15, goldReward: 15 });
 
-  assert.equal(resolveServerPeriodKey('special', ''), 'special');
+  assert.equal(resolveServerPeriodKey('special', ''), 'once');
   assert.equal(resolveServerPeriodKey('daily', '2026-11-26'), '2026-11-26');
 });
 

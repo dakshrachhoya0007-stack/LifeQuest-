@@ -68,6 +68,25 @@ export const syncInitialWalletGoldServer = async (
   }
 };
 
+export const ackSyncedProfileGoldServer = async (
+  userId: string,
+  profileGold: number
+): Promise<{ ok: boolean; wallet?: PlayerWalletState }> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const res = await fetch('/api/economy/ack-profile-gold', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ profileGold }),
+    });
+    const parsed = await safeJson(res);
+    if (!parsed.ok) return { ok: false };
+    return { ok: true, wallet: parsed.data.wallet };
+  } catch {
+    return { ok: false };
+  }
+};
+
 export const fetchCardsStateServer = async (
   userId: string
 ): Promise<{ ok: boolean; state?: CardsStateResponse; wallet?: PlayerWalletState; error?: string }> => {

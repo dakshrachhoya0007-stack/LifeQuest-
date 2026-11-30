@@ -193,6 +193,7 @@ import {
 } from '../services/expansionService';
 import {
   syncInitialWalletGoldServer,
+  ackSyncedProfileGoldServer,
   fetchCardsStateServer,
   openCardPackServer,
   setFavoriteCardsServer,
@@ -285,8 +286,11 @@ import {
   playDungeonTurnServer,
   resetDungeonBattleServer,
   rivalsDuelRoundServer,
+  fetchClaimsStateServer,
   claimQuestServer,
   claimAchievementServer,
+  syncDungeonProgressToSupabaseServer,
+  syncExternalActivityRewardToSupabaseServer,
   fetchShopCatalogServer,
   purchaseShopItemServer,
   toggleBuffServer,
@@ -333,6 +337,7 @@ import {
   generateDailyQuestReportAiServer,
   fetchPlayerDynamicQuestsServer,
   saveGeneratedDailyQuestsServer,
+  addMentorDailyQuestServer,
   updateDynamicQuestProgressServer,
   claimDynamicQuestServer,
   saveDailyReportServer,
@@ -1409,6 +1414,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAutoAwayRef = useRef<boolean>(false);
   const lastInteractionAtRef = useRef<number>(Date.now());
   const claimingLocksRef = useRef<Set<string>>(new Set());
+  const dynamicQuestSyncRef = useRef<Promise<any> | null>(null);
 
   const updateReclaimHonorObjective = (key: keyof ReclaimHonorQuestState['objectives']) => {
     setReclaimHonorQuest(prev => {
@@ -2530,8 +2536,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
       );
     }
+    const curDailyPeriod = getPeriodKeyForFrequency('daily', tz);
+    const curWeeklyPeriod = getPeriodKeyForFrequency('weekly', tz);
     if (Array.isArray(localSnap?.habits)) setHabits(localSnap.habits);
-    if (Array.isArray(localSnap?.quests)) setQuests(localSnap.quests);
+    if (Array.isArray(localSnap?.quests)) {
+      const savedDailyPeriod = localSnap?.questsPeriodMeta?.dailyPeriodKey;
+      const savedWeeklyPeriod = localSnap?.questsPeriodMeta?.weeklyPeriodKey;
+      setQuests(
+        INITIAL_QUESTS.map(baseQ => {
+          const savedQ = localSnap.quests.find((q: Quest) => q.id === baseQ.id);
+          if (!savedQ) return baseQ;
+          if (baseQ.type === 'daily' && savedDailyPeriod && savedDailyPeriod !== curDailyPeriod) {
+            return { ...baseQ, progress: 0, completed: false, claimed: false };
+          }
+          if (baseQ.type === 'weekly' && savedWeeklyPeriod && savedWeeklyPeriod !== curWeeklyPeriod) {
+            return { ...baseQ, progress: 0, completed: false, claimed: false };
+          }
+          return { ...baseQ, ...savedQ };
+        })
+      );
+    }
     if (Array.isArray(localSnap?.achievements)) setAchievements(localSnap.achievements);
     if (Array.isArray(localSnap?.transactions)) setTransactions(localSnap.transactions);
     if (Array.isArray(localSnap?.dynamicDailyQuests)) setDynamicDailyQuests(localSnap.dynamicDailyQuests);
@@ -2581,11 +2605,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       fetchSeasonStateServer(account.id, 1, 10).catch(() => ({ ok: false as const })),
       fetchHallOfLegendsServer().catch(() => ({ ok: false as const })),
       syncInitialWalletGoldServer(account.id, Number(localSnap?.stats?.gold ?? INITIAL_PLAYER_STATS.gold)).catch(() => ({ ok: false as const })),
-      fetch('/api/quests/claims-state', {
-        headers: { 'x-lifequest-user-id': account.id },
-      })
-        .then(r => r.json())
-        .catch(() => null),
+      fetchClaimsStateServer(account.id, tz).catch(() => null),
       fetchNutritionStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchWorkoutStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchDungeonStateServer(account.id).catch(() => ({ ok: false as const })),
@@ -2679,9 +2699,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setWeeklyBossState((bossRes as any).data);
     }
     if (claimsRes?.success) {
-      const claimedQuestIds = new Set(
-        (claimsRes.questClaims || []).map((c: any) => String(c.questId))
-      );
+      const effectiveDaily = claimsRes.currentDailyPeriod || curDailyPeriod;
+      const effectiveWeekly = claimsRes.currentWeeklyPeriod || curWeeklyPeriod;
+      const activeQuestClaims = (claimsRes.questClaims || []).filter((c: any) => {
+        const qDef = INITIAL_QUESTS.find(item => item.id === String(c.questId));
+        if (!qDef) return false;
+        const pk = c.periodKey === 'special' ? 'once' : String(c.periodKey || '');
+        if (qDef.type === 'special') return pk === 'once';
+        if (qDef.type === 'weekly') return pk === effectiveWeekly;
+        return pk === effectiveDaily;
+      });
+      const claimedQuestIds = new Set(activeQuestClaims.map((c: any) => String(c.questId)));
       const claimedDynamicKeys = new Set(
         (claimsRes.dynamicClaims || []).map((c: any) => `${String(c.questId)}:${String(c.periodKey)}`)
       );
@@ -2690,7 +2718,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
       if (claimedQuestIds.size > 0) {
         setQuests(prev =>
-          prev.map(q => (claimedQuestIds.has(q.id) ? { ...q, claimed: true, completed: true } : q))
+          prev.map(q =>
+            claimedQuestIds.has(q.id)
+              ? { ...q, progress: q.maxProgress, completed: true, claimed: true }
+              : q
+          )
         );
       }
       if (claimedDynamicKeys.size > 0) {
@@ -2704,7 +2736,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (claimedAchIds.size > 0) {
         setAchievements(prev =>
-          prev.map(a => (claimedAchIds.has(a.id) ? { ...a, claimed: true, unlocked: true } : a))
+          prev.map(a =>
+            claimedAchIds.has(a.id)
+              ? { ...a, progress: a.maxProgress, claimed: true, unlocked: true }
+              : a
+          )
         );
       }
     }
@@ -3021,12 +3057,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isSupabaseConfigured()) return;
     setCloudStatus('unconfigured');
     try {
+      const snapshotTz = user.timezone || getUserTimezone();
       localStorage.setItem(
         `${STORAGE_KEY_PREFIX}local_state_${user.id}`,
         JSON.stringify({
           stats,
           habits,
           quests,
+          questsPeriodMeta: {
+            dailyPeriodKey: getPeriodKeyForFrequency('daily', snapshotTz),
+            weeklyPeriodKey: getPeriodKeyForFrequency('weekly', snapshotTz),
+          },
           achievements,
           transactions,
           dynamicDailyQuests,
@@ -3292,6 +3333,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentKingdomId: prof.current_kingdom_id || prev.currentKingdomId,
       });
     });
+
+    const targetUid = String(prof.id || activeSessionUserIdRef.current || user?.id || '');
+    if (isSupabaseConfigured() && targetUid && typeof prof.gold_balance === 'number') {
+      void syncInitialWalletGoldServer(targetUid, prof.gold_balance, true).then(r => {
+        if (r.ok && r.wallet) {
+          setWalletState(r.wallet);
+          setStats(prev => ({ ...prev, gold: r.wallet!.goldBalance }));
+        }
+      });
+    }
   };
 
   // Anti-Exploit Habit Period Helper (Daily, Weekly Mon-Sun, One-Time)
@@ -3526,10 +3577,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     claimingLocksRef.current.add(lockKey);
     try {
-      const res = await claimQuestServer(questId, undefined, user?.id);
+      const tz = user?.timezone || getUserTimezone();
+      const res = await claimQuestServer(questId, undefined, user?.id, tz);
       if (!res.ok || res.data?.success === false) {
         if (res.data?.alreadyClaimed) {
-          setQuests(prev => prev.map(item => (item.id === questId ? { ...item, completed: true, claimed: true } : item)));
+          setQuests(prev => prev.map(item => (item.id === questId ? { ...item, progress: item.maxProgress, completed: true, claimed: true } : item)));
         }
         return { success: false, error: res.data?.error || res.error || 'Unable to claim quest reward right now.' };
       }
@@ -3568,7 +3620,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         colors: ['#FFD978', '#00D9FF', '#38D9F5'],
       });
 
-      setQuests(prev => prev.map(item => (item.id === questId ? { ...item, claimed: true } : item)));
+      setQuests(prev => prev.map(item => (item.id === questId ? { ...item, progress: item.maxProgress, completed: true, claimed: true } : item)));
       // Mirror server rpc_claim_quest insert for ach-1
       setAchievements(achList => achList.map(a => (a.id === 'ach-1' ? { ...a, progress: 1, unlocked: true } : a)));
       setTransactions(prev => [
@@ -4326,6 +4378,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setQuests(qList =>
         qList.map(q => (q.id === 'q-6' ? { ...q, progress: 1, completed: true } : q))
       );
+      if (isSupabaseConfigured()) {
+        void syncDungeonProgressToSupabaseServer({
+          eventKey: `dungeon_entry:q6:${uid}`,
+          eventType: 'entry',
+          dungeonLevel: nextState.dungeonLevel,
+          totalWins: nextState.totalWins,
+          highestCleared: nextState.highestClearedLevel,
+          label: 'Dungeon Battle Entered',
+        });
+      }
       sound.playClick();
       return { success: true, state: nextState };
     } finally {
@@ -4397,15 +4459,46 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const xpGain = Number(d.rewards?.xp ?? 0);
       const goldGain = Number(d.rewards?.gold ?? 0);
       const clearedLv = Number(d.activeEncounter?.level ?? d.highestClearedLevel ?? 1);
-      applyCentralRewardGrant(
-        `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`,
-        xpGain,
-        goldGain
+      const bossLabel = `Dungeon Lv.${clearedLv}: ${d.activeEncounter?.bossName || 'Boss'}`;
+
+      let syncedToCloud = false;
+      if (isSupabaseConfigured()) {
+        const encKey = String(d.activeEncounter?.id || `lv${clearedLv}_w${Number(d.totalWins || 1)}`);
+        const syncRes = await syncDungeonProgressToSupabaseServer({
+          eventKey: `dungeon_win:${encKey}`,
+          eventType: 'victory',
+          dungeonLevel: clearedLv,
+          totalWins: Number(d.totalWins || 1),
+          highestCleared: Number(d.highestClearedLevel || clearedLv),
+          xpAwarded: xpGain,
+          goldAwarded: goldGain,
+          label: bossLabel,
+        });
+        if (syncRes.ok && syncRes.data?.profile) {
+          syncedToCloud = true;
+          syncProfileWithCelebration(syncRes.data.profile);
+          const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setTransactions(prev => [
+            ...(xpGain > 0 ? [{ id: `tx-dxp-${Date.now()}`, type: 'PLAYER_XP' as const, source: bossLabel, amount: xpGain, timestamp: nowTime }] : []),
+            ...(goldGain > 0 ? [{ id: `tx-dg-${Date.now() + 2}`, type: 'GOLD' as const, source: bossLabel, amount: goldGain, timestamp: nowTime }] : []),
+            ...prev.slice(0, 46),
+          ]);
+        } else if (!syncRes.schemaMissing) {
+          // Non-schema DB failure: preserve local encounter history but avoid silent double-credit
+          syncedToCloud = false;
+        }
+      }
+
+      if (!syncedToCloud) {
+        applyCentralRewardGrant(bossLabel, xpGain, goldGain);
+        setStats(prev => ({
+          ...prev,
+          totalBossesDefeated: prev.totalBossesDefeated + 1,
+        }));
+      }
+      setQuests(qList =>
+        qList.map(q => (q.id === 'q-6' ? { ...q, progress: 1, completed: true } : q))
       );
-      setStats(prev => ({
-        ...prev,
-        totalBossesDefeated: prev.totalBossesDefeated + 1,
-      }));
       setAchievements(achList =>
         achList.map(a => {
           if (a.id === 'ach-4') return { ...a, progress: 1, unlocked: true };
@@ -4513,7 +4606,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         origin: { y: 0.6 },
         colors: ['#1677FF', '#00D9FF', '#FFFFFF'],
       });
-      setAchievements(prev => prev.map(item => (item.id === achievementId ? { ...item, claimed: true } : item)));
+      setAchievements(prev => prev.map(item => (item.id === achievementId ? { ...item, progress: item.maxProgress, unlocked: true, claimed: true } : item)));
       setTransactions(prev => [
         {
           id: 'tx-ach-' + Date.now(),
@@ -5768,7 +5861,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const rewardPx = 120;
     const rewardGold = 100;
 
-    if (unifiedBackendReady) {
+    if (unifiedBackendReady && isSupabaseConfigured()) {
       const rpcRes = await claimStoryRewardServer({
         rewardKey: 'reclaim-honor-starter-v1',
         playerXp: rewardPx,
@@ -5780,8 +5873,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (rpcRes.ok && rpcRes.data?.alreadyClaimed) {
         setReclaimHonorQuest(prev => ({ ...prev, claimed: true }));
         return { success: false, error: 'Already claimed on this account.' };
+      } else if (!rpcRes.schemaMissing) {
+        return {
+          success: false,
+          error: rpcRes.data?.error || rpcRes.error || 'Could not claim story reward right now. Please try again.',
+        };
       } else {
-        // Pre-migration fallback: update client stats directly and persist claimed state via client_preferences
         setStats(prev => {
           const prog = applyPlayerXpProgression(
             prev.level,
@@ -5798,6 +5895,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
         });
       }
+    } else {
+      setStats(prev => {
+        const prog = applyPlayerXpProgression(
+          prev.level,
+          prev.playerXP,
+          prev.playerXPNextLevel,
+          rewardPx
+        );
+        return {
+          ...prev,
+          level: prog.level,
+          playerXP: prog.playerXP,
+          playerXPNextLevel: prog.playerXPNextLevel,
+          gold: prev.gold + rewardGold,
+        };
+      });
     }
 
     sound.playVictory();
@@ -5875,7 +5988,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: false, error: `Requirements remaining: ${status.missing.join(' · ')}` };
     }
 
-    if (unifiedBackendReady) {
+    if (unifiedBackendReady && isSupabaseConfigured()) {
       const rpcRes = await claimStoryRewardServer({
         rewardKey: `campaign-${ch.id}`,
         playerXp: ch.rewards.playerXp,
@@ -5884,7 +5997,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       if (rpcRes.ok && rpcRes.data?.profile) {
         syncProfileWithCelebration(rpcRes.data.profile);
-      } else if (!rpcRes.ok || rpcRes.schemaMissing) {
+      } else if (rpcRes.ok && rpcRes.data?.alreadyClaimed) {
+        setCampaignProgress(prev => ({
+          ...prev,
+          completedChapterIds: Array.from(new Set([...prev.completedChapterIds, ch.id])),
+          claimedChapterIds: Array.from(new Set([...prev.claimedChapterIds, ch.id])),
+        }));
+        return { success: false, error: 'Chapter milestone reward already claimed.' };
+      } else if (!rpcRes.schemaMissing) {
+        return {
+          success: false,
+          error: rpcRes.data?.error || rpcRes.error || 'Could not claim campaign chapter reward right now.',
+        };
+      } else {
         setStats(prev => {
           const prog = applyPlayerXpProgression(
             prev.level,
@@ -5901,6 +6026,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
         });
       }
+    } else {
+      setStats(prev => {
+        const prog = applyPlayerXpProgression(
+          prev.level,
+          prev.playerXP,
+          prev.playerXPNextLevel,
+          ch.rewards.playerXp
+        );
+        return {
+          ...prev,
+          level: prog.level,
+          playerXP: prog.playerXP,
+          playerXPNextLevel: prog.playerXPNextLevel,
+          gold: prev.gold + ch.rewards.gold,
+        };
+      });
     }
 
     sound.playVictory();
@@ -6026,8 +6167,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
     );
 
-    if (unifiedBackendReady && updatesToSync.length > 0) {
-      void updateDynamicQuestProgressServer(todayKey, updatesToSync);
+    if (unifiedBackendReady && isSupabaseConfigured() && updatesToSync.length > 0) {
+      const p = updateDynamicQuestProgressServer(todayKey, updatesToSync);
+      dynamicQuestSyncRef.current = p;
+      void p;
     }
   };
 
@@ -6208,11 +6351,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let resolvedGold = q.goldReward;
       let resolvedWalletGold: number | undefined;
       if (unifiedBackendReady || user?.id) {
+        if (isSupabaseConfigured()) {
+          if (dynamicQuestSyncRef.current) {
+            await dynamicQuestSyncRef.current.catch(() => null);
+          }
+          await saveGeneratedDailyQuestsServer(q.periodKey, [q]).catch(() => null);
+          await updateDynamicQuestProgressServer(q.periodKey, [
+            { id: q.id, progress: Math.max(q.progress, q.maxProgress), evidenceNote: q.evidenceNote },
+          ]).catch(() => null);
+        }
         const rpcRes = await claimDynamicQuestServer(questId, q.periodKey, {
           userId: user?.id,
           title: q.title,
           playerXpReward: q.playerXpReward,
           goldReward: q.goldReward,
+          timezone: user?.timezone || getUserTimezone(),
         });
         if (rpcRes.ok && rpcRes.data?.profile) {
           syncProfileWithCelebration(rpcRes.data.profile);
@@ -6229,7 +6382,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (!rpcRes.ok || rpcRes.data?.success === false) {
           if (rpcRes.data?.alreadyClaimed) {
             setDynamicDailyQuests(prev =>
-              prev.map(item => (item.id === questId ? { ...item, completed: true, claimed: true } : item))
+              prev.map(item => (item.id === questId ? { ...item, progress: item.maxProgress, completed: true, claimed: true } : item))
             );
           }
           return { success: false, error: rpcRes.data?.error || rpcRes.error || 'Could not claim quest.' };
@@ -7402,12 +7555,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await claimWeeklyBossRewardServer({ userId: uid, claimType, claimId, timezone: tz });
     if (res.ok) {
       if (res.state) setWeeklyBossState(res.state);
-      if (res.rewards) {
-        applyCentralRewardGrant(
-          `Weekly Raid (${claimType.replace('_', ' ')})`,
-          res.rewards.xp || 0,
-          res.rewards.gold || 0
-        );
+      if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
+        const label = `Weekly Raid (${claimType.replace('_', ' ')})`;
+        let synced = false;
+        if (isSupabaseConfigured()) {
+          const wkKey = res.state?.event?.weekKey || weeklyBossState?.event?.weekKey || 'cur';
+          const syncRes = await syncExternalActivityRewardToSupabaseServer({
+            sourceType: 'weekly_boss_reward',
+            rewardKey: `wb:${wkKey}:${claimType}:${claimId}`,
+            xpAwarded: res.rewards.xp || 0,
+            goldAwarded: res.rewards.gold || 0,
+            label,
+          });
+          if (syncRes.ok && syncRes.data?.profile) {
+            synced = true;
+            syncProfileWithCelebration(syncRes.data.profile);
+          }
+        }
+        if (!synced) {
+          applyCentralRewardGrant(label, res.rewards.xp || 0, res.rewards.gold || 0);
+        }
       }
       sound.playQuestComplete();
       return { success: true, rewards: res.rewards };
@@ -7753,6 +7920,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createdAt: new Date().toISOString(),
     };
     setDynamicDailyQuests(prev => [mappedQuest, ...prev.filter(item => item.id !== mappedQuest.id)]);
+    if (unifiedBackendReady && isSupabaseConfigured()) {
+      void addMentorDailyQuestServer(todayKey, mappedQuest);
+    }
     sound.playQuestComplete();
     return { success: true };
   };
@@ -7778,12 +7948,28 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await claimCommunityMilestoneServer({ userId: uid, milestoneId });
     if (res.ok) {
       if (res.state) setCommunityEventState(res.state);
-      if (res.rewards) {
-        applyCentralRewardGrant(
-          'Community Event Milestone',
-          res.rewards.xp || 0,
-          res.rewards.gold || 0
-        );
+      if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
+        let synced = false;
+        if (isSupabaseConfigured()) {
+          const syncRes = await syncExternalActivityRewardToSupabaseServer({
+            sourceType: 'community_milestone',
+            rewardKey: `ce:${milestoneId}`,
+            xpAwarded: res.rewards.xp || 0,
+            goldAwarded: res.rewards.gold || 0,
+            label: 'Community Event Milestone',
+          });
+          if (syncRes.ok && syncRes.data?.profile) {
+            synced = true;
+            syncProfileWithCelebration(syncRes.data.profile);
+          }
+        }
+        if (!synced) {
+          applyCentralRewardGrant(
+            'Community Event Milestone',
+            res.rewards.xp || 0,
+            res.rewards.gold || 0
+          );
+        }
       }
       sound.playVictory();
       return { success: true };
@@ -8068,6 +8254,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (res.wallet) {
           setWalletState(res.wallet);
           setStats(prev => ({ ...prev, gold: res.wallet!.goldBalance }));
+        }
+        if (isSupabaseConfigured() && Number(res.rewardGold || 0) > 0) {
+          const bpSeasonId = res.data.season?.id || 's1';
+          const syncRes = await syncExternalActivityRewardToSupabaseServer({
+            sourceType: 'season_milestone_gold',
+            rewardKey: `bp:${bpSeasonId}:${track}:${milestoneId}`,
+            xpAwarded: 0,
+            goldAwarded: Number(res.rewardGold),
+            label: `Battle Pass: ${res.rewardLabel || milestoneId}`,
+          });
+          if (syncRes.ok && typeof syncRes.data?.profile?.gold_balance === 'number') {
+            void ackSyncedProfileGoldServer(uid, Number(syncRes.data.profile.gold_balance));
+          }
         }
         sound.playVictory();
         confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#35D69A'] });

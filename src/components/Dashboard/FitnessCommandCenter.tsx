@@ -7,9 +7,7 @@ import {
   Droplets,
   Flame,
   Footprints,
-  Plus,
   Target,
-  X,
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -20,7 +18,6 @@ import {
   AnimatedCounter,
   AnimatedProgressBar,
   LQ_EASE,
-  RpgModalWrapper,
 } from '../Motion/RpgMotionPrimitives';
 
 const DAILY_TARGET_MINUTES_BY_LEVEL: Record<string, number> = {
@@ -86,7 +83,6 @@ export const FitnessCommandCenter: React.FC = () => {
     user,
     stats,
     fitnessSessions,
-    logFitnessSession,
     habits,
     toggleHabitComplete,
     isHabitClaimedForCurrentPeriod,
@@ -100,14 +96,9 @@ export const FitnessCommandCenter: React.FC = () => {
     setProgressionSubTab,
   } = useGame();
 
-  const [showLogModal, setShowLogModal] = useState(false);
-  const [exerciseType, setExerciseType] = useState<ExerciseType>('walking');
-  const [exerciseName, setExerciseName] = useState('Morning Brisk Walk');
-  const [durationMinutes, setDurationMinutes] = useState(25);
-  const [distanceInput, setDistanceInput] = useState('');
-  const [notes, setNotes] = useState('');
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(6);
   const [claimingHabitId, setClaimingHabitId] = useState<string | null>(null);
+  const [claimingQuestId, setClaimingQuestId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
   const tz = user?.timezone;
@@ -211,43 +202,32 @@ export const FitnessCommandCenter: React.FC = () => {
     return [...aiPhysical, ...classicFitness].slice(0, 3);
   }, [dynamicDailyQuests, quests]);
 
-  const activityOptions: Array<{ type: ExerciseType; label: string }> = [
-    { type: 'walking', label: 'Walking' },
-    { type: 'running', label: 'Running' },
-    { type: 'cycling', label: 'Cycling' },
-    { type: 'gym', label: 'Gym Strength' },
-    { type: 'yoga', label: 'Yoga & Mobility' },
-    { type: 'squat', label: 'Squats' },
-    { type: 'pushup', label: 'Push-ups' },
-  ];
-
-  const handleLogWorkout = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedDist = distanceInput ? parseFloat(distanceInput) : undefined;
-    const distanceKm =
-      parsedDist && !Number.isNaN(parsedDist) && parsedDist > 0
-        ? isImperial
-          ? Number((parsedDist * 1.60934).toFixed(2))
-          : parsedDist
-        : undefined;
-
-    logFitnessSession({
-      exerciseType,
-      exerciseName: exerciseName.trim() || 'Training Session',
-      durationMinutes: Math.max(1, Math.min(300, durationMinutes)),
-      distanceKm,
-      verifiedWithAetherVision: false,
-      notes: notes.trim() || 'Logged from Fitness Command Center.',
-    });
-
-    setShowLogModal(false);
-    setDistanceInput('');
-    setNotes('');
-    setNotice({
-      type: 'success',
-      text: 'Workout recorded. Character Attributes and Fitness Progress updated.',
-    });
-    setTimeout(() => setNotice(null), 3500);
+  const handleClaimPhysicalQuest = async (q: {
+    id: string;
+    kind: 'dynamic' | 'classic';
+    title: string;
+    rewardLabel: string;
+  }) => {
+    if (claimingQuestId) return;
+    setClaimingQuestId(q.id);
+    try {
+      const res =
+        q.kind === 'dynamic' ? await claimDynamicQuest(q.id) : await claimQuest(q.id);
+      if (res.success) {
+        setNotice({
+          type: 'success',
+          text: `Claimed "${q.title}" (${q.rewardLabel}).`,
+        });
+      } else {
+        setNotice({
+          type: 'error',
+          text: res.error || 'Could not claim quest reward right now.',
+        });
+      }
+      setTimeout(() => setNotice(null), 3500);
+    } finally {
+      setClaimingQuestId(null);
+    }
   };
 
   const handleToggleFitnessHabit = async (habitId: string) => {
@@ -287,19 +267,11 @@ export const FitnessCommandCenter: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={() => setShowLogModal(true)}
-            className="lq-btn-secondary px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#10B981]" />
-            Log Workout
-          </button>
-          <button
-            type="button"
             onClick={() => setActiveTab('vision-training')}
             className="lq-btn-primary px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5 text-[#38D9F5]" />
-            Vision Training
+            Verify Workout with Vision
           </button>
         </div>
       </div>
@@ -697,12 +669,11 @@ export const FitnessCommandCenter: React.FC = () => {
                       {q.completed && !q.claimed ? (
                         <button
                           type="button"
-                          onClick={() =>
-                            q.kind === 'dynamic' ? claimDynamicQuest(q.id) : claimQuest(q.id)
-                          }
-                          className="lq-btn-gold w-full py-1.5 rounded-lg text-[11px] font-bold cursor-pointer"
+                          disabled={claimingQuestId === q.id}
+                          onClick={() => handleClaimPhysicalQuest(q)}
+                          className="lq-btn-gold w-full py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-60"
                         >
-                          Claim {q.rewardLabel}
+                          {claimingQuestId === q.id ? 'Claiming...' : `Claim ${q.rewardLabel}`}
                         </button>
                       ) : (
                         <p className="text-[10px] text-[#647A9E] font-mono">
@@ -717,132 +688,6 @@ export const FitnessCommandCenter: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Manual Workout Logger Modal */}
-      <RpgModalWrapper
-        isOpen={showLogModal}
-        onClose={() => setShowLogModal(false)}
-        panelClassName="w-full max-w-md"
-      >
-        <div
-          className="lq-surface-elevated rounded-2xl p-6 space-y-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Log Workout Session"
-        >
-          <div className="flex items-center justify-between border-b border-[#1E3A63] pb-3">
-            <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-              Record Workout Session
-            </h3>
-            <button
-              type="button"
-              onClick={() => setShowLogModal(false)}
-              className="p-1.5 rounded-lg text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
-              aria-label="Close workout modal"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <form onSubmit={handleLogWorkout} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-[#94A8C7] mb-1.5">
-                Activity Type
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {activityOptions.map(opt => (
-                  <button
-                    key={opt.type}
-                    type="button"
-                    onClick={() => {
-                      setExerciseType(opt.type);
-                      setExerciseName(`${opt.label} Session`);
-                    }}
-                    className={`px-3 py-2 rounded-lg border text-xs font-medium text-left transition-colors cursor-pointer ${
-                      exerciseType === opt.type
-                        ? 'bg-[#1677FF]/25 border-[#00D9FF] text-[#F2F7FF]'
-                        : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#94A8C7] mb-1">
-                Session Name
-              </label>
-              <input
-                type="text"
-                value={exerciseName}
-                onChange={e => setExerciseName(e.target.value)}
-                className="lq-input w-full px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-[#94A8C7] mb-1">
-                  Duration (Minutes)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={300}
-                  value={durationMinutes}
-                  onChange={e => setDurationMinutes(Number(e.target.value))}
-                  className="lq-input w-full px-3 py-2 text-xs font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#94A8C7] mb-1">
-                  {isImperial ? 'Distance (mi optional)' : 'Distance (km optional)'}
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  placeholder={isImperial ? 'e.g. 2.0' : 'e.g. 3.2'}
-                  value={distanceInput}
-                  onChange={e => setDistanceInput(e.target.value)}
-                  className="lq-input w-full px-3 py-2 text-xs font-mono"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#94A8C7] mb-1">
-                Notes (Optional)
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-                placeholder="How did the session feel?"
-                className="lq-input w-full px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowLogModal(false)}
-                className="lq-btn-secondary px-4 py-2 rounded-lg text-xs cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="lq-btn-gold px-5 py-2 rounded-lg text-xs font-bold cursor-pointer"
-              >
-                Save Workout
-              </button>
-            </div>
-          </form>
-        </div>
-      </RpgModalWrapper>
     </section>
   );
 };
