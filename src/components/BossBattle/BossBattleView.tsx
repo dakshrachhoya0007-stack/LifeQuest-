@@ -19,13 +19,14 @@ import {
   weeklyBossTitanImg,
 } from '../../assets/images';
 import {
+  DUNGEON_DIFFICULTY_CONFIGS,
   SHADOW_ARMORS,
   SHADOW_WEAPONS,
   getBossSpecForDungeonLevel,
   isArmorUnlockedForProgress,
   isWeaponUnlockedForProgress,
 } from '../../data/shadowDungeonData';
-import type { DungeonBossSpec } from '../../types/game';
+import type { DungeonBossSpec, DungeonDifficultyTier } from '../../types/game';
 import { ShadowCombatArena } from '../Combat/ShadowDungeon/ShadowCombatArena';
 import { buildPlayerCombatProfile } from '../Combat/ShadowDungeon/fitnessEquipmentBridge';
 import { WeeklyBossRaidPanel } from './WeeklyBossRaidPanel';
@@ -72,6 +73,7 @@ export const BossBattleView: React.FC = () => {
 
   const [mode, setMode] = useState<'dungeons' | 'weekly'>('dungeons');
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DungeonDifficultyTier>('normal');
   const [armoryOpen, setArmoryOpen] = useState<boolean>(false);
   const [equipBusyId, setEquipBusyId] = useState<string | null>(null);
   const [arenaError, setArenaError] = useState<string | null>(null);
@@ -84,7 +86,16 @@ export const BossBattleView: React.FC = () => {
     if (dungeonState?.dungeonLevel) {
       setSelectedLevel(dungeonState.activeEncounter?.level || dungeonState.dungeonLevel);
     }
-  }, [dungeonState?.dungeonLevel, dungeonState?.activeEncounter?.level]);
+    const syncedTier = dungeonState?.activeEncounter?.difficultyTier || dungeonState?.difficultyTier;
+    if (syncedTier) {
+      setSelectedDifficulty(syncedTier);
+    }
+  }, [
+    dungeonState?.dungeonLevel,
+    dungeonState?.activeEncounter?.level,
+    dungeonState?.activeEncounter?.difficultyTier,
+    dungeonState?.difficultyTier,
+  ]);
 
   const frontierLevel = dungeonState?.dungeonLevel ?? 1;
   const highestCleared = dungeonState?.highestClearedLevel ?? 0;
@@ -123,7 +134,10 @@ export const BossBattleView: React.FC = () => {
   const tierEnd = tierStart + 9;
   const stageInTier = ((displayLevel - 1) % 10) + 1;
 
-  const previewBossSpec = useMemo(() => getBossSpecForDungeonLevel(selectedLevel), [selectedLevel]);
+  const previewBossSpec = useMemo(
+    () => getBossSpecForDungeonLevel(selectedLevel, selectedDifficulty),
+    [selectedLevel, selectedDifficulty]
+  );
   const tierTemplate =
     bossTiers[currentTierIdx % Math.max(1, bossTiers.length)] ||
     (bossSpec
@@ -176,9 +190,9 @@ export const BossBattleView: React.FC = () => {
     ]
   );
 
-  const handleStartEncounter = async (levelToEnter: number) => {
+  const handleStartEncounter = async (levelToEnter: number, difficultyOverride?: DungeonDifficultyTier) => {
     setArenaError(null);
-    const res = await startDungeonBattle(levelToEnter);
+    const res = await startDungeonBattle(levelToEnter, difficultyOverride || selectedDifficulty);
     if (!res.success) {
       setArenaError(res.error || 'Could not enter Shadow Dungeon floor.');
     }
@@ -322,50 +336,90 @@ export const BossBattleView: React.FC = () => {
                 </div>
               </div>
 
-              {/* 10-Stage Progress Pip Rail */}
-              <div className="mt-4">
-                <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>
-                    Boss Tier Progress: Stage <strong className="text-white">{stageInTier}</strong> / 10
-                  </span>
-                  <span className="font-mono text-purple-300">
-                    {tierEnd >= 100 && 10 - stageInTier === 0
-                      ? 'Floor 100 Final Sovereign Chamber'
-                      : 10 - stageInTier === 0
-                      ? 'Boss Ascends Next Floor'
-                      : `${10 - stageInTier} more floor${10 - stageInTier === 1 ? '' : 's'} until next boss`}
+              {/* Difficulty Tier Selection + 10-Stage Progress Pip Rail */}
+              <div className="mt-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#070A14]/90 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Combat Difficulty:
+                    </span>
+                    {(['normal', 'hard', 'nightmare', 'hell'] as DungeonDifficultyTier[]).map(tierKey => {
+                      const cfg = DUNGEON_DIFFICULTY_CONFIGS[tierKey];
+                      const active = selectedDifficulty === tierKey;
+                      return (
+                        <button
+                          key={tierKey}
+                          type="button"
+                          onClick={() => setSelectedDifficulty(tierKey)}
+                          className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold transition cursor-pointer ${
+                            active
+                              ? 'text-white shadow-sm'
+                              : 'border-white/10 bg-[#0B0F1E] text-slate-400 hover:border-white/25 hover:text-slate-200'
+                          }`}
+                          style={
+                            active
+                              ? {
+                                  borderColor: cfg.accentHex,
+                                  backgroundColor: `${cfg.accentHex}24`,
+                                  color: cfg.accentHex,
+                                }
+                              : undefined
+                          }
+                        >
+                          {cfg.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    {DUNGEON_DIFFICULTY_CONFIGS[selectedDifficulty].tagline}
                   </span>
                 </div>
-                <div className="grid grid-cols-10 gap-1.5">
-                  {Array.from({ length: 10 }, (_, idx) => {
-                    const lv = tierStart + idx;
-                    const cleared = lv <= highestCleared;
-                    const unlocked = lv <= maxSelectableLevel;
-                    const current = lv === displayLevel;
-                    return (
-                      <button
-                        key={lv}
-                        type="button"
-                        disabled={!unlocked || dungeonLoading}
-                        onClick={() => {
-                          setSelectedLevel(lv);
-                          void handleStartEncounter(lv);
-                        }}
-                        className={`flex h-8 items-center justify-center rounded-lg font-mono text-xs font-bold tabular-nums transition ${
-                          current
-                            ? 'border border-purple-400 bg-purple-500/25 text-white shadow-[0_0_12px_rgba(168,85,247,0.3)] cursor-pointer'
-                            : cleared
-                            ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer'
-                            : unlocked
-                            ? 'border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 cursor-pointer'
-                            : 'cursor-not-allowed border border-white/5 bg-[#070A14]/80 text-slate-600'
-                        }`}
-                        title={`Dungeon Floor ${lv}`}
-                      >
-                        {unlocked ? lv : <Lock className="h-3 w-3" />}
-                      </button>
-                    );
-                  })}
+
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>
+                      Boss Tier Progress: Stage <strong className="text-white">{stageInTier}</strong> / 10
+                    </span>
+                    <span className="font-mono text-purple-300">
+                      {tierEnd >= 100 && 10 - stageInTier === 0
+                        ? 'Floor 100 Final Sovereign Chamber'
+                        : 10 - stageInTier === 0
+                        ? 'Boss Ascends Next Floor'
+                        : `${10 - stageInTier} more floor${10 - stageInTier === 1 ? '' : 's'} until next boss`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-10 gap-1.5">
+                    {Array.from({ length: 10 }, (_, idx) => {
+                      const lv = tierStart + idx;
+                      const cleared = lv <= highestCleared;
+                      const unlocked = lv <= maxSelectableLevel;
+                      const current = lv === displayLevel;
+                      return (
+                        <button
+                          key={lv}
+                          type="button"
+                          disabled={!unlocked || dungeonLoading}
+                          onClick={() => {
+                            setSelectedLevel(lv);
+                            void handleStartEncounter(lv);
+                          }}
+                          className={`flex h-8 items-center justify-center rounded-lg font-mono text-xs font-bold tabular-nums transition ${
+                            current
+                              ? 'border border-purple-400 bg-purple-500/25 text-white shadow-[0_0_12px_rgba(168,85,247,0.3)] cursor-pointer'
+                              : cleared
+                              ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer'
+                              : unlocked
+                              ? 'border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 cursor-pointer'
+                              : 'cursor-not-allowed border border-white/5 bg-[#070A14]/80 text-slate-600'
+                          }`}
+                          title={`Dungeon Floor ${lv}`}
+                        >
+                          {unlocked ? lv : <Lock className="h-3 w-3" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>

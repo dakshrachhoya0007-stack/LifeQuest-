@@ -817,15 +817,42 @@ export function drawShadowFighter(
     ctx.restore();
   }
 
-  // Telegraph Danger Ring during Windup
-  if (fighter.aiIntent === 'windup' && !isGhost) {
+  // Hyper-armor / Poise shimmer during braced heavy/boss swings
+  if (fighter.hyperArmor && !isGhost && fighter.animState !== 'death') {
     ctx.save();
-    ctx.strokeStyle = fighter.eyeHex;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -48, 28, 48, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Telegraph Danger Ring & Strike Zone Cone during Windup
+  if (fighter.aiIntent === 'windup' && !isGhost) {
+    const pending = fighter.pendingEnemyAttack;
+    const isUnblockable = Boolean(pending?.isUnblockable);
+    const isDelayed = Boolean(pending?.isDelayedFeint);
+    const warnColor = isUnblockable ? '#F43F5E' : isDelayed ? '#FB7185' : pending?.breaksGuard ? '#FBBF24' : fighter.eyeHex;
+    const reach = (pending?.reachPx || 100) * 0.92;
+    ctx.save();
+    ctx.strokeStyle = warnColor;
+    ctx.lineWidth = isUnblockable ? 2.8 : 2.1;
+    ctx.shadowColor = warnColor;
+    ctx.shadowBlur = 12;
     ctx.setLineDash([6, 5]);
     ctx.beginPath();
-    ctx.arc(0, -48, 48 + Math.sin(fighter.animTime * 22) * 5, 0, Math.PI * 2);
+    ctx.arc(0, -48, 46 + Math.sin(fighter.animTime * 22) * 5, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Forward danger zone slash preview
+    ctx.setLineDash([]);
+    ctx.fillStyle = isUnblockable ? 'rgba(244, 63, 94, 0.16)' : 'rgba(251, 191, 36, 0.12)';
+    ctx.beginPath();
+    ctx.moveTo(8, -50);
+    ctx.arc(8, -50, reach, -0.45, 0.45);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
@@ -1009,16 +1036,20 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
   // 7. Enemies & Player Fighters
   for (const enemy of enemies) {
     drawShadowFighter(ctx, enemy);
-    // Overhead mini HP bar for non-boss enemies or multi-enemy clarity
-    if (enemy.hp > 0 && !enemy.isBoss) {
-      const barW = 54;
-      const barH = 5;
+    // Overhead mini HP + Poise bar for enemy clarity
+    if (enemy.hp > 0) {
+      const barW = enemy.isBoss ? 84 : 56;
+      const barH = enemy.isBoss ? 6 : 5;
       const bx = enemy.x - barW / 2;
       const by = enemy.y - 118 * enemy.scale;
-      ctx.fillStyle = 'rgba(6, 10, 20, 0.85)';
-      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+      ctx.fillStyle = 'rgba(6, 10, 20, 0.88)';
+      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 5);
       ctx.fillStyle = enemy.rimHex;
-      ctx.fillRect(bx, by, Math.max(0, (enemy.hp / enemy.maxHp) * barW), barH);
+      ctx.fillRect(bx, by, Math.max(0, (enemy.hp / Math.max(1, enemy.maxHp)) * barW), barH);
+      // Poise meter bar directly under HP
+      const poiseRatio = Math.max(0, Math.min(1, enemy.poiseHealth / Math.max(1, enemy.maxPoise)));
+      ctx.fillStyle = enemy.hyperArmor ? '#FBBF24' : '#94A3B8';
+      ctx.fillRect(bx, by + barH + 1, poiseRatio * barW, 2.2);
     }
   }
   drawShadowFighter(ctx, player);

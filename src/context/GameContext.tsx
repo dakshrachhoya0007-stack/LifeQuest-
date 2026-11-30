@@ -87,6 +87,7 @@ import {
   RankedDivisionName,
   PlayerLoadout,
   DungeonCombatAction,
+  DungeonDifficultyTier,
   DungeonStatePayload,
   DungeonTurnOutcome,
   ShadowRoomClearResult,
@@ -634,7 +635,7 @@ interface GameContextType {
     error?: string;
     state?: DungeonStatePayload;
   }>;
-  startDungeonBattle: (targetLevel?: number) => Promise<{
+  startDungeonBattle: (targetLevel?: number, difficulty?: DungeonDifficultyTier) => Promise<{
     success: boolean;
     state?: DungeonStatePayload;
     error?: string;
@@ -4516,7 +4517,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, state: nextState };
   };
 
-  const startDungeonBattle = async (targetLevel?: number) => {
+  const startDungeonBattle = async (targetLevel?: number, difficulty?: DungeonDifficultyTier) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
     setDungeonLoading(true);
@@ -4524,6 +4525,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await startDungeonBattleServer({
         userId: uid,
         targetLevel,
+        difficulty,
         playerLevel: stats.level,
         resilience: rpgAttributes.resilience,
         vitality: rpgAttributes.vitality,

@@ -18,12 +18,10 @@ import {
 import type {
   DungeonDifficultyTier,
   DungeonEncounterState,
-  ShadowDungeonEnemySpec,
   ShadowRoomClearResult,
 } from '../../../types/game';
 import {
   ENEMY_ARCHETYPE_META,
-  getDungeonDifficultyConfig,
   getShadowArmorById,
   getShadowWeaponById,
   normalizeDungeonDifficulty,
@@ -35,20 +33,17 @@ import {
   formatKeyCodeLabel,
   loadKeyBindings,
   saveKeyBindings,
-  type ActiveAttackSpec,
-  type AfterimageGhost,
   type ControlActionKey,
-  type FighterEntity,
-  type FloatingCombatText,
   type KeyBindingsMap,
   type PlayerCombatProfile,
-  type ShadowHazardZone,
-  type ShadowParticle,
-  type ShadowProjectile,
-  type SlashArcEffect,
 } from './types';
 import { combatAudio } from './combatAudio';
-import { stepEnemyAI } from './enemyAI';
+import {
+  createArenaSimulation,
+  splitRoomWaveEnemies,
+  stepArenaSimulation,
+  type ArenaSimulationState,
+} from './combatSimulation';
 import { renderShadowCombatFrame, type AmbushPortalVisual } from './shadowRenderer';
 import { KeybindSettingsModal } from './KeybindSettingsModal';
 import { MobileTouchControls } from './MobileTouchControls';
@@ -325,74 +320,14 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   });
 
   // Mutable simulation state inside ref for zero-GC 60fps loop
-  const simRef = useRef<{
-    encounterId: string;
-    roomIndex: number;
-    player: FighterEntity;
-    enemies: FighterEntity[];
-    pendingAmbushSpecs: ShadowDungeonEnemySpec[];
-    ambushTriggered: boolean;
-    ambushPortals: Array<{ spec: ShadowDungeonEnemySpec; x: number; remainingSec: number; maxSec: number; color: string }>;
-    ambushBanner: string | null;
-    ambushBannerTimer: number;
-    hazards: ShadowHazardZone[];
-    ambientHazardTimer: number;
-    playerLightSpamCount: number;
-    playerSpamDecayTimer: number;
-    projectiles: ShadowProjectile[];
-    particles: ShadowParticle[];
-    slashArcs: SlashArcEffect[];
-    afterimages: AfterimageGhost[];
-    floatingTexts: FloatingCombatText[];
-    shakeIntensity: number;
-    hitStopTimer: number;
-    roomTransitionAlpha: number;
-    timeSec: number;
-    roomElapsedSec: number;
-    totalElapsedSec: number;
-    damageDealtInRoom: number;
-    totalDamageDealt: number;
-    comboHitStreak: number;
-    comboResetTimer: number;
-    outcomePhase: 'fighting' | 'room_clearing' | 'victory' | 'defeat';
-    outcomeDelayTimer: number;
-    roomClearSubmitted: boolean;
-    defeatSubmitted: boolean;
-  }>({
-    encounterId: encounter.encounterId,
-    roomIndex: encounter.currentRoomIndex,
-    player: createPlayerEntity(playerName, profile, encounter.playerHp),
-    enemies: initialSplit.wave1,
-    pendingAmbushSpecs: initialSplit.wave2Specs,
-    ambushTriggered: false,
-    ambushPortals: [],
-    ambushBanner: null,
-    ambushBannerTimer: 0,
-    hazards: [],
-    ambientHazardTimer: 2.8,
-    playerLightSpamCount: 0,
-    playerSpamDecayTimer: 0,
-    projectiles: [],
-    particles: [],
-    slashArcs: [],
-    afterimages: [],
-    floatingTexts: [],
-    shakeIntensity: 0,
-    hitStopTimer: 0,
-    roomTransitionAlpha: 0.75,
-    timeSec: 0,
-    roomElapsedSec: 0,
-    totalElapsedSec: 0,
-    damageDealtInRoom: 0,
-    totalDamageDealt: 0,
-    comboHitStreak: 0,
-    comboResetTimer: 0,
-    outcomePhase:
-      encounter.status === 'victory' ? 'victory' : encounter.status === 'defeat' ? 'defeat' : 'fighting',
-    outcomeDelayTimer: 0,
-    roomClearSubmitted: false,
-    defeatSubmitted: false,
-  });
+  const simRef = useRef<ArenaSimulationState>(
+    createArenaSimulation({
+      encounter,
+      playerName,
+      profile,
+      headless: false,
+    })
+  );
 
   // Input state refs
   const heldActionsRef = useRef<Record<ControlActionKey, boolean>>({
@@ -418,35 +353,12 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   useEffect(() => {
     const sim = simRef.current;
     if (sim.encounterId !== encounter.encounterId) {
-      const split = splitRoomWaveEnemies(encounter, encounter.currentRoomIndex);
-      sim.encounterId = encounter.encounterId;
-      sim.roomIndex = encounter.currentRoomIndex;
-      sim.player = createPlayerEntity(playerName, profile, encounter.playerHp);
-      sim.enemies = split.wave1;
-      sim.pendingAmbushSpecs = split.wave2Specs;
-      sim.ambushTriggered = false;
-      sim.ambushPortals = [];
-      sim.ambushBanner = null;
-      sim.ambushBannerTimer = 0;
-      sim.hazards = [];
-      sim.ambientHazardTimer = 2.8;
-      sim.playerLightSpamCount = 0;
-      sim.playerSpamDecayTimer = 0;
-      sim.projectiles = [];
-      sim.particles = [];
-      sim.slashArcs = [];
-      sim.afterimages = [];
-      sim.floatingTexts = [];
-      sim.roomElapsedSec = 0;
-      sim.totalElapsedSec = 0;
-      sim.damageDealtInRoom = 0;
-      sim.totalDamageDealt = 0;
-      sim.comboHitStreak = 0;
-      sim.roomTransitionAlpha = 0.85;
-      sim.outcomePhase =
-        encounter.status === 'victory' ? 'victory' : encounter.status === 'defeat' ? 'defeat' : 'fighting';
-      sim.roomClearSubmitted = false;
-      sim.defeatSubmitted = false;
+      simRef.current = createArenaSimulation({
+        encounter,
+        playerName,
+        profile,
+        headless: false,
+      });
       setVictoryRewards(null);
       setSyncError(null);
     } else if (sim.roomIndex !== encounter.currentRoomIndex && encounter.status === 'active') {
@@ -459,6 +371,9 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       sim.player.facing = 1;
       sim.player.hp = Math.max(1, encounter.playerHp);
       sim.player.stamina = profile.maxStamina;
+      sim.player.staminaRegenDelay = 0;
+      sim.player.parryLockoutTimer = 0;
+      sim.player.poiseHealth = sim.player.maxPoise;
       sim.player.currentAttack = null;
       sim.player.animState = 'idle';
       sim.player.blockStartTimer = 0;
@@ -584,965 +499,61 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     let lastTs = performance.now();
     let hudSyncTimer = 0;
 
-    const spawnFloatingText = (
-      x: number,
-      y: number,
-      text: string,
-      color: string,
-      scale = 1
-    ) => {
-      simRef.current.floatingTexts.push({
-        id: `ft_${Math.random().toString(36).slice(2, 8)}`,
-        x: x + (Math.random() - 0.5) * 20,
-        y,
-        vy: -56,
-        text,
-        color,
-        scale,
-        life: 0.85,
-        maxLife: 0.85,
-      });
-    };
-
-    const spawnHitParticles = (x: number, y: number, color: string, count: number) => {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 90 + Math.random() * 230;
-        simRef.current.particles.push({
-          x,
-          y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 45,
-          size: 2.2 + Math.random() * 3.2,
-          color,
-          alpha: 1,
-          life: 0.25 + Math.random() * 0.25,
-          maxLife: 0.5,
-          kind: 'spark',
-        });
-      }
-    };
-
-    const buildPlayerAttack = (kind: 'light' | 'heavy' | 'special' | 'jump' | 'crouch'): ActiveAttackSpec => {
-      const w = profile.weapon;
-      const spd = 1 / w.speedMult;
-      const sim = simRef.current;
-
-      if (kind === 'special') {
-        return {
-          kind: 'special',
-          animState: 'special_attack',
-          startupSec: 0.16 * spd,
-          activeSec: 0.22,
-          recoverySec: 0.24 * spd,
-          reachPx: w.reachPx + 58,
-          heightPx: 112,
-          yOffsetPx: -54,
-          damageMult: profile.baseSpecialDamage / Math.max(1, profile.baseLightDamage),
-          staminaCost: 26,
-          knockbackX: 360,
-          knockbackY: -220,
-          staggerSec: 0.42,
-          breaksGuard: true,
-          lungeVx: w.style === 'sword' || w.style === 'dual_blades' ? 320 : 180,
-          trailColor: w.accentHex,
-        };
-      }
-      if (kind === 'heavy') {
-        return {
-          kind: 'heavy',
-          animState: 'heavy_attack',
-          startupSec: 0.22 * spd,
-          activeSec: 0.16,
-          recoverySec: 0.24 * spd,
-          reachPx: w.reachPx + 24,
-          heightPx: 92,
-          yOffsetPx: -48,
-          damageMult: profile.baseHeavyDamage / Math.max(1, profile.baseLightDamage),
-          staminaCost: 18,
-          knockbackX: 290,
-          knockbackY: -135,
-          staggerSec: 0.3,
-          breaksGuard: true,
-          lungeVx: 145,
-          trailColor: '#F59E0B',
-        };
-      }
-      if (kind === 'jump') {
-        return {
-          kind: 'jump_attack',
-          animState: 'combo_attack',
-          startupSec: 0.08 * spd,
-          activeSec: 0.18,
-          recoverySec: 0.15 * spd,
-          reachPx: w.reachPx + 14,
-          heightPx: 86,
-          yOffsetPx: -34,
-          damageMult: 1.22,
-          staminaCost: 10,
-          knockbackX: 190,
-          knockbackY: -90,
-          staggerSec: 0.2,
-          breaksGuard: false,
-          lungeVx: 90,
-          trailColor: profile.eyeHex,
-        };
-      }
-      if (kind === 'crouch') {
-        return {
-          kind: 'crouch_attack',
-          animState: 'light_attack',
-          startupSec: 0.08 * spd,
-          activeSec: 0.14,
-          recoverySec: 0.16 * spd,
-          reachPx: w.reachPx + 12,
-          heightPx: 46,
-          yOffsetPx: -20,
-          damageMult: 0.96,
-          staminaCost: 7,
-          knockbackX: 140,
-          knockbackY: -140,
-          staggerSec: 0.18,
-          breaksGuard: false,
-          lungeVx: 130,
-          trailColor: profile.rimHex,
-        };
-      }
-
-      // Light combo chain (1 -> 2 -> 3 -> optional 4)
-      const step = (sim.player.comboStep % w.comboMax) + 1;
-      const isFinisher = step === w.comboMax;
-      return {
-        kind: step === 1 ? 'light_1' : step === 2 ? 'light_2' : step === 3 ? 'light_3' : 'light_4',
-        animState: step % 2 === 0 ? 'combo_attack' : 'light_attack',
-        startupSec: (isFinisher ? 0.1 : 0.07) * spd,
-        activeSec: 0.12,
-        recoverySec: (isFinisher ? 0.22 : 0.13) * spd,
-        reachPx: w.reachPx + (isFinisher ? 18 : 0),
-        heightPx: 74,
-        yOffsetPx: -46,
-        damageMult: isFinisher ? 1.38 : 1 + (step - 1) * 0.14,
-        staminaCost: 6,
-        knockbackX: isFinisher ? 235 : 95,
-        knockbackY: isFinisher ? -120 : -35,
-        staggerSec: isFinisher ? 0.24 : 0.14,
-        breaksGuard: false,
-        lungeVx: isFinisher ? 160 : 95,
-        trailColor: isFinisher ? w.accentHex : profile.eyeHex,
-      };
-    };
-
-    const diffCfg = getDungeonDifficultyConfig(encounter.difficultyTier);
-
-    const startPlayerAttack = (spec: ActiveAttackSpec) => {
-      const sim = simRef.current;
-      const p = sim.player;
-      const scaledStamina = Math.round(spec.staminaCost * diffCfg.playerStaminaCostMult);
-      p.currentAttack = spec;
-      p.attackElapsed = 0;
-      p.attackHitIds.clear();
-      p.animState = spec.animState;
-      p.animTime = 0;
-      p.stamina = Math.max(0, p.stamina - scaledStamina);
-      p.vx = p.facing * spec.lungeVx;
-      p.queuedNextLight = false;
-
-      if (spec.kind.startsWith('light_')) {
-        sim.playerLightSpamCount += 1;
-        sim.playerSpamDecayTimer = 1.35;
-      } else {
-        sim.playerLightSpamCount = 0;
-      }
-
-      if (spec.kind === 'special') {
-        p.specialCooldown = profile.specialCooldownSec;
-        combatAudio.playSpecial();
-        sim.particles.push({
-          x: p.x,
-          y: p.y - 46,
-          vx: 0,
-          vy: 0,
-          size: 26,
-          color: spec.trailColor,
-          alpha: 0.9,
-          life: 0.32,
-          maxLife: 0.32,
-          kind: 'ring',
-        });
-        // Staff or Spear special launches an energy wave projectile too
-        if (profile.weapon.style === 'staff' || profile.weapon.style === 'spear') {
-          sim.projectiles.push({
-            id: `pproj_${Date.now()}`,
-            ownerIsPlayer: true,
-            x: p.x + p.facing * 40,
-            y: p.y - 52,
-            vx: p.facing * 470,
-            vy: 0,
-            radius: 15,
-            damage: Math.round(profile.baseSpecialDamage * 0.65),
-            color: spec.trailColor,
-            coreColor: '#FFFFFF',
-            breaksGuard: true,
-            life: 1.5,
-            trail: [],
-          });
-        }
-      } else {
-        combatAudio.playSwing(spec.kind === 'heavy');
-      }
-
-      sim.slashArcs.push({
-        x: p.x + p.facing * 24,
-        y: p.y + spec.yOffsetPx,
-        facing: p.facing,
-        radius: Math.max(38, spec.reachPx * 0.66),
-        startAngle: spec.animState === 'combo_attack' ? 0.8 : -1.15,
-        endAngle: spec.animState === 'combo_attack' ? -1.1 : 0.95,
-        color: spec.trailColor,
-        life: 0.18,
-        maxLife: 0.18,
-        thickness: spec.kind === 'special' ? 12 : spec.kind === 'heavy' ? 9 : 6,
-      });
-    };
-
-    const applyHitToTarget = (
-      attacker: FighterEntity,
-      target: FighterEntity,
-      rawDamage: number,
-      breaksGuard: boolean,
-      knockbackX: number,
-      knockbackY: number,
-      staggerSec: number,
-      trailColor: string,
-      isUnblockable = false
-    ) => {
-      if (target.hp <= 0 || target.animState === 'death') return;
-      if (target.iframeTimer > 0) {
-        spawnFloatingText(target.x, target.y - 102, 'DODGE!', '#38D9F5', 0.95);
-        return;
-      }
-
-      const sim = simRef.current;
-      const isTargetBlocking =
-        target.animState === 'block' && target.facing !== attacker.facing;
-
-      // Perfect Parry for Player when raising guard within 0.22s against a non-unblockable strike
-      if (
-        target.isPlayer &&
-        isTargetBlocking &&
-        !isUnblockable &&
-        target.blockStartTimer <= 0.22 &&
-        target.stamina >= 6
-      ) {
-        target.stamina = Math.min(target.maxStamina, target.stamina + 14);
-        target.hitFlashTimer = 0.08;
-        combatAudio.playGuardBreak();
-        spawnHitParticles(target.x + target.facing * 20, target.y - 52, '#FBBF24', 14);
-        spawnFloatingText(target.x, target.y - 118, 'PERFECT PARRY! +STAM', '#FBBF24', 1.15);
-        sim.hitStopTimer = 0.055;
-        if (attacker && !attacker.isPlayer && attacker.hp > 0) {
-          attacker.currentAttack = null;
-          attacker.pendingEnemyAttack = null;
-          attacker.aiIntent = 'idle';
-          attacker.hyperArmor = false;
-          attacker.animState = 'stagger';
-          attacker.stateTimer = 0.78;
-          attacker.vulnerabilityTimer = 1.1;
-          attacker.vx = -attacker.facing * 190;
-          spawnFloatingText(attacker.x, attacker.y - 122, 'COUNTER WINDOW!', '#FDE047', 1.0);
-        }
-        return;
-      }
-
-      if (isTargetBlocking && !breaksGuard && !isUnblockable) {
-        if (target.isPlayer && target.stamina < 10) {
-          // Out-of-stamina Guard Crush!
-          target.stamina = 0;
-          target.animState = 'stagger';
-          target.stateTimer = 0.62;
-          combatAudio.playGuardBreak();
-          spawnFloatingText(target.x, target.y - 122, 'STAMINA BROKEN!', '#FB7185', 1.12);
-        } else {
-          const mitigated = Math.max(2, Math.round(rawDamage * 0.18));
-          target.hp = Math.max(0, target.hp - mitigated);
-          target.vx = attacker.facing * knockbackX * 0.35;
-          target.stamina = Math.max(0, target.stamina - (target.isPlayer ? 18 : 12));
-          if (!target.isPlayer && attacker.isPlayer) {
-            target.lastBlockedHits += 1;
-            sim.damageDealtInRoom += mitigated;
-          }
-          combatAudio.playBlock();
-          spawnHitParticles(target.x - target.facing * 18, target.y - 52, '#38BDF8', 8);
-          spawnFloatingText(target.x, target.y - 98, `BLOCKED -${mitigated}`, '#7DD3FC', 0.92);
-          return;
-        }
-      }
-
-      const guardBroken = isTargetBlocking && (breaksGuard || isUnblockable);
-      if (guardBroken) {
-        if (target.isPlayer) target.stamina = Math.max(0, target.stamina - 28);
-        combatAudio.playGuardBreak();
-        spawnFloatingText(
-          target.x,
-          target.y - 122,
-          isUnblockable ? 'UNBLOCKABLE!' : 'GUARD BREAK!',
-          '#FBBF24',
-          1.15
-        );
-      }
-
-      let finalDamage = rawDamage;
-      let isCrit = false;
-      let isPunish = false;
-      if (attacker.isPlayer) {
-        isCrit = Math.random() < profile.critChance;
-        if (isCrit) finalDamage = Math.round(finalDamage * profile.critMult);
-        if (guardBroken) finalDamage = Math.round(finalDamage * 1.25);
-        if (target.vulnerabilityTimer > 0) {
-          isPunish = true;
-          finalDamage = Math.round(finalDamage * 1.35);
-        }
-        finalDamage = Math.max(4, Math.round(finalDamage - target.def * 0.28));
-      } else {
-        if (guardBroken) finalDamage = Math.round(finalDamage * 1.12);
-        finalDamage = Math.max(4, Math.round(finalDamage * (1 - profile.defenseMitigation)));
-      }
-
-      target.hp = Math.max(0, target.hp - finalDamage);
-      target.hitFlashTimer = 0.11;
-
-      if (attacker.isPlayer) {
-        sim.damageDealtInRoom += finalDamage;
-        sim.totalDamageDealt += finalDamage;
-        sim.comboHitStreak += 1;
-        sim.comboResetTimer = 2.6;
-        combatAudio.playHit(breaksGuard || isPunish, isCrit || isPunish);
-      } else {
-        combatAudio.playHit(breaksGuard, false);
-      }
-
-      if (target.hp <= 0) {
-        target.animState = 'death';
-        target.animTime = 0;
-        target.currentAttack = null;
-        target.pendingEnemyAttack = null;
-        target.vx = attacker.facing * knockbackX * 0.9;
-        target.vy = -160;
-        sim.shakeIntensity = Math.max(sim.shakeIntensity, target.isBoss ? 14 : 8);
-        sim.hitStopTimer = target.isBoss ? 0.12 : 0.05;
-        spawnHitParticles(target.x, target.y - 52, target.rimHex, target.isBoss ? 28 : 16);
-      } else if (!target.hyperArmor || guardBroken) {
-        target.currentAttack = null;
-        target.pendingEnemyAttack = null;
-        target.aiIntent = 'idle';
-        target.animState = guardBroken || staggerSec >= 0.26 ? 'stagger' : 'hurt';
-        target.animTime = 0;
-        target.stateTimer = guardBroken ? 0.55 : staggerSec;
-        target.vx = attacker.facing * knockbackX;
-        if (knockbackY < -100 && target.y >= GROUND_Y - 2) {
-          target.vy = knockbackY * 0.65;
-        }
-      }
-
-      sim.shakeIntensity = Math.max(sim.shakeIntensity, isCrit || breaksGuard || isPunish ? 7.5 : 3.5);
-      if (isCrit || breaksGuard || isPunish) {
-        sim.hitStopTimer = 0.04;
-      }
-
-      spawnHitParticles(
-        target.x,
-        target.y - 52,
-        isPunish ? '#FDE047' : isCrit ? '#FBBF24' : trailColor,
-        isCrit || isPunish ? 14 : 9
-      );
-      spawnFloatingText(
-        target.x,
-        target.y - 98 * target.scale,
-        isPunish
-          ? `${finalDamage}! PUNISH`
-          : isCrit
-          ? `${finalDamage}! CRIT`
-          : `${finalDamage}`,
-        isPunish ? '#FDE047' : isCrit ? '#FBBF24' : target.isPlayer ? '#FB7185' : '#F2F7FF',
-        isCrit || isPunish ? 1.24 : 1.0
-      );
-    };
-
-    const stepFighterPhysics = (f: FighterEntity, dt: number) => {
-      f.animTime += dt;
-      if (f.hitFlashTimer > 0) f.hitFlashTimer = Math.max(0, f.hitFlashTimer - dt);
-      if (f.iframeTimer > 0) f.iframeTimer = Math.max(0, f.iframeTimer - dt);
-      if (f.specialCooldown > 0) f.specialCooldown = Math.max(0, f.specialCooldown - dt);
-      if (f.dodgeCooldown > 0) f.dodgeCooldown = Math.max(0, f.dodgeCooldown - dt);
-
-      // Gravity & Vertical motion
-      if (f.y < GROUND_Y || f.vy < 0) {
-        f.vy += GRAVITY * dt;
-      }
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-
-      if (f.y >= GROUND_Y) {
-        f.y = GROUND_Y;
-        f.vy = 0;
-        if (f.animState === 'jump' || f.animState === 'fall') {
-          f.animState = 'idle';
-        }
-      } else if (!f.currentAttack && f.animState !== 'hurt' && f.animState !== 'stagger' && f.animState !== 'death') {
-        f.animState = f.vy < 0 ? 'jump' : 'fall';
-      }
-
-      // Arena bounds
-      f.x = Math.max(36, Math.min(ARENA_WIDTH - 36, f.x));
-    };
-
-    const stepSimulation = (dt: number) => {
-      const sim = simRef.current;
-      sim.timeSec += dt;
-      if (sim.roomTransitionAlpha > 0) {
-        sim.roomTransitionAlpha = Math.max(0, sim.roomTransitionAlpha - dt * 1.6);
-      }
-      if (sim.shakeIntensity > 0) {
-        sim.shakeIntensity = Math.max(0, sim.shakeIntensity - dt * 26);
-      }
-      if (sim.comboResetTimer > 0) {
-        sim.comboResetTimer -= dt;
-        if (sim.comboResetTimer <= 0) {
-          sim.comboHitStreak = 0;
-        }
-      }
-
-      if (sim.hitStopTimer > 0) {
-        sim.hitStopTimer = Math.max(0, sim.hitStopTimer - dt);
-        return;
-      }
-
-      const p = sim.player;
-      if (sim.outcomePhase === 'fighting') {
-        sim.roomElapsedSec += dt;
-        sim.totalElapsedSec += dt;
-        if (sim.ambushBannerTimer > 0) {
-          sim.ambushBannerTimer = Math.max(0, sim.ambushBannerTimer - dt);
-          if (sim.ambushBannerTimer <= 0) sim.ambushBanner = null;
-        }
-        if (sim.playerSpamDecayTimer > 0) {
-          sim.playerSpamDecayTimer = Math.max(0, sim.playerSpamDecayTimer - dt);
-          if (sim.playerSpamDecayTimer <= 0) sim.playerLightSpamCount = 0;
-        }
-      }
-
-      // 1. Player Controls & State Machine
-      if (sim.outcomePhase === 'fighting' && p.hp > 0) {
-        if (p.comboQueueTimer > 0) {
-          p.comboQueueTimer = Math.max(0, p.comboQueueTimer - dt);
-          if (p.comboQueueTimer <= 0) p.comboStep = 0;
-        }
-
-        // Regenerate stamina when not attacking, blocking, or dodging
-        if (!p.currentAttack && p.animState !== 'block' && p.animState !== 'dodge') {
-          p.stamina = Math.min(p.maxStamina, p.stamina + profile.staminaRegenPerSec * dt);
-          p.blockStartTimer = 0;
-        }
-
-        const isGrounded = p.y >= GROUND_Y - 1;
-        const canAct =
-          !p.currentAttack &&
-          p.animState !== 'hurt' &&
-          p.animState !== 'stagger' &&
-          p.animState !== 'dodge' &&
-          p.animState !== 'death';
-
-        // Hurt / Stagger / Dodge recovery
-        if (p.animState === 'hurt' || p.animState === 'stagger') {
-          p.stateTimer -= dt;
-          p.vx *= Math.pow(0.05, dt);
-          p.blockStartTimer = 0;
-          if (p.stateTimer <= 0) p.animState = 'idle';
-        } else if (p.animState === 'dodge') {
-          p.stateTimer -= dt;
-          p.blockStartTimer = 0;
-          if (Math.random() < 0.7) {
-            sim.afterimages.push({
-              x: p.x,
-              y: p.y,
-              facing: p.facing,
-              animState: 'dodge',
-              animTime: p.animTime,
-              scale: p.scale,
-              color: profile.eyeHex,
-              alpha: 0.75,
-              weaponStyle: p.weaponStyle,
-            });
-          }
-          if (p.stateTimer <= 0) {
-            p.animState = 'idle';
-            p.vx = 0;
-          }
-        }
-
-        // Handle Dodge (can cancel idle/walk/run/block/recovery)
-        const dodgeCost = Math.round(14 * diffCfg.playerStaminaCostMult);
-        if (
-          justPressedRef.current.has('dodge') &&
-          p.dodgeCooldown <= 0 &&
-          p.stamina >= dodgeCost &&
-          p.animState !== 'hurt' &&
-          p.animState !== 'stagger' &&
-          p.animState !== 'dodge'
-        ) {
-          p.currentAttack = null;
-          p.stamina = Math.max(0, p.stamina - dodgeCost);
-          p.dodgeCooldown = profile.dodgeCooldownSec;
-          p.iframeTimer = profile.dodgeIframesSec;
-          p.animState = 'dodge';
-          p.stateTimer = 0.24;
-          p.blockStartTimer = 0;
-          sim.playerLightSpamCount = 0;
-          const moveDir =
-            heldActionsRef.current.moveLeft
-              ? -1
-              : heldActionsRef.current.moveRight
-              ? 1
-              : touchAxisRef.current !== 0
-              ? (Math.sign(touchAxisRef.current) as 1 | -1)
-              : p.facing;
-          p.facing = moveDir;
-          p.vx = moveDir * profile.dodgeSpeed;
-          combatAudio.playDodge();
-        }
-
-        // Queue combo if player presses lightAttack mid-light-attack
-        if (
-          justPressedRef.current.has('lightAttack') &&
-          p.currentAttack &&
-          p.currentAttack.kind.startsWith('light_')
-        ) {
-          p.queuedNextLight = true;
-        }
-
-        if (canAct) {
-          const blocking = heldActionsRef.current.block && isGrounded && p.stamina > 2;
-          const crouching = heldActionsRef.current.crouch && isGrounded && !blocking;
-          const specialCost = Math.round(22 * diffCfg.playerStaminaCostMult);
-          const heavyCost = Math.round(16 * diffCfg.playerStaminaCostMult);
-          const lightCost = Math.round(4 * diffCfg.playerStaminaCostMult);
-
-          if (justPressedRef.current.has('specialAttack') && p.specialCooldown <= 0 && p.stamina >= specialCost) {
-            startPlayerAttack(buildPlayerAttack('special'));
-          } else if (justPressedRef.current.has('heavyAttack') && p.stamina >= heavyCost) {
-            startPlayerAttack(buildPlayerAttack('heavy'));
-          } else if (justPressedRef.current.has('lightAttack') && p.stamina >= lightCost) {
-            if (!isGrounded) {
-              startPlayerAttack(buildPlayerAttack('jump'));
-            } else if (crouching) {
-              startPlayerAttack(buildPlayerAttack('crouch'));
-            } else {
-              p.comboStep = (p.comboStep % profile.weapon.comboMax) + 1;
-              p.comboQueueTimer = 0.72;
-              startPlayerAttack(buildPlayerAttack('light'));
-            }
-          } else if (blocking) {
-            if (p.animState !== 'block') {
-              p.blockStartTimer = 0;
-            } else {
-              p.blockStartTimer += dt;
-            }
-            p.animState = 'block';
-            p.stamina = Math.max(0, p.stamina - 8 * diffCfg.playerStaminaCostMult * dt);
-            p.vx *= Math.pow(0.04, dt);
-          } else if (crouching) {
-            p.blockStartTimer = 0;
-            p.animState = 'crouch';
-            p.vx *= Math.pow(0.05, dt);
-          } else {
-            p.blockStartTimer = 0;
-            let moveAxis = 0;
-            if (heldActionsRef.current.moveLeft) moveAxis -= 1;
-            if (heldActionsRef.current.moveRight) moveAxis += 1;
-            if (Math.abs(touchAxisRef.current) > 0.15) {
-              moveAxis = touchAxisRef.current;
-            }
-            if (Math.abs(moveAxis) > 0.05) {
-              p.facing = moveAxis > 0 ? 1 : -1;
-              p.vx = moveAxis * p.speed;
-              if (isGrounded) {
-                p.animState = Math.abs(moveAxis) > 0.75 && p.speed >= 275 ? 'run' : 'walk';
-              }
-            } else {
-              p.vx *= Math.pow(0.02, dt);
-              if (isGrounded && Math.abs(p.vx) < 15) p.animState = 'idle';
-            }
-
-            if ((justPressedRef.current.has('jump') || heldActionsRef.current.jump) && isGrounded) {
-              p.vy = profile.jumpVelocity;
-              p.y -= 2;
-              p.animState = 'jump';
-              combatAudio.playJump();
-            }
-          }
-        }
-      } else if (sim.outcomePhase === 'victory') {
-        p.vx *= Math.pow(0.04, dt);
-        if (p.y >= GROUND_Y - 1 && p.animState !== 'victory') p.animState = 'victory';
-      } else {
-        p.vx *= Math.pow(0.04, dt);
-      }
-
-      justPressedRef.current.clear();
-
-      // 2. Advance Attack Windows & Hitbox Checks (Player + Enemies)
-      const allFighters: FighterEntity[] = [p, ...sim.enemies];
-      for (const f of allFighters) {
-        if (f.currentAttack) {
-          const atk = f.currentAttack;
-          f.attackElapsed += dt;
-          f.vx *= Math.pow(0.18, dt);
-
-          const activeStart = atk.startupSec;
-          const activeEnd = atk.startupSec + atk.activeSec;
-          const totalDur = activeEnd + atk.recoverySec;
-
-          if (f.attackElapsed >= activeStart && f.attackElapsed <= activeEnd) {
-            const boxX1 = f.facing === 1 ? f.x + 10 : f.x - 10 - atk.reachPx;
-            const boxX2 = f.facing === 1 ? f.x + 10 + atk.reachPx : f.x - 10;
-            const boxY1 = f.y + atk.yOffsetPx - atk.heightPx * 0.5;
-            const boxY2 = f.y + atk.yOffsetPx + atk.heightPx * 0.5;
-
-            const targets = f.isPlayer ? sim.enemies : [p];
-            for (const t of targets) {
-              if (t.hp <= 0 || f.attackHitIds.has(t.id)) continue;
-              const tHalfW = t.width * 0.52;
-              const tTop = t.animState === 'crouch' ? t.y - t.height * 0.58 : t.y - t.height;
-              const overlapX = boxX1 <= t.x + tHalfW && boxX2 >= t.x - tHalfW;
-              const overlapY = boxY1 <= t.y && boxY2 >= tTop;
-              if (overlapX && overlapY) {
-                f.attackHitIds.add(t.id);
-                const rawDmg = Math.round(f.atk * atk.damageMult);
-                applyHitToTarget(
-                  f,
-                  t,
-                  rawDmg,
-                  atk.breaksGuard,
-                  atk.knockbackX,
-                  atk.knockbackY,
-                  atk.staggerSec,
-                  atk.trailColor,
-                  Boolean(atk.isUnblockable)
-                );
-              }
-            }
-          }
-
-          if (f.attackElapsed >= totalDur) {
-            const wasLight = atk.kind.startsWith('light_');
-            f.currentAttack = null;
-            f.hyperArmor = false;
-            f.aiIntent = 'idle';
-            if (
-              f.isPlayer &&
-              wasLight &&
-              f.queuedNextLight &&
-              f.stamina >= Math.round(4 * diffCfg.playerStaminaCostMult) &&
-              sim.outcomePhase === 'fighting'
-            ) {
-              p.comboStep = (p.comboStep % profile.weapon.comboMax) + 1;
-              p.comboQueueTimer = 0.72;
-              startPlayerAttack(buildPlayerAttack('light'));
-            } else {
-              f.animState = f.y < GROUND_Y - 1 ? 'fall' : 'idle';
-            }
-          }
-        }
-      }
-
-      // 3. Step Enemy AI, Wave-2 Ambush Portals, Environmental Hazards & Physics
-      const roomMetaCurrent = encounter.rooms[sim.roomIndex];
-      if (sim.outcomePhase === 'fighting') {
-        // Trigger Telegraphed Wave-2 Ambush when wave-1 foes drop below 55% total HP or Boss enters Phase >= 2
-        if (!sim.ambushTriggered && sim.pendingAmbushSpecs.length > 0) {
-          const wave1TotalMax = sim.enemies.reduce((s, e) => s + e.maxHp, 0);
-          const wave1TotalHp = sim.enemies.reduce((s, e) => s + Math.max(0, e.hp), 0);
-          const bossPhaseTriggered = sim.enemies.some(e => e.isBoss && e.phase >= 2);
-          if (bossPhaseTriggered || wave1TotalHp <= wave1TotalMax * 0.55) {
-            sim.ambushTriggered = true;
-            sim.ambushBanner =
-              roomMetaCurrent?.ambushWarningText || 'SHADOW AMBUSH — Reinforcements incoming!';
-            sim.ambushBannerTimer = 2.4;
-            combatAudio.playTelegraph();
-            sim.pendingAmbushSpecs.forEach((spec, idx) => {
-              const spawnX = p.x > ARENA_WIDTH * 0.5 ? 115 + idx * 75 : ARENA_WIDTH - 115 - idx * 75;
-              sim.ambushPortals.push({
-                spec,
-                x: spawnX,
-                remainingSec: 1.35,
-                maxSec: 1.35,
-                color: '#F43F5E',
-              });
-            });
-            sim.pendingAmbushSpecs = [];
-          }
-        }
-
-        // Count down Ambush Portals and materialize enemies
-        for (let i = sim.ambushPortals.length - 1; i >= 0; i--) {
-          const portal = sim.ambushPortals[i];
-          portal.remainingSec -= dt;
-          if (portal.remainingSec <= 0) {
-            const spawned = createFighterFromSpec(encounter, portal.spec, i + 2, portal.x);
-            spawned.y = GROUND_Y - 90;
-            spawned.spawnDropTimer = 0.22;
-            sim.enemies.push(spawned);
-            spawnHitParticles(portal.x, GROUND_Y - 50, '#F43F5E', 14);
-            sim.ambushPortals.splice(i, 1);
-          }
-        }
-
-        // Periodic Realm Environmental Hazards in Hazard-enabled Chambers
-        if (roomMetaCurrent?.hazardsEnabled) {
-          const bossInRoom = sim.enemies.find(e => e.isBoss && e.hp > 0);
-          const hazardInterval = bossInRoom
-            ? bossInRoom.phase === 3
-              ? 3.1
-              : bossInRoom.phase === 2
-              ? 4.2
-              : 6.2
-            : diffCfg.hazardCooldownSec;
-          sim.ambientHazardTimer -= dt;
-          if (sim.ambientHazardTimer <= 0 && sim.enemies.some(e => e.hp > 0)) {
-            sim.ambientHazardTimer = hazardInterval;
-            const hazardColor =
-              encounter.element === 'Earth'
-                ? '#F97316'
-                : encounter.element === 'Water'
-                ? '#00D9FF'
-                : encounter.element === 'Sand'
-                ? '#FBBF24'
-                : '#A855F7';
-            const baseAtk = bossInRoom?.atk || sim.enemies.find(e => e.hp > 0)?.atk || 16;
-            sim.hazards.push({
-              id: `haz_env_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              x: Math.max(80, Math.min(ARENA_WIDTH - 80, p.x + (Math.random() - 0.5) * 90)),
-              y: GROUND_Y,
-              radius: 58,
-              damage: Math.round(baseAtk * 1.15),
-              warningSec: Math.max(0.95, 1.35 * diffCfg.windupTimeMult),
-              elapsedSec: 0,
-              activeSec: 0.25,
-              detonated: false,
-              breaksGuard: true,
-              groundOnly: true,
-              color: hazardColor,
-              label:
-                encounter.element === 'Earth'
-                  ? 'MAGMA ERUPTION'
-                  : encounter.element === 'Water'
-                  ? 'TIDAL GEYSER'
-                  : encounter.element === 'Sand'
-                  ? 'SAND VORTEX'
-                  : 'SHADOW RIFT',
-            });
-          }
-        }
-
-        // Step & Detonate Hazard Zones
-        for (let i = sim.hazards.length - 1; i >= 0; i--) {
-          const haz = sim.hazards[i];
-          haz.elapsedSec += dt;
-          if (!haz.detonated && haz.elapsedSec >= haz.warningSec) {
-            haz.detonated = true;
-            sim.shakeIntensity = Math.max(sim.shakeIntensity, 6);
-            spawnHitParticles(haz.x, GROUND_Y - 12, haz.color, 14);
-            // Check player hit (Jump or Dodge avoids ground hazards!)
-            const inRangeX = Math.abs(p.x - haz.x) <= haz.radius + p.width * 0.35;
-            const onGround = !haz.groundOnly || p.y >= GROUND_Y - 24;
-            if (inRangeX && onGround && p.hp > 0) {
-              const dummyAttacker: FighterEntity = {
-                ...p,
-                isPlayer: false,
-                facing: haz.x >= p.x ? -1 : 1,
-              };
-              applyHitToTarget(
-                dummyAttacker,
-                p,
-                haz.damage,
-                haz.breaksGuard,
-                180,
-                -150,
-                0.24,
-                haz.color,
-                true
-              );
-            }
-          }
-          if (haz.elapsedSec >= haz.warningSec + haz.activeSec) {
-            sim.hazards.splice(i, 1);
-          }
-        }
-      }
-
-      for (const enemy of sim.enemies) {
-        if (sim.outcomePhase === 'fighting') {
-          stepEnemyAI(enemy, {
-            dt,
-            player: p,
-            allEnemies: sim.enemies,
-            difficultyTier,
-            playerAttackStreak: sim.playerLightSpamCount,
-            spawnProjectile: proj => sim.projectiles.push(proj),
-            spawnParticle: pt => sim.particles.push(pt),
-            spawnHazard: haz => sim.hazards.push(haz),
-          });
-        }
-        stepFighterPhysics(enemy, dt);
-      }
-      stepFighterPhysics(p, dt);
-
-      // 4. Step Projectiles
-      for (let i = sim.projectiles.length - 1; i >= 0; i--) {
-        const proj = sim.projectiles[i];
-        proj.life -= dt;
-        proj.trail.push({ x: proj.x, y: proj.y });
-        if (proj.trail.length > 7) proj.trail.shift();
-        proj.x += proj.vx * dt;
-        proj.y += proj.vy * dt;
-
-        let hit = false;
-        const targets = proj.ownerIsPlayer ? sim.enemies : [p];
-        for (const t of targets) {
-          if (t.hp <= 0) continue;
-          const tTop = t.animState === 'crouch' ? t.y - t.height * 0.56 : t.y - t.height;
-          if (
-            Math.abs(proj.x - t.x) <= t.width * 0.5 + proj.radius &&
-            proj.y >= tTop &&
-            proj.y <= t.y
-          ) {
-            const dummyAttacker: FighterEntity = {
-              ...p,
-              isPlayer: proj.ownerIsPlayer,
-              facing: proj.vx >= 0 ? 1 : -1,
-            };
-            applyHitToTarget(
-              dummyAttacker,
-              t,
-              proj.damage,
-              proj.breaksGuard,
-              150,
-              -50,
-              0.18,
-              proj.color
-            );
-            hit = true;
-            break;
-          }
-        }
-        if (hit || proj.life <= 0 || proj.x < -30 || proj.x > ARENA_WIDTH + 30) {
-          sim.projectiles.splice(i, 1);
-        }
-      }
-
-      // 5. Step VFX Particles, Slash Arcs, Afterimages, Floating Texts
-      for (let i = sim.particles.length - 1; i >= 0; i--) {
-        const pt = sim.particles[i];
-        pt.life -= dt;
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        if (pt.kind === 'spark' || pt.kind === 'shard') {
-          pt.vy += 420 * dt;
-        }
-        if (pt.life <= 0) sim.particles.splice(i, 1);
-      }
-      for (let i = sim.slashArcs.length - 1; i >= 0; i--) {
-        sim.slashArcs[i].life -= dt;
-        if (sim.slashArcs[i].life <= 0) sim.slashArcs.splice(i, 1);
-      }
-      for (let i = sim.afterimages.length - 1; i >= 0; i--) {
-        sim.afterimages[i].alpha -= dt * 3.4;
-        if (sim.afterimages[i].alpha <= 0) sim.afterimages.splice(i, 1);
-      }
-      for (let i = sim.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = sim.floatingTexts[i];
-        ft.life -= dt;
-        ft.y += ft.vy * dt;
-        ft.vy *= Math.pow(0.25, dt);
-        if (ft.life <= 0) sim.floatingTexts.splice(i, 1);
-      }
-
-      // Ambient floating embers
-      if (Math.random() < 0.25) {
-        sim.particles.push({
-          x: Math.random() * ARENA_WIDTH,
-          y: GROUND_Y - Math.random() * 40,
-          vx: (Math.random() - 0.5) * 18,
-          vy: -22 - Math.random() * 30,
-          size: 1.5 + Math.random() * 1.8,
-          color: encounter.element === 'Water' ? '#38D9F5' : '#F59E0B',
-          alpha: 0.45,
-          life: 1.6,
-          maxLife: 1.6,
-          kind: 'ember',
-        });
-      }
-
-      // 6. Check Room Clear or Player Defeat (require Wave 1 + Ambush Wave 2 cleared!)
-      if (sim.outcomePhase === 'fighting') {
-        const aliveCount = sim.enemies.filter(e => e.hp > 0).length;
-        const pendingWave2Count = sim.pendingAmbushSpecs.length + sim.ambushPortals.length;
-        if (p.hp <= 0) {
-          p.hp = 0;
-          p.animState = 'death';
-          sim.outcomePhase = 'defeat';
-          sim.outcomeDelayTimer = 0.7;
-          combatAudio.playDefeat();
-        } else if (aliveCount === 0 && pendingWave2Count === 0) {
-          sim.outcomePhase = 'room_clearing';
-          // Ensure brief death anim + minimum server anti-exploit time window (>= 3.05s)
-          sim.outcomeDelayTimer = Math.max(0.75, 3.05 - sim.roomElapsedSec);
-          combatAudio.playRoomClear();
-        }
-      } else if (sim.outcomePhase === 'room_clearing' && !sim.roomClearSubmitted) {
-        sim.outcomeDelayTimer -= dt;
-        if (sim.outcomeDelayTimer <= 0) {
-          sim.roomClearSubmitted = true;
-          const defeatedIds = sim.enemies.map(e => e.id);
-          const payload = {
-            encounterId: sim.encounterId,
-            roomIndex: sim.roomIndex,
-            defeatedEnemyIds: defeatedIds,
-            remainingHp: Math.max(1, Math.round(p.hp)),
-            damageDealt: Math.max(
-              sim.damageDealtInRoom,
-              sim.enemies.reduce((s, e) => s + e.maxHp, 0)
-            ),
-          };
-          setRoomClearBusy(true);
-          void onRoomClear(payload).then(res => {
-            setRoomClearBusy(false);
-            if (!res.success) {
-              setSyncError(res.error || 'Could not verify room clear.');
-              return;
-            }
-            if (res.encounterCompleted) {
-              sim.outcomePhase = 'victory';
-              setVictoryRewards(res.rewards || null);
-            }
-          });
-        }
-      } else if (sim.outcomePhase === 'defeat' && !sim.defeatSubmitted) {
-        sim.outcomeDelayTimer -= dt;
-        if (sim.outcomeDelayTimer <= 0) {
-          sim.defeatSubmitted = true;
-          void onEncounterDefeat(sim.encounterId);
-        }
-      }
-    };
-
     const tick = (now: number) => {
       const rawDt = (now - lastTs) / 1000;
       lastTs = now;
       const dt = Math.min(0.033, Math.max(0.001, rawDt));
 
       if (!isPaused && !controlsOpen) {
-        stepSimulation(dt);
+        const sim = simRef.current;
+        stepArenaSimulation({
+          sim,
+          encounter,
+          profile,
+          input: {
+            held: heldActionsRef.current,
+            justPressed: justPressedRef.current,
+            touchAxis: touchAxisRef.current,
+          },
+          dt,
+        });
+
+        // Handle Room Clear & Defeat server persistence transitions
+        if (sim.outcomePhase === 'room_clearing' && !sim.roomClearSubmitted) {
+          sim.outcomeDelayTimer -= dt;
+          if (sim.outcomeDelayTimer <= 0) {
+            sim.roomClearSubmitted = true;
+            const defeatedIds = sim.enemies.map(e => e.id);
+            const payload = {
+              encounterId: sim.encounterId,
+              roomIndex: sim.roomIndex,
+              defeatedEnemyIds: defeatedIds,
+              remainingHp: Math.max(1, Math.round(sim.player.hp)),
+              damageDealt: Math.max(
+                sim.damageDealtInRoom,
+                sim.enemies.reduce((s, e) => s + e.maxHp, 0)
+              ),
+            };
+            setRoomClearBusy(true);
+            void onRoomClear(payload).then(res => {
+              setRoomClearBusy(false);
+              if (!res.success) {
+                setSyncError(res.error || 'Could not verify room clear.');
+                return;
+              }
+              if (res.encounterCompleted) {
+                sim.outcomePhase = 'victory';
+                setVictoryRewards(res.rewards || null);
+              }
+            });
+          }
+        } else if (sim.outcomePhase === 'defeat' && !sim.defeatSubmitted) {
+          sim.outcomeDelayTimer -= dt;
+          if (sim.outcomeDelayTimer <= 0) {
+            sim.defeatSubmitted = true;
+            void onEncounterDefeat(sim.encounterId);
+          }
+        }
       }
 
       const canvas = canvasRef.current;

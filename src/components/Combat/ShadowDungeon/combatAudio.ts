@@ -11,7 +11,7 @@ class ShadowCombatAudioEngine {
   }
 
   private getCtx(): AudioContext | null {
-    if (!this.enabled) return null;
+    if (!this.enabled || typeof window === 'undefined') return null;
     try {
       if (!this.ctx) {
         const AudioCtx =

@@ -8,6 +8,7 @@ import {
   CharacterClass,
   ChatMessage,
   DailyQuestReportData,
+  DungeonDifficultyTier,
   DynamicDailyQuest,
   DynamicQuestCategory,
   DynamicQuestDifficulty,
@@ -718,6 +719,7 @@ export const equipDungeonLoadoutServer = async (params: {
 export const startDungeonBattleServer = async (params: {
   userId?: string;
   targetLevel?: number;
+  difficulty?: DungeonDifficultyTier;
   playerLevel?: number;
   resilience?: number;
   vitality?: number;
@@ -729,6 +731,7 @@ export const startDungeonBattleServer = async (params: {
       headers,
       body: JSON.stringify({
         targetLevel: params.targetLevel,
+        difficulty: params.difficulty,
         playerStats: {
           level: params.playerLevel || 1,
           resilience: params.resilience || 10,

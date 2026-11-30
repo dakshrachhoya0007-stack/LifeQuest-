@@ -108,8 +108,11 @@ export interface ActiveAttackSpec {
   knockbackX: number;
   knockbackY: number;
   staggerSec: number;
+  poiseDamage: number;
   breaksGuard: boolean;
   isUnblockable?: boolean;
+  hasHyperArmor?: boolean;
+  isDelayedFeint?: boolean;
   aoeRadius?: number;
   groundShockwave?: boolean;
   lungeVx: number;
@@ -196,6 +199,17 @@ export interface FighterEntity {
   hyperArmor: boolean;
   vulnerabilityTimer: number;
 
+  // Engine poise, stamina delay & anti-stunlock state
+  poiseHealth: number;
+  maxPoise: number;
+  poiseRegenDelay: number;
+  staminaRegenDelay: number;
+  parryLockoutTimer: number;
+  blockLockTimer: number;
+  consecutiveHurtHits: number;
+  antiStunlockTimer: number;
+  attackCooldownTimer: number;
+
   // Boss & AI specific
   phase: 1 | 2 | 3;
   aiThinkTimer: number;
@@ -219,6 +233,7 @@ export interface FighterEntity {
 
 export interface ShadowHazardZone {
   id: string;
+  sourceId?: string;
   x: number;
   y: number;
   radius: number;
@@ -235,6 +250,7 @@ export interface ShadowHazardZone {
 
 export interface ShadowProjectile {
   id: string;
+  sourceId?: string;
   ownerIsPlayer: boolean;
   x: number;
   y: number;
@@ -245,6 +261,7 @@ export interface ShadowProjectile {
   color: string;
   coreColor: string;
   breaksGuard: boolean;
+  isUnblockable?: boolean;
   life: number;
   trail: Array<{ x: number; y: number }>;
 }

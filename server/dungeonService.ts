@@ -562,7 +562,7 @@ export function createDungeonService(
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const requestedLevel = Number(body.targetLevel);
-      const difficultyTier = normalizeDungeonDifficulty(body.difficulty);
+      const requestedDifficulty = body.difficulty;
       const playerPowerStats =
         body.playerStats && typeof body.playerStats === 'object' ? body.playerStats : {};
       const playerHeroLevel = Math.max(
@@ -575,6 +575,7 @@ export function createDungeonService(
       const payload = await withLock(() => {
         const ledger = readLedger();
         const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const difficultyTier = normalizeDungeonDifficulty(requestedDifficulty ?? rec.difficultyTier);
         const maxUnlocked = Math.min(100, rec.highestClearedLevel + 1);
         const targetLevel =
           Number.isFinite(requestedLevel) && requestedLevel >= 1
@@ -589,7 +590,7 @@ export function createDungeonService(
 
         const armor = getShadowArmorById(rec.equippedArmorId);
         const playerMaxHp = Math.round(
-          (230 + playerHeroLevel * 18 + resAttr * 3 + vitAttr * 2 + targetLevel * 10) *
+          (165 + playerHeroLevel * 12 + resAttr * 2.2 + vitAttr * 1.8 + targetLevel * 7) *
             (1 + armor.defenseBonusPct * 0.004)
         );
 

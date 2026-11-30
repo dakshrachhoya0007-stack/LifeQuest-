@@ -59,62 +59,63 @@ export function buildPlayerCombatProfile(params: {
   const auraHex = auraCosmetic?.accentHex || hero.secondaryHex || '#A855F7';
 
   // Combat scaling from real-world attributes + floor tier parity so floors 1..100 remain skill-expressive
-  const floorParity = params.dungeonLevel * 3.8;
-  const strPower = attrs.strength * 1.45 + skillStrengthLv * 2.6;
-  const agiPower = attrs.agility * 0.9 + skillEnduranceLv * 1.8;
-  const intPower = attrs.intelligence * 0.8 + skillFocusLv * 2.2;
-  const rawPower = 22 + params.heroLevel * 3.2 + strPower + floorParity;
+  const floorParity = params.dungeonLevel * 2.8;
+  const strPower = attrs.strength * 1.15 + skillStrengthLv * 2.0;
+  const agiPower = attrs.agility * 0.75 + skillEnduranceLv * 1.5;
+  const intPower = attrs.intelligence * 0.7 + skillFocusLv * 1.8;
+  const rawPower = 18 + params.heroLevel * 2.4 + strPower + floorParity;
 
-  const atkBuffMult = 1 + Math.min(0.6, atkBuffPct / 100);
+  const atkBuffMult = 1 + Math.min(0.5, atkBuffPct / 100);
   const baseLightDamage = Math.max(
-    14,
-    Math.round(rawPower * weapon.damageMult * atkBuffMult * 0.85)
+    11,
+    Math.round(rawPower * weapon.damageMult * atkBuffMult * 0.64)
   );
   const baseHeavyDamage = Math.max(
-    24,
-    Math.round((rawPower * 1.55 + attrs.strength * 0.9) * weapon.damageMult * atkBuffMult)
+    20,
+    Math.round((rawPower * 1.28 + attrs.strength * 0.65) * weapon.damageMult * atkBuffMult)
   );
   const baseSpecialDamage = Math.max(
-    40,
-    Math.round((rawPower + intPower) * weapon.specialMultiplier * atkBuffMult * 0.88)
+    32,
+    Math.round((rawPower + intPower) * weapon.specialMultiplier * atkBuffMult * 0.68)
   );
 
   const maxHp =
     params.serverMaxHp && params.serverMaxHp > 0
       ? params.serverMaxHp
       : Math.round(
-          (230 +
-            params.heroLevel * 18 +
-            attrs.resilience * 3 +
-            attrs.vitality * 2 +
-            params.dungeonLevel * 10) *
+          (165 +
+            params.heroLevel * 12 +
+            attrs.resilience * 2.2 +
+            attrs.vitality * 1.8 +
+            params.dungeonLevel * 7) *
             (1 + armor.defenseBonusPct * 0.004)
         );
 
-  const maxStamina = Math.round(100 + Math.min(40, attrs.vitality * 0.6 + skillEnduranceLv * 2));
+  const maxStamina = Math.round(95 + Math.min(35, attrs.vitality * 0.5 + skillEnduranceLv * 1.8));
   const staminaRegenPerSec = Math.round(
-    (18 + attrs.vitality * 0.25 + skillEnduranceLv * 1.1) * (1 + armor.staminaRegenBonusPct / 100)
+    (15 + attrs.vitality * 0.18 + skillEnduranceLv * 0.85) * (1 + armor.staminaRegenBonusPct / 100)
   );
 
-  const moveSpeed = Math.round(255 + Math.min(95, agiPower * 1.6));
-  const jumpVelocity = -610 - Math.min(60, attrs.agility * 1.2);
-  const dodgeSpeed = Math.round((560 + Math.min(120, attrs.agility * 2.5)) * armor.dodgeDistanceMult);
-  const dodgeIframesSec = Math.min(0.42, 0.24 + attrs.agility * 0.003);
-  const dodgeCooldownSec = Math.max(0.48, 0.85 - attrs.agility * 0.006);
-  const specialCooldownSec = Math.max(3.6, 6.2 - attrs.intelligence * 0.03 - skillFocusLv * 0.12);
+  const moveSpeed = Math.round(250 + Math.min(85, agiPower * 1.45));
+  const jumpVelocity = -610 - Math.min(55, attrs.agility * 1.1);
+  const dodgeSpeed = Math.round((540 + Math.min(110, attrs.agility * 2.2)) * armor.dodgeDistanceMult);
+  // Strictly shorter than 0.28s dodge animation so player cannot retain i-frames after finishing dodge
+  const dodgeIframesSec = Math.min(0.24, 0.17 + attrs.agility * 0.0018);
+  const dodgeCooldownSec = Math.max(0.68, 1.02 - attrs.agility * 0.005);
+  const specialCooldownSec = Math.max(4.4, 7.0 - attrs.intelligence * 0.03 - skillFocusLv * 0.12);
 
   const defenseMitigation = Math.min(
-    0.58,
-    0.06 +
-      attrs.resilience * 0.004 +
-      skillResilienceLv * 0.012 +
-      armor.defenseBonusPct / 100 +
-      defBuffPct / 200
+    0.42,
+    0.04 +
+      attrs.resilience * 0.003 +
+      skillResilienceLv * 0.009 +
+      armor.defenseBonusPct / 120 +
+      defBuffPct / 240
   );
 
   const critChance = Math.min(
-    0.55,
-    0.1 + attrs.agility * 0.0035 + (weapon.critBonus + critBuffPct) / 100
+    0.45,
+    0.08 + attrs.agility * 0.0028 + (weapon.critBonus + critBuffPct) / 100
   );
 
   const buffSummaryParts: string[] = [];
