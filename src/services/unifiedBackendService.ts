@@ -2029,14 +2029,17 @@ export const normalizeSkillTreeState = (raw: any): PlayerSkillTreeState => {
   }
 
   const rawCon = raw.constellation && typeof raw.constellation === 'object' ? raw.constellation : null;
+  const rawTxs = Array.isArray(rawCon?.recentPointTransactions)
+    ? rawCon.recentPointTransactions
+    : Array.isArray(rawCon?.recentTransactions)
+    ? rawCon.recentTransactions
+    : [];
   base.constellation = buildConstellationProgressSummary({
     attributes: base.attributes,
     claimedMilestonesCount: base.claimedMilestoneIds.length,
     nodeLevels: rawCon?.nodeLevels && typeof rawCon.nodeLevels === 'object' ? rawCon.nodeLevels : {},
     spentSkillPoints: Number(rawCon?.spentSkillPoints || 0),
-    recentPointTransactions: Array.isArray(rawCon?.recentPointTransactions)
-      ? rawCon.recentPointTransactions
-      : [],
+    recentPointTransactions: rawTxs,
   });
   if (rawCon && typeof rawCon.earnedSkillPoints === 'number' && Number.isFinite(rawCon.earnedSkillPoints)) {
     base.constellation.earnedSkillPoints = rawCon.earnedSkillPoints;
@@ -2045,7 +2048,17 @@ export const normalizeSkillTreeState = (raw: any): PlayerSkillTreeState => {
       rawCon.earnedSkillPoints - base.constellation.spentSkillPoints
     );
     if (rawCon.pointSourcesBreakdown) {
-      base.constellation.pointSourcesBreakdown = rawCon.pointSourcesBreakdown;
+      const b = rawCon.pointSourcesBreakdown;
+      const verifiedActs = Number(b.verifiedActivities ?? b.activityMastery ?? 0);
+      const msAndQuests = Number(b.milestonesAndQuests ?? b.milestones ?? 0);
+      base.constellation.pointSourcesBreakdown = {
+        baseAwakening: Number(b.baseAwakening ?? base.constellation.pointSourcesBreakdown.baseAwakening),
+        attributeLevels: Number(b.attributeLevels ?? base.constellation.pointSourcesBreakdown.attributeLevels),
+        verifiedActivities: verifiedActs,
+        activityMastery: verifiedActs,
+        milestonesAndQuests: msAndQuests,
+        milestones: msAndQuests,
+      };
     }
   }
   return base;

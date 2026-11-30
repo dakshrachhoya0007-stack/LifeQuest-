@@ -1072,7 +1072,9 @@ export const computeAuthoritativeSkillPointSources = (params: {
       baseAwakening: BASE_AWAKENING_SKILL_POINTS,
       attributeLevels,
       verifiedActivities,
+      activityMastery: verifiedActivities,
       milestonesAndQuests,
+      milestones: milestonesAndQuests,
     },
   };
 };
@@ -1156,15 +1158,24 @@ export const evaluateConstellationNode = (
 
 export const buildConstellationProgressSummary = (params: {
   attributes: Record<SkillAttributeId, PlayerAttributeProgress>;
-  claimedMilestonesCount: number;
+  claimedMilestonesCount?: number;
+  claimedMilestoneIds?: string[];
   verifiedExternalBonusCount?: number;
   nodeLevels: Record<string, number>;
   spentSkillPoints: number;
   recentPointTransactions?: SkillPointTransaction[];
+  recentTransactions?: SkillPointTransaction[];
 }): ConstellationProgressSummary => {
+  const milestonesCount =
+    typeof params.claimedMilestonesCount === 'number'
+      ? params.claimedMilestonesCount
+      : Array.isArray(params.claimedMilestoneIds)
+      ? params.claimedMilestoneIds.length
+      : 0;
+
   const { earnedSkillPoints, breakdown } = computeAuthoritativeSkillPointSources({
     attributes: params.attributes,
-    claimedMilestonesCount: params.claimedMilestonesCount,
+    claimedMilestonesCount: milestonesCount,
     verifiedExternalBonusCount: params.verifiedExternalBonusCount,
   });
 
@@ -1177,6 +1188,10 @@ export const buildConstellationProgressSummary = (params: {
     if (lv > 0) sanitizedNodeLevels[node.id] = lv;
   }
 
+  let unlockedNodeCount = 0;
+  let totalRanksEarned = 0;
+  let totalPossibleRanks = 0;
+
   const branchProgress = {} as Record<ConstellationBranchId, ConstellationBranchProgress>;
   for (const branch of CONSTELLATION_BRANCHES) {
     const nodes = CONSTELLATION_NODES.filter(n => n.branchId === branch.id);
@@ -1188,23 +1203,36 @@ export const buildConstellationProgressSummary = (params: {
       ? (sanitizedNodeLevels[milestoneNode.id] || 0) >= 1
       : false;
 
+    unlockedNodeCount += unlockedCount;
+    totalRanksEarned += currentRanks;
+    totalPossibleRanks += maxRanks;
+
     branchProgress[branch.id] = {
       unlockedCount,
       totalCount: nodes.length,
       currentRanks,
+      earnedRanks: currentRanks,
       maxRanks,
       completionPercent: maxRanks > 0 ? Math.round((currentRanks / maxRanks) * 100) : 0,
       milestoneCompleted,
+      milestoneUnlocked: milestoneCompleted,
     };
   }
+
+  const txs = (params.recentPointTransactions || params.recentTransactions || []).slice(0, 30);
 
   return {
     earnedSkillPoints,
     spentSkillPoints: safeSpent,
     availableSkillPoints,
+    unlockedNodeCount,
+    totalNodeCount: CONSTELLATION_NODES.length,
+    totalRanksEarned,
+    totalPossibleRanks,
     pointSourcesBreakdown: breakdown,
     nodeLevels: sanitizedNodeLevels,
     branchProgress,
-    recentPointTransactions: (params.recentPointTransactions || []).slice(0, 30),
+    recentPointTransactions: txs,
+    recentTransactions: txs,
   };
 };

@@ -1463,24 +1463,33 @@ export interface ConstellationBranchProgress {
   unlockedCount: number;
   totalCount: number;
   currentRanks: number;
+  earnedRanks: number;
   maxRanks: number;
   completionPercent: number;
   milestoneCompleted: boolean;
+  milestoneUnlocked: boolean;
 }
 
 export interface ConstellationProgressSummary {
   earnedSkillPoints: number;
   spentSkillPoints: number;
   availableSkillPoints: number;
+  unlockedNodeCount: number;
+  totalNodeCount: number;
+  totalRanksEarned: number;
+  totalPossibleRanks: number;
   pointSourcesBreakdown: {
     baseAwakening: number;
     attributeLevels: number;
     verifiedActivities: number;
+    activityMastery: number;
     milestonesAndQuests: number;
+    milestones: number;
   };
   nodeLevels: Record<string, number>;
   branchProgress: Record<ConstellationBranchId, ConstellationBranchProgress>;
   recentPointTransactions: SkillPointTransaction[];
+  recentTransactions: SkillPointTransaction[];
 }
 
 export interface PlayerSkillTreeState {

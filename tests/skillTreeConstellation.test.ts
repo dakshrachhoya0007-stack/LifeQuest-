@@ -243,7 +243,12 @@ test('Skill Tree 3.0 Living Constellation — Economy, Prerequisites, Security &
       assert.equal(ca.unlockedNodeCount, 3);
       assert.equal(ca.recentTransactions.length, 3);
 
-      // Legacy unlock endpoint still works harmoniously
+      // Legacy unlock endpoint still works harmoniously once its 1 verified activity requirement is met
+      await api(h.baseUrl, 'POST', '/api/skill-tree/award-activity', uid, {
+        activityType: 'strength_workout',
+        idempotencyKey: 'legacy-unlock-prereq-1',
+        metadata: { durationMinutes: 20 },
+      });
       const legacyUnlock = await api(h.baseUrl, 'POST', '/api/skill-tree/unlock-node', uid, {
         nodeId: 'str-1a',
       });

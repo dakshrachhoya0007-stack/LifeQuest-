@@ -287,10 +287,12 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       if (dragStartRef.current.movedPx > DRAG_THRESHOLD_PX) {
         suppressNextClickRef.current = true;
       }
+      const nextX = dragStartRef.current.camX + dx;
+      const nextY = dragStartRef.current.camY + dy;
       setCamera(prev => ({
         ...prev,
-        x: dragStartRef.current!.camX + dx,
-        y: dragStartRef.current!.camY + dy,
+        x: nextX,
+        y: nextY,
       }));
     }
   }, []);
@@ -403,7 +405,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
       onPointerCancel={handlePointerUpOrCancel}
-      className="relative w-full h-[560px] sm:h-[650px] lg:h-[720px] rounded-2xl overflow-hidden bg-[#090910] border border-[#2C2446] shadow-[0_28px_80px_rgba(3,3,12,0.92)] select-none touch-none cursor-grab active:cursor-grabbing"
+      className="relative w-full h-full min-h-[520px] rounded-2xl overflow-hidden bg-[#090910] border border-[#2C2446] shadow-[0_28px_80px_rgba(3,3,12,0.92)] select-none touch-none cursor-grab active:cursor-grabbing"
     >
       {/* Layer 1: Mystical Celestial Backdrop Image + Ambient Starfield Canvas */}
       {!backdropFailed && (
