@@ -3457,47 +3457,130 @@ export interface CyberToastPayload {
   durationMs?: number;
 }
 
-// --- FEEDBACK & BUG REPORT CENTER ---
+// --- ADVANCED FEEDBACK CENTRE ---
 
 export type FeedbackSubmissionType = 'general_feedback' | 'bug_report';
 
+export type FeedbackCategory =
+  | 'Bug Report'
+  | 'Feature Request'
+  | 'Gameplay Feedback'
+  | 'UI/UX Feedback'
+  | 'Performance Issue'
+  | 'Account Problem'
+  | 'Other';
+
+export type FeedbackPriority = 'Low' | 'Medium' | 'High' | 'Critical';
+
 export type FeedbackReportStatus =
-  | 'New'
+  | 'Submitted'
   | 'Under Review'
   | 'In Progress'
   | 'Resolved'
-  | 'Closed';
+  | 'Closed'
+  | 'Rejected';
+
+export interface FeedbackDeviceInfo {
+  browser?: string;
+  platform?: string;
+  viewport?: string;
+  language?: string;
+  userAgent?: string;
+}
+
+export interface FeedbackReplyRecord {
+  id: string;
+  submissionId: string;
+  senderId: string;
+  senderName?: string | null;
+  senderRole: 'player' | 'admin';
+  message: string;
+  isInternal: boolean;
+  createdAt: string;
+}
 
 export interface FeedbackReportRecord {
   id: string;
+  ticketNumber: string;
   userId: string;
   username?: string | null;
   userEmail?: string | null;
   submissionType: FeedbackSubmissionType;
-  category: string;
+  category: FeedbackCategory | string;
+  priority: FeedbackPriority;
   title: string;
   description: string;
+  reproductionSteps?: string | null;
+  expectedBehavior?: string | null;
+  actualBehavior?: string | null;
+  deviceInfo?: FeedbackDeviceInfo | null;
+  attachmentPath?: string | null;
   attachmentUrl?: string | null;
   attachmentName?: string | null;
   attachmentMime?: string | null;
   attachmentSizeBytes?: number | null;
   status: FeedbackReportStatus;
   adminNotes?: string | null;
-  emailStatus: 'sent' | 'failed' | 'not_configured' | 'pending';
+  isPublicApproved: boolean;
+  publicApprovedAt?: string | null;
+  duplicateOfId?: string | null;
+  duplicateOfTicketNumber?: string | null;
+  resolvedAt?: string | null;
+  resolutionMinutes?: number | null;
+  replies?: FeedbackReplyRecord[];
+  voteCount?: number;
+  emailStatus: 'disabled' | 'sent' | 'failed' | 'not_configured' | 'pending';
   emailError?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface PublicFeatureSuggestion {
+  id: string;
+  ticketNumber: string;
+  title: string;
+  description: string;
+  priority: FeedbackPriority;
+  status: FeedbackReportStatus;
+  authorName: string;
+  voteCount: number;
+  viewerHasVoted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeedbackNotificationItem {
+  id: string;
+  userId: string;
+  submissionId: string;
+  ticketNumber?: string;
+  eventKey: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface FeedbackAdminStats {
+  totalSubmissions: number;
+  openBugs: number;
+  criticalBugs: number;
+  pendingFeatureRequests: number;
+  resolvedReports: number;
+  avgResolutionHours: number | null;
+}
+
 export interface FeedbackAdminNotificationItem {
   id: string;
   reportId: string;
+  ticketNumber?: string;
   submissionType: FeedbackSubmissionType;
   category: string;
+  priority?: FeedbackPriority;
   title: string;
   userId: string;
   username?: string | null;
   readAt: string | null;
   createdAt: string;
 }
+
 

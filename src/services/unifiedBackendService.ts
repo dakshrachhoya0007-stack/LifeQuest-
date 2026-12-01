@@ -1469,11 +1469,17 @@ export const fetchNotificationsServer = async (
     ok: true,
     data: (data || []).map((n: any) => ({
       id: n.id,
+      category: n.category || 'player_progression',
+      preferenceKey: n.preference_key || 'achievement',
+      eventKey: n.event_key || undefined,
       type: n.type,
       title: n.title,
       body: n.body,
+      actionTab: n.action_tab || n.payload?.actionTab || undefined,
+      actionSubTab: n.action_sub_tab || undefined,
       payload: n.payload || {},
       readAt: n.read_at,
+      dismissedAt: n.dismissed_at || null,
       createdAt: n.created_at,
     })),
   };

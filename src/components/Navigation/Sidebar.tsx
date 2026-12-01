@@ -225,8 +225,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         },
         {
           id: 'feedback',
-          label: 'Feedback & Bug Reports',
-          subtitle: 'Report Bugs & Suggestions',
+          label: 'Feedback Centre',
+          subtitle: 'Bugs, Ideas & Ticket Status',
           icon: LifeBuoy,
         },
         { id: 'settings', label: 'Settings & Privacy', icon: Settings },

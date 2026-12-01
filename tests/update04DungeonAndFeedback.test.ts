@@ -365,7 +365,8 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
         headers: userAHeaders,
         body: JSON.stringify({
           submissionType: 'bug_report',
-          category: 'Dungeon issues',
+          category: 'Bug Report',
+          priority: 'High',
           title: 'Floor 3 HP decimals clip on narrow screens',
           description: 'When fighting Floor 3 boss, the HP text should wrap or abbreviate cleanly.',
           username: 'Aria',
@@ -378,14 +379,15 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
       assert.equal(bugJson.success, true);
       assert.equal(bugJson.emailDelivered, true);
       assert.equal(bugJson.emailStatus, 'sent');
-      assert.equal(bugJson.report.status, 'New');
+      assert.equal(bugJson.report.status, 'Submitted');
+      assert.match(bugJson.report.ticketNumber, /^LQ-\d{4}-\d{4,}$/);
       assert.equal(bugJson.report.userId, 'user-feedback-a');
 
       assert.equal(sentEmails.length, 1);
       assert.equal(sentEmails[0].to, FEEDBACK_RECIPIENT_EMAIL);
       assert.equal(sentEmails[0].to, 'Darkforgestudio@gmail.com');
       assert.ok(sentEmails[0].text.includes(bugJson.report.id));
-      assert.ok(sentEmails[0].text.includes('Dungeon issues'));
+      assert.ok(sentEmails[0].text.includes('Bug Report'));
       assert.ok(sentEmails[0].text.includes('user-feedback-a'));
       assert.ok(sentEmails[0].attachment?.filename === 'bug-screen.png');
 
@@ -395,7 +397,7 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
         headers: userAHeaders,
         body: JSON.stringify({
           submissionType: 'general_feedback',
-          category: 'Suggestions',
+          category: 'Feature Request',
           title: 'Test SVG block',
           description: 'Trying to upload an SVG image payload which must be rejected.',
           attachmentDataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
@@ -409,7 +411,7 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
         headers: userAHeaders,
         body: JSON.stringify({
           submissionType: 'bug_report',
-          category: 'Dungeon issues',
+          category: 'Bug Report',
           title: 'Floor 3 HP decimals clip on narrow screens',
           description: 'When fighting Floor 3 boss, the HP text should wrap or abbreviate cleanly.',
         }),
@@ -423,7 +425,7 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
         headers: userAHeaders,
         body: JSON.stringify({
           submissionType: 'general_feedback',
-          category: 'Feature requests',
+          category: 'Feature Request',
           title: 'Add guild training leaderboard filter',
           description: 'It would be great to filter weekly leaderboards by guild roster.',
         }),
@@ -448,7 +450,7 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
           headers: userAHeaders,
           body: JSON.stringify({
             submissionType: 'general_feedback',
-            category: 'Improvement ideas',
+            category: 'Gameplay Feedback',
             title: `Idea number ${i + 1}`,
             description: `Detailed improvement description item number ${i + 1}.`,
           }),
@@ -460,7 +462,7 @@ test('Part 2: Feedback & Bug Reports end-to-end validation, email dispatch hones
         headers: userAHeaders,
         body: JSON.stringify({
           submissionType: 'general_feedback',
-          category: 'General comments',
+          category: 'Other',
           title: 'Sixth submission should rate limit',
           description: 'This sixth submission within 15 minutes must be throttled cleanly.',
         }),

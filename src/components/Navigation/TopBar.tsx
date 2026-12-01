@@ -28,6 +28,7 @@ import {
   User,
   Settings,
   ChevronDown,
+  LifeBuoy,
 } from 'lucide-react';
 
 interface TopBarProps {
@@ -538,6 +539,17 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                   >
                     <Settings className="w-3.5 h-3.5 text-[#94A8C7]" />
                     Settings &amp; Privacy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('feedback');
+                      setShowPresenceMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#94A8C7] hover:bg-[#102440] hover:text-[#FFD978] transition-colors cursor-pointer"
+                  >
+                    <LifeBuoy className="w-3.5 h-3.5 text-[#E7B94F]" />
+                    Feedback Centre
                   </button>
                 </div>
               </RpgDropdown>

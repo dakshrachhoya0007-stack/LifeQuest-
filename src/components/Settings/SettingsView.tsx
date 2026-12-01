@@ -52,6 +52,7 @@ import {
   Eye,
   Radio,
   Sparkles,
+  LifeBuoy,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -79,6 +80,7 @@ export const SettingsView: React.FC = () => {
     setManualPresenceStatus,
     updatePresencePreferences,
     previewPublicProfileAs,
+    setActiveTab,
   } = useGame();
   const boundHero = getHeroById(selectedHeroId);
 
@@ -990,6 +992,27 @@ export const SettingsView: React.FC = () => {
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-[#38D9F5] ${manualSyncing ? 'animate-spin' : ''}`} />
                 {manualSyncing ? 'Syncing...' : 'Sync Progress'}
+              </button>
+            </div>
+          </div>
+
+          {/* Feedback Centre & Player Support */}
+          <div className="lq-card rounded-2xl p-6 space-y-3 border border-[#6638B8]/45">
+            <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+              <LifeBuoy className="w-4 h-4 text-[#E7B94F]" />
+              FEEDBACK CENTRE &amp; SUPPORT
+            </h3>
+            <p className="text-xs text-[#94A8C7] leading-relaxed">
+              Report bugs, submit feature requests, track live responses on your tickets, or upvote community suggestions.
+            </p>
+            <div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('feedback')}
+                className="rounded-xl bg-gradient-to-r from-[#E7B94F] to-[#FFD978] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#170F29] hover:brightness-105 transition cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <LifeBuoy className="w-3.5 h-3.5" />
+                Open Feedback Centre
               </button>
             </div>
           </div>

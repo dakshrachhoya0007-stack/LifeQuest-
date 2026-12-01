@@ -34,6 +34,7 @@ import {
   Sparkles,
   Target,
   Palette,
+  LifeBuoy,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { Character2DAvatar } from './Character2DAvatar';
@@ -257,14 +258,24 @@ export const CharacterView: React.FC = () => {
                     {profileRarity.toUpperCase()} · {nitroTheme.name}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowNitroStudio(true)}
-                    className="cyber-btn px-3.5 py-1.5 rounded-xl bg-[#050816]/85 border border-[#A855F7]/65 hover:border-[#00D9FF] text-xs font-bold text-[#F2F7FF] inline-flex items-center gap-1.5 backdrop-blur-md shadow-[0_0_20px_rgba(168,85,247,0.35)] cursor-pointer"
-                  >
-                    <Palette className="w-3.5 h-3.5 text-[#E879F9]" />
-                    Customize Nitro Profile
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('feedback')}
+                      className="cyber-btn px-3 py-1.5 rounded-xl bg-[#050816]/85 border border-[#E7B94F]/55 hover:border-[#FFD978] text-xs font-bold text-[#FFD978] inline-flex items-center gap-1.5 backdrop-blur-md cursor-pointer"
+                    >
+                      <LifeBuoy className="w-3.5 h-3.5" />
+                      Feedback Centre
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowNitroStudio(true)}
+                      className="cyber-btn px-3.5 py-1.5 rounded-xl bg-[#050816]/85 border border-[#A855F7]/65 hover:border-[#00D9FF] text-xs font-bold text-[#F2F7FF] inline-flex items-center gap-1.5 backdrop-blur-md shadow-[0_0_20px_rgba(168,85,247,0.35)] cursor-pointer"
+                    >
+                      <Palette className="w-3.5 h-3.5 text-[#E879F9]" />
+                      Customize Nitro Profile
+                    </button>
+                  </div>
                 </div>
               </NitroAnimatedBanner>
 

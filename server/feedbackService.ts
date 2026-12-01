@@ -3,12 +3,23 @@ import fs from 'fs';
 import path from 'path';
 import type { Express, Request, Response } from 'express';
 import nodemailer from 'nodemailer';
-import { resolveVerifiedAdmin, resolveVerifiedCaller } from './authGuard.ts';
+import {
+  resolveOptionalViewerId,
+  resolveVerifiedAdmin,
+  resolveVerifiedCaller,
+} from './authGuard.ts';
 import type {
   FeedbackAdminNotificationItem,
+  FeedbackAdminStats,
+  FeedbackCategory,
+  FeedbackDeviceInfo,
+  FeedbackNotificationItem,
+  FeedbackPriority,
+  FeedbackReplyRecord,
   FeedbackReportRecord,
   FeedbackReportStatus,
   FeedbackSubmissionType,
+  PublicFeatureSuggestion,
 } from '../src/types/game.ts';
 
 export const FEEDBACK_RECIPIENT_EMAIL = 'Darkforgestudio@gmail.com';
@@ -16,38 +27,50 @@ export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024; // 2 MB
 export const FEEDBACK_RATE_LIMIT_MAX = 5;
 export const FEEDBACK_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 export const FEEDBACK_DUPLICATE_WINDOW_MS = 60 * 1000;
+export const ATTACHMENT_URL_TTL_MS = 15 * 60 * 1000;
 
-export const GENERAL_FEEDBACK_CATEGORIES = [
-  'Suggestions',
-  'Feature requests',
-  'Improvement ideas',
-  'General comments',
-] as const;
+export const FEEDBACK_CATEGORIES: readonly FeedbackCategory[] = [
+  'Bug Report',
+  'Feature Request',
+  'Gameplay Feedback',
+  'UI/UX Feedback',
+  'Performance Issue',
+  'Account Problem',
+  'Other',
+];
 
-export const BUG_REPORT_CATEGORIES = [
-  'Gameplay bugs',
-  'Incorrect XP or rewards',
-  'Dungeon issues',
-  'AI Vision problems',
-  'Login and account problems',
-  'UI/UX problems',
-  'Other technical issues',
-] as const;
+export const FEEDBACK_PRIORITIES: readonly FeedbackPriority[] = [
+  'Low',
+  'Medium',
+  'High',
+  'Critical',
+];
 
 export const FEEDBACK_STATUSES: readonly FeedbackReportStatus[] = [
-  'New',
+  'Submitted',
   'Under Review',
   'In Progress',
   'Resolved',
   'Closed',
+  'Rejected',
 ];
 
-const VALID_GENERAL_CATS = new Set<string>(GENERAL_FEEDBACK_CATEGORIES);
-const VALID_BUG_CATS = new Set<string>(BUG_REPORT_CATEGORIES);
+const VALID_CATEGORIES = new Set<string>(FEEDBACK_CATEGORIES);
+const VALID_PRIORITIES = new Set<string>(FEEDBACK_PRIORITIES);
 const VALID_STATUSES = new Set<string>(FEEDBACK_STATUSES);
 
+const BUG_TYPE_CATEGORIES = new Set<string>([
+  'Bug Report',
+  'Performance Issue',
+  'Account Problem',
+]);
+
 interface FeedbackLedgerFile {
+  nextTicketSeq: number;
   reports: FeedbackReportRecord[];
+  replies: FeedbackReplyRecord[];
+  votes: Record<string, string[]>; // suggestionId -> userId[]
+  feedbackNotifications: FeedbackNotificationItem[];
   adminNotifications: FeedbackAdminNotificationItem[];
   rateBuckets: Record<string, number[]>;
 }
@@ -66,7 +89,7 @@ export interface FeedbackEmailDispatchPayload {
 
 export interface FeedbackEmailDispatchResult {
   delivered: boolean;
-  status: 'sent' | 'failed' | 'not_configured';
+  status: 'disabled' | 'sent' | 'failed' | 'not_configured';
   provider?: 'smtp' | 'resend' | 'custom';
   error?: string;
 }
@@ -108,11 +131,61 @@ function sanitizeHeaderLine(raw: string): string {
 }
 
 function sanitizeFilename(raw: unknown, fallbackExt: string): string {
-  const base = String(raw || `screenshot.${fallbackExt}`)
+  const base = path
+    .basename(String(raw || `screenshot.${fallbackExt}`))
     .replace(/[^a-zA-Z0-9._-]/g, '_')
     .slice(0, 64);
-  if (!base) return `screenshot.${fallbackExt}`;
+  if (!base || base === '.' || base === '..') return `screenshot.${fallbackExt}`;
   return base;
+}
+
+function isMeaninglessSpam(text: string, minMeaningfulChars: number): boolean {
+  const trimmed = text.trim();
+  const compact = trimmed.replace(/\s+/g, '');
+  if (compact.length < minMeaningfulChars) return true;
+  // Reject repeated single character spam like "aaaaaaaaaa" or ".........."
+  if (/^(.)\1+$/u.test(compact)) return true;
+  // Require at least some alphanumeric / unicode letter/number content
+  const meaningfulCount = (compact.match(/[\p{L}\p{N}]/gu) || []).length;
+  return meaningfulCount < Math.min(minMeaningfulChars, 3);
+}
+
+function sanitizeOptionalText(raw: unknown, maxLen: number): string | null {
+  if (raw === undefined || raw === null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+function sanitizeDeviceInfo(raw: unknown): FeedbackDeviceInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const src = raw as Record<string, unknown>;
+  const out: FeedbackDeviceInfo = {};
+  if (typeof src.browser === 'string' && src.browser.trim()) {
+    out.browser = src.browser.trim().slice(0, 120);
+  }
+  if (typeof src.platform === 'string' && src.platform.trim()) {
+    out.platform = src.platform.trim().slice(0, 80);
+  }
+  if (typeof src.viewport === 'string' && src.viewport.trim()) {
+    out.viewport = src.viewport.trim().slice(0, 40);
+  }
+  if (typeof src.language === 'string' && src.language.trim()) {
+    out.language = src.language.trim().slice(0, 32);
+  }
+  if (typeof src.userAgent === 'string' && src.userAgent.trim()) {
+    out.userAgent = src.userAgent.trim().slice(0, 260);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function deriveSubmissionType(category: FeedbackCategory, rawType?: unknown): FeedbackSubmissionType {
+  if (rawType === 'bug_report' || rawType === 'general_feedback') {
+    if (category === 'Feature Request') return 'general_feedback';
+    if (BUG_TYPE_CATEGORIES.has(category)) return 'bug_report';
+    return rawType;
+  }
+  return BUG_TYPE_CATEGORIES.has(category) ? 'bug_report' : 'general_feedback';
 }
 
 /**
@@ -125,10 +198,24 @@ export function validateScreenshotDataUrl(
   rawUrl: unknown,
   rawFilename?: unknown
 ):
-  | { ok: true; dataUrl: string | null; buffer: Buffer | null; mimeType: string | null; filename: string | null }
+  | {
+      ok: true;
+      dataUrl: string | null;
+      buffer: Buffer | null;
+      mimeType: string | null;
+      filename: string | null;
+      ext: string | null;
+    }
   | { ok: false; error: string } {
   if (rawUrl === undefined || rawUrl === null || String(rawUrl).trim() === '') {
-    return { ok: true, dataUrl: null, buffer: null, mimeType: null, filename: null };
+    return {
+      ok: true,
+      dataUrl: null,
+      buffer: null,
+      mimeType: null,
+      filename: null,
+      ext: null,
+    };
   }
 
   const trimmed = String(rawUrl).trim();
@@ -140,7 +227,8 @@ export function validateScreenshotDataUrl(
     };
   }
 
-  const declaredMime = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+  const declaredMime =
+    match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
   const base64Body = match[2];
 
   if (base64Body.length > Math.ceil((MAX_SCREENSHOT_BYTES * 4) / 3) + 16) {
@@ -171,10 +259,7 @@ export function validateScreenshotDataUrl(
     buffer[2] === 0x4e &&
     buffer[3] === 0x47;
   const isJpeg =
-    buffer.length >= 3 &&
-    buffer[0] === 0xff &&
-    buffer[1] === 0xd8 &&
-    buffer[2] === 0xff;
+    buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   const isWebp =
     buffer.length >= 12 &&
     buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
@@ -199,6 +284,7 @@ export function validateScreenshotDataUrl(
     buffer,
     mimeType: declaredMime,
     filename: sanitizeFilename(rawFilename, ext),
+    ext,
   };
 }
 
@@ -208,6 +294,11 @@ export function isFeedbackEmailConfigured(): boolean {
   const smtpPass = (process.env.SMTP_PASS || '').trim();
   const resendKey = (process.env.RESEND_API_KEY || '').trim();
   return Boolean((smtpHost && smtpUser && smtpPass) || resendKey);
+}
+
+export function isFeedbackEmailEnabled(): boolean {
+  const raw = String(process.env.FEEDBACK_EMAIL_ENABLED || '').trim().toLowerCase();
+  return raw === 'true' && isFeedbackEmailConfigured();
 }
 
 async function defaultSendFeedbackEmail(
@@ -326,7 +417,79 @@ async function defaultSendFeedbackEmail(
 
 export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps = {}) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_feedback.json');
+  const ATTACHMENTS_DIR = path.resolve(rootDir, '.lifequest_feedback_attachments');
+  const ephemeralSecret = crypto.randomBytes(32).toString('hex');
   let queue: Promise<void> = Promise.resolve();
+
+  const getSigningSecret = (): string => {
+    const envSecret = (
+      process.env.FEEDBACK_SIGNING_SECRET ||
+      process.env.LIFEQUEST_ADMIN_KEY ||
+      ''
+    ).trim();
+    return envSecret || ephemeralSecret;
+  };
+
+  const signAttachmentToken = (reportId: string, expMs: number): string => {
+    return crypto
+      .createHmac('sha256', getSigningSecret())
+      .update(`${reportId}:${expMs}`)
+      .digest('hex');
+  };
+
+  const verifyAttachmentSignature = (reportId: string, expRaw: unknown, sigRaw: unknown): boolean => {
+    const expMs = Number(expRaw);
+    const sig = String(sigRaw || '').trim();
+    if (!Number.isFinite(expMs) || expMs < Date.now() || !/^[a-f0-9]{64}$/i.test(sig)) {
+      return false;
+    }
+    const expected = signAttachmentToken(reportId, expMs);
+    const a = Buffer.from(expected, 'hex');
+    const b = Buffer.from(sig.toLowerCase(), 'hex');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  };
+
+  const buildSignedAttachmentUrl = (report: FeedbackReportRecord): string | null => {
+    if (!report.attachmentPath && !report.attachmentUrl) return null;
+    const expMs = Date.now() + ATTACHMENT_URL_TTL_MS;
+    const sig = signAttachmentToken(report.id, expMs);
+    return `/api/feedback/attachment/${encodeURIComponent(report.id)}?exp=${expMs}&sig=${sig}`;
+  };
+
+  const ensureAttachmentsDir = () => {
+    if (!fs.existsSync(ATTACHMENTS_DIR)) {
+      fs.mkdirSync(ATTACHMENTS_DIR, { recursive: true, mode: 0o700 });
+    }
+  };
+
+  const writePrivateAttachment = (
+    reportId: string,
+    ext: string,
+    buffer: Buffer
+  ): string => {
+    ensureAttachmentsDir();
+    const safeFile = `${path.basename(reportId).replace(/[^a-zA-Z0-9_-]/g, '_')}.${ext}`;
+    const fullPath = path.resolve(ATTACHMENTS_DIR, safeFile);
+    if (!fullPath.startsWith(ATTACHMENTS_DIR + path.sep)) {
+      throw new Error('Invalid attachment path resolution.');
+    }
+    fs.writeFileSync(fullPath, buffer, { mode: 0o600 });
+    return safeFile;
+  };
+
+  const readPrivateAttachmentBuffer = (attachmentPath: string): Buffer | null => {
+    try {
+      const safeFile = path.basename(attachmentPath);
+      const fullPath = path.resolve(ATTACHMENTS_DIR, safeFile);
+      if (!fullPath.startsWith(ATTACHMENTS_DIR + path.sep) || !fs.existsSync(fullPath)) {
+        return null;
+      }
+      return fs.readFileSync(fullPath);
+    } catch {
+      return null;
+    }
+  };
 
   const withLock = async <T>(fn: () => Promise<T> | T): Promise<T> => {
     let release!: () => void;
@@ -342,13 +505,80 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
     }
   };
 
+  const normalizeLoadedReport = (raw: any): FeedbackReportRecord => {
+    const createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString();
+    const statusRaw = String(raw.status || 'Submitted');
+    const normalizedStatus: FeedbackReportStatus =
+      statusRaw === 'New'
+        ? 'Submitted'
+        : VALID_STATUSES.has(statusRaw)
+        ? (statusRaw as FeedbackReportStatus)
+        : 'Submitted';
+    const category = String(raw.category || 'Other');
+    const priority: FeedbackPriority = VALID_PRIORITIES.has(String(raw.priority || ''))
+      ? (raw.priority as FeedbackPriority)
+      : 'Medium';
+    return {
+      id: String(raw.id),
+      ticketNumber: String(raw.ticketNumber || `LQ-${new Date(createdAt).getUTCFullYear()}-${String(raw.id).slice(-4).toUpperCase()}`),
+      userId: String(raw.userId),
+      username: raw.username ?? null,
+      userEmail: raw.userEmail ?? null,
+      submissionType:
+        raw.submissionType === 'bug_report' || raw.submissionType === 'general_feedback'
+          ? raw.submissionType
+          : BUG_TYPE_CATEGORIES.has(category)
+          ? 'bug_report'
+          : 'general_feedback',
+      category,
+      priority,
+      title: String(raw.title || ''),
+      description: String(raw.description || ''),
+      reproductionSteps: raw.reproductionSteps ?? null,
+      expectedBehavior: raw.expectedBehavior ?? null,
+      actualBehavior: raw.actualBehavior ?? null,
+      deviceInfo: raw.deviceInfo ?? null,
+      attachmentPath: raw.attachmentPath ?? null,
+      attachmentUrl: raw.attachmentUrl ?? null,
+      attachmentName: raw.attachmentName ?? null,
+      attachmentMime: raw.attachmentMime ?? null,
+      attachmentSizeBytes: raw.attachmentSizeBytes ?? null,
+      status: normalizedStatus,
+      adminNotes: raw.adminNotes ?? null,
+      isPublicApproved: Boolean(raw.isPublicApproved),
+      publicApprovedAt: raw.publicApprovedAt ?? null,
+      duplicateOfId: raw.duplicateOfId ?? null,
+      duplicateOfTicketNumber: raw.duplicateOfTicketNumber ?? null,
+      resolvedAt: raw.resolvedAt ?? null,
+      resolutionMinutes:
+        typeof raw.resolutionMinutes === 'number' ? raw.resolutionMinutes : null,
+      emailStatus: raw.emailStatus || 'disabled',
+      emailError: raw.emailError ?? null,
+      createdAt,
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : createdAt,
+    };
+  };
+
   const readLedger = (): FeedbackLedgerFile => {
     try {
       if (fs.existsSync(LEDGER_PATH)) {
         const parsed = JSON.parse(fs.readFileSync(LEDGER_PATH, 'utf8'));
         if (parsed && typeof parsed === 'object') {
+          const reports = Array.isArray(parsed.reports)
+            ? parsed.reports.map(normalizeLoadedReport)
+            : [];
           return {
-            reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+            nextTicketSeq:
+              typeof parsed.nextTicketSeq === 'number' && parsed.nextTicketSeq >= 1001
+                ? parsed.nextTicketSeq
+                : 1001 + reports.length,
+            reports,
+            replies: Array.isArray(parsed.replies) ? parsed.replies : [],
+            votes:
+              parsed.votes && typeof parsed.votes === 'object' ? parsed.votes : {},
+            feedbackNotifications: Array.isArray(parsed.feedbackNotifications)
+              ? parsed.feedbackNotifications
+              : [],
             adminNotifications: Array.isArray(parsed.adminNotifications)
               ? parsed.adminNotifications
               : [],
@@ -362,27 +592,156 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
     } catch {
       // fallback to empty store
     }
-    return { reports: [], adminNotifications: [], rateBuckets: {} };
+    return {
+      nextTicketSeq: 1001,
+      reports: [],
+      replies: [],
+      votes: {},
+      feedbackNotifications: [],
+      adminNotifications: [],
+      rateBuckets: {},
+    };
   };
 
   const writeLedger = (data: FeedbackLedgerFile) => {
     fs.writeFileSync(LEDGER_PATH, JSON.stringify(data, null, 2), 'utf8');
   };
 
-  const sendAdminAuthorizationFailure = (req: Request, res: Response) => {
-    const hasAttemptedCred =
+  const nextTicketNumber = (ledger: FeedbackLedgerFile, createdAtIso: string): string => {
+    const year = new Date(createdAtIso).getUTCFullYear();
+    const seq = ledger.nextTicketSeq;
+    ledger.nextTicketSeq += 1;
+    return `LQ-${year}-${String(seq).padStart(4, '0')}`;
+  };
+
+  const addDeduplicatedFeedbackNotification = (
+    ledger: FeedbackLedgerFile,
+    params: {
+      userId: string;
+      submissionId: string;
+      ticketNumber: string;
+      eventKey: string;
+      message: string;
+    }
+  ): FeedbackNotificationItem | null => {
+    const exists = ledger.feedbackNotifications.some(
+      n => n.userId === params.userId && n.eventKey === params.eventKey
+    );
+    if (exists) return null;
+    const item: FeedbackNotificationItem = {
+      id: `fbn_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
+      userId: params.userId,
+      submissionId: params.submissionId,
+      ticketNumber: params.ticketNumber,
+      eventKey: params.eventKey,
+      message: params.message.slice(0, 500),
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    };
+    ledger.feedbackNotifications.unshift(item);
+    if (ledger.feedbackNotifications.length > 2000) {
+      ledger.feedbackNotifications = ledger.feedbackNotifications.slice(0, 2000);
+    }
+    return item;
+  };
+
+  const sanitizeReportForPlayer = (
+    report: FeedbackReportRecord,
+    ledger: FeedbackLedgerFile
+  ): FeedbackReportRecord => {
+    const publicReplies = ledger.replies
+      .filter(r => r.submissionId === report.id && !r.isInternal)
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    const voteCount = (ledger.votes[report.id] || []).length;
+    return {
+      ...report,
+      attachmentPath: null,
+      attachmentUrl: buildSignedAttachmentUrl(report),
+      adminNotes: null, // Never expose internal admin notes to players
+      replies: publicReplies,
+      voteCount,
+    };
+  };
+
+  const serializeReportForAdmin = (
+    report: FeedbackReportRecord,
+    ledger: FeedbackLedgerFile
+  ): FeedbackReportRecord => {
+    const allReplies = ledger.replies
+      .filter(r => r.submissionId === report.id)
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    const voteCount = (ledger.votes[report.id] || []).length;
+    return {
+      ...report,
+      attachmentUrl: buildSignedAttachmentUrl(report),
+      replies: allReplies,
+      voteCount,
+    };
+  };
+
+  const computeAdminStats = (reports: FeedbackReportRecord[]): FeedbackAdminStats => {
+    const openStatuses = new Set<FeedbackReportStatus>([
+      'Submitted',
+      'Under Review',
+      'In Progress',
+    ]);
+    const isBugLike = (r: FeedbackReportRecord) =>
+      r.submissionType === 'bug_report' || BUG_TYPE_CATEGORIES.has(r.category);
+    const openBugs = reports.filter(r => isBugLike(r) && openStatuses.has(r.status)).length;
+    const criticalBugs = reports.filter(
+      r => r.priority === 'Critical' && openStatuses.has(r.status)
+    ).length;
+    const pendingFeatureRequests = reports.filter(
+      r => r.category === 'Feature Request' && !r.isPublicApproved && openStatuses.has(r.status)
+    ).length;
+    const resolvedReports = reports.filter(
+      r => r.status === 'Resolved' || r.status === 'Closed'
+    ).length;
+    const resolutionMinutesList = reports
+      .map(r => r.resolutionMinutes)
+      .filter((m): m is number => typeof m === 'number' && Number.isFinite(m) && m >= 0);
+    const avgResolutionHours =
+      resolutionMinutesList.length > 0
+        ? Math.round(
+            (resolutionMinutesList.reduce((acc, m) => acc + m, 0) /
+              resolutionMinutesList.length /
+              60) *
+              10
+          ) / 10
+        : null;
+
+    return {
+      totalSubmissions: reports.length,
+      openBugs,
+      criticalBugs,
+      pendingFeatureRequests,
+      resolvedReports,
+      avgResolutionHours,
+    };
+  };
+
+  const sendAdminAuthorizationFailure = async (req: Request, res: Response) => {
+    const hasAttemptedAdminCred =
       Boolean(String(req.headers['x-lifequest-admin-key'] || '').trim()) ||
       Boolean(String(req.headers['authorization'] || '').trim());
-    if (!hasAttemptedCred) {
-      res.status(401).json({
+    if (hasAttemptedAdminCred) {
+      res.status(403).json({
         success: false,
-        error: 'Admin authorization required. Provide an admin key or authorized admin session.',
+        error: 'Forbidden: caller does not hold admin permissions for the Feedback Centre.',
       });
       return;
     }
-    res.status(403).json({
+    const caller = await resolveVerifiedCaller(req).catch(() => ({ ok: false as const }));
+    if (caller.ok) {
+      res.status(403).json({
+        success: false,
+        error: 'Forbidden: caller does not hold admin permissions for the Feedback Centre.',
+      });
+      return;
+    }
+    res.status(401).json({
       success: false,
-      error: 'Forbidden: caller does not hold admin permissions for Feedback & Bug Reports.',
+      error: 'Admin authorization required. Sign in with an admin account.',
     });
   };
 
@@ -390,23 +749,23 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
     report: FeedbackReportRecord,
     attachment: { filename: string; content: Buffer; contentType: string } | null
   ): FeedbackEmailDispatchPayload => {
-    const typeLabel = report.submissionType === 'bug_report' ? 'Bug Report' : 'General Feedback';
     const subject = sanitizeHeaderLine(
-      `[LIFEQUEST ${typeLabel}] ${report.category}: ${report.title}`
+      `[LIFEQUEST ${report.ticketNumber}] [${report.priority}] ${report.category}: ${report.title}`
     );
 
     const attachmentSummary = attachment
       ? `Attached screenshot (${attachment.filename}, ${Math.round(attachment.content.length / 1024)} KB, ${attachment.contentType})`
-      : report.attachmentUrl
-      ? 'Screenshot attached in report record'
+      : report.attachmentName
+      ? `Screenshot attached (${report.attachmentName})`
       : 'None';
 
     const text = [
-      `LIFEQUEST FEEDBACK & BUG REPORT NOTIFICATION`,
+      `LIFEQUEST FEEDBACK CENTRE NOTIFICATION`,
       `--------------------------------------------------`,
+      `Ticket Number : ${report.ticketNumber}`,
       `Submission ID : ${report.id}`,
-      `Type          : ${typeLabel}`,
       `Category      : ${report.category}`,
+      `Priority      : ${report.priority}`,
       `Title         : ${report.title}`,
       `Timestamp     : ${report.createdAt}`,
       `User ID       : ${report.userId}`,
@@ -417,22 +776,28 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       ``,
       `Description:`,
       report.description,
+      ...(report.reproductionSteps
+        ? [``, `Steps to Reproduce:`, report.reproductionSteps]
+        : []),
+      ...(report.expectedBehavior
+        ? [``, `Expected Behaviour:`, report.expectedBehavior]
+        : []),
+      ...(report.actualBehavior ? [``, `Actual Behaviour:`, report.actualBehavior] : []),
     ].join('\n');
 
     const html = `
-      <div style="font-family:Inter,Arial,sans-serif;background:#070B18;color:#E2E8F0;padding:24px;border-radius:12px;border:1px solid #1E3A63;max-width:640px;">
-        <h2 style="margin:0 0 12px;color:#38D9F5;">LIFEQUEST ${escapeHtml(typeLabel)}</h2>
+      <div style="font-family:Inter,Arial,sans-serif;background:#100D1C;color:#F2ECFF;padding:24px;border-radius:12px;border:1px solid #6638B8;max-width:640px;">
+        <h2 style="margin:0 0 12px;color:#E7B94F;">LIFEQUEST Feedback · ${escapeHtml(report.ticketNumber)}</h2>
         <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
-          <tr><td style="padding:4px 8px;color:#94A8C7;">Submission ID</td><td style="padding:4px 8px;font-family:monospace;">${escapeHtml(report.id)}</td></tr>
-          <tr><td style="padding:4px 8px;color:#94A8C7;">Category</td><td style="padding:4px 8px;">${escapeHtml(report.category)}</td></tr>
-          <tr><td style="padding:4px 8px;color:#94A8C7;">Title</td><td style="padding:4px 8px;font-weight:bold;color:#FFFFFF;">${escapeHtml(report.title)}</td></tr>
-          <tr><td style="padding:4px 8px;color:#94A8C7;">User ID</td><td style="padding:4px 8px;font-family:monospace;">${escapeHtml(report.userId)}</td></tr>
-          ${report.username ? `<tr><td style="padding:4px 8px;color:#94A8C7;">Champion</td><td style="padding:4px 8px;">${escapeHtml(report.username)}</td></tr>` : ''}
-          <tr><td style="padding:4px 8px;color:#94A8C7;">Timestamp</td><td style="padding:4px 8px;">${escapeHtml(report.createdAt)}</td></tr>
-          <tr><td style="padding:4px 8px;color:#94A8C7;">Attachment</td><td style="padding:4px 8px;">${escapeHtml(attachmentSummary)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Category</td><td style="padding:4px 8px;">${escapeHtml(report.category)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Priority</td><td style="padding:4px 8px;">${escapeHtml(report.priority)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Title</td><td style="padding:4px 8px;font-weight:bold;color:#FFFFFF;">${escapeHtml(report.title)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Champion</td><td style="padding:4px 8px;">${escapeHtml(report.username || report.userId)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Timestamp</td><td style="padding:4px 8px;">${escapeHtml(report.createdAt)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Attachment</td><td style="padding:4px 8px;">${escapeHtml(attachmentSummary)}</td></tr>
         </table>
-        <div style="background:#0A1326;border:1px solid #1E3A63;border-radius:8px;padding:12px;">
-          <div style="font-size:11px;text-transform:uppercase;color:#94A8C7;margin-bottom:6px;">Description</div>
+        <div style="background:#1A1330;border:1px solid #4A2B82;border-radius:8px;padding:12px;">
+          <div style="font-size:11px;text-transform:uppercase;color:#E7B94F;margin-bottom:6px;">Description</div>
           <div style="white-space:pre-wrap;line-height:1.5;color:#F8FAFC;">${escapeHtml(report.description)}</div>
         </div>
       </div>
@@ -448,6 +813,25 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
   };
 
   const registerRoutes = (app: Express) => {
+    // 0. Session & Server-Verified Admin Capability Check (never trusts client state)
+    app.get('/api/feedback/session', async (req: Request, res: Response) => {
+      const caller = await resolveVerifiedCaller(req).catch(() => ({
+        ok: false,
+        userId: undefined,
+      }));
+      const admin = await resolveVerifiedAdmin(req).catch(() => ({
+        ok: false,
+        method: undefined,
+      }));
+      res.json({
+        success: true,
+        authenticated: Boolean(caller.ok && caller.userId),
+        userId: caller.ok ? caller.userId : null,
+        isAdmin: Boolean(admin.ok),
+        adminMethod: admin.ok ? admin.method : undefined,
+      });
+    });
+
     // 1. Authenticated User Submit Feedback or Bug Report
     app.post('/api/feedback/submit', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req);
@@ -459,42 +843,45 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       }
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
-      const submissionType = String(body.submissionType || '').trim() as FeedbackSubmissionType;
-      if (submissionType !== 'general_feedback' && submissionType !== 'bug_report') {
+      const categoryRaw = String(body.category || '').trim();
+      if (!VALID_CATEGORIES.has(categoryRaw)) {
         res.status(400).json({
           success: false,
-          error: 'Invalid submission type. Choose General Feedback or Bug Report.',
+          error: `Invalid category "${categoryRaw}". Allowed categories: ${FEEDBACK_CATEGORIES.join(', ')}.`,
         });
         return;
       }
+      const category = categoryRaw as FeedbackCategory;
 
-      const category = String(body.category || '').trim();
-      const validCats =
-        submissionType === 'general_feedback' ? VALID_GENERAL_CATS : VALID_BUG_CATS;
-      if (!validCats.has(category)) {
+      const priorityRaw =
+        body.priority === undefined || body.priority === null || String(body.priority).trim() === ''
+          ? 'Medium'
+          : String(body.priority).trim();
+      if (!VALID_PRIORITIES.has(priorityRaw)) {
         res.status(400).json({
           success: false,
-          error: `Invalid category "${category}" for ${
-            submissionType === 'general_feedback' ? 'General Feedback' : 'Bug Report'
-          }.`,
+          error: `Invalid priority "${priorityRaw}". Allowed priorities: ${FEEDBACK_PRIORITIES.join(', ')}.`,
         });
         return;
       }
+      const priority = priorityRaw as FeedbackPriority;
+
+      const submissionType = deriveSubmissionType(category, body.submissionType);
 
       const title = String(body.title || '').trim();
-      if (title.length < 3 || title.length > 140) {
+      if (title.length < 3 || title.length > 140 || isMeaninglessSpam(title, 3)) {
         res.status(400).json({
           success: false,
-          error: 'Title must be between 3 and 140 characters.',
+          error: 'Please enter a meaningful title between 3 and 140 characters.',
         });
         return;
       }
 
       const description = String(body.description || '').trim();
-      if (description.length < 10 || description.length > 4000) {
+      if (description.length < 10 || description.length > 4000 || isMeaninglessSpam(description, 8)) {
         res.status(400).json({
           success: false,
-          error: 'Detailed description must be between 10 and 4000 characters.',
+          error: 'Detailed description must contain meaningful details (10 to 4000 characters).',
         });
         return;
       }
@@ -507,6 +894,11 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         res.status(400).json({ success: false, error: screenshotCheck.error });
         return;
       }
+
+      const reproductionSteps = sanitizeOptionalText(body.reproductionSteps, 3000);
+      const expectedBehavior = sanitizeOptionalText(body.expectedBehavior, 1500);
+      const actualBehavior = sanitizeOptionalText(body.actualBehavior, 1500);
+      const deviceInfo = sanitizeDeviceInfo(body.deviceInfo);
 
       const username =
         typeof body.username === 'string' && body.username.trim()
@@ -534,7 +926,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         const duplicate = ledger.reports.find(
           r =>
             r.userId === auth.userId &&
-            r.submissionType === submissionType &&
+            r.category === category &&
             r.title.toLowerCase() === title.toLowerCase() &&
             r.description.toLowerCase() === description.toLowerCase() &&
             nowMs - Date.parse(r.createdAt) < FEEDBACK_DUPLICATE_WINDOW_MS
@@ -543,26 +935,47 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
           return {
             ok: false as const,
             status: 409,
-            error: 'Duplicate submission detected. Your previous report was already recorded.',
+            error: `Duplicate submission detected (${duplicate.ticketNumber}). Your previous report was already recorded.`,
           };
         }
 
+        const reportId = `fb_${nowMs}_${crypto.randomBytes(4).toString('hex')}`;
+        const ticketNumber = nextTicketNumber(ledger, nowIso);
+
+        let attachmentPath: string | null = null;
+        if (screenshotCheck.buffer && screenshotCheck.ext) {
+          attachmentPath = writePrivateAttachment(reportId, screenshotCheck.ext, screenshotCheck.buffer);
+        }
+
         const report: FeedbackReportRecord = {
-          id: `fb_${nowMs}_${crypto.randomBytes(4).toString('hex')}`,
+          id: reportId,
+          ticketNumber,
           userId: auth.userId!,
-          username,
-          userEmail: auth.email,
+          username: username || null,
+          userEmail: auth.email || null,
           submissionType,
           category,
+          priority,
           title,
           description,
-          attachmentUrl: screenshotCheck.dataUrl,
+          reproductionSteps,
+          expectedBehavior,
+          actualBehavior,
+          deviceInfo,
+          attachmentPath,
+          attachmentUrl: null, // Generated per response via HMAC signed URL
           attachmentName: screenshotCheck.filename,
           attachmentMime: screenshotCheck.mimeType,
           attachmentSizeBytes: screenshotCheck.buffer ? screenshotCheck.buffer.length : null,
-          status: 'New',
+          status: 'Submitted',
           adminNotes: null,
-          emailStatus: 'pending',
+          isPublicApproved: false,
+          publicApprovedAt: null,
+          duplicateOfId: null,
+          duplicateOfTicketNumber: null,
+          resolvedAt: null,
+          resolutionMinutes: null,
+          emailStatus: deps.sendEmail || isFeedbackEmailEnabled() ? 'pending' : 'disabled',
           emailError: null,
           createdAt: nowIso,
           updatedAt: nowIso,
@@ -571,22 +984,32 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         const adminNotification: FeedbackAdminNotificationItem = {
           id: `fb_notif_${nowMs}_${crypto.randomBytes(3).toString('hex')}`,
           reportId: report.id,
+          ticketNumber: report.ticketNumber,
           submissionType,
           category,
+          priority,
           title,
           userId: auth.userId!,
-          username,
+          username: username || null,
           readAt: null,
           createdAt: nowIso,
         };
 
+        addDeduplicatedFeedbackNotification(ledger, {
+          userId: auth.userId!,
+          submissionId: report.id,
+          ticketNumber: report.ticketNumber,
+          eventKey: `fb_submitted:${report.id}`,
+          message: `Ticket ${report.ticketNumber} ("${report.title}") was received under ${report.category}.`,
+        });
+
         ledger.reports.unshift(report);
-        if (ledger.reports.length > 2000) {
-          ledger.reports = ledger.reports.slice(0, 2000);
+        if (ledger.reports.length > 4000) {
+          ledger.reports = ledger.reports.slice(0, 4000);
         }
         ledger.adminNotifications.unshift(adminNotification);
-        if (ledger.adminNotifications.length > 500) {
-          ledger.adminNotifications = ledger.adminNotifications.slice(0, 500);
+        if (ledger.adminNotifications.length > 1000) {
+          ledger.adminNotifications = ledger.adminNotifications.slice(0, 1000);
         }
         prevTimestamps.push(nowMs);
         ledger.rateBuckets[auth.userId!] = prevTimestamps;
@@ -600,7 +1023,25 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
-      // Independent in-app notifications to any configured admin user IDs
+      // Confirmation notification in global LIFEQUEST notification center
+      if (deps.onNotifyUser) {
+        await deps
+          .onNotifyUser({
+            userId: auth.userId,
+            eventKey: `fb_submitted:${savedStep.report.id}`,
+            title: `Ticket Received: ${savedStep.report.ticketNumber}`,
+            body: `Your ${category} submission "${title}" has been logged with status Submitted.`,
+            actionTab: 'feedback',
+            payload: {
+              reportId: savedStep.report.id,
+              ticketNumber: savedStep.report.ticketNumber,
+              status: 'Submitted',
+            },
+          })
+          .catch(() => {});
+      }
+
+      // Optional independent in-app notifications hook if provided
       const adminUserIdsRaw = String(process.env.LIFEQUEST_ADMIN_USER_IDS || '').trim();
       if (adminUserIdsRaw && deps.onNotifyAdminUser) {
         const adminIds = adminUserIdsRaw
@@ -612,67 +1053,88 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
             .onNotifyAdminUser({
               userId: adminUid,
               eventKey: `fb_arrival:${savedStep.report.id}:${adminUid}`,
-              title: `New ${submissionType === 'bug_report' ? 'Bug Report' : 'Feedback'}: ${title}`,
-              body: `${category} submitted by ${username || auth.userId}.`,
+              title: `[${savedStep.report.ticketNumber}] ${category}: ${title}`,
+              body: `Priority ${priority} submitted by ${username || auth.userId}.`,
               actionTab: 'feedback',
-              payload: { reportId: savedStep.report.id, category, submissionType },
+              payload: {
+                reportId: savedStep.report.id,
+                ticketNumber: savedStep.report.ticketNumber,
+                category,
+                priority,
+              },
             })
             .catch(() => {});
         }
       }
 
-      // Attempt Email Dispatch independently (failure MUST NOT delete or fail saved submission)
-      const attachmentObj =
-        screenshotCheck.buffer && screenshotCheck.mimeType && screenshotCheck.filename
-          ? {
-              filename: screenshotCheck.filename,
-              content: screenshotCheck.buffer,
-              contentType: screenshotCheck.mimeType,
-            }
-          : null;
-      const emailPayload = buildEmailPayload(savedStep.report, attachmentObj);
-      const dispatcher = deps.sendEmail || defaultSendFeedbackEmail;
-
+      // Email dispatch is disabled by default for free in-app operation; only run when opted-in
       let dispatchRes: FeedbackEmailDispatchResult;
-      try {
-        dispatchRes = await dispatcher(emailPayload);
-      } catch (err: any) {
+      if (deps.sendEmail || isFeedbackEmailEnabled()) {
+        const attachmentObj =
+          screenshotCheck.buffer && screenshotCheck.mimeType && screenshotCheck.filename
+            ? {
+                filename: screenshotCheck.filename,
+                content: screenshotCheck.buffer,
+                contentType: screenshotCheck.mimeType,
+              }
+            : null;
+        const emailPayload = buildEmailPayload(savedStep.report, attachmentObj);
+        const dispatcher = deps.sendEmail || defaultSendFeedbackEmail;
+        try {
+          dispatchRes = await dispatcher(emailPayload);
+        } catch (err: any) {
+          dispatchRes = {
+            delivered: false,
+            status: 'failed',
+            error: String(err?.message || 'Unexpected email dispatch error.').slice(0, 220),
+          };
+        }
+      } else {
         dispatchRes = {
           delivered: false,
-          status: 'failed',
-          error: String(err?.message || 'Unexpected email dispatch error.').slice(0, 220),
+          status: 'disabled',
         };
       }
 
       const finalReport = await withLock(() => {
         const ledger = readLedger();
         const target = ledger.reports.find(r => r.id === savedStep.report.id);
+        const nextEmailError =
+          dispatchRes.status === 'disabled'
+            ? null
+            : dispatchRes.delivered
+            ? null
+            : dispatchRes.error || 'Delivery failed';
         if (target) {
           target.emailStatus = dispatchRes.status;
-          target.emailError = dispatchRes.delivered ? null : dispatchRes.error || 'Delivery failed';
+          target.emailError = nextEmailError;
           writeLedger(ledger);
-          return target;
+          return sanitizeReportForPlayer(target, ledger);
         }
-        return {
-          ...savedStep.report,
-          emailStatus: dispatchRes.status,
-          emailError: dispatchRes.delivered ? null : dispatchRes.error || null,
-        };
+        return sanitizeReportForPlayer(
+          {
+            ...savedStep.report,
+            emailStatus: dispatchRes.status,
+            emailError: nextEmailError,
+          },
+          ledger
+        );
       });
 
       res.status(201).json({
         success: true,
         report: finalReport,
+        ticketNumber: finalReport.ticketNumber,
         emailDelivered: dispatchRes.delivered,
         emailStatus: dispatchRes.status,
-        emailRecipient: FEEDBACK_RECIPIENT_EMAIL,
+        ...(isFeedbackEmailEnabled() ? { emailRecipient: FEEDBACK_RECIPIENT_EMAIL } : {}),
         emailNotice: dispatchRes.delivered
-          ? `Report saved and email alert sent to ${FEEDBACK_RECIPIENT_EMAIL}.`
-          : `Report saved safely to database and admin notifications, but email dispatch could not be completed (${dispatchRes.error || 'email provider unavailable'}).`,
+          ? `Ticket ${finalReport.ticketNumber} saved and notification dispatched.`
+          : `Ticket ${finalReport.ticketNumber} saved safely in your Feedback Centre with in-app notifications.`,
       });
     });
 
-    // 2. Authenticated User View Own Submission History
+    // 2. Authenticated User View Own Submission History (strict ownership isolation)
     app.get('/api/feedback/my', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req, {
         expectedOwnerId: typeof req.query.userId === 'string' ? req.query.userId : undefined,
@@ -684,92 +1146,515 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
+      const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+      const categoryFilter = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+      const priorityFilter = typeof req.query.priority === 'string' ? req.query.priority.trim() : '';
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+
       const reports = await withLock(() => {
         const ledger = readLedger();
         return ledger.reports
           .filter(r => r.userId === auth.userId)
-          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+          .filter(r => {
+            if (statusFilter && r.status !== statusFilter) return false;
+            if (categoryFilter && r.category !== categoryFilter) return false;
+            if (priorityFilter && r.priority !== priorityFilter) return false;
+            if (q) {
+              const hay = `${r.ticketNumber} ${r.title} ${r.category} ${r.description}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+          .map(r => sanitizeReportForPlayer(r, ledger));
       });
 
       res.json({ success: true, reports });
     });
 
-    // 3. Admin: View All Reports & Unread Admin Alerts
-    app.get('/api/feedback/admin/list', async (req: Request, res: Response) => {
-      const admin = await resolveVerifiedAdmin(req);
-      if (!admin.ok) {
-        sendAdminAuthorizationFailure(req, res);
+    // 3. Player Feedback Notifications List & Mark Read
+    app.get('/api/feedback/notifications', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res
+          .status(auth.status || 401)
+          .json({ success: false, error: auth.error || 'Authentication required.' });
         return;
       }
 
-      const typeFilter = typeof req.query.submissionType === 'string' ? req.query.submissionType.trim() : '';
-      const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
-
       const payload = await withLock(() => {
         const ledger = readLedger();
-        const filtered = ledger.reports
-          .filter(r => {
-            if (typeFilter && r.submissionType !== typeFilter) return false;
-            if (statusFilter && r.status !== statusFilter) return false;
-            return true;
-          })
+        const items = ledger.feedbackNotifications
+          .filter(n => n.userId === auth.userId)
           .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-
-        const unreadNotificationsCount = ledger.adminNotifications.filter(n => !n.readAt).length;
         return {
           success: true,
-          reports: filtered,
-          unreadNotificationsCount,
-          emailConfigured: isFeedbackEmailConfigured(),
-          recipientEmail: FEEDBACK_RECIPIENT_EMAIL,
+          notifications: items,
+          unreadCount: items.filter(n => !n.isRead).length,
         };
       });
 
       res.json(payload);
     });
 
-    // 4. Admin: Update Report Status & Notify Submitting User
-    app.patch('/api/feedback/admin/status', async (req: Request, res: Response) => {
-      const admin = await resolveVerifiedAdmin(req);
-      if (!admin.ok) {
-        sendAdminAuthorizationFailure(req, res);
+    app.post('/api/feedback/notifications/read', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res
+          .status(auth.status || 401)
+          .json({ success: false, error: auth.error || 'Authentication required.' });
         return;
       }
 
-      const body = req.body && typeof req.body === 'object' ? req.body : {};
-      const reportId = String(body.reportId || '').trim();
-      const nextStatus = String(body.status || '').trim() as FeedbackReportStatus;
-      const adminNotesRaw =
-        body.adminNotes === undefined || body.adminNotes === null
-          ? undefined
-          : String(body.adminNotes).trim().slice(0, 1000);
+      const notificationId = String(req.body?.notificationId || '').trim();
+      const markAll = Boolean(req.body?.markAll);
 
-      if (!reportId || !VALID_STATUSES.has(nextStatus)) {
-        res.status(400).json({
-          success: false,
-          error: 'Invalid reportId or status. Allowed statuses: New, Under Review, In Progress, Resolved, Closed.',
-        });
+      const payload = await withLock(() => {
+        const ledger = readLedger();
+        let updatedCount = 0;
+        for (const item of ledger.feedbackNotifications) {
+          if (item.userId !== auth.userId || item.isRead) continue;
+          if (markAll || (notificationId && item.id === notificationId)) {
+            item.isRead = true;
+            updatedCount += 1;
+          }
+        }
+        if (updatedCount > 0) writeLedger(ledger);
+        const unreadCount = ledger.feedbackNotifications.filter(
+          n => n.userId === auth.userId && !n.isRead
+        ).length;
+        return { success: true, updatedCount, unreadCount };
+      });
+
+      res.json(payload);
+    });
+
+    // 4. Community Feature Requests (ONLY admin-approved Feature Request items; zero private leakage)
+    app.get('/api/feedback/suggestions', async (req: Request, res: Response) => {
+      const viewerId = await resolveOptionalViewerId(req);
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+      const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+
+      const suggestions = await withLock(() => {
+        const ledger = readLedger();
+        const approved = ledger.reports.filter(
+          r => r.category === 'Feature Request' && r.isPublicApproved === true
+        );
+        const mapped: PublicFeatureSuggestion[] = approved
+          .filter(r => {
+            if (statusFilter && r.status !== statusFilter) return false;
+            if (q) {
+              const hay = `${r.ticketNumber} ${r.title} ${r.description}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .map(r => {
+            const voters = ledger.votes[r.id] || [];
+            return {
+              id: r.id,
+              ticketNumber: r.ticketNumber,
+              title: r.title,
+              description: r.description,
+              priority: r.priority,
+              status: r.status,
+              authorName: r.username || 'Champion',
+              voteCount: voters.length,
+              viewerHasVoted: Boolean(viewerId && voters.includes(viewerId)),
+              createdAt: r.createdAt,
+              updatedAt: r.updatedAt,
+            };
+          })
+          .sort((a, b) => {
+            if (b.voteCount !== a.voteCount) return b.voteCount - a.voteCount;
+            return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+          });
+        return mapped;
+      });
+
+      res.json({ success: true, suggestions });
+    });
+
+    // 5. Toggle Upvote on an Admin-Approved Feature Request (1 vote per user)
+    app.post('/api/feedback/suggestions/:id/vote', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res
+          .status(auth.status || 401)
+          .json({ success: false, error: auth.error || 'Authentication required to vote.' });
+        return;
+      }
+
+      const suggestionId = String(req.params.id || '').trim();
+      if (!suggestionId) {
+        res.status(400).json({ success: false, error: 'Missing suggestion ID.' });
         return;
       }
 
       const result = await withLock(() => {
         const ledger = readLedger();
-        const report = ledger.reports.find(r => r.id === reportId);
-        if (!report) {
-          return { status: 404, payload: { success: false, error: 'Feedback report not found.' } };
+        const target = ledger.reports.find(r => r.id === suggestionId);
+        if (!target || target.category !== 'Feature Request' || !target.isPublicApproved) {
+          return {
+            status: 404,
+            payload: {
+              success: false,
+              error: 'Approved feature suggestion not found.',
+            },
+          };
         }
-        const previousStatus = report.status;
-        report.status = nextStatus;
-        if (adminNotesRaw !== undefined) {
-          report.adminNotes = adminNotesRaw || null;
+
+        const currentVotes = new Set<string>(ledger.votes[suggestionId] || []);
+        let viewerHasVoted: boolean;
+        if (currentVotes.has(auth.userId!)) {
+          currentVotes.delete(auth.userId!);
+          viewerHasVoted = false;
+        } else {
+          currentVotes.add(auth.userId!);
+          viewerHasVoted = true;
         }
-        report.updatedAt = new Date().toISOString();
+        ledger.votes[suggestionId] = Array.from(currentVotes);
         writeLedger(ledger);
         return {
           status: 200,
-          report,
-          previousStatus,
-          payload: { success: true, report },
+          payload: {
+            success: true,
+            suggestionId,
+            voteCount: ledger.votes[suggestionId].length,
+            viewerHasVoted,
+          },
+        };
+      });
+
+      res.status(result.status).json(result.payload);
+    });
+
+    // 6. Private Signed / Authorized Attachment Retrieval (blocks public enumeration)
+    app.get('/api/feedback/attachment/:id', async (req: Request, res: Response) => {
+      const reportId = String(req.params.id || '').trim();
+      if (!reportId) {
+        res.status(400).json({ success: false, error: 'Invalid attachment reference.' });
+        return;
+      }
+
+      const hasSignedQuery =
+        typeof req.query.exp === 'string' || typeof req.query.sig === 'string';
+      const signedValid = hasSignedQuery
+        ? verifyAttachmentSignature(reportId, req.query.exp, req.query.sig)
+        : false;
+
+      if (hasSignedQuery && !signedValid) {
+        res.status(403).json({
+          success: false,
+          error: 'Attachment link signature is invalid or expired.',
+        });
+        return;
+      }
+
+      let authorizedCallerId: string | null = null;
+      let callerIsAdmin = false;
+
+      if (!signedValid) {
+        const admin = await resolveVerifiedAdmin(req);
+        if (admin.ok) {
+          callerIsAdmin = true;
+        } else {
+          const caller = await resolveVerifiedCaller(req);
+          if (!caller.ok || !caller.userId) {
+            res.status(caller.status || 401).json({
+              success: false,
+              error: 'Authentication or a valid signed URL is required to access attachments.',
+            });
+            return;
+          }
+          authorizedCallerId = caller.userId;
+        }
+      }
+
+      const lookup = await withLock(() => {
+        const ledger = readLedger();
+        return ledger.reports.find(r => r.id === reportId) || null;
+      });
+
+      if (!lookup) {
+        res.status(404).json({ success: false, error: 'Attachment record not found.' });
+        return;
+      }
+
+      if (!signedValid && !callerIsAdmin && lookup.userId !== authorizedCallerId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden: you do not have permission to view this attachment.',
+        });
+        return;
+      }
+
+      if (lookup.attachmentPath) {
+        const buf = readPrivateAttachmentBuffer(lookup.attachmentPath);
+        if (buf) {
+          res.setHeader('Content-Type', lookup.attachmentMime || 'application/octet-stream');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('Cache-Control', 'private, max-age=300');
+          res.setHeader(
+            'Content-Disposition',
+            `inline; filename="${sanitizeFilename(lookup.attachmentName, 'png')}"`
+          );
+          res.send(buf);
+          return;
+        }
+      }
+
+      // Fallback for legacy inline base64 attachments migrated into ledger
+      if (lookup.attachmentUrl && lookup.attachmentUrl.startsWith('data:image/')) {
+        const parsed = validateScreenshotDataUrl(lookup.attachmentUrl, lookup.attachmentName);
+        if (parsed.ok && parsed.buffer && parsed.mimeType) {
+          res.setHeader('Content-Type', parsed.mimeType);
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('Cache-Control', 'private, max-age=300');
+          res.send(parsed.buffer);
+          return;
+        }
+      }
+
+      res.status(404).json({ success: false, error: 'Attachment file is not available.' });
+    });
+
+    // 7. Admin: View All Reports, Filters & Resolution Metrics
+    app.get('/api/feedback/admin/list', async (req: Request, res: Response) => {
+      const admin = await resolveVerifiedAdmin(req);
+      if (!admin.ok) {
+        await sendAdminAuthorizationFailure(req, res);
+        return;
+      }
+
+      const typeFilter =
+        typeof req.query.submissionType === 'string' ? req.query.submissionType.trim() : '';
+      const categoryFilter =
+        typeof req.query.category === 'string' ? req.query.category.trim() : '';
+      const priorityFilter =
+        typeof req.query.priority === 'string' ? req.query.priority.trim() : '';
+      const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+
+      const payload = await withLock(() => {
+        const ledger = readLedger();
+        const stats = computeAdminStats(ledger.reports);
+        const filtered = ledger.reports
+          .filter(r => {
+            if (typeFilter && r.submissionType !== typeFilter) return false;
+            if (categoryFilter && r.category !== categoryFilter) return false;
+            if (priorityFilter && r.priority !== priorityFilter) return false;
+            if (statusFilter && r.status !== statusFilter) return false;
+            if (q) {
+              const hay = `${r.ticketNumber} ${r.title} ${r.category} ${r.username || ''} ${r.userId} ${r.description}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+          .map(r => serializeReportForAdmin(r, ledger));
+
+        const unreadNotificationsCount = ledger.adminNotifications.filter(n => !n.readAt).length;
+        return {
+          success: true,
+          reports: filtered,
+          stats,
+          unreadNotificationsCount,
+          emailConfigured: isFeedbackEmailEnabled(),
+          ...(isFeedbackEmailEnabled() ? { recipientEmail: FEEDBACK_RECIPIENT_EMAIL } : {}),
+        };
+      });
+
+      res.json(payload);
+    });
+
+    // 8. Admin: Update Status, Priority, Approval, Duplicate Link, Resolution Time & Notes
+    const handleAdminUpdate = async (req: Request, res: Response) => {
+      const admin = await resolveVerifiedAdmin(req);
+      if (!admin.ok) {
+        await sendAdminAuthorizationFailure(req, res);
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const reportId = String(body.reportId || '').trim();
+      if (!reportId) {
+        res.status(400).json({ success: false, error: 'reportId is required.' });
+        return;
+      }
+
+      const nextStatusRaw =
+        body.status !== undefined && body.status !== null
+          ? String(body.status).trim()
+          : undefined;
+      if (nextStatusRaw !== undefined && !VALID_STATUSES.has(nextStatusRaw)) {
+        res.status(400).json({
+          success: false,
+          error: `Invalid status "${nextStatusRaw}". Allowed statuses: ${FEEDBACK_STATUSES.join(', ')}.`,
+        });
+        return;
+      }
+
+      const nextPriorityRaw =
+        body.priority !== undefined && body.priority !== null
+          ? String(body.priority).trim()
+          : undefined;
+      if (nextPriorityRaw !== undefined && !VALID_PRIORITIES.has(nextPriorityRaw)) {
+        res.status(400).json({
+          success: false,
+          error: `Invalid priority "${nextPriorityRaw}". Allowed priorities: ${FEEDBACK_PRIORITIES.join(', ')}.`,
+        });
+        return;
+      }
+
+      const adminNotesRaw =
+        body.adminNotes === undefined
+          ? undefined
+          : body.adminNotes === null
+          ? null
+          : String(body.adminNotes).trim().slice(0, 2000);
+
+      const hasApprovalField = typeof body.isPublicApproved === 'boolean';
+      const hasDuplicateField = body.duplicateOfId !== undefined;
+      const duplicateOfIdRaw =
+        body.duplicateOfId === null || String(body.duplicateOfId || '').trim() === ''
+          ? null
+          : String(body.duplicateOfId).trim();
+
+      const result = await withLock(() => {
+        const ledger = readLedger();
+        const report = ledger.reports.find(r => r.id === reportId);
+        if (!report) {
+          return {
+            status: 404,
+            payload: { success: false, error: 'Feedback submission not found.' },
+          };
+        }
+
+        const previousStatus = report.status;
+        const previousApproved = report.isPublicApproved;
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+
+        if (nextStatusRaw) {
+          const nextStatus = nextStatusRaw as FeedbackReportStatus;
+          report.status = nextStatus;
+          const isTerminalResolved = nextStatus === 'Resolved' || nextStatus === 'Closed';
+          const wasTerminalResolved =
+            previousStatus === 'Resolved' || previousStatus === 'Closed';
+          if (isTerminalResolved && !wasTerminalResolved) {
+            report.resolvedAt = nowIso;
+            const createdMs = Date.parse(report.createdAt);
+            report.resolutionMinutes = Number.isFinite(createdMs)
+              ? Math.max(0, Math.round((nowMs - createdMs) / 60000))
+              : 0;
+          } else if (!isTerminalResolved && wasTerminalResolved) {
+            // Reopened
+            report.resolvedAt = null;
+            report.resolutionMinutes = null;
+          }
+        }
+
+        if (nextPriorityRaw) {
+          report.priority = nextPriorityRaw as FeedbackPriority;
+        }
+
+        if (adminNotesRaw !== undefined) {
+          report.adminNotes = adminNotesRaw || null;
+        }
+
+        if (hasApprovalField) {
+          if (body.isPublicApproved && report.category !== 'Feature Request') {
+            return {
+              status: 400,
+              payload: {
+                success: false,
+                error: 'Only Feature Request submissions can be approved for Community Suggestions.',
+              },
+            };
+          }
+          report.isPublicApproved = Boolean(body.isPublicApproved);
+          report.publicApprovedAt = report.isPublicApproved
+            ? report.publicApprovedAt || nowIso
+            : null;
+        }
+
+        if (hasDuplicateField) {
+          if (duplicateOfIdRaw === null) {
+            report.duplicateOfId = null;
+            report.duplicateOfTicketNumber = null;
+          } else {
+            if (duplicateOfIdRaw === report.id) {
+              return {
+                status: 400,
+                payload: { success: false, error: 'A report cannot be marked duplicate of itself.' },
+              };
+            }
+            const targetDup = ledger.reports.find(
+              r => r.id === duplicateOfIdRaw || r.ticketNumber.toLowerCase() === duplicateOfIdRaw.toLowerCase()
+            );
+            if (!targetDup) {
+              return {
+                status: 404,
+                payload: { success: false, error: 'Target duplicate ticket not found.' },
+              };
+            }
+            report.duplicateOfId = targetDup.id;
+            report.duplicateOfTicketNumber = targetDup.ticketNumber;
+          }
+        }
+
+        report.updatedAt = nowIso;
+
+        const emittedEvents: Array<{ eventKey: string; title: string; body: string }> = [];
+
+        if (nextStatusRaw && previousStatus !== report.status) {
+          const eventKey = `fb_status:${report.id}:${report.status}:${nowMs}`;
+          const message = `Ticket ${report.ticketNumber} ("${report.title}") moved to ${report.status}.`;
+          addDeduplicatedFeedbackNotification(ledger, {
+            userId: report.userId,
+            submissionId: report.id,
+            ticketNumber: report.ticketNumber,
+            eventKey,
+            message,
+          });
+          emittedEvents.push({
+            eventKey,
+            title: `Ticket ${report.ticketNumber}: ${report.status}`,
+            body: message,
+          });
+        }
+
+        if (!previousApproved && report.isPublicApproved) {
+          const eventKey = `fb_approved:${report.id}`;
+          const message = `Your Feature Request ${report.ticketNumber} ("${report.title}") was approved for Community Voting!`;
+          const inserted = addDeduplicatedFeedbackNotification(ledger, {
+            userId: report.userId,
+            submissionId: report.id,
+            ticketNumber: report.ticketNumber,
+            eventKey,
+            message,
+          });
+          if (inserted) {
+            emittedEvents.push({
+              eventKey,
+              title: `Feature Request Approved: ${report.ticketNumber}`,
+              body: message,
+            });
+          }
+        }
+
+        writeLedger(ledger);
+        return {
+          status: 200,
+          report: serializeReportForAdmin(report, ledger),
+          stats: computeAdminStats(ledger.reports),
+          emittedEvents,
+          payload: {
+            success: true,
+            report: serializeReportForAdmin(report, ledger),
+            stats: computeAdminStats(ledger.reports),
+          },
         };
       });
 
@@ -778,33 +1663,145 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
-      // Emit in-app notification to the submitting user when status changes
-      if (deps.onNotifyUser && result.previousStatus !== nextStatus) {
+      if (deps.onNotifyUser && result.emittedEvents.length > 0) {
+        for (const ev of result.emittedEvents) {
+          await deps
+            .onNotifyUser({
+              userId: result.report.userId,
+              eventKey: ev.eventKey,
+              title: ev.title,
+              body: ev.body,
+              actionTab: 'feedback',
+              payload: {
+                reportId: result.report.id,
+                ticketNumber: result.report.ticketNumber,
+                status: result.report.status,
+              },
+            })
+            .catch(() => {});
+        }
+      }
+
+      res.json(result.payload);
+    };
+
+    app.patch('/api/feedback/admin/update', handleAdminUpdate);
+    app.patch('/api/feedback/admin/status', handleAdminUpdate);
+
+    // 9. Admin: Post Public Reply OR Internal Admin Note
+    app.post('/api/feedback/admin/reply', async (req: Request, res: Response) => {
+      const admin = await resolveVerifiedAdmin(req);
+      if (!admin.ok) {
+        await sendAdminAuthorizationFailure(req, res);
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const reportId = String(body.reportId || body.submissionId || '').trim();
+      const message = String(body.message || '').trim();
+      const isInternal = Boolean(body.isInternal);
+      const senderName =
+        typeof body.senderName === 'string' && body.senderName.trim()
+          ? body.senderName.trim().slice(0, 60)
+          : admin.email || 'LIFEQUEST Moderator';
+
+      if (!reportId || message.length < 1 || message.length > 3000) {
+        res.status(400).json({
+          success: false,
+          error: 'reportId and a reply message (1 to 3000 characters) are required.',
+        });
+        return;
+      }
+
+      const step = await withLock(() => {
+        const ledger = readLedger();
+        const report = ledger.reports.find(r => r.id === reportId);
+        if (!report) {
+          return {
+            status: 404,
+            payload: { success: false, error: 'Feedback submission not found.' },
+          };
+        }
+
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+        const reply: FeedbackReplyRecord = {
+          id: `fbr_${nowMs}_${crypto.randomBytes(4).toString('hex')}`,
+          submissionId: report.id,
+          senderId: admin.userId || 'admin',
+          senderName,
+          senderRole: 'admin',
+          message,
+          isInternal,
+          createdAt: nowIso,
+        };
+
+        ledger.replies.push(reply);
+        report.updatedAt = nowIso;
+
+        // Only public replies trigger player notifications (NEVER leak internal notes)
+        let notifEvent: { eventKey: string; title: string; body: string } | null = null;
+        if (!isInternal) {
+          const eventKey = `fb_reply:${reply.id}`;
+          const notifBody = `Admin replied on ${report.ticketNumber} ("${report.title}"): ${message.slice(0, 140)}`;
+          addDeduplicatedFeedbackNotification(ledger, {
+            userId: report.userId,
+            submissionId: report.id,
+            ticketNumber: report.ticketNumber,
+            eventKey,
+            message: notifBody,
+          });
+          notifEvent = {
+            eventKey,
+            title: `New Reply on ${report.ticketNumber}`,
+            body: notifBody,
+          };
+        }
+
+        writeLedger(ledger);
+        return {
+          status: 201,
+          reply,
+          report: serializeReportForAdmin(report, ledger),
+          notifEvent,
+          payload: {
+            success: true,
+            reply,
+            report: serializeReportForAdmin(report, ledger),
+          },
+        };
+      });
+
+      if (step.status !== 201 || !('report' in step) || !step.report) {
+        res.status(step.status).json(step.payload);
+        return;
+      }
+
+      if (deps.onNotifyUser && step.notifEvent) {
         await deps
           .onNotifyUser({
-            userId: result.report.userId,
-            eventKey: `fb_status:${result.report.id}:${nextStatus}:${Date.now()}`,
-            title: `Feedback Report Updated: ${nextStatus}`,
-            body: `"${result.report.title}" (${result.report.category}) is now marked as ${nextStatus}.${
-              result.report.adminNotes ? ` Note: ${result.report.adminNotes}` : ''
-            }`,
+            userId: step.report.userId,
+            eventKey: step.notifEvent.eventKey,
+            title: step.notifEvent.title,
+            body: step.notifEvent.body,
             actionTab: 'feedback',
             payload: {
-              reportId: result.report.id,
-              status: nextStatus,
+              reportId: step.report.id,
+              ticketNumber: step.report.ticketNumber,
+              replyId: step.reply.id,
             },
           })
           .catch(() => {});
       }
 
-      res.json(result.payload);
+      res.status(201).json(step.payload);
     });
 
-    // 5. Admin: List Admin Notifications (Read / Unread)
+    // 10. Admin: List Admin Notifications (Read / Unread)
     app.get('/api/feedback/admin/notifications', async (req: Request, res: Response) => {
       const admin = await resolveVerifiedAdmin(req);
       if (!admin.ok) {
-        sendAdminAuthorizationFailure(req, res);
+        await sendAdminAuthorizationFailure(req, res);
         return;
       }
 
@@ -823,11 +1820,11 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       res.json(payload);
     });
 
-    // 6. Admin: Mark Admin Notification(s) Read
+    // 11. Admin: Mark Admin Notification(s) Read
     app.post('/api/feedback/admin/notifications/read', async (req: Request, res: Response) => {
       const admin = await resolveVerifiedAdmin(req);
       if (!admin.ok) {
-        sendAdminAuthorizationFailure(req, res);
+        await sendAdminAuthorizationFailure(req, res);
         return;
       }
 

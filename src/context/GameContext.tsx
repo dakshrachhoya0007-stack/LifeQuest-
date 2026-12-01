@@ -3115,9 +3115,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
       },
       onNotificationInsert: () => {
-        fetchNotificationsServer(user.id).then(res => {
-          if (res.ok && res.data) setNotifications(res.data);
-        });
+        void refreshNotificationsState();
         listMyGuildInvitesServer().then(res => {
           if (res.ok && res.data) setGuildInvites(res.data);
         });
@@ -8647,9 +8645,31 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshNotificationsState = async (category: NotificationCategory | 'all' = 'all') => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return;
-    const res = await fetchNotificationsStateServer(uid, category);
-    if (res.ok && res.data) {
-      const srvList = res.data.notifications || [];
+    const [res, sbNotifRes] = await Promise.all([
+      fetchNotificationsStateServer(uid, category),
+      isSupabaseConfigured() ? fetchNotificationsServer(uid) : Promise.resolve({ ok: false as const, data: [] }),
+    ]);
+
+    const apiList = res.ok && res.data ? res.data.notifications || [] : [];
+    const sbList =
+      sbNotifRes.ok && Array.isArray(sbNotifRes.data)
+        ? sbNotifRes.data.filter(
+            n => !n.dismissedAt && (category === 'all' || n.category === category)
+          )
+        : [];
+
+    if ((res.ok && res.data) || sbNotifRes.ok) {
+      const mergedMap = new Map<string, AppNotification>();
+      for (const item of [...sbList, ...apiList]) {
+        const key = item.eventKey || item.id;
+        if (!mergedMap.has(key)) {
+          mergedMap.set(key, item);
+        }
+      }
+      const srvList = Array.from(mergedMap.values()).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+
       if (!notificationsHydratedRef.current) {
         srvList.forEach(n => seenToastNotificationKeysRef.current.add(n.eventKey || n.id));
         notificationsHydratedRef.current = true;
@@ -8690,9 +8710,27 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             .filter(n => !n.dismissedAt)
             .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         });
+
+        const nextCounts: Record<string, { total: number; unread: number }> = {
+          ...(res.ok && res.data?.categoryCounts ? res.data.categoryCounts : {}),
+        };
+        for (const item of sbList) {
+          const cat = item.category || 'player_progression';
+          const isDuplicateInApi = apiList.some(a => (a.eventKey || a.id) === (item.eventKey || item.id));
+          if (!isDuplicateInApi) {
+            const cur = nextCounts[cat] || { total: 0, unread: 0 };
+            nextCounts[cat] = {
+              total: cur.total + 1,
+              unread: cur.unread + (item.readAt ? 0 : 1),
+            };
+          }
+        }
+        setNotificationCategoryCounts(nextCounts);
+      } else if (res.ok && res.data?.categoryCounts) {
+        setNotificationCategoryCounts(res.data.categoryCounts);
       }
-      setNotificationCategoryCounts(res.data.categoryCounts || {});
-      if (res.data.preferences) {
+
+      if (res.ok && res.data?.preferences) {
         setNotificationPreferences(res.data.preferences);
       }
     }

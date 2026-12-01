@@ -2,7 +2,7 @@ import type { Request } from 'express';
 
 const verifiedTokenCache = new Map<
   string,
-  { userId: string; email?: string; expiresAt: number }
+  { userId: string; email?: string; appRole?: string; expiresAt: number }
 >();
 
 export function isSupabaseAuthConfigured(): boolean {
@@ -13,11 +13,11 @@ export function isSupabaseAuthConfigured(): boolean {
 
 export async function verifySupabaseBearerUser(
   token: string
-): Promise<{ userId: string; email?: string } | null> {
+): Promise<{ userId: string; email?: string; appRole?: string } | null> {
   if (!token) return null;
   const cached = verifiedTokenCache.get(token);
   if (cached && cached.expiresAt > Date.now()) {
-    return { userId: cached.userId, email: cached.email };
+    return { userId: cached.userId, email: cached.email, appRole: cached.appRole };
   }
 
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
@@ -44,12 +44,22 @@ export async function verifySupabaseBearerUser(
       typeof data?.email === 'string' && data.email.trim()
         ? data.email.trim().toLowerCase()
         : undefined;
-    verifiedTokenCache.set(token, { userId: uid, email, expiresAt: Date.now() + 60_000 });
+    const rawAppRole = data?.app_metadata?.role;
+    const appRole =
+      typeof rawAppRole === 'string' && rawAppRole.trim()
+        ? rawAppRole.trim().toLowerCase()
+        : undefined;
+    verifiedTokenCache.set(token, {
+      userId: uid,
+      email,
+      appRole,
+      expiresAt: Date.now() + 60_000,
+    });
     if (verifiedTokenCache.size > 500) {
       const oldestKey = verifiedTokenCache.keys().next().value;
       if (oldestKey) verifiedTokenCache.delete(oldestKey);
     }
-    return { userId: uid, email };
+    return { userId: uid, email, appRole };
   } catch {
     return null;
   } finally {
@@ -162,13 +172,27 @@ export function verifyAdminHeader(req: Request, envVarNames: string[]): boolean 
   return false;
 }
 
+const ADMIN_DB_ROLES = new Set(['super_admin', 'admin']);
+
 /**
- * Verifies admin authorization via fail-closed secret header OR verified Supabase email allowlist.
+ * Verifies admin authorization via fail-closed server secret header or
+ * existing verified Supabase database role (`super_admin` / `admin` / `profiles.is_admin`)
+ * using the caller's own verified JWT under RLS (never auto-grants by email).
  */
 export async function resolveVerifiedAdmin(
   req: Request,
   envVarNames: string[] = ['LIFEQUEST_ADMIN_KEY', 'LIFEQUEST_ADMIN_SECRET']
-): Promise<{ ok: boolean; userId?: string; email?: string; method?: 'secret_key' | 'admin_email' }> {
+): Promise<{
+  ok: boolean;
+  userId?: string;
+  email?: string;
+  method?:
+    | 'secret_key'
+    | 'app_metadata_role'
+    | 'profile_super_admin'
+    | 'profile_is_admin'
+    | 'db_role_rpc';
+}> {
   if (verifyAdminHeader(req, envVarNames)) {
     const caller = await resolveVerifiedCaller(req).catch(() => ({ ok: false as const }));
     return {
@@ -179,20 +203,6 @@ export async function resolveVerifiedAdmin(
     };
   }
 
-  const allowlistRaw = String(process.env.LIFEQUEST_ADMIN_EMAILS || '').trim();
-  if (!allowlistRaw) {
-    return { ok: false };
-  }
-  const allowedEmails = new Set(
-    allowlistRaw
-      .split(',')
-      .map(s => s.trim().toLowerCase())
-      .filter(Boolean)
-  );
-  if (allowedEmails.size === 0) {
-    return { ok: false };
-  }
-
   const authHeader = String(req.headers['authorization'] || '').trim();
   const bearer = authHeader.toLowerCase().startsWith('bearer ')
     ? authHeader.slice(7).trim()
@@ -200,14 +210,94 @@ export async function resolveVerifiedAdmin(
   if (!bearer) {
     return { ok: false };
   }
+
   const verified = await verifySupabaseBearerUser(bearer);
-  if (verified?.email && allowedEmails.has(verified.email)) {
+  if (!verified) {
+    return { ok: false };
+  }
+
+  // Server-signed app_metadata.role (never user_metadata, never email)
+  if (verified.appRole && ADMIN_DB_ROLES.has(verified.appRole)) {
     return {
       ok: true,
       userId: verified.userId,
       email: verified.email,
-      method: 'admin_email',
+      method: 'app_metadata_role',
     };
   }
+
+  // Verify existing database role using caller's own JWT + anon key (strictly honors RLS)
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+  const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+  if (supabaseUrl && anonKey) {
+    const baseUrl = supabaseUrl.replace(/\/+$/, '');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const resp = await fetch(
+        `${baseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(
+          verified.userId
+        )}&select=is_admin,role`,
+        {
+          headers: {
+            apikey: anonKey,
+            Authorization: `Bearer ${bearer}`,
+          },
+          signal: controller.signal,
+        }
+      );
+      if (resp.ok) {
+        const rows = await resp.json().catch(() => null);
+        const row = Array.isArray(rows) ? rows[0] : null;
+        const dbRole =
+          typeof row?.role === 'string' ? row.role.trim().toLowerCase() : '';
+        if (ADMIN_DB_ROLES.has(dbRole)) {
+          return {
+            ok: true,
+            userId: verified.userId,
+            email: verified.email,
+            method: 'profile_super_admin',
+          };
+        }
+        if (row?.is_admin === true) {
+          return {
+            ok: true,
+            userId: verified.userId,
+            email: verified.email,
+            method: 'profile_is_admin',
+          };
+        }
+      }
+
+      // Check RLS-protected RPC (also covers user_roles table if present in DB)
+      const rpcResp = await fetch(`${baseUrl}/rest/v1/rpc/rpc_check_is_feedback_admin`, {
+        method: 'POST',
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${bearer}`,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+        signal: controller.signal,
+      });
+      if (rpcResp.ok) {
+        const rpcData = await rpcResp.json().catch(() => false);
+        if (rpcData === true) {
+          return {
+            ok: true,
+            userId: verified.userId,
+            email: verified.email,
+            method: 'db_role_rpc',
+          };
+        }
+      }
+    } catch {
+      // fail closed
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return { ok: false };
 }
+

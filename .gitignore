@@ -7,3 +7,4 @@ coverage/
 .env*
 !.env.example
 .lifequest_*.json
+.lifequest_feedback_attachments/
