@@ -43,7 +43,7 @@ export const MAX_SKILL_ATTRIBUTE_LEVEL = SKILL_LEVEL_XP_THRESHOLDS.length; // 10
  * without granting extra attribute XP that might encourage unhealthy exertion.
  */
 export const DAILY_ATTRIBUTE_XP_CAPS: Record<SkillAttributeId, number> = {
-  strength: 120,
+  strength: 36,
   endurance: 120,
   discipline: 128,
   focus: 114,
@@ -1392,9 +1392,12 @@ export const calculateSafeVerifiedActivityXp = (
 
   switch (activityType) {
     case 'strength_workout': {
-      const durPart = Math.min(10, Math.floor(duration / 4));
-      const repPart = Math.min(8, Math.floor(reps / 8));
-      rawXp = 18 + Math.min(14, durPart + repPart) + visionBonus; // Max 40 XP
+      // Gradual multi-day Strength progression: low per-session yield, tiny streak/Vision bonus, 36/day cap
+      const durPart = Math.min(2, Math.floor(duration / 8));
+      const repPart = Math.min(2, Math.floor(reps / 20));
+      const strVisionBonus = metadata.verifiedWithAetherVision ? 2 : 0;
+      const strStreakBonus = streak >= 5 ? 1 : 0;
+      rawXp = 6 + Math.min(4, durPart + repPart) + strVisionBonus + strStreakBonus; // 6..13 XP max
       break;
     }
     case 'cardio_workout': {

@@ -216,7 +216,7 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
       const blockedBody = await blockedStr.json();
       assert.equal(blockedBody.strengthLocked, true);
 
-      // Log 3 verified Aither Vision workouts to legitimately increase server-verified Strength (>= 10)
+      // Same-day farming (3 workouts in 1 day) stays capped below Floor 2 Strength requirement (10)
       for (let i = 0; i < 3; i++) {
         await fetch(`${srv.baseUrl}/api/workouts/log`, {
           method: 'POST',
@@ -225,13 +225,42 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
             exerciseType: 'squat',
             exerciseName: 'Squats',
             durationMinutes: 10,
-            repetitions: 24,
+            repetitions: 24 + i,
             verifiedWithAetherVision: true,
             idempotencyKey: `wk-str-${i}`,
             timezone: 'UTC',
           }),
         });
       }
+      const blockedSameDay = await fetch(`${srv.baseUrl}/api/dungeons/start`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ targetLevel: 2, difficulty: 'normal', timezone: 'UTC' }),
+      });
+      assert.equal(blockedSameDay.status, 403);
+
+      // Multi-day consistency across 6 separate days earns >= 10 Strength legitimately
+      const workoutsLedgerPath = path.join(tmpDir, '.lifequest_workouts.json');
+      const wkLedger = JSON.parse(fs.readFileSync(workoutsLedgerPath, 'utf8'));
+      for (let d = 0; d < 6; d++) {
+        const dayStr = `2026-11-${String(10 + d).padStart(2, '0')}T12:00:00.000Z`;
+        for (let sIdx = 0; sIdx < 2; sIdx++) {
+          wkLedger.users[uid].sessions.push({
+            id: `fit-multiday-${d}-${sIdx}`,
+            userId: uid,
+            exerciseType: 'squat',
+            exerciseName: 'Squats',
+            durationMinutes: 10,
+            repetitions: 25,
+            verifiedWithAetherVision: true,
+            created_at: dayStr,
+            xp_awarded: 70,
+            gold_awarded: 35,
+            aether_points_awarded: 20,
+          });
+        }
+      }
+      fs.writeFileSync(workoutsLedgerPath, JSON.stringify(wkLedger, null, 2));
 
       // 4. Now Floor 2 succeeds with 836 HP boss!
       const start2 = await fetch(`${srv.baseUrl}/api/dungeons/start`, {

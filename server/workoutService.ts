@@ -120,17 +120,56 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     return u;
   };
 
+  const computeVerifiedStrengthMetrics = (sessions: StoredWorkoutSession[]) => {
+    const verifiedSessions = sessions.filter(s => s.verifiedWithAetherVision);
+    const totalWorkoutsCompleted = verifiedSessions.length;
+    const totalVerifiedReps = verifiedSessions.reduce(
+      (sum, s) => sum + Math.max(0, Number(s.repetitions || 0)),
+      0
+    );
+
+    // Group by calendar day so Strength cannot be farmed in a single day
+    const perDay = new Map<string, { sessions: number; reps: number }>();
+    for (const s of verifiedSessions) {
+      const dayKey = String(s.created_at || '').slice(0, 10) || 'legacy';
+      const entry = perDay.get(dayKey) || { sessions: 0, reps: 0 };
+      entry.sessions += 1;
+      entry.reps += Math.max(0, Number(s.repetitions || 0));
+      perDay.set(dayKey, entry);
+    }
+
+    let effectiveDailySessions = 0;
+    let effectiveDailyReps = 0;
+    for (const entry of perDay.values()) {
+      effectiveDailySessions += Math.min(2, entry.sessions);
+      effectiveDailyReps += Math.min(50, entry.reps);
+    }
+
+    const verifiedStrength =
+      5 +
+      Math.floor(effectiveDailySessions / 3) +
+      Math.floor(effectiveDailyReps / 60);
+
+    return {
+      totalWorkoutsCompleted,
+      totalVerifiedReps,
+      verifiedStrength,
+    };
+  };
+
   const getWorkoutStateForUser = async (userId: string, timezone?: string) => {
     const todayKey = getDateKeyInTimezone(new Date(), timezone);
     return withLock(() => {
       const ledger = readLedger();
       const u = ensureUser(ledger, userId);
       const todayRewardedCount = Number(u.dailyRewardCounts[todayKey] || 0);
+      const metrics = computeVerifiedStrengthMetrics(u.sessions);
       return {
         sessions: u.sessions.slice(0, 120),
         exerciseCounters: u.exerciseCounters,
         todayRewardedCount,
         maxRewardedPerDay: WORKOUT_DAILY_REWARD_CAP,
+        verifiedStrength: metrics.verifiedStrength,
       };
     });
   };
@@ -151,7 +190,10 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     const exerciseType = normalizeExerciseType(params.exerciseType, params.exerciseName);
     const exerciseName = String(params.exerciseName || 'Bodyweight Training').trim().slice(0, 80) || 'Bodyweight Training';
     const durationMinutes = Math.min(180, Math.max(1, Math.round(Number(params.durationMinutes || 15))));
-    const repetitions = Math.min(500, Math.max(0, Math.round(Number(params.repetitions || 0))));
+    // Plausibility ratio cap: reject implausible rep counts relative to session duration
+    const rawReps = Math.min(500, Math.max(0, Math.round(Number(params.repetitions || 0))));
+    const plausibleMaxReps = Math.max(15, durationMinutes * 45);
+    const repetitions = Math.min(rawReps, plausibleMaxReps);
     const distanceKm =
       typeof params.distanceKm === 'number' && Number.isFinite(params.distanceKm) && params.distanceKm > 0
         ? Math.min(200, Number(params.distanceKm.toFixed(2)))
@@ -176,12 +218,40 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
       if (rawIdemKey && u.idempotencyRecords[rawIdemKey]) {
         const existingSession = u.idempotencyRecords[rawIdemKey];
         const todayRewardedCount = Number(u.dailyRewardCounts[todayKey] || 0);
+        const metrics = computeVerifiedStrengthMetrics(u.sessions);
         return {
           deduplicated: true,
           dailyCapReached: existingSession.xp_awarded === 0 && todayRewardedCount >= WORKOUT_DAILY_REWARD_CAP,
           session: existingSession,
           exerciseCounters: u.exerciseCounters,
           todayRewardedCount,
+          verifiedStrength: metrics.verifiedStrength,
+        };
+      }
+
+      // Guard rapid accidental duplicate submission of identical metrics within 20 seconds
+      const nowMs = Date.now();
+      const rapidDuplicate = u.sessions.find(s => {
+        const ts = Date.parse(s.created_at || '');
+        return (
+          Number.isFinite(ts) &&
+          nowMs - ts >= 0 &&
+          nowMs - ts < 20_000 &&
+          s.exerciseType === exerciseType &&
+          s.repetitions === repetitions &&
+          s.durationMinutes === durationMinutes
+        );
+      });
+      if (rapidDuplicate) {
+        const todayRewardedCount = Number(u.dailyRewardCounts[todayKey] || 0);
+        const metrics = computeVerifiedStrengthMetrics(u.sessions);
+        return {
+          deduplicated: true,
+          dailyCapReached: rapidDuplicate.xp_awarded === 0 && todayRewardedCount >= WORKOUT_DAILY_REWARD_CAP,
+          session: rapidDuplicate,
+          exerciseCounters: u.exerciseCounters,
+          todayRewardedCount,
+          verifiedStrength: metrics.verifiedStrength,
         };
       }
 
@@ -231,7 +301,6 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
 
       if (rawIdemKey) {
         u.idempotencyRecords[rawIdemKey] = storedSession;
-        // Trim idempotency history safely to latest 500 keys per user
         const keys = Object.keys(u.idempotencyRecords);
         if (keys.length > 500) {
           for (const k of keys.slice(0, keys.length - 500)) {
@@ -241,6 +310,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
       }
 
       writeLedger(ledger);
+      const metrics = computeVerifiedStrengthMetrics(u.sessions);
 
       return {
         deduplicated: false,
@@ -248,6 +318,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         session: storedSession,
         exerciseCounters: u.exerciseCounters,
         todayRewardedCount: Number(u.dailyRewardCounts[todayKey] || 0),
+        verifiedStrength: metrics.verifiedStrength,
       };
     });
 
@@ -329,19 +400,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     if (!u || !Array.isArray(u.sessions)) {
       return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 5 };
     }
-    const verifiedSessions = u.sessions.filter(s => s.verifiedWithAetherVision);
-    const totalWorkoutsCompleted = verifiedSessions.length;
-    const totalVerifiedReps = verifiedSessions.reduce(
-      (sum, s) => sum + Math.max(0, Number(s.repetitions || 0)),
-      0
-    );
-    const verifiedStrength =
-      5 + totalWorkoutsCompleted * 2 + Math.floor(totalVerifiedReps / 12);
-    return {
-      totalWorkoutsCompleted,
-      totalVerifiedReps,
-      verifiedStrength,
-    };
+    return computeVerifiedStrengthMetrics(u.sessions);
   };
 
   return {

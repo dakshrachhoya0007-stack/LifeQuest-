@@ -6087,11 +6087,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const heroDef = getHeroById(selectedHeroId);
 
   const claimedPeriodHabitsCount = habits.filter(h => isHabitClaimedForCurrentPeriod(h)).length;
+  const strengthDailyBuckets = fitnessSessions
+    .filter(s => s.verifiedWithAetherVision)
+    .reduce<Record<string, { sessions: number; reps: number }>>((acc, s) => {
+      const dayKey = String(s.timestamp || '').slice(0, 10) || 'today';
+      const cur = acc[dayKey] || { sessions: 0, reps: 0 };
+      cur.sessions += 1;
+      cur.reps += Math.max(0, Number(s.repetitions || 0));
+      acc[dayKey] = cur;
+      return acc;
+    }, {});
+  const cappedStrengthWorkouts =
+    Object.keys(strengthDailyBuckets).length > 0
+      ? Object.values(strengthDailyBuckets).reduce((sum, b) => sum + Math.min(2, b.sessions), 0)
+      : Math.min(stats.totalWorkoutsCompleted, 2);
+  const cappedStrengthReps =
+    Object.keys(strengthDailyBuckets).length > 0
+      ? Object.values(strengthDailyBuckets).reduce((sum, b) => sum + Math.min(50, b.reps), 0)
+      : Math.min(stats.totalVerifiedReps, 50);
+
   const rpgAttributes: RpgAttributes = {
     strength:
       5 +
-      stats.totalWorkoutsCompleted * 2 +
-      Math.floor(stats.totalVerifiedReps / 12) +
+      Math.floor(cappedStrengthWorkouts / 3) +
+      Math.floor(cappedStrengthReps / 60) +
       Math.floor(stats.level / 2) +
       (heroDef.id === 'fallen_knight' ? 2 : 0) +
       attributeBonuses.strength,

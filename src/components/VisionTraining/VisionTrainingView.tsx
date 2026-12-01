@@ -13,7 +13,9 @@ import { createIdempotencyKey } from '../../services/unifiedBackendService';
 import { isMinorUser, resolveAgeGroupFromUser } from '../../utils/nutritionGuidance';
 import {
   AetherMotionEngine,
+  analyzeFrameLighting,
   computeBackgroundMotionStability,
+  EXERCISE_DETECTION_PROFILES,
   MOTION_EXERCISE_LABELS,
   MotionEngineOutput,
   POSE_IDX,
@@ -56,6 +58,9 @@ import {
   RefreshCw,
   Dumbbell,
   Target,
+  Pause,
+  Play,
+  HeartHandshake,
 } from 'lucide-react';
 
 type VisionTrainingTab = 'workout_media' | 'live_camera' | 'food_photo';
@@ -85,21 +90,21 @@ const EXERCISE_OPTIONS: {
     name: 'Squats',
     targetMuscles: 'Quadriceps, Glutes, Core',
     instructions:
-      'Stand shoulder-width apart. Lower hips with chest lifted until knees bend past 112°, then press back up smoothly.',
+      'Stand comfortably apart (front or angled view). Lower hips smoothly until knees bend past ~122°, then return upright.',
   },
   {
     id: 'pushup',
     name: 'Push-ups',
     targetMuscles: 'Chest, Triceps, Shoulders',
     instructions:
-      'Keep torso braced in a straight plank line. Lower chest steadily until elbows bend below 108° and press back to lockout.',
+      'Works with standard, incline, or knee push-ups. Lower chest steadily until elbows bend below ~116° and press back up.',
   },
   {
     id: 'lunge',
     name: 'Lunges',
     targetMuscles: 'Hamstrings, Glutes, Balance',
     instructions:
-      'Step into a split stance, lower back knee with control until front/back knee bends below 116°, and drive back to standing.',
+      'Step into a comfortable split stance, lower cleanly until knee bends below ~124°, and return smoothly to standing.',
   },
   {
     id: 'jumping_jack',
@@ -235,6 +240,7 @@ export const VisionTrainingView: React.FC = () => {
     SupportedMotionExercise | 'auto'
   >('auto');
   const [isCameraActive, setIsCameraActive] = useState(false);
+  const [isSessionPaused, setIsSessionPaused] = useState(false);
   const [isModelLoading, setIsModelLoading] = useState(false);
   const [isSandboxDemo, setIsSandboxDemo] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -244,7 +250,7 @@ export const VisionTrainingView: React.FC = () => {
   const [motionScore, setMotionScore] = useState(0);
   const [motionOutput, setMotionOutput] = useState<MotionEngineOutput | null>(null);
   const [feedback, setFeedback] = useState(
-    'Step into frame so your full shoulders, hips, and legs are clearly visible. Pose landmarks verify every repetition.'
+    'Step into view when you are ready — Aither Vision adapts smoothly to your pace and angle.'
   );
   const [workoutDurationSec, setWorkoutDurationSec] = useState(0);
   const [cameraReviewOpen, setCameraReviewOpen] = useState(false);
@@ -258,6 +264,8 @@ export const VisionTrainingView: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const motionCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevLumaRef = useRef<Uint8Array | null>(null);
+  const unstableStreakRef = useRef<number>(0);
+  const isPausedRef = useRef<boolean>(false);
   const poseLandmarkerRef = useRef<PoseLandmarker | null>(null);
   const poseModelPromiseRef = useRef<Promise<PoseLandmarker> | null>(null);
   const motionEngineRef = useRef<AetherMotionEngine>(
@@ -514,9 +522,9 @@ export const VisionTrainingView: React.FC = () => {
           },
           runningMode: 'VIDEO',
           numPoses: 1,
-          minPoseDetectionConfidence: 0.5,
-          minPosePresenceConfidence: 0.5,
-          minTrackingConfidence: 0.5,
+          minPoseDetectionConfidence: 0.38,
+          minPosePresenceConfidence: 0.38,
+          minTrackingConfidence: 0.4,
         });
       } catch {
         landmarker = await PoseLandmarker.createFromOptions(vision, {
@@ -526,9 +534,9 @@ export const VisionTrainingView: React.FC = () => {
           },
           runningMode: 'VIDEO',
           numPoses: 1,
-          minPoseDetectionConfidence: 0.5,
-          minPosePresenceConfidence: 0.5,
-          minTrackingConfidence: 0.5,
+          minPoseDetectionConfidence: 0.38,
+          minPosePresenceConfidence: 0.38,
+          minTrackingConfidence: 0.4,
         });
       }
       if (!isMountedRef.current) {
@@ -562,6 +570,9 @@ export const VisionTrainingView: React.FC = () => {
       timerIntervalRef.current = null;
     }
     prevLumaRef.current = null;
+    unstableStreakRef.current = 0;
+    isPausedRef.current = false;
+    setIsSessionPaused(false);
     lastVideoTimeRef.current = -1;
     isTrackingRef.current = false;
     setIsCameraActive(false);
@@ -570,8 +581,22 @@ export const VisionTrainingView: React.FC = () => {
   const startTimer = () => {
     if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     timerIntervalRef.current = window.setInterval(() => {
-      setWorkoutDurationSec(prev => prev + 1);
+      if (!isPausedRef.current) {
+        setWorkoutDurationSec(prev => prev + 1);
+      }
     }, 1000);
+  };
+
+  const togglePauseSession = () => {
+    const nextPaused = !isPausedRef.current;
+    isPausedRef.current = nextPaused;
+    setIsSessionPaused(nextPaused);
+    sound.playClick();
+    if (nextPaused) {
+      setFeedback('Paused for rest — hydrate, catch your breath, and resume whenever you are ready.');
+    } else {
+      setFeedback('Session resumed! Move comfortably when you are ready.');
+    }
   };
 
   const drawPoseOverlay = (
@@ -676,12 +701,13 @@ export const VisionTrainingView: React.FC = () => {
             ctx.fillStyle = 'rgba(6, 18, 37, 0.18)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            if (video.currentTime !== lastVideoTimeRef.current && poseLandmarkerRef.current) {
+            if (!isPausedRef.current && video.currentTime !== lastVideoTimeRef.current && poseLandmarkerRef.current) {
               lastVideoTimeRef.current = video.currentTime;
               const nowMs = Math.max(lastTimestampRef.current + 1, performance.now());
               lastTimestampRef.current = nowMs;
 
               let cameraUnstable = false;
+              let lightingQuality: 'good' | 'dim' | 'bright' = 'good';
               if (mCanvas) {
                 const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
                 if (mCtx) {
@@ -693,13 +719,19 @@ export const VisionTrainingView: React.FC = () => {
                     const idx = i * 4;
                     currLuma[i] = (imgData[idx] * 3 + imgData[idx + 1] * 6 + imgData[idx + 2]) / 10;
                   }
+                  lightingQuality = analyzeFrameLighting(currLuma).lightingQuality;
                   const stability = computeBackgroundMotionStability(
                     currLuma,
                     prevLumaRef.current,
                     64,
                     48
                   );
-                  cameraUnstable = stability.cameraUnstable;
+                  if (stability.cameraUnstable) {
+                    unstableStreakRef.current += 1;
+                  } else {
+                    unstableStreakRef.current = 0;
+                  }
+                  cameraUnstable = unstableStreakRef.current >= 2;
                   prevLumaRef.current = currLuma;
                 }
               }
@@ -714,6 +746,7 @@ export const VisionTrainingView: React.FC = () => {
 
               const output = motionEngineRef.current.processPoseFrame(rawLandmarks, nowMs, {
                 cameraUnstable,
+                lightingQuality,
               });
 
               const repChanged = output.repCount > prevRepCountRef.current;
@@ -835,12 +868,15 @@ export const VisionTrainingView: React.FC = () => {
     lastDetectedExerciseRef.current = null;
     lastVideoTimeRef.current = -1;
     prevLumaRef.current = null;
+    unstableStreakRef.current = 0;
+    isPausedRef.current = false;
+    setIsSessionPaused(false);
     setRepCount(0);
     setHoldSeconds(0);
     setIncompleteRepCount(0);
     setMotionScore(0);
     setMotionOutput(motionEngineRef.current.getSnapshot());
-    setFeedback('Loading on-device pose landmark model...');
+    setFeedback('Preparing pose tracker — move at a safe, comfortable pace.');
 
     try {
       const [stream] = await Promise.all([
@@ -1597,7 +1633,7 @@ export const VisionTrainingView: React.FC = () => {
                   Select Exercise Protocol
                 </label>
                 <span className="text-[11px] text-[#94A8C7]">
-                  33-point BlazePose Landmark Tracking · Strict Form Thresholds
+                  Adaptive 33-Point BlazePose Tracking · Pace &amp; Angle Forgiving
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
@@ -1687,20 +1723,30 @@ export const VisionTrainingView: React.FC = () => {
                         <div className="flex items-center gap-2 bg-[#061225]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#1E3A63] text-xs font-semibold text-[#F2F7FF]">
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              motionOutput?.cameraUnstable
+                              isSessionPaused
+                                ? 'bg-[#38D9F5]'
+                                : motionOutput?.cameraUnstable
                                 ? 'bg-[#F43F5E]'
+                                : motionOutput?.inRecoveryWindow
+                                ? 'bg-[#F59E0B]'
                                 : motionOutput?.landmarksVisible
                                 ? 'bg-[#10B981]'
                                 : 'bg-[#F59E0B]'
                             }`}
                           />
                           <span>
-                            {isSandboxDemo
+                            {isSessionPaused
+                              ? 'PAUSED · TAKING A BREAK'
+                              : isSandboxDemo
                               ? `DEMO PREVIEW: ${currentCameraExercise.name.toUpperCase()}`
+                              : motionOutput?.inRecoveryWindow
+                              ? 'RECOVERING TRACKING...'
                               : selectedCameraProtocol === 'auto'
                               ? motionOutput?.classifiedExercise
                                 ? `DETECTED: ${MOTION_EXERCISE_LABELS[motionOutput.classifiedExercise].toUpperCase()}`
-                                : 'DETECTING EXERCISE...'
+                                : motionOutput?.candidateExercise
+                                ? `ANALYZING: ${MOTION_EXERCISE_LABELS[motionOutput.candidateExercise].toUpperCase()}`
+                                : 'SEARCHING MOVEMENT...'
                               : `TRACKING: ${MOTION_EXERCISE_LABELS[selectedCameraProtocol].toUpperCase()}`}
                           </span>
                         </div>
@@ -1739,7 +1785,16 @@ export const VisionTrainingView: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="absolute bottom-5 right-4">
+                      <div className="absolute bottom-5 right-4 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={togglePauseSession}
+                          className="lq-btn bg-[#0A1930]/95 hover:bg-[#13294B] border border-[#38D9F5]/60 text-[#F2F7FF] px-3.5 py-2 text-xs shadow-lg"
+                        >
+                          {isSessionPaused ? <Play className="w-4 h-4 text-[#10B981]" /> : <Pause className="w-4 h-4 text-[#38D9F5]" />}
+                          <span>{isSessionPaused ? 'Resume' : 'Pause / Rest'}</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={handleFinishCameraWorkout}
@@ -1755,31 +1810,62 @@ export const VisionTrainingView: React.FC = () => {
 
                 {isCameraActive && !isSandboxDemo && motionOutput && (
                   <div className="space-y-3">
-                    <div className="lq-surface rounded-xl grid grid-cols-3 divide-x divide-[#1E3A63] text-xs overflow-hidden">
+                    <div className="lq-surface rounded-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] text-xs overflow-hidden">
                       <div className="px-3.5 py-2.5">
-                        <span className="text-[10px] uppercase text-[#94A8C7] block">Rep Phase</span>
-                        <span className="font-mono font-bold text-[#38D9F5]">{motionOutput.phase}</span>
+                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                          Camera Tracking
+                        </span>
+                        <span className="font-mono font-bold text-[#38D9F5] capitalize">
+                          {isSessionPaused ? 'paused' : motionOutput.trackingStatus} ·{' '}
+                          {motionOutput.lightingQuality} light
+                        </span>
                       </div>
                       <div className="px-3.5 py-2.5">
                         <span className="text-[10px] uppercase text-[#94A8C7] block">
-                          Knee / Elbow
+                          Recognition Clarity
+                        </span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <div className="flex-1 h-1.5 rounded-full bg-[#061225] overflow-hidden">
+                            <div
+                              className="h-full bg-[#00D9FF] transition-all duration-150"
+                              style={{ width: `${motionOutput.confidence}%` }}
+                            />
+                          </div>
+                          <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                            {motionOutput.confidence}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="px-3.5 py-2.5">
+                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                          Exercise Progress
+                        </span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <div className="flex-1 h-1.5 rounded-full bg-[#061225] overflow-hidden">
+                            <div
+                              className="h-full bg-[#10B981] transition-all duration-150"
+                              style={{ width: `${motionOutput.exerciseProgressPercent}%` }}
+                            />
+                          </div>
+                          <span className="font-mono font-bold text-[#10B981] tabular-nums">
+                            {repCount}/
+                            {
+                              EXERCISE_DETECTION_PROFILES[
+                                (motionOutput.classifiedExercise ||
+                                  (selectedCameraProtocol !== 'auto'
+                                    ? selectedCameraProtocol
+                                    : 'squat')) as SupportedMotionExercise
+                              ].goalReps
+                            }
+                          </span>
+                        </div>
+                      </div>
+                      <div className="px-3.5 py-2.5">
+                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                          Rep Phase · Rhythm
                         </span>
                         <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
-                          {motionOutput.angles.primaryKneeDeg != null
-                            ? `${motionOutput.angles.primaryKneeDeg}°`
-                            : '—'}{' '}
-                          /{' '}
-                          {motionOutput.angles.primaryElbowDeg != null
-                            ? `${motionOutput.angles.primaryElbowDeg}°`
-                            : '—'}
-                        </span>
-                      </div>
-                      <div className="px-3.5 py-2.5">
-                        <span className="text-[10px] uppercase text-[#94A8C7] block">
-                          Motion Intensity
-                        </span>
-                        <span className="font-mono font-bold text-[#10B981] tabular-nums">
-                          {motionScore}%
+                          {motionOutput.phase} · {motionScore}%
                         </span>
                       </div>
                     </div>
@@ -1837,14 +1923,24 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
                 )}
 
-                <div className="lq-surface rounded-xl p-4 flex items-center gap-3">
-                  <Sparkles className="w-4 h-4 text-[#00D9FF] shrink-0" />
-                  <div>
-                    <span className="text-[10px] uppercase tracking-widest text-[#38D9F5] font-bold block">
-                      Live Exercise Feedback
-                    </span>
-                    <p className="text-xs text-[#F2F7FF] font-medium mt-0.5">{feedback}</p>
+                <div className="lq-surface rounded-xl p-4 space-y-2">
+                  <div className="flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-[#00D9FF] shrink-0 mt-0.5" />
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-[#38D9F5] font-bold block">
+                        Live Coaching Feedback
+                      </span>
+                      <p className="text-xs text-[#F2F7FF] font-medium mt-0.5">
+                        {motionOutput?.antiExploitNotice || feedback}
+                      </p>
+                    </div>
                   </div>
+                  {motionOutput?.positioningGuidance && !isSandboxDemo && (
+                    <div className="pt-2 border-t border-[#1E3A63]/70 flex items-center gap-2 text-[11px] text-[#94A8C7]">
+                      <Target className="w-3.5 h-3.5 text-[#38D9F5] shrink-0" />
+                      <span>{motionOutput.positioningGuidance}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1867,6 +1963,12 @@ export const VisionTrainingView: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
+                    <span className="text-[#94A8C7]">Strength Growth</span>
+                    <span className="font-mono font-bold text-[#E07A5F] tabular-nums">
+                      Gradual Multi-Day (max 2/day counted)
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
                     <span className="text-[#94A8C7]">Daily AI Reward Cap</span>
                     <span className="font-mono font-bold text-[#38D9F5] tabular-nums">
                       {todayRewardedAiCount} / 12 sessions
@@ -1881,8 +1983,8 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
                   )}
                   <p className="text-[11px] text-[#94A8C7] leading-relaxed">
-                    Daily cap: up to 12 AI-verified workout sessions per day. Every detected and verified
-                    exercise maintains its own separate counter.
+                    Strength grows steadily across consistent training days (with light daily
+                    progress caps) so there is never pressure to overtrain in a single day.
                   </p>
                 </div>
 
@@ -1895,6 +1997,18 @@ export const VisionTrainingView: React.FC = () => {
                   </p>
                   <p className="text-[#38D9F5] font-semibold pt-1">
                     Target: {currentCameraExercise.targetMuscles}
+                  </p>
+                </div>
+
+                <div className="pt-4 space-y-2">
+                  <h4 className="font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-1.5">
+                    <HeartHandshake className="w-4 h-4 text-[#10B981]" />
+                    <span>Healthy Pacing &amp; Safety</span>
+                  </h4>
+                  <p className="text-[#94A8C7] leading-relaxed">
+                    {minorUser
+                      ? 'Aim for comfortable, moderate sets (around 6–12 reps) with plenty of rest. Stop right away if you feel pain or dizziness — quests and story chapters also reward study, hydration, and rest.'
+                      : 'Move within a pain-free range of motion and pause anytime to rest. Every difficulty tier is optional, and overall progress stays supported through non-exercise habits too.'}
                   </p>
                 </div>
               </div>

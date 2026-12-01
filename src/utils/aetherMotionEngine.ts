@@ -11,6 +11,84 @@ export type SupportedMotionExercise = CameraTrackableExercise;
 export type MotionConfidenceTier = 'high' | 'medium' | 'low';
 export type MotionRepPhase = 'WAIT_START' | 'READY' | 'ACTIVE_PHASE' | 'PEAK';
 export type CameraBodyOrientation = 'front' | 'side' | 'unknown';
+export type LightingQuality = 'good' | 'dim' | 'bright';
+export type TrackingStatus = 'tracking' | 'recovering' | 'paused' | 'searching' | 'unstable';
+
+export interface ExerciseDetectionProfile {
+  exercise: SupportedMotionExercise;
+  confidenceThreshold: number;
+  minCycleDurationMs: number;
+  repCooldownMs: number;
+  goalReps: number;
+  angleToleranceNote: string;
+}
+
+export const EXERCISE_DETECTION_PROFILES: Record<SupportedMotionExercise, ExerciseDetectionProfile> = {
+  squat: {
+    exercise: 'squat',
+    confidenceThreshold: 60,
+    minCycleDurationMs: 260,
+    repCooldownMs: 520,
+    goalReps: 10,
+    angleToleranceNote: 'Forgiving squat depth (<=122 deg) and stance width across front or side angles.',
+  },
+  pushup: {
+    exercise: 'pushup',
+    confidenceThreshold: 58,
+    minCycleDurationMs: 250,
+    repCooldownMs: 480,
+    goalReps: 10,
+    angleToleranceNote: 'Supports standard, incline, and knee push-ups across varied torso inclinations.',
+  },
+  lunge: {
+    exercise: 'lunge',
+    confidenceThreshold: 58,
+    minCycleDurationMs: 260,
+    repCooldownMs: 520,
+    goalReps: 10,
+    angleToleranceNote: 'Adaptive front/back knee tracking with moderate depth tolerance.',
+  },
+  jumping_jack: {
+    exercise: 'jumping_jack',
+    confidenceThreshold: 60,
+    minCycleDurationMs: 160,
+    repCooldownMs: 340,
+    goalReps: 15,
+    angleToleranceNote: 'Tolerates soft-knee landings and varied overhead arm arcs.',
+  },
+  plank: {
+    exercise: 'plank',
+    confidenceThreshold: 58,
+    minCycleDurationMs: 1000,
+    repCooldownMs: 1000,
+    goalReps: 6,
+    angleToleranceNote: 'Includes natural spine curvature tolerance and brief wobble recovery.',
+  },
+  knee_raise: {
+    exercise: 'knee_raise',
+    confidenceThreshold: 58,
+    minCycleDurationMs: 140,
+    repCooldownMs: 220,
+    goalReps: 16,
+    angleToleranceNote: 'Tracks marching or brisk alternating high knees smoothly.',
+  },
+  bicep_curl: {
+    exercise: 'bicep_curl',
+    confidenceThreshold: 60,
+    minCycleDurationMs: 240,
+    repCooldownMs: 450,
+    goalReps: 12,
+    angleToleranceNote: 'Allows natural slight elbow drift during controlled curls.',
+  },
+  shoulder_press: {
+    exercise: 'shoulder_press',
+    confidenceThreshold: 60,
+    minCycleDurationMs: 250,
+    repCooldownMs: 480,
+    goalReps: 10,
+    angleToleranceNote: 'Accommodates partial overhead wrist crop and varied arm width.',
+  },
+};
 
 export interface MotionJointAngles {
   leftKneeDeg: number | null;
@@ -26,13 +104,16 @@ export interface MotionJointAngles {
 }
 
 export interface MotionEngineOutput {
-  /** Authoritative classified exercise when confidence >= 72%, otherwise null (medium/low never invents a match). */
+  /** Authoritative classified exercise when confidence >= exercise profile threshold, otherwise null. */
   classifiedExercise: SupportedMotionExercise | null;
-  /** Top candidate score before gating (for telemetry/debugging). */
+  /** Top candidate score before gating (for guidance/telemetry). */
   candidateExercise: SupportedMotionExercise | null;
   confidence: number; // 0..100
   confidenceLevel: MotionConfidenceTier;
   classificationStatus: 'identified' | 'analyzing' | 'unreliable';
+  trackingStatus: TrackingStatus;
+  lightingQuality: LightingQuality;
+  inRecoveryWindow: boolean;
   /** True when user picked a specific protocol and high-confidence evidence shows a different exercise. */
   protocolMismatch: boolean;
   activeProtocol: SupportedMotionExercise | 'auto';
@@ -40,13 +121,16 @@ export interface MotionEngineOutput {
   exerciseRepCounts: Partial<Record<SupportedMotionExercise, number>>;
   incompleteRepCount: number;
   holdSeconds: number;
+  exerciseProgressPercent: number;
   phase: MotionRepPhase;
   orientation: CameraBodyOrientation;
   angles: MotionJointAngles;
   landmarksVisible: boolean;
   cameraUnstable: boolean;
-  motionIntensity: number; // 0..100 derived strictly from real joint angular velocity
+  motionIntensity: number; // 0..100 derived from real joint angular velocity
   feedback: string;
+  positioningGuidance: string;
+  antiExploitNotice: string | null;
   smoothedLandmarks: PoseLandmark[] | null;
 }
 
@@ -105,7 +189,7 @@ const midPoint = (a: PoseLandmark, b: PoseLandmark): PoseLandmark => ({
   visibility: Math.min(a.visibility ?? 1, b.visibility ?? 1),
 });
 
-const isVisible = (lm: PoseLandmark | undefined, threshold = 0.42): lm is PoseLandmark =>
+const isVisible = (lm: PoseLandmark | undefined, threshold = 0.34): lm is PoseLandmark =>
   Boolean(lm && Number.isFinite(lm.x) && Number.isFinite(lm.y) && (lm.visibility ?? 1) >= threshold);
 
 export function computeAngleDeg(a: PoseLandmark, b: PoseLandmark, c: PoseLandmark): number {
@@ -122,8 +206,29 @@ export function computeAngleDeg(a: PoseLandmark, b: PoseLandmark, c: PoseLandmar
 }
 
 /**
+ * Estimates ambient frame lighting quality from grayscale luma buffer
+ * so confidence & visibility tolerances adapt gracefully in dimmer/brighter rooms.
+ */
+export function analyzeFrameLighting(luma: Uint8Array): {
+  lightingQuality: LightingQuality;
+  meanLuma: number;
+} {
+  if (!luma || luma.length === 0) {
+    return { lightingQuality: 'good', meanLuma: 120 };
+  }
+  let sum = 0;
+  for (let i = 0; i < luma.length; i++) {
+    sum += luma[i];
+  }
+  const meanLuma = sum / luma.length;
+  const lightingQuality: LightingQuality =
+    meanLuma < 52 ? 'dim' : meanLuma > 220 ? 'bright' : 'good';
+  return { lightingQuality, meanLuma };
+}
+
+/**
  * Computes global edge-frame optical shift to distinguish whole-camera panning/shake
- * from centered human exercise movement.
+ * from centered human exercise movement. Tolerates subtle device vibration & lighting flicker.
  */
 export function computeBackgroundMotionStability(
   currLuma: Uint8Array,
@@ -146,16 +251,15 @@ export function computeBackgroundMotionStability(
       if (!isBorderRow && !isBorderCol) continue;
       const idx = y * width + x;
       borderSamples++;
-      if (Math.abs(currLuma[idx] - prevLuma[idx]) > 20) {
+      if (Math.abs(currLuma[idx] - prevLuma[idx]) > 24) {
         borderChanged++;
       }
     }
   }
 
   const borderShiftRatio = borderSamples > 0 ? borderChanged / borderSamples : 0;
-  // If >46% of perimeter frame pixels change simultaneously, the camera itself is panning or shaking.
   return {
-    cameraUnstable: borderShiftRatio > 0.46,
+    cameraUnstable: borderShiftRatio > 0.52,
     borderShiftRatio,
   };
 }
@@ -177,14 +281,15 @@ interface TemporalFeatureSample {
   primaryElbowDeg: number | null;
   leftArmAbductionDeg: number | null;
   rightArmAbductionDeg: number | null;
-  shoulderToHipDropNorm: number; // hip.y - shoulder.y normalized by bodyScale (smaller/flat when horizontal)
+  shoulderToHipDropNorm: number;
   ankleSpreadNorm: number;
   ankleVertDiffNorm: number;
   kneeVertDiffNorm: number;
-  leftKneeLiftNorm: number; // positive when left knee rises toward hip level
+  leftKneeLiftNorm: number;
   rightKneeLiftNorm: number;
+  thighHorizAngleDeg: number | null;
   wristSpreadNorm: number;
-  wristAboveShoulderNorm: number; // shoulder.y - min(wristY) normalized by bodyScale (>0 means wrists above shoulders)
+  wristAboveShoulderNorm: number;
   bothWristsAboveChest: boolean;
   wristAboveHead: boolean;
   elbowAboveShoulderCount: number;
@@ -195,6 +300,8 @@ interface CycleState {
   phase: MotionRepPhase;
   peakEnteredAtMs: number;
   activeEnteredAtMs: number;
+  lowConfidenceSinceMs: number | null;
+  plankWobbleSinceMs: number | null;
   minKneeSeen: number;
   minElbowSeen: number;
   maxWristHeightSeen: number;
@@ -207,12 +314,16 @@ interface CycleState {
   plankGoodSinceMs: number;
   standingBaselineHipY: number | null;
   standingBaselineKneeY: number | null;
+  recentCycleIntervalsMs: number[];
+  throttleUntilMs: number;
 }
 
 const initialCycleState = (): CycleState => ({
   phase: 'WAIT_START',
   peakEnteredAtMs: 0,
   activeEnteredAtMs: 0,
+  lowConfidenceSinceMs: null,
+  plankWobbleSinceMs: null,
   minKneeSeen: 180,
   minElbowSeen: 180,
   maxWristHeightSeen: -1,
@@ -225,13 +336,15 @@ const initialCycleState = (): CycleState => ({
   plankGoodSinceMs: 0,
   standingBaselineHipY: null,
   standingBaselineKneeY: null,
+  recentCycleIntervalsMs: [],
+  throttleUntilMs: 0,
 });
 
 export class AetherMotionEngine {
   private targetProtocol: SupportedMotionExercise | 'auto';
   private smoothedLandmarks: PoseLandmark[] | null = null;
   private lastValidFrameMs = 0;
-  private lastDropoutFeedback: string | null = null;
+  private lastLightingQuality: LightingQuality = 'good';
   private window: TemporalFeatureSample[] = [];
   private scoresEma: Record<SupportedMotionExercise, number> = {
     squat: 0,
@@ -249,8 +362,9 @@ export class AetherMotionEngine {
   private holdSeconds = 0;
   private cycle: CycleState = initialCycleState();
   private lastClassified: SupportedMotionExercise | null = null;
+  private antiExploitNotice: string | null = null;
   private feedback =
-    'Step into frame so your full shoulders, hips, and legs are clearly visible.';
+    'Step into view when you are ready — we adapt to your pace and camera angle.';
 
   constructor(options?: { targetExercise?: SupportedMotionExercise | 'auto' }) {
     this.targetProtocol = options?.targetExercise || 'auto';
@@ -261,13 +375,14 @@ export class AetherMotionEngine {
       this.targetProtocol = protocol;
       this.cycle = initialCycleState();
       this.incompleteRepCount = 0;
+      this.antiExploitNotice = null;
     }
   }
 
   reset() {
     this.smoothedLandmarks = null;
     this.lastValidFrameMs = 0;
-    this.lastDropoutFeedback = null;
+    this.lastLightingQuality = 'good';
     this.window = [];
     (Object.keys(this.scoresEma) as SupportedMotionExercise[]).forEach(k => {
       this.scoresEma[k] = 0;
@@ -278,28 +393,44 @@ export class AetherMotionEngine {
     this.holdSeconds = 0;
     this.cycle = initialCycleState();
     this.lastClassified = null;
+    this.antiExploitNotice = null;
     this.feedback =
-      'Step into frame so your full shoulders, hips, and legs are clearly visible.';
+      'Step into view when you are ready — we adapt to your pace and camera angle.';
   }
 
-  getSnapshot(): Omit<MotionEngineOutput, 'smoothedLandmarks'> & {
-    smoothedLandmarks: PoseLandmark[] | null;
-  } {
+  private getGoalProgressPercent(ex: SupportedMotionExercise | null): number {
+    const activeEx = ex ?? (this.targetProtocol === 'auto' ? 'squat' : this.targetProtocol);
+    const goal = EXERCISE_DETECTION_PROFILES[activeEx].goalReps;
+    const count =
+      activeEx === 'plank' ? Math.floor(this.holdSeconds / 5) : this.repCount;
+    return clamp(Math.round((count / Math.max(1, goal)) * 100), 0, 100);
+  }
+
+  getSnapshot(): MotionEngineOutput {
     const latest = this.window[this.window.length - 1];
+    const ex = this.lastClassified;
     return {
-      classifiedExercise: this.lastClassified,
-      candidateExercise: this.lastClassified,
-      confidence: 0,
-      confidenceLevel: 'low',
-      classificationStatus: 'unreliable',
+      classifiedExercise: ex,
+      candidateExercise: ex,
+      confidence: ex ? 70 : 0,
+      confidenceLevel: ex ? 'high' : 'low',
+      classificationStatus: ex ? 'identified' : 'unreliable',
+      trackingStatus: latest ? 'tracking' : 'searching',
+      lightingQuality: this.lastLightingQuality,
+      inRecoveryWindow: false,
       protocolMismatch: false,
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
       exerciseRepCounts: { ...this.exerciseRepCounts },
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
+      exerciseProgressPercent: this.getGoalProgressPercent(ex),
       phase: this.cycle.phase,
-      orientation: 'unknown',
+      orientation: latest
+        ? latest.isHorizontalBody || latest.torsoTiltDeg > 28
+          ? 'side'
+          : 'front'
+        : 'unknown',
       angles: {
         leftKneeDeg: latest?.leftKneeDeg ?? null,
         rightKneeDeg: latest?.rightKneeDeg ?? null,
@@ -316,6 +447,8 @@ export class AetherMotionEngine {
       cameraUnstable: false,
       motionIntensity: 0,
       feedback: this.feedback,
+      positioningGuidance: this.derivePositioningGuidance(latest, this.lastLightingQuality),
+      antiExploitNotice: this.antiExploitNotice,
       smoothedLandmarks: this.smoothedLandmarks,
     };
   }
@@ -323,88 +456,143 @@ export class AetherMotionEngine {
   processPoseFrame(
     rawLandmarks: PoseLandmark[] | null | undefined,
     timestampMs: number,
-    opts?: { cameraUnstable?: boolean }
+    opts?: { cameraUnstable?: boolean; lightingQuality?: LightingQuality }
   ): MotionEngineOutput {
-    const dropoutWindowMs = 680;
+    // Generous 1.35s recovery window so momentary occlusion never drops an ongoing rep
+    const dropoutWindowMs = 1350;
+    const lightingQuality: LightingQuality = opts?.lightingQuality ?? this.lastLightingQuality;
+    this.lastLightingQuality = lightingQuality;
+    const visAdjust = lightingQuality === 'dim' ? -0.07 : 0;
     const latestBefore = this.window[this.window.length - 1];
 
-    // 1. Handle temporary pose disappearance / landmark occlusion
+    // 1. Handle temporary pose disappearance / landmark occlusion cleanly
     if (!rawLandmarks || rawLandmarks.length < 29) {
       const timeSinceValid = timestampMs - this.lastValidFrameMs;
       if (this.lastValidFrameMs > 0 && timeSinceValid <= dropoutWindowMs && latestBefore) {
+        this.feedback = "Tracking interrupted. Let's continue when you're ready.";
         return {
-          ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, true),
+          ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, true, lightingQuality),
+          trackingStatus: 'recovering',
+          inRecoveryWindow: true,
           landmarksVisible: false,
-          feedback:
-            'Pose briefly occluded — maintaining cycle recovery window. Keep your full body in frame.',
+          feedback: this.feedback,
+          positioningGuidance: 'Keep your upper body and hips inside the camera view to resume smoothly.',
         };
       }
       this.cycle.phase = 'WAIT_START';
       this.cycle.lastPlankCheckMs = timestampMs;
+      this.cycle.lowConfidenceSinceMs = null;
+      this.feedback = "Tracking interrupted. Let's continue when you're ready.";
       return {
-        ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, false),
+        ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, false, lightingQuality),
         classifiedExercise: null,
         candidateExercise: null,
         confidence: 0,
         confidenceLevel: 'low',
         classificationStatus: 'unreliable',
+        trackingStatus: 'searching',
+        inRecoveryWindow: false,
         landmarksVisible: false,
-        feedback: 'No full body landmarks detected. Step back slightly and ensure good lighting.',
+        feedback: this.feedback,
         smoothedLandmarks: null,
       };
     }
 
-    // Check critical upper & torso landmarks visibility
+    // Check critical upper & torso landmarks visibility (more forgiving in dim light or side views)
     const ls = rawLandmarks[POSE_IDX.LEFT_SHOULDER];
     const rs = rawLandmarks[POSE_IDX.RIGHT_SHOULDER];
     const lh = rawLandmarks[POSE_IDX.LEFT_HIP];
     const rh = rawLandmarks[POSE_IDX.RIGHT_HIP];
 
-    const hasUpperTorso = (isVisible(ls, 0.38) || isVisible(rs, 0.38)) && (isVisible(lh, 0.35) || isVisible(rh, 0.35));
+    const shoulderThresh = Math.max(0.18, 0.28 + visAdjust);
+    const hipThresh = Math.max(0.18, 0.26 + visAdjust);
+    const hasUpperTorso =
+      (isVisible(ls, shoulderThresh) || isVisible(rs, shoulderThresh)) &&
+      (isVisible(lh, hipThresh) || isVisible(rh, hipThresh));
+
     if (!hasUpperTorso) {
       const timeSinceValid = timestampMs - this.lastValidFrameMs;
       if (this.lastValidFrameMs > 0 && timeSinceValid <= dropoutWindowMs && latestBefore) {
+        this.feedback = "Tracking interrupted. Let's continue when you're ready.";
         return {
-          ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, true),
+          ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, true, lightingQuality),
+          trackingStatus: 'recovering',
+          inRecoveryWindow: true,
           landmarksVisible: false,
-          feedback: 'Shoulders/hips briefly lost visibility — step fully into view.',
+          feedback: this.feedback,
+          positioningGuidance: 'Adjust your position slightly so your shoulders and hips remain in frame.',
         };
       }
       this.cycle.phase = 'WAIT_START';
+      this.cycle.lowConfidenceSinceMs = null;
+      this.feedback = "Movement wasn't fully recognized. Try adjusting your position slightly.";
       return {
-        ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, false),
+        ...this.buildOutputFromScores(latestBefore, opts?.cameraUnstable ?? false, false, lightingQuality),
         classifiedExercise: null,
         candidateExercise: null,
         confidence: 12,
         confidenceLevel: 'low',
         classificationStatus: 'unreliable',
+        trackingStatus: 'searching',
         landmarksVisible: false,
-        feedback: 'Torso landmarks unclear — adjust framing so shoulders and hips are visible.',
+        feedback: this.feedback,
         smoothedLandmarks: null,
       };
     }
 
-    // 2. Smooth landmarks temporally (adaptive EMA)
+    // 2. Velocity-adaptive One-Euro-style landmark smoothing + outlier glitch damping
     const dtMs = this.lastValidFrameMs > 0 ? clamp(timestampMs - this.lastValidFrameMs, 8, 250) : 33;
-    const smoothAlpha = clamp(dtMs / 75, 0.25, 0.65);
+    const baseScale = this.smoothedLandmarks
+      ? Math.max(
+          0.12,
+          dist2D(
+            midPoint(
+              this.smoothedLandmarks[POSE_IDX.LEFT_SHOULDER],
+              this.smoothedLandmarks[POSE_IDX.RIGHT_SHOULDER]
+            ),
+            midPoint(
+              this.smoothedLandmarks[POSE_IDX.LEFT_HIP],
+              this.smoothedLandmarks[POSE_IDX.RIGHT_HIP]
+            )
+          )
+        )
+      : 0.28;
 
     if (!this.smoothedLandmarks || this.smoothedLandmarks.length !== rawLandmarks.length) {
       this.smoothedLandmarks = rawLandmarks.map(lm => ({ ...lm }));
     } else {
+      const dtScale = clamp(dtMs / 50, 0.4, 2.2);
       this.smoothedLandmarks = rawLandmarks.map((lm, i) => {
         const prev = this.smoothedLandmarks![i];
         const vis = lm.visibility ?? 1;
-        if (vis < 0.28 && (prev.visibility ?? 0) >= 0.4) {
-          // Decay stale landmark visibility slowly instead of jumping wildly to occluded position
+        if (vis < 0.2 && (prev.visibility ?? 0) >= 0.35) {
+          // Graceful decay preserves limb trajectory through momentary occlusion
           return {
             ...prev,
-            visibility: Math.max(0.2, (prev.visibility ?? 0.5) * 0.85),
+            visibility: Math.max(0.18, (prev.visibility ?? 0.5) * 0.88),
           };
         }
+
+        const delta = Math.hypot(lm.x - prev.x, lm.y - prev.y);
+        const normVel = (delta / baseScale) * (1000 / Math.max(16, dtMs));
+
+        // Guard single-frame wild landmark glitch spike with low visibility
+        let targetX = lm.x;
+        let targetY = lm.y;
+        if (dtMs <= 65 && delta > 0.28 * baseScale * 2 && vis < 0.55) {
+          const blendCap = 0.45;
+          targetX = prev.x + (lm.x - prev.x) * blendCap;
+          targetY = prev.y + (lm.y - prev.y) * blendCap;
+        }
+
+        // Low alpha (0.20) suppresses jitter at rest; higher alpha (0.78) captures fast reps faithfully
+        const speedFactor = clamp((normVel - 0.12) / 1.4, 0, 1);
+        const adaptiveAlpha = clamp((0.22 + speedFactor * 0.52) * Math.sqrt(dtScale), 0.2, 0.8);
+
         return {
-          x: prev.x * (1 - smoothAlpha) + lm.x * smoothAlpha,
-          y: prev.y * (1 - smoothAlpha) + lm.y * smoothAlpha,
-          z: (prev.z ?? 0) * (1 - smoothAlpha) + (lm.z ?? 0) * smoothAlpha,
+          x: prev.x * (1 - adaptiveAlpha) + targetX * adaptiveAlpha,
+          y: prev.y * (1 - adaptiveAlpha) + targetY * adaptiveAlpha,
+          z: (prev.z ?? 0) * (1 - adaptiveAlpha) + (lm.z ?? 0) * adaptiveAlpha,
           visibility: vis,
         };
       });
@@ -413,10 +601,10 @@ export class AetherMotionEngine {
 
     const lms = this.smoothedLandmarks;
 
-    // 3. Extract biomechanical features from smoothed landmarks
-    const feature = this.extractFeatures(lms, timestampMs);
+    // 3. Extract body-proportion-independent biomechanical features
+    const feature = this.extractFeatures(lms, timestampMs, visAdjust);
 
-    // 4. Reject rigid-scene camera panning/shake (whole body moves rigidly without internal joint flexing)
+    // 4. Reject rigid-scene camera panning/shake (whole frame jumps with zero internal joint flexion)
     let poseRigidShake = false;
     if (this.window.length >= 2) {
       const prev = this.window[this.window.length - 1];
@@ -432,39 +620,42 @@ export class AetherMotionEngine {
           ? Math.abs(feature.primaryElbowDeg - prev.primaryElbowDeg)
           : 0;
 
-      // Implausibly fast whole-body jump across a single frame with minimal joint flexion -> camera shift
-      if (dt <= 140 && hipJump > 0.24 && shoulderJump > 0.16 && kneeDelta < 6 && elbowDelta < 6) {
+      if (dt <= 140 && hipJump > 0.26 && shoulderJump > 0.18 && kneeDelta < 6 && elbowDelta < 6) {
         poseRigidShake = true;
       }
     }
 
     const cameraUnstable = Boolean(opts?.cameraUnstable || poseRigidShake);
 
-    // Append to sliding 2200 ms temporal window
+    // Append to sliding 2600 ms temporal window (supports slower controlled repetitions!)
     this.window.push(feature);
-    while (this.window.length > 0 && timestampMs - this.window[0].timestampMs > 2200) {
+    while (this.window.length > 0 && timestampMs - this.window[0].timestampMs > 2600) {
       this.window.shift();
     }
 
     if (cameraUnstable) {
       if (this.cycle.phase === 'ACTIVE_PHASE') {
-        this.cycle.phase = 'READY';
+        this.cycle.lowConfidenceSinceMs = this.cycle.lowConfidenceSinceMs ?? timestampMs;
       }
       this.feedback =
-        'Camera movement detected — place device on a stable surface before continuing reps.';
+        'Camera seems unsteady — rest your device on a stable surface whenever you can.';
       return {
-        ...this.buildOutputFromScores(feature, true, false),
+        ...this.buildOutputFromScores(feature, true, Boolean(this.lastClassified), lightingQuality),
+        trackingStatus: 'unstable',
         cameraUnstable: true,
         feedback: this.feedback,
       };
     }
 
-    // 5. Evaluate multi-frame classification scores & confidence tier
-    const output = this.classifyAndTrack(feature, timestampMs);
-    return output;
+    // 5. Evaluate exercise-specific multi-frame classification & rep tracking
+    return this.classifyAndTrack(feature, timestampMs, lightingQuality);
   }
 
-  private extractFeatures(lms: PoseLandmark[], timestampMs: number): TemporalFeatureSample {
+  private extractFeatures(
+    lms: PoseLandmark[],
+    timestampMs: number,
+    visAdjust: number
+  ): TemporalFeatureSample {
     const ls = lms[POSE_IDX.LEFT_SHOULDER];
     const rs = lms[POSE_IDX.RIGHT_SHOULDER];
     const le = lms[POSE_IDX.LEFT_ELBOW];
@@ -479,10 +670,14 @@ export class AetherMotionEngine {
     const ra = lms[POSE_IDX.RIGHT_ANKLE];
     const nose = lms[POSE_IDX.NOSE];
 
-    const hasLS = isVisible(ls, 0.35);
-    const hasRS = isVisible(rs, 0.35);
-    const hasLH = isVisible(lh, 0.35);
-    const hasRH = isVisible(rh, 0.35);
+    const vTorso = Math.max(0.18, 0.28 + visAdjust);
+    const vJoint = Math.max(0.16, 0.26 + visAdjust);
+    const vExtremity = Math.max(0.14, 0.23 + visAdjust);
+
+    const hasLS = isVisible(ls, vTorso);
+    const hasRS = isVisible(rs, vTorso);
+    const hasLH = isVisible(lh, vTorso);
+    const hasRH = isVisible(rh, vTorso);
 
     const midShoulder = hasLS && hasRS ? midPoint(ls, rs) : hasLS ? ls : rs;
     const midHip = hasLH && hasRH ? midPoint(lh, rh) : hasLH ? lh : rh;
@@ -492,38 +687,69 @@ export class AetherMotionEngine {
     const torsoLength = dist2D(midShoulder, midHip);
     const bodyScale = Math.max(torsoLength, hipWidth * 1.45, shoulderWidth * 1.25, 0.12);
 
-    // Torso inclination relative to straight vertical (0 deg = upright, 90 deg = horizontal)
     const tx = midShoulder.x - midHip.x;
-    const ty = midShoulder.y - midHip.y; // negative when upright
+    const ty = midShoulder.y - midHip.y;
     const tLen = Math.max(1e-5, Math.hypot(tx, ty));
     const torsoTiltDeg = (Math.acos(clamp(-ty / tLen, -1, 1)) * 180) / Math.PI;
 
-    // Pick primary visible side or average symmetrical knee/elbow angles
-    const leftKneeOk = isVisible(lh, 0.35) && isVisible(lk, 0.35) && isVisible(la, 0.32);
-    const rightKneeOk = isVisible(rh, 0.35) && isVisible(rk, 0.35) && isVisible(ra, 0.32);
+    // Visibility-weighted best-side knee selection (prevents foreshortened far leg from skewing side/3-4 angles)
+    const leftKneeVis = Math.min(lh?.visibility ?? 0, lk?.visibility ?? 0, la?.visibility ?? 0);
+    const rightKneeVis = Math.min(rh?.visibility ?? 0, rk?.visibility ?? 0, ra?.visibility ?? 0);
+    const leftKneeOk = isVisible(lh, vTorso) && isVisible(lk, vJoint) && isVisible(la, vExtremity);
+    const rightKneeOk = isVisible(rh, vTorso) && isVisible(rk, vJoint) && isVisible(ra, vExtremity);
     const leftKneeDeg = leftKneeOk ? computeAngleDeg(lh, lk, la) : null;
     const rightKneeDeg = rightKneeOk ? computeAngleDeg(rh, rk, ra) : null;
 
     let primaryKneeDeg: number | null = null;
     if (leftKneeDeg !== null && rightKneeDeg !== null) {
-      primaryKneeDeg = (leftKneeDeg + rightKneeDeg) / 2;
+      if (Math.abs(leftKneeVis - rightKneeVis) >= 0.22) {
+        primaryKneeDeg = leftKneeVis > rightKneeVis ? leftKneeDeg : rightKneeDeg;
+      } else {
+        const wL = Math.max(0.1, leftKneeVis);
+        const wR = Math.max(0.1, rightKneeVis);
+        primaryKneeDeg = (leftKneeDeg * wL + rightKneeDeg * wR) / (wL + wR);
+      }
     } else {
       primaryKneeDeg = leftKneeDeg ?? rightKneeDeg;
     }
 
-    const leftElbowOk = isVisible(ls, 0.35) && isVisible(le, 0.35) && isVisible(lw, 0.32);
-    const rightElbowOk = isVisible(rs, 0.35) && isVisible(re, 0.35) && isVisible(rw, 0.32);
+    // Thigh-angle proxy for partial-frame leg recovery when ankles temporarily clip out of bottom edge
+    let thighHorizAngleDeg: number | null = null;
+    const kneeMid =
+      isVisible(lk, vJoint) && isVisible(rk, vJoint)
+        ? midPoint(lk, rk)
+        : isVisible(lk, vJoint)
+        ? lk
+        : isVisible(rk, vJoint)
+        ? rk
+        : null;
+    if (kneeMid) {
+      const thX = Math.abs(kneeMid.x - midHip.x);
+      const thY = Math.max(1e-4, kneeMid.y - midHip.y);
+      thighHorizAngleDeg = (Math.atan2(thY, thX) * 180) / Math.PI; // ~90 standing upright, ~20 horizontal thigh at bottom
+    }
+
+    // Visibility-weighted best-side elbow selection
+    const leftElbowVis = Math.min(ls?.visibility ?? 0, le?.visibility ?? 0, lw?.visibility ?? 0);
+    const rightElbowVis = Math.min(rs?.visibility ?? 0, re?.visibility ?? 0, rw?.visibility ?? 0);
+    const leftElbowOk = isVisible(ls, vTorso) && isVisible(le, vJoint) && isVisible(lw, vExtremity);
+    const rightElbowOk = isVisible(rs, vTorso) && isVisible(re, vJoint) && isVisible(rw, vExtremity);
     const leftElbowDeg = leftElbowOk ? computeAngleDeg(ls, le, lw) : null;
     const rightElbowDeg = rightElbowOk ? computeAngleDeg(rs, re, rw) : null;
 
     let primaryElbowDeg: number | null = null;
     if (leftElbowDeg !== null && rightElbowDeg !== null) {
-      primaryElbowDeg = (leftElbowDeg + rightElbowDeg) / 2;
+      if (Math.abs(leftElbowVis - rightElbowVis) >= 0.22) {
+        primaryElbowDeg = leftElbowVis > rightElbowVis ? leftElbowDeg : rightElbowDeg;
+      } else {
+        const wL = Math.max(0.1, leftElbowVis);
+        const wR = Math.max(0.1, rightElbowVis);
+        primaryElbowDeg = (leftElbowDeg * wL + rightElbowDeg * wR) / (wL + wR);
+      }
     } else {
       primaryElbowDeg = leftElbowDeg ?? rightElbowDeg;
     }
 
-    // Upper-arm abduction relative to torso axis (0 = arm hanging straight down beside ribs, 180 = straight overhead)
     const computeArmAbduction = (s: PoseLandmark, e: PoseLandmark, h: PoseLandmark): number => {
       const torsoVx = h.x - s.x;
       const torsoVy = h.y - s.y;
@@ -536,66 +762,61 @@ export class AetherMotionEngine {
       return (Math.acos(clamp(dot / (m1 * m2), -1, 1)) * 180) / Math.PI;
     };
     const leftArmAbductionDeg =
-      hasLS && isVisible(le, 0.35) && hasLH ? computeArmAbduction(ls, le, lh) : null;
+      hasLS && isVisible(le, vJoint) && hasLH ? computeArmAbduction(ls, le, lh) : null;
     const rightArmAbductionDeg =
-      hasRS && isVisible(re, 0.35) && hasRH ? computeArmAbduction(rs, re, rh) : null;
+      hasRS && isVisible(re, vJoint) && hasRH ? computeArmAbduction(rs, re, rh) : null;
 
-    // Spine-hip-ankle alignment for horizontal plank / push-up quality
+    // Spine-hip-ankle / hip-knee alignment (supports both full plank and knee push-up / elevated hands)
     let hipAlignmentDeg: number | null = null;
-    const hasAnkles = isVisible(la, 0.28) || isVisible(ra, 0.28);
+    const hasAnkles = isVisible(la, vExtremity) || isVisible(ra, vExtremity);
     const midAnkle =
-      isVisible(la, 0.28) && isVisible(ra, 0.28)
+      isVisible(la, vExtremity) && isVisible(ra, vExtremity)
         ? midPoint(la, ra)
-        : isVisible(la, 0.28)
+        : isVisible(la, vExtremity)
         ? la
         : ra;
     if (hasAnkles) {
       hipAlignmentDeg = computeAngleDeg(midShoulder, midHip, midAnkle);
-    } else if (isVisible(lk, 0.3) || isVisible(rk, 0.3)) {
-      const midKnee =
-        isVisible(lk, 0.3) && isVisible(rk, 0.3)
-          ? midPoint(lk, rk)
-          : isVisible(lk, 0.3)
-          ? lk
-          : rk;
-      hipAlignmentDeg = computeAngleDeg(midShoulder, midHip, midKnee);
+    } else if (kneeMid) {
+      hipAlignmentDeg = computeAngleDeg(midShoulder, midHip, kneeMid);
     }
 
     const shoulderToHipDropNorm = (midHip.y - midShoulder.y) / bodyScale;
     const isHorizontalBody =
-      torsoTiltDeg >= 50 ||
-      (shoulderToHipDropNorm < 0.36 &&
-        hasAnkles &&
-        Math.abs(midAnkle.y - midHip.y) / bodyScale < 0.42);
+      torsoTiltDeg >= 38 ||
+      (shoulderToHipDropNorm < 0.48 &&
+        ((hasAnkles && Math.abs(midAnkle.y - midHip.y) / bodyScale < 0.5) ||
+          (kneeMid !== null && Math.abs(kneeMid.y - midHip.y) / bodyScale < 0.36)));
 
     const ankleSpreadNorm =
-      isVisible(la, 0.3) && isVisible(ra, 0.3) ? Math.abs(la.x - ra.x) / bodyScale : 0;
+      isVisible(la, vExtremity) && isVisible(ra, vExtremity) ? Math.abs(la.x - ra.x) / bodyScale : 0;
     const ankleVertDiffNorm =
-      isVisible(la, 0.3) && isVisible(ra, 0.3) ? Math.abs(la.y - ra.y) / bodyScale : 0;
+      isVisible(la, vExtremity) && isVisible(ra, vExtremity) ? Math.abs(la.y - ra.y) / bodyScale : 0;
     const kneeVertDiffNorm =
-      isVisible(lk, 0.32) && isVisible(rk, 0.32) ? Math.abs(lk.y - rk.y) / bodyScale : 0;
+      isVisible(lk, vJoint) && isVisible(rk, vJoint) ? Math.abs(lk.y - rk.y) / bodyScale : 0;
 
-    const leftKneeLiftNorm = isVisible(lk, 0.32) ? (midHip.y - lk.y) / bodyScale : -1;
-    const rightKneeLiftNorm = isVisible(rk, 0.32) ? (midHip.y - rk.y) / bodyScale : -1;
+    const leftKneeLiftNorm = isVisible(lk, vJoint) ? (midHip.y - lk.y) / bodyScale : -1;
+    const rightKneeLiftNorm = isVisible(rk, vJoint) ? (midHip.y - rk.y) / bodyScale : -1;
 
     const wristSpreadNorm =
-      isVisible(lw, 0.32) && isVisible(rw, 0.32) ? Math.abs(lw.x - rw.x) / bodyScale : 0;
+      isVisible(lw, vExtremity) && isVisible(rw, vExtremity) ? Math.abs(lw.x - rw.x) / bodyScale : 0;
 
-    const visibleWrists = [isVisible(lw, 0.32) ? lw : null, isVisible(rw, 0.32) ? rw : null].filter(
-      (x): x is PoseLandmark => Boolean(x)
-    );
+    const visibleWrists = [
+      isVisible(lw, vExtremity) ? lw : null,
+      isVisible(rw, vExtremity) ? rw : null,
+    ].filter((x): x is PoseLandmark => Boolean(x));
     const minWristY = visibleWrists.length ? Math.min(...visibleWrists.map(w => w.y)) : midHip.y;
     const maxWristY = visibleWrists.length ? Math.max(...visibleWrists.map(w => w.y)) : midHip.y;
     const wristAboveShoulderNorm = (midShoulder.y - minWristY) / bodyScale;
     const bothWristsAboveChest =
-      visibleWrists.length < 2 || (midShoulder.y - maxWristY) / bodyScale >= -0.25;
-    const wristAboveHead = isVisible(nose, 0.3)
-      ? minWristY < nose.y - 0.04 * bodyScale
-      : wristAboveShoulderNorm > 0.4;
+      visibleWrists.length < 2 || (midShoulder.y - maxWristY) / bodyScale >= -0.35;
+    const wristAboveHead = isVisible(nose, vExtremity)
+      ? minWristY < nose.y - 0.02 * bodyScale
+      : wristAboveShoulderNorm > 0.32;
 
     let elbowAboveShoulderCount = 0;
-    if (hasLS && isVisible(le, 0.32) && le.y <= ls.y + 0.1 * bodyScale) elbowAboveShoulderCount++;
-    if (hasRS && isVisible(re, 0.32) && re.y <= rs.y + 0.1 * bodyScale) elbowAboveShoulderCount++;
+    if (hasLS && isVisible(le, vJoint) && le.y <= ls.y + 0.14 * bodyScale) elbowAboveShoulderCount++;
+    if (hasRS && isVisible(re, vJoint) && re.y <= rs.y + 0.14 * bodyScale) elbowAboveShoulderCount++;
 
     return {
       timestampMs,
@@ -620,6 +841,7 @@ export class AetherMotionEngine {
       kneeVertDiffNorm,
       leftKneeLiftNorm,
       rightKneeLiftNorm,
+      thighHorizAngleDeg,
       wristSpreadNorm,
       wristAboveShoulderNorm,
       bothWristsAboveChest,
@@ -629,14 +851,17 @@ export class AetherMotionEngine {
     };
   }
 
-  private classifyAndTrack(latest: TemporalFeatureSample, timestampMs: number): MotionEngineOutput {
+  private classifyAndTrack(
+    latest: TemporalFeatureSample,
+    timestampMs: number,
+    lightingQuality: LightingQuality
+  ): MotionEngineOutput {
     const samples = this.window;
     const windowSpanMs = samples.length >= 2 ? timestampMs - samples[0].timestampMs : 0;
 
-    // Require minimum multi-frame history (>= 6 frames AND >= 220ms) before classifying!
-    const hasEnoughFrames = samples.length >= 6 && windowSpanMs >= 220;
+    // Require minimum multi-frame history (>= 5 frames AND >= 180ms) before classifying
+    const hasEnoughFrames = samples.length >= 5 && windowSpanMs >= 180;
 
-    // Aggregate kinematic statistics over the rolling temporal window
     const kneeVals = samples.map(s => s.primaryKneeDeg).filter((v): v is number => v !== null);
     const leftKneeVals = samples.map(s => s.leftKneeDeg).filter((v): v is number => v !== null);
     const rightKneeVals = samples.map(s => s.rightKneeDeg).filter((v): v is number => v !== null);
@@ -682,13 +907,12 @@ export class AetherMotionEngine {
 
     const horizontalRatio = samples.filter(s => s.isHorizontalBody).length / Math.max(1, samples.length);
     const uprightRatio =
-      samples.filter(s => !s.isHorizontalBody && s.torsoTiltDeg < 48).length / Math.max(1, samples.length);
+      samples.filter(s => !s.isHorizontalBody && s.torsoTiltDeg < 58).length / Math.max(1, samples.length);
 
     const minArmAbd = armAbdVals.length ? Math.min(...armAbdVals) : 90;
-    const maxArmAbd = armAbdVals.length ? Math.max(...armAbdVals) : 90;
     const avgArmAbd = armAbdVals.length ? avg(armAbdVals) : 90;
+    const maxArmAbd = armAbdVals.length ? Math.max(...armAbdVals) : 90;
 
-    // Left vs Right knee symmetry (low diff = squat; high asymmetry with wide ankle stance = lunge or high knees)
     const kneeAsymVals: number[] = [];
     for (let i = 0; i < samples.length; i++) {
       const lk = samples[i].leftKneeDeg;
@@ -698,7 +922,7 @@ export class AetherMotionEngine {
     const avgKneeAsym = kneeAsymVals.length ? avg(kneeAsymVals) : 0;
 
     // -------------------------------------------------------------------------
-    // SCORE EACH OF THE 8 EXERCISES (strict biomechanical discrimination!)
+    // EXERCISE-SPECIFIC SCORING WITH ADAPTIVE BIOMECHANICAL TOLERANCE
     // -------------------------------------------------------------------------
     const rawScores: Record<SupportedMotionExercise, number> = {
       squat: 0,
@@ -712,146 +936,151 @@ export class AetherMotionEngine {
     };
 
     if (hasEnoughFrames) {
-      const avgAnkleSpread = avg(ankleSpreads);
-      const isSideView = avg(samples.map(s => (s.sideShoulderX !== undefined ? 0 : 0))) >= 0 && maxAnkleSpread < 0.28 && avgKneeAsym < 24;
-      void isSideView;
-
-      // 1. SQUAT: Upright/hinged torso, symmetric knee bend & vertical hip drop (front shoulder-width or side profile; NOT split-stance lunge)
+      // 1. SQUAT: Upright/hinged torso, balanced stance (hands may rest, clasp in front, or raise)
       const isSplitFootLunge =
         maxAnkleSpread >= 0.85 ||
         maxKneeVertDiff >= 0.16 ||
-        (avgKneeAsym >= 18 && maxAnkleSpread >= 0.48) ||
-        (maxAnkleVertDiff >= 0.13 && maxAnkleSpread >= 0.45);
+        (avgKneeAsym >= 18 && maxAnkleSpread >= 0.45) ||
+        (maxAnkleVertDiff >= 0.14 && maxAnkleSpread >= 0.45);
       const squatPosture =
-        uprightRatio >= 0.7 &&
-        maxWristAboveShoulder < 0.45 &&
-        maxAnkleVertDiff < 0.22 &&
-        maxKneeVertDiff < 0.22 &&
+        uprightRatio >= 0.58 &&
+        maxWristAboveShoulder < 0.62 &&
+        maxAnkleVertDiff < 0.25 &&
+        maxKneeVertDiff < 0.25 &&
         !isSplitFootLunge;
       if (squatPosture) {
-        const depthScore = clamp((155 - kneeMin) / 55, 0, 1); // < 100 deg gives 1.0
-        const rangeScore = clamp(kneeRange / 45, 0, 1);
-        const hipDropScore = clamp(hipYRangeNorm / 0.24, 0, 1);
-        const stanceSymPenalty = avgKneeAsym > 24 ? 0.72 : 1.0;
-        if (kneeRange >= 18 && hipYRangeNorm >= 0.1 && kneeMin <= 142) {
-          rawScores.squat =
-            (0.38 * depthScore + 0.34 * rangeScore + 0.28 * hipDropScore) * stanceSymPenalty;
+        const depthScore = clamp((154 - kneeMin) / 48, 0, 1);
+        const rangeScore = clamp(kneeRange / 36, 0, 1);
+        const hipDropScore = clamp(hipYRangeNorm / 0.18, 0, 1);
+        const stanceSymPenalty = avgKneeAsym > 26 ? 0.78 : 1.0;
+        const partialLegHipFallback =
+          kneeVals.length === 0 && hipYRangeNorm >= 0.14 && shoulderYRangeNorm >= 0.1;
+        if ((kneeRange >= 15 && hipYRangeNorm >= 0.08 && kneeMin <= 144) || partialLegHipFallback) {
+          rawScores.squat = partialLegHipFallback
+            ? 0.64
+            : (0.38 * depthScore + 0.34 * rangeScore + 0.28 * hipDropScore) * stanceSymPenalty;
         }
       }
 
-      // 2. LUNGE: Upright torso, TRUE split-stance ankle offset or front/back knee asymmetry + vertical hip dip
+      // 2. LUNGE: Upright torso, split-stance leg mechanics + vertical dip
       const lungeStance =
-        uprightRatio >= 0.7 &&
+        uprightRatio >= 0.58 &&
         isSplitFootLunge &&
-        maxAnkleVertDiff < 0.28 && // both feet remain near ground (unlike high knees)
+        maxAnkleVertDiff < 0.32 &&
         maxKneeLiftBelowHip(maxAnyKneeLift);
-      if (lungeStance && kneeRange >= 16 && kneeMin <= 140 && hipYRangeNorm >= 0.08) {
+      if (lungeStance && kneeRange >= 14 && kneeMin <= 144 && hipYRangeNorm >= 0.06) {
         const splitScore = clamp(
-          Math.max(maxAnkleSpread / 0.95, maxKneeVertDiff / 0.25, avgKneeAsym / 34),
+          Math.max(maxAnkleSpread / 0.88, maxKneeVertDiff / 0.22, avgKneeAsym / 30),
           0,
           1
         );
-        const depthScore = clamp((152 - kneeMin) / 48, 0, 1);
-        const rangeScore = clamp(kneeRange / 36, 0, 1);
+        const depthScore = clamp((152 - kneeMin) / 44, 0, 1);
+        const rangeScore = clamp(kneeRange / 32, 0, 1);
         rawScores.lunge = 0.38 * splitScore + 0.32 * depthScore + 0.3 * rangeScore;
       }
 
-      // 3. PUSH-UP: Horizontal torso + cyclic elbow flexion & vertical chest displacement
-      if (horizontalRatio >= 0.68) {
-        const elbowCycleScore = clamp(elbowRange / 38, 0, 1);
-        const elbowDepthScore = clamp((145 - elbowMin) / 42, 0, 1);
-        const chestDipScore = clamp(shoulderYRangeNorm / 0.16, 0, 1);
-        const straightLegsBonus = kneeMin >= 125 ? 1 : 0.65;
-        if (elbowRange >= 22 && shoulderYRangeNorm >= 0.07) {
+      // 3. PUSH-UP: Horizontal OR incline torso + cyclic elbow flexion & vertical chest dip (supports knee push-ups cleanly)
+      if (horizontalRatio >= 0.56) {
+        const elbowCycleScore = clamp(elbowRange / 32, 0, 1);
+        const elbowDepthScore = clamp((146 - elbowMin) / 38, 0, 1);
+        const chestDipScore = clamp(shoulderYRangeNorm / 0.13, 0, 1);
+        const legPostureFactor = kneeMin >= 115 ? 1 : 0.88; // gentle factor so knee push-ups still score strongly!
+        if (elbowRange >= 18 && shoulderYRangeNorm >= 0.05) {
           rawScores.pushup =
-            (0.4 * elbowCycleScore + 0.32 * elbowDepthScore + 0.28 * chestDipScore) *
-            straightLegsBonus;
+            (0.42 * elbowCycleScore + 0.32 * elbowDepthScore + 0.26 * chestDipScore) *
+            legPostureFactor;
         }
 
-        // 4. PLANK: Horizontal torso + sustained hip alignment + steady chest & elbow stability (suppresses when pushing up)
+        // 4. PLANK: Horizontal torso + steady spine alignment & quiet arms
         const alignedRatio =
-          samples.filter(s => (s.hipAlignmentDeg ?? 180) >= 142).length / Math.max(1, samples.length);
-        const steadyChest = shoulderYRangeNorm < 0.11 && hipYRangeNorm < 0.11;
-        const steadyElbow = elbowRange < 18;
-        if (windowSpanMs >= 900 && alignedRatio >= 0.65 && steadyChest && steadyElbow) {
-          const durationBonus = clamp(windowSpanMs / 1500, 0.55, 1);
-          rawScores.plank = horizontalRatio * (0.55 * alignedRatio + 0.45 * durationBonus);
+          samples.filter(s => (s.hipAlignmentDeg ?? 180) >= 134).length / Math.max(1, samples.length);
+        const steadyChest = shoulderYRangeNorm < 0.13 && hipYRangeNorm < 0.13;
+        const steadyElbow = elbowRange < 22;
+        if (windowSpanMs >= 750 && alignedRatio >= 0.58 && steadyChest && steadyElbow) {
+          const durationBonus = clamp(windowSpanMs / 1350, 0.58, 1);
+          rawScores.plank = Math.max(0.55, horizontalRatio) * (0.55 * alignedRatio + 0.45 * durationBonus);
         }
       }
 
-      // 5. JUMPING JACKS: Upright torso + arms raise wide/overhead + feet jump wide simultaneously
+      // 5. JUMPING JACKS: Upright torso + coordinated wide/overhead arms & jumping/stepping feet
       if (
-        uprightRatio >= 0.72 &&
-        ankleSpreadRange >= 0.14 &&
-        maxAnkleSpread >= 0.44 &&
-        wristVerticalRange >= 0.35 &&
-        maxWristAboveShoulder >= 0.12 &&
-        kneeMin >= 132 // knees stay relatively straight unlike squats/lunges
+        uprightRatio >= 0.62 &&
+        ankleSpreadRange >= 0.11 &&
+        maxAnkleSpread >= 0.4 &&
+        wristVerticalRange >= 0.28 &&
+        maxWristAboveShoulder >= 0.08 &&
+        kneeMin >= 118
       ) {
-        const footScore = clamp(ankleSpreadRange / 0.26, 0, 1);
-        const armArcScore = clamp(wristVerticalRange / 0.65, 0, 1);
-        const overheadScore = clamp(Math.max(maxWristAboveShoulder / 0.42, maxWristSpread / 1.1), 0, 1);
-        rawScores.jumping_jack = 0.38 * footScore + 0.34 * armArcScore + 0.28 * overheadScore;
+        const footScore = clamp(ankleSpreadRange / 0.22, 0, 1);
+        const armArcScore = clamp(wristVerticalRange / 0.55, 0, 1);
+        const overheadScore = clamp(
+          Math.max(maxWristAboveShoulder / 0.36, maxWristSpread / 0.95),
+          0,
+          1
+        );
+        rawScores.jumping_jack = 0.36 * footScore + 0.34 * armArcScore + 0.3 * overheadScore;
       }
 
-      // 6. HIGH KNEES: Upright torso, hips stay high/tall while alternating knees drive upward toward hip level
+      // 6. HIGH KNEES: Upright torso, hips relatively steady, alternating vertical knee lifts
       if (
-        uprightRatio >= 0.75 &&
-        hipYRangeNorm < 0.18 &&
-        maxAnyKneeLift >= -0.32 && // knee rises sharply toward/above hip
-        maxKneeVertDiff >= 0.2 &&
-        maxAnkleVertDiff >= 0.18
+        uprightRatio >= 0.65 &&
+        hipYRangeNorm < 0.22 &&
+        maxAnyKneeLift >= -0.36 &&
+        maxKneeVertDiff >= 0.16 &&
+        maxAnkleVertDiff >= 0.14
       ) {
-        const liftScore = clamp((maxAnyKneeLift + 0.35) / 0.45, 0, 1);
-        const asymScore = clamp(Math.max(maxKneeVertDiff, maxAnkleVertDiff) / 0.35, 0, 1);
+        const liftScore = clamp((maxAnyKneeLift + 0.38) / 0.42, 0, 1);
+        const asymScore = clamp(Math.max(maxKneeVertDiff, maxAnkleVertDiff) / 0.3, 0, 1);
         const bothLegsActive =
-          leftKneeVals.length > 0 && rightKneeVals.length > 0 && Math.abs(Math.min(...leftKneeVals) - Math.min(...rightKneeVals)) < 45
+          leftKneeVals.length > 0 &&
+          rightKneeVals.length > 0 &&
+          Math.abs(Math.min(...leftKneeVals) - Math.min(...rightKneeVals)) < 50
             ? 1
-            : 0.85;
+            : 0.88;
         rawScores.knee_raise = (0.5 * liftScore + 0.5 * asymScore) * bothLegsActive;
       }
 
-      // 7. BICEP CURLS: Upright torso, feet planted, elbows tucked beside ribs below shoulder height, clear vertical curl excursion
+      // 7. BICEP CURLS: Upright stance, elbows mostly close to torso, vertical curl flexion
       if (
-        uprightRatio >= 0.75 &&
-        ankleSpreadRange < 0.14 &&
-        kneeRange < 18 &&
-        maxArmAbd <= 52 &&
-        elbowRange >= 26 &&
-        elbowMin <= 98 &&
-        wristVerticalRange >= 0.25 &&
-        wristOverheadFrames <= Math.floor(samples.length * 0.2)
+        uprightRatio >= 0.65 &&
+        ankleSpreadRange < 0.18 &&
+        kneeRange < 22 &&
+        maxArmAbd <= 64 &&
+        elbowRange >= 22 &&
+        elbowMin <= 106 &&
+        wristVerticalRange >= 0.2 &&
+        wristOverheadFrames <= Math.floor(samples.length * 0.25)
       ) {
-        const curlDepth = clamp((132 - elbowMin) / 62, 0, 1);
-        const curlRange = clamp(elbowRange / 65, 0, 1);
-        const upperArmPin = clamp((48 - avgArmAbd) / 28, 0.35, 1);
+        const curlDepth = clamp((136 - elbowMin) / 58, 0, 1);
+        const curlRange = clamp(elbowRange / 58, 0, 1);
+        const upperArmPin = clamp((62 - avgArmAbd) / 34, 0.42, 1);
         rawScores.bicep_curl = 0.38 * curlDepth + 0.36 * curlRange + 0.26 * upperArmPin;
       }
 
-      // 8. SHOULDER PRESSES: Upright torso, feet planted, vertical overhead pressing travel (rejects random waving/stationary hold)
+      // 8. SHOULDER PRESSES: Upright stance, overhead vertical push (tolerates partial overhead framing)
       const bilateralPressFrames = samples.filter(s => s.bothWristsAboveChest).length;
       if (
-        uprightRatio >= 0.75 &&
-        ankleSpreadRange < 0.15 &&
-        kneeRange < 18 &&
-        elbowRange >= 28 &&
-        wristVerticalRange >= 0.28 &&
-        maxWristAboveShoulder >= 0.34 &&
-        (wristOverheadFrames >= 2 || maxWristAboveShoulder >= 0.42) &&
-        bilateralPressFrames >= Math.floor(samples.length * 0.5) &&
-        maxArmAbd >= 52
+        uprightRatio >= 0.65 &&
+        ankleSpreadRange < 0.18 &&
+        kneeRange < 22 &&
+        elbowRange >= 24 &&
+        wristVerticalRange >= 0.22 &&
+        maxWristAboveShoulder >= 0.28 &&
+        (wristOverheadFrames >= 1 || maxWristAboveShoulder >= 0.34) &&
+        bilateralPressFrames >= Math.floor(samples.length * 0.45) &&
+        maxArmAbd >= 44
       ) {
-        const extScore = clamp((elbowMax - 115) / 48, 0, 1);
-        const rangeScore = clamp(elbowRange / 58, 0, 1);
-        const overheadScore = clamp(maxWristAboveShoulder / 0.52, 0, 1);
-        const stabilityBonus = ankleSpreadRange < 0.1 ? 1.0 : 0.75;
+        const extScore = clamp((elbowMax - 112) / 42, 0, 1);
+        const rangeScore = clamp(elbowRange / 50, 0, 1);
+        const overheadScore = clamp(maxWristAboveShoulder / 0.45, 0, 1);
+        const stabilityBonus = ankleSpreadRange < 0.14 ? 1.0 : 0.82;
         rawScores.shoulder_press =
           (0.36 * extScore + 0.34 * rangeScore + 0.3 * overheadScore) * stabilityBonus;
       }
     }
 
-    // Smooth temporal classification scores so confidence builds naturally across frames & ignores 1-frame spikes
-    const alphaScore = hasEnoughFrames ? 0.32 : 0.15;
+    // Smooth temporal classification scores with faster warm-up and stable decay
+    const alphaScore = hasEnoughFrames ? 0.36 : 0.18;
     (Object.keys(this.scoresEma) as SupportedMotionExercise[]).forEach(ex => {
       this.scoresEma[ex] = this.scoresEma[ex] * (1 - alphaScore) + rawScores[ex] * alphaScore;
     });
@@ -863,12 +1092,18 @@ export class AetherMotionEngine {
     const [, secondScore] = ranked[1];
     const margin = Math.max(0, topScore - secondScore);
 
-    // Combine top absolute kinematic score + separation margin over closest competing movement
-    const rawConf = hasEnoughFrames ? (topScore * 0.8 + Math.min(0.25, margin * 0.7) * 0.8) * 100 : 15;
+    // Combine top absolute score + margin; apply small confidence stabilization when user pre-selected the matching protocol
+    const protocolAlignmentBoost =
+      this.targetProtocol !== 'auto' && topEx === this.targetProtocol && topScore >= 0.42 ? 5 : 0;
+    const rawConf = hasEnoughFrames
+      ? (topScore * 0.82 + Math.min(0.24, margin * 0.72) * 0.75) * 100 + protocolAlignmentBoost
+      : 16;
     const confidence = clamp(Math.round(rawConf), 0, 100);
 
+    // Exercise-specific confidence threshold!
+    const activeThreshold = EXERCISE_DETECTION_PROFILES[topEx].confidenceThreshold;
     const confidenceLevel: MotionConfidenceTier =
-      confidence >= 72 ? 'high' : confidence >= 45 ? 'medium' : 'low';
+      confidence >= activeThreshold ? 'high' : confidence >= 40 ? 'medium' : 'low';
     const classificationStatus: MotionEngineOutput['classificationStatus'] =
       confidenceLevel === 'high'
         ? 'identified'
@@ -881,18 +1116,14 @@ export class AetherMotionEngine {
       this.lastClassified = classifiedExercise;
     }
 
-    // Check if user selected a specific protocol that differs from a HIGH-confidence detected movement
-    const activeExec: SupportedMotionExercise | null =
-      this.targetProtocol === 'auto'
-        ? classifiedExercise
-        : classifiedExercise ?? null;
+    const activeExec: SupportedMotionExercise | null = classifiedExercise ?? null;
     const protocolMismatch = Boolean(
       this.targetProtocol !== 'auto' &&
         classifiedExercise !== null &&
         classifiedExercise !== this.targetProtocol
     );
 
-    // Compute motion intensity purely from active joint angle velocities in the last 3 frames
+    // Motion intensity from joint velocities
     let motionIntensity = 0;
     if (samples.length >= 2) {
       const prev = samples[samples.length - 2];
@@ -914,16 +1145,21 @@ export class AetherMotionEngine {
       );
     }
 
+    // Track robotic/oscillation abuse check
+    if (this.cycle.throttleUntilMs > timestampMs) {
+      this.antiExploitNotice =
+        'Movement looks unusually rapid. Take a breath and move at a steady, natural pace.';
+    } else {
+      this.antiExploitNotice = null;
+    }
+
     // -------------------------------------------------------------------------
-    // REPETITION & ISOMETRIC HOLD TRACKING (ONLY finalized on high-confidence!)
-    // Allow provisional cycle phase tracking on candidate exercise during medium confidence (>= 45%)
-    // so Rep #1 is never lost while multi-frame confidence ramps from medium -> high,
-    // while strictly refusing to credit reps unless confidenceLevel === 'high'.
+    // REP & HOLD STATE MACHINE WITH BRIEF CONFIDENCE-DROP RECOVERY WINDOW
     // -------------------------------------------------------------------------
     const candidateOrLast =
-      topScore >= 0.45 && (confidenceLevel === 'medium' || confidenceLevel === 'high')
+      topScore >= 0.4 && (confidenceLevel === 'medium' || confidenceLevel === 'high')
         ? topEx
-        : this.lastClassified && confidenceLevel === 'medium'
+        : this.lastClassified && confidenceLevel !== 'low'
         ? this.lastClassified
         : null;
 
@@ -931,13 +1167,14 @@ export class AetherMotionEngine {
       this.targetProtocol === 'auto'
         ? classifiedExercise ?? candidateOrLast
         : protocolMismatch
-        ? null // Do NOT count Squats if player is clearly performing Jumping Jacks!
+        ? null
         : this.targetProtocol;
 
-    if (
-      trackingExercise &&
-      (confidenceLevel === 'high' || confidenceLevel === 'medium')
-    ) {
+    const lowConfidenceGraceMs = 950;
+    let inRecoveryWindow = false;
+
+    if (trackingExercise && (confidenceLevel === 'high' || confidenceLevel === 'medium')) {
+      this.cycle.lowConfidenceSinceMs = null;
       this.updateRepetitionStateMachine(
         trackingExercise,
         latest,
@@ -946,18 +1183,41 @@ export class AetherMotionEngine {
         activeExec
       );
       if (confidenceLevel === 'medium' && this.targetProtocol === 'auto') {
-        this.feedback = `Detecting ${MOTION_EXERCISE_LABELS[topEx]} — perform clear full-range reps.`;
+        this.feedback = `Picking up ${MOTION_EXERCISE_LABELS[topEx]} — keep moving smoothly!`;
       }
     } else if (protocolMismatch && classifiedExercise) {
       this.cycle.phase = 'WAIT_START';
-      this.feedback = `Detected ${MOTION_EXERCISE_LABELS[classifiedExercise]} instead of ${MOTION_EXERCISE_LABELS[this.targetProtocol as SupportedMotionExercise]}. Switch protocol or resume ${MOTION_EXERCISE_LABELS[this.targetProtocol as SupportedMotionExercise]}.`;
+      this.cycle.lowConfidenceSinceMs = null;
+      this.feedback = `Looks like ${MOTION_EXERCISE_LABELS[classifiedExercise]} while ${MOTION_EXERCISE_LABELS[this.targetProtocol as SupportedMotionExercise]} is selected. Switch mode or continue ${MOTION_EXERCISE_LABELS[this.targetProtocol as SupportedMotionExercise]}.`;
     } else if (confidenceLevel === 'low') {
-      if (this.cycle.phase === 'ACTIVE_PHASE') {
-        // Returning without completing cycle resets safely without fake counting
-        this.cycle.phase = 'READY';
+      // Short recovery window on active/peak phase instead of wiping progress on 1 noisy frame!
+      const recoveryEx =
+        this.targetProtocol !== 'auto'
+          ? trackingExercise
+          : this.lastClassified;
+      if (this.cycle.phase === 'ACTIVE_PHASE' || this.cycle.phase === 'PEAK') {
+        if (this.cycle.lowConfidenceSinceMs === null) {
+          this.cycle.lowConfidenceSinceMs = timestampMs;
+        }
+        const elapsedLow = timestampMs - this.cycle.lowConfidenceSinceMs;
+        if (elapsedLow <= lowConfidenceGraceMs && recoveryEx) {
+          inRecoveryWindow = true;
+          this.updateRepetitionStateMachine(
+            recoveryEx,
+            latest,
+            timestampMs,
+            'medium',
+            null
+          );
+          this.feedback = "Tracking interrupted. Let's continue when you're ready.";
+        } else {
+          this.cycle.phase = 'READY';
+          this.cycle.lowConfidenceSinceMs = null;
+          this.feedback = this.deriveLowConfidenceFeedback(latest, minArmAbd, kneeMin, elbowMin);
+        }
+      } else {
+        this.feedback = this.deriveLowConfidenceFeedback(latest, minArmAbd, kneeMin, elbowMin);
       }
-      this.feedback =
-        this.deriveLowConfidenceFeedback(latest, minArmAbd, kneeMin, elbowMin);
     }
 
     const orientation: CameraBodyOrientation = latest.isHorizontalBody
@@ -966,18 +1226,28 @@ export class AetherMotionEngine {
       ? 'side'
       : 'front';
 
+    const trackingStatus: TrackingStatus = inRecoveryWindow
+      ? 'recovering'
+      : confidenceLevel === 'low' && !this.lastClassified
+      ? 'searching'
+      : 'tracking';
+
     return {
       classifiedExercise,
-      candidateExercise: topScore > 0.15 ? topEx : null,
+      candidateExercise: topScore > 0.14 ? topEx : null,
       confidence,
       confidenceLevel,
       classificationStatus,
+      trackingStatus,
+      lightingQuality,
+      inRecoveryWindow,
       protocolMismatch,
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
       exerciseRepCounts: { ...this.exerciseRepCounts },
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
+      exerciseProgressPercent: this.getGoalProgressPercent(classifiedExercise ?? candidateOrLast),
       phase: this.cycle.phase,
       orientation,
       angles: {
@@ -998,14 +1268,56 @@ export class AetherMotionEngine {
       cameraUnstable: false,
       motionIntensity,
       feedback: this.feedback,
+      positioningGuidance: this.derivePositioningGuidance(latest, lightingQuality),
+      antiExploitNotice: this.antiExploitNotice,
       smoothedLandmarks: this.smoothedLandmarks,
     };
+  }
+
+  private recordRepVerified(ex: SupportedMotionExercise, nowMs: number, cycleDurationMs: number): boolean {
+    const profile = EXERCISE_DETECTION_PROFILES[ex];
+
+    if (this.cycle.throttleUntilMs > nowMs) {
+      return false;
+    }
+
+    // Track recent inter-rep intervals to prevent artificial/robotic oscillation farming
+    if (this.cycle.lastCountedAtMs > 0) {
+      const interval = nowMs - this.cycle.lastCountedAtMs;
+      this.cycle.recentCycleIntervalsMs.push(interval);
+      if (this.cycle.recentCycleIntervalsMs.length > 5) {
+        this.cycle.recentCycleIntervalsMs.shift();
+      }
+      if (this.cycle.recentCycleIntervalsMs.length >= 4) {
+        const fastBursts = this.cycle.recentCycleIntervalsMs.filter(v => v < 240).length;
+        if (fastBursts >= 4 && cycleDurationMs < 240) {
+          this.cycle.throttleUntilMs = nowMs + 1500;
+          this.antiExploitNotice =
+            'Movement looks unusually rapid. Take a breath and move at a steady, natural pace.';
+          this.feedback = this.antiExploitNotice;
+          return false;
+        }
+      }
+    }
+
+    if (nowMs - this.cycle.lastCountedAtMs < profile.repCooldownMs) {
+      return false;
+    }
+    if (cycleDurationMs < profile.minCycleDurationMs) {
+      return false;
+    }
+
+    this.repCount++;
+    const next = (this.exerciseRepCounts[ex] || 0) + 1;
+    this.exerciseRepCounts[ex] = next;
+    this.cycle.lastCountedAtMs = nowMs;
+    return true;
   }
 
   private findRecentStartTime(
     predicate: (s: TemporalFeatureSample) => boolean,
     nowMs: number,
-    maxAgeMs = 1500
+    maxAgeMs = 1750
   ): number | null {
     for (let i = this.window.length - 1; i >= 0; i--) {
       const s = this.window[i];
@@ -1023,42 +1335,56 @@ export class AetherMotionEngine {
     classified: SupportedMotionExercise | null
   ) {
     const c = this.cycle;
-
-    // Require High confidence to finalize & increment reps
-    const canCountRep = confidenceLevel === 'high' && (classified === ex || this.targetProtocol === ex);
+    const canCountRep =
+      confidenceLevel === 'high' && (classified === ex || this.targetProtocol === ex);
 
     switch (ex) {
       case 'squat': {
         const knee = f.primaryKneeDeg;
-        if (knee === null) {
-          this.feedback = 'Lower legs out of frame — step back so knees and ankles are visible.';
+        // Fallback using thigh horizontal inclination if ankles dipped below frame mid-squat
+        const fallbackDepthReached =
+          knee === null &&
+          c.phase === 'ACTIVE_PHASE' &&
+          f.thighHorizAngleDeg !== null &&
+          f.thighHorizAngleDeg <= 56;
+        const fallbackReturnedTop =
+          knee === null &&
+          (c.phase === 'PEAK' || c.phase === 'ACTIVE_PHASE') &&
+          f.thighHorizAngleDeg !== null &&
+          f.thighHorizAngleDeg >= 74;
+
+        if (knee === null && !fallbackDepthReached && !fallbackReturnedTop) {
+          this.feedback =
+            'Lower legs slightly out of view — step back a little when convenient so knees stay visible.';
           return;
         }
-        const isStandingReady = knee >= 152 && !f.isHorizontalBody;
-        const hasDescended = knee <= 136;
-        const reachedParallelDepth = knee <= 112;
-        const returnedTop = knee >= 150;
+
+        const effKnee = knee ?? (fallbackDepthReached ? 112 : 162);
+        const isStandingReady = effKnee >= 146 && !f.isHorizontalBody;
+        const hasDescended = effKnee <= 134;
+        const reachedComfortableDepth = effKnee <= 122 || fallbackDepthReached;
+        const returnedTop = effKnee >= 145 || fallbackReturnedTop;
 
         if (c.phase === 'WAIT_START') {
           if (isStandingReady) {
             c.phase = 'READY';
-            c.minKneeSeen = knee;
-            this.feedback = 'Starting squat stance verified. Lower hips smoothly until knees bend below 112°.';
+            c.minKneeSeen = effKnee;
+            this.feedback = 'Great stance! Lower smoothly into a comfortable squat when ready.';
           } else if (hasDescended) {
             const startMs = this.findRecentStartTime(
-              s => !s.isHorizontalBody && (s.primaryKneeDeg ?? 0) >= 152,
+              s => !s.isHorizontalBody && (s.primaryKneeDeg ?? 0) >= 146,
               nowMs
             );
             if (startMs !== null) {
-              c.phase = reachedParallelDepth ? 'PEAK' : 'ACTIVE_PHASE';
+              c.phase = reachedComfortableDepth ? 'PEAK' : 'ACTIVE_PHASE';
               c.activeEnteredAtMs = startMs;
-              c.minKneeSeen = knee;
-              if (reachedParallelDepth) c.peakEnteredAtMs = nowMs;
+              c.minKneeSeen = effKnee;
+              if (reachedComfortableDepth) c.peakEnteredAtMs = nowMs;
               return;
             }
-            this.feedback = `Stand upright with legs straight (knee angle ${Math.round(knee)}°, need ≥152°) to start Squats.`;
+            this.feedback = 'Stand comfortably upright to begin your next Squat.';
           } else {
-            this.feedback = `Stand upright with legs straight (knee angle ${Math.round(knee)}°, need ≥152°) to start Squats.`;
+            this.feedback = 'Stand comfortably upright to begin your next Squat.';
           }
           return;
         }
@@ -1067,41 +1393,38 @@ export class AetherMotionEngine {
           if (hasDescended) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
-            c.minKneeSeen = knee;
-            this.feedback = `Descending — knee angle ${Math.round(knee)}°. Keep chest lifted and drop slightly lower.`;
+            c.minKneeSeen = effKnee;
+            this.feedback = 'Lowering smoothly — keep chest lifted and go to a comfortable depth.';
           }
           return;
         }
 
         if (c.phase === 'ACTIVE_PHASE') {
-          c.minKneeSeen = Math.min(c.minKneeSeen, knee);
-          if (reachedParallelDepth) {
+          c.minKneeSeen = Math.min(c.minKneeSeen, effKnee);
+          if (reachedComfortableDepth) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
-            this.feedback = `Good depth reached (${Math.round(knee)}° knee bend)! Drive smoothly back to standing.`;
+            this.feedback = 'Good depth! Press back up smoothly to finish the rep.';
           } else if (returnedTop) {
-            // Incomplete rep!
             c.phase = 'READY';
             this.incompleteRepCount++;
-            this.feedback = `Incomplete squat ignored (lowest knee angle ${Math.round(c.minKneeSeen)}°; aim ≤112°).`;
+            this.feedback =
+              'Almost there — bend knees slightly deeper on the next rep to register cleanly.';
           } else {
-            this.feedback = `Descending (${Math.round(knee)}°) — aim below 112° for a full squat.`;
+            this.feedback = 'Keep lowering gently to a comfortable squat depth.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
-          c.minKneeSeen = Math.min(c.minKneeSeen, knee);
+          c.minKneeSeen = Math.min(c.minKneeSeen, effKnee);
           if (returnedTop) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 650 && nowMs - c.activeEnteredAtMs >= 350) {
-              this.repCount++;
-              const nextSquats = (this.exerciseRepCounts.squat || 0) + 1;
-              this.exerciseRepCounts.squat = nextSquats;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `Squat #${nextSquats} verified (depth ${Math.round(c.minKneeSeen)}°).`;
+            if (canCountRep && this.recordRepVerified('squat', nowMs, nowMs - c.activeEnteredAtMs)) {
+              const count = this.exerciseRepCounts.squat || 1;
+              this.feedback = `Nice Squat #${count}! Keep moving at your own pace.`;
             }
             c.phase = 'READY';
-            c.minKneeSeen = knee;
+            c.minKneeSeen = effKnee;
           }
           return;
         }
@@ -1111,74 +1434,74 @@ export class AetherMotionEngine {
       case 'pushup': {
         const elbow = f.primaryElbowDeg;
         if (elbow === null || !f.isHorizontalBody) {
+          if (c.phase === 'ACTIVE_PHASE' || c.phase === 'PEAK') {
+            c.lowConfidenceSinceMs = c.lowConfidenceSinceMs ?? nowMs;
+            if (nowMs - c.lowConfidenceSinceMs < 850) {
+              this.feedback = "Tracking interrupted. Let's continue when you're ready.";
+              return;
+            }
+          }
           c.phase = 'WAIT_START';
           this.feedback = !f.isHorizontalBody
-            ? 'Assume horizontal plank posture with side or front-diagonal camera view for Push-ups.'
-            : 'Arms occluded — keep shoulders, elbows, and wrists visible.';
+            ? 'Set into a standard, knee, or incline push-up position to track Push-ups.'
+            : 'Keep your upper arms and wrists visible inside the camera view.';
           return;
-        }
-        const aligned = (f.hipAlignmentDeg ?? 180) >= 132;
-        if (!aligned) {
-          this.feedback = `Keep core braced in a straight line (hip alignment ${Math.round(f.hipAlignmentDeg ?? 0)}°).`;
         }
 
         if (c.phase === 'WAIT_START') {
-          if (elbow >= 146) {
+          if (elbow >= 140) {
             c.phase = 'READY';
             c.minElbowSeen = elbow;
-            this.feedback = 'Top plank position locked. Lower chest steadily with elbows bending below 108°.';
-          } else if (elbow <= 132) {
+            this.feedback = 'Push-up ready! Lower your chest smoothly and press back up.';
+          } else if (elbow <= 128) {
             const startMs = this.findRecentStartTime(
-              s => s.isHorizontalBody && (s.primaryElbowDeg ?? 0) >= 146,
+              s => s.isHorizontalBody && (s.primaryElbowDeg ?? 0) >= 140,
               nowMs
             );
             if (startMs !== null) {
-              c.phase = elbow <= 108 ? 'PEAK' : 'ACTIVE_PHASE';
+              c.phase = elbow <= 116 ? 'PEAK' : 'ACTIVE_PHASE';
               c.activeEnteredAtMs = startMs;
               c.minElbowSeen = elbow;
-              if (elbow <= 108) c.peakEnteredAtMs = nowMs;
+              if (elbow <= 116) c.peakEnteredAtMs = nowMs;
               return;
             }
-            this.feedback = `Extend arms at top of push-up position (elbow angle ${Math.round(elbow)}°, need ≥146°).`;
+            this.feedback = 'Start with arms extended comfortably at the top of your push-up.';
           } else {
-            this.feedback = `Extend arms at top of push-up position (elbow angle ${Math.round(elbow)}°, need ≥146°).`;
+            this.feedback = 'Start with arms extended comfortably at the top of your push-up.';
           }
           return;
         }
 
         if (c.phase === 'READY') {
-          if (elbow <= 132) {
+          if (elbow <= 128) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.minElbowSeen = elbow;
-            this.feedback = `Lowering chest (${Math.round(elbow)}° elbow flexion).`;
+            this.feedback = 'Good control — keep lowering chest smoothly.';
           }
           return;
         }
 
         if (c.phase === 'ACTIVE_PHASE') {
           c.minElbowSeen = Math.min(c.minElbowSeen, elbow);
-          if (elbow <= 108) {
+          if (elbow <= 116) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
-            this.feedback = `Full push-up depth (${Math.round(elbow)}°)! Press back up to full arm lockout.`;
-          } else if (elbow >= 146) {
+            this.feedback = 'Great push-up depth! Press up steadily.';
+          } else if (elbow >= 140) {
             c.phase = 'READY';
             this.incompleteRepCount++;
-            this.feedback = `Half push-up not counted (lowest elbow ${Math.round(c.minElbowSeen)}°; aim ≤108°).`;
+            this.feedback = 'Half rep — lower elbows a touch more next rep when comfortable.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
           c.minElbowSeen = Math.min(c.minElbowSeen, elbow);
-          if (elbow >= 146) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 600 && nowMs - c.activeEnteredAtMs >= 320) {
-              this.repCount++;
-              const nextPushups = (this.exerciseRepCounts.pushup || 0) + 1;
-              this.exerciseRepCounts.pushup = nextPushups;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `Push-up #${nextPushups} verified (elbow ${Math.round(c.minElbowSeen)}°).`;
+          if (elbow >= 140) {
+            if (canCountRep && this.recordRepVerified('pushup', nowMs, nowMs - c.activeEnteredAtMs)) {
+              const count = this.exerciseRepCounts.pushup || 1;
+              this.feedback = `Great Push-up #${count}!`;
             }
             c.phase = 'READY';
             c.minElbowSeen = elbow;
@@ -1194,24 +1517,28 @@ export class AetherMotionEngine {
         const minKnee =
           lk !== null && rk !== null ? Math.min(lk, rk) : f.primaryKneeDeg;
         if (minKnee === null) {
-          this.feedback = 'Legs out of frame — show hips through ankles to track Lunges.';
+          this.feedback = 'Step slightly back so hips and knees stay visible for Lunges.';
           return;
         }
-        const splitReady = minKnee >= 148 && !f.isHorizontalBody;
-        const splitDepth = minKnee <= 116 && (f.ankleSpreadNorm >= 0.34 || Math.abs((lk ?? 180) - (rk ?? 180)) >= 14 || f.ankleVertDiffNorm >= 0.14);
+        const splitReady = minKnee >= 144 && !f.isHorizontalBody;
+        const splitDepth =
+          minKnee <= 124 &&
+          (f.ankleSpreadNorm >= 0.24 ||
+            Math.abs((lk ?? 180) - (rk ?? 180)) >= 10 ||
+            f.ankleVertDiffNorm >= 0.1);
 
         if (c.phase === 'WAIT_START') {
           if (splitReady) {
             c.phase = 'READY';
             c.minKneeSeen = minKnee;
-            this.feedback = 'Standing ready. Step into split stance and lower knee below 116°.';
-          } else if (minKnee <= 136) {
+            this.feedback = 'Ready for Lunges — step smoothly into a split stance.';
+          } else if (minKnee <= 134) {
             const startMs = this.findRecentStartTime(s => {
               const mk =
                 s.leftKneeDeg !== null && s.rightKneeDeg !== null
                   ? Math.min(s.leftKneeDeg, s.rightKneeDeg)
                   : s.primaryKneeDeg;
-              return !s.isHorizontalBody && (mk ?? 0) >= 148;
+              return !s.isHorizontalBody && (mk ?? 0) >= 144;
             }, nowMs);
             if (startMs !== null) {
               c.phase = splitDepth ? 'PEAK' : 'ACTIVE_PHASE';
@@ -1220,19 +1547,19 @@ export class AetherMotionEngine {
               if (splitDepth) c.peakEnteredAtMs = nowMs;
               return;
             }
-            this.feedback = 'Stand tall before stepping into your first lunge.';
+            this.feedback = 'Stand tall before stepping into your next lunge.';
           } else {
-            this.feedback = 'Stand tall before stepping into your first lunge.';
+            this.feedback = 'Stand tall before stepping into your next lunge.';
           }
           return;
         }
 
         if (c.phase === 'READY') {
-          if (minKnee <= 136) {
+          if (minKnee <= 134) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.minKneeSeen = minKnee;
-            this.feedback = `Stepping into lunge (${Math.round(minKnee)}° knee angle).`;
+            this.feedback = 'Stepping into lunge with steady balance.';
           }
           return;
         }
@@ -1242,23 +1569,20 @@ export class AetherMotionEngine {
           if (splitDepth) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
-            this.feedback = `Strong lunge depth (${Math.round(minKnee)}°)! Drive back to starting stance.`;
-          } else if (minKnee >= 148) {
+            this.feedback = 'Nice lunge depth! Return smoothly to standing.';
+          } else if (minKnee >= 144) {
             c.phase = 'READY';
             this.incompleteRepCount++;
-            this.feedback = `Incomplete lunge ignored (min knee ${Math.round(c.minKneeSeen)}°; aim ≤116° with split stance).`;
+            this.feedback = 'Almost — sink slightly lower into the split stance next rep.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
-          if (minKnee >= 148) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 650 && nowMs - c.activeEnteredAtMs >= 350) {
-              this.repCount++;
-              const nextLunges = (this.exerciseRepCounts.lunge || 0) + 1;
-              this.exerciseRepCounts.lunge = nextLunges;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `Lunge #${nextLunges} verified (knee ${Math.round(c.minKneeSeen)}°).`;
+          if (minKnee >= 144) {
+            if (canCountRep && this.recordRepVerified('lunge', nowMs, nowMs - c.activeEnteredAtMs)) {
+              const count = this.exerciseRepCounts.lunge || 1;
+              this.feedback = `Strong Lunge #${count}!`;
             }
             c.phase = 'READY';
             c.minKneeSeen = minKnee;
@@ -1269,19 +1593,19 @@ export class AetherMotionEngine {
       }
 
       case 'jumping_jack': {
-        const atRest = f.ankleSpreadNorm <= 0.46 && f.wristAboveShoulderNorm <= 0.05;
-        const movingOpen = f.ankleSpreadNorm >= 0.52 || f.wristAboveShoulderNorm >= 0.12;
-        const fullOpenPeak = f.ankleSpreadNorm >= 0.58 && f.wristAboveShoulderNorm >= 0.18;
+        const atRest = f.ankleSpreadNorm <= 0.48 && f.wristAboveShoulderNorm <= 0.08;
+        const movingOpen = f.ankleSpreadNorm >= 0.46 || f.wristAboveShoulderNorm >= 0.08;
+        const fullOpenPeak = f.ankleSpreadNorm >= 0.48 && f.wristAboveShoulderNorm >= 0.08;
 
         if (c.phase === 'WAIT_START') {
           if (atRest) {
             c.phase = 'READY';
             c.maxAnkleSpreadSeen = f.ankleSpreadNorm;
             c.maxWristHeightSeen = f.wristAboveShoulderNorm;
-            this.feedback = 'Ready! Jump feet wide and sweep arms overhead cleanly.';
+            this.feedback = 'Ready! Sweep arms overhead and step or jump feet wide.';
           } else if (movingOpen) {
             const startMs = this.findRecentStartTime(
-              s => s.ankleSpreadNorm <= 0.46 && s.wristAboveShoulderNorm <= 0.05,
+              s => s.ankleSpreadNorm <= 0.48 && s.wristAboveShoulderNorm <= 0.08,
               nowMs
             );
             if (startMs !== null) {
@@ -1292,9 +1616,9 @@ export class AetherMotionEngine {
               if (fullOpenPeak) c.peakEnteredAtMs = nowMs;
               return;
             }
-            this.feedback = 'Start with feet together and arms lowered by your sides.';
+            this.feedback = 'Start with feet close together and arms comfortably at your sides.';
           } else {
-            this.feedback = 'Start with feet together and arms lowered by your sides.';
+            this.feedback = 'Start with feet close together and arms comfortably at your sides.';
           }
           return;
         }
@@ -1315,23 +1639,23 @@ export class AetherMotionEngine {
           if (fullOpenPeak) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
-            this.feedback = 'Full overhead jack apex! Jump feet back together cleanly.';
+            this.feedback = 'Good open reach! Bring arms and feet back together.';
           } else if (atRest) {
             c.phase = 'READY';
             this.incompleteRepCount++;
-            this.feedback = 'Partial jack ignored — raise arms fully overhead while spreading feet wide.';
+            this.feedback = 'Lift arms slightly higher overhead while spreading feet.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
           if (atRest) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 420 && nowMs - c.activeEnteredAtMs >= 180) {
-              this.repCount++;
-              const nextJacks = (this.exerciseRepCounts.jumping_jack || 0) + 1;
-              this.exerciseRepCounts.jumping_jack = nextJacks;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `Jumping Jack #${nextJacks} verified!`;
+            if (
+              canCountRep &&
+              this.recordRepVerified('jumping_jack', nowMs, nowMs - c.activeEnteredAtMs)
+            ) {
+              const count = this.exerciseRepCounts.jumping_jack || 1;
+              this.feedback = `Jumping Jack #${count}!`;
             }
             c.phase = 'READY';
           }
@@ -1342,8 +1666,9 @@ export class AetherMotionEngine {
 
       case 'plank': {
         const hipAlign = f.hipAlignmentDeg ?? 0;
-        const goodPlank = f.isHorizontalBody && hipAlign >= 145;
+        const goodPlank = f.isHorizontalBody && hipAlign >= 135;
         if (goodPlank) {
+          c.plankWobbleSinceMs = null;
           if (c.phase !== 'PEAK') {
             c.phase = 'PEAK';
             c.plankGoodSinceMs = nowMs;
@@ -1356,36 +1681,44 @@ export class AetherMotionEngine {
             if (newHoldSec > this.holdSeconds) {
               this.holdSeconds = newHoldSec;
               if (canCountRep && newHoldSec > 0 && newHoldSec % 5 === 0) {
-                this.repCount = Math.floor(newHoldSec / 5);
-                this.exerciseRepCounts.plank = Math.floor(newHoldSec / 5);
+                const units = Math.floor(newHoldSec / 5);
+                this.repCount = units;
+                this.exerciseRepCounts.plank = units;
               }
             }
           }
-          this.feedback = `Plank aligned (${Math.round(hipAlign)}° spine line) — verified hold: ${this.holdSeconds}s.`;
+          this.feedback = `Great plank hold (${this.holdSeconds}s) — breathe steadily and rest whenever needed.`;
         } else {
-          c.phase = 'WAIT_START';
-          c.lastPlankCheckMs = nowMs;
-          if (!f.isHorizontalBody) {
-            this.feedback = 'Get into horizontal plank position with full body angled cleanly to camera.';
-          } else {
-            this.feedback = `Plank alignment dipped (${Math.round(hipAlign)}°) — tighten glutes & core to keep hips level.`;
+          // 900ms plank posture wobble recovery so one jittery landmark frame doesn't lose hold rhythm
+          if (c.phase === 'PEAK') {
+            c.plankWobbleSinceMs = c.plankWobbleSinceMs ?? nowMs;
+            if (nowMs - c.plankWobbleSinceMs <= 900) {
+              c.lastPlankCheckMs = nowMs;
+              this.feedback = 'Adjust hips gently into line to continue your hold.';
+              return;
+            }
           }
+          c.phase = 'WAIT_START';
+          c.plankWobbleSinceMs = null;
+          c.lastPlankCheckMs = nowMs;
+          this.feedback = !f.isHorizontalBody
+            ? 'Move into a comfortable plank position facing sideways or diagonally.'
+            : 'Keep hips roughly in line with shoulders and ankles — pause anytime to rest.';
         }
         return;
       }
 
       case 'knee_raise': {
-        // High Knees: hips stay tall, each alternating knee lifts high toward hip level
-        const leftUp = f.leftKneeLiftNorm >= -0.22;
-        const rightUp = f.rightKneeLiftNorm >= -0.22;
-        const bothDown = f.leftKneeLiftNorm < -0.34 && f.rightKneeLiftNorm < -0.34;
+        const leftUp = f.leftKneeLiftNorm >= -0.3;
+        const rightUp = f.rightKneeLiftNorm >= -0.3;
+        const bothDown = f.leftKneeLiftNorm < -0.38 && f.rightKneeLiftNorm < -0.38;
 
         if (c.phase === 'WAIT_START') {
           if (bothDown && !f.isHorizontalBody) {
             c.phase = 'READY';
-            this.feedback = 'Upright stance ready. Drive alternating knees sharply up toward hip height.';
+            this.feedback = 'Standing ready — lift alternating knees up toward hip height.';
           } else {
-            this.feedback = 'Stand tall with both feet down to start High Knees.';
+            this.feedback = 'Stand comfortably tall to begin High Knees.';
           }
           return;
         }
@@ -1395,38 +1728,32 @@ export class AetherMotionEngine {
             c.phase = 'PEAK';
             c.lastHighKneeSide = 'left';
             c.activeEnteredAtMs = nowMs;
-            this.feedback = 'Left knee high! Switch explosively to right knee.';
+            this.feedback = 'Left knee up! Alternate cleanly to the right knee.';
           } else if (rightUp && !leftUp) {
             c.phase = 'PEAK';
             c.lastHighKneeSide = 'right';
             c.activeEnteredAtMs = nowMs;
-            this.feedback = 'Right knee high! Switch explosively to left knee.';
+            this.feedback = 'Right knee up! Alternate cleanly to the left knee.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
-          // Count either when knee lowers back down OR directly on alternating knee switch!
           const switchedSide =
             (c.lastHighKneeSide === 'left' && rightUp && !leftUp) ||
             (c.lastHighKneeSide === 'right' && leftUp && !rightUp);
 
           if (switchedSide) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 260) {
-              this.repCount++;
-              const nextKnees = (this.exerciseRepCounts.knee_raise || 0) + 1;
-              this.exerciseRepCounts.knee_raise = nextKnees;
-              c.lastCountedAtMs = nowMs;
+            if (canCountRep && this.recordRepVerified('knee_raise', nowMs, nowMs - c.activeEnteredAtMs)) {
+              const count = this.exerciseRepCounts.knee_raise || 1;
               c.lastHighKneeSide = c.lastHighKneeSide === 'left' ? 'right' : 'left';
-              this.feedback = `High Knees #${nextKnees} verified! Keep chest tall.`;
+              c.activeEnteredAtMs = nowMs;
+              this.feedback = `High Knees #${count}! Keep an easy, steady rhythm.`;
             }
           } else if (bothDown) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 320) {
-              this.repCount++;
-              const nextKnees = (this.exerciseRepCounts.knee_raise || 0) + 1;
-              this.exerciseRepCounts.knee_raise = nextKnees;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `High Knee #${nextKnees} verified!`;
+            if (canCountRep && this.recordRepVerified('knee_raise', nowMs, nowMs - c.activeEnteredAtMs)) {
+              const count = this.exerciseRepCounts.knee_raise || 1;
+              this.feedback = `High Knee #${count}!`;
             }
             c.phase = 'READY';
             c.lastHighKneeSide = null;
@@ -1439,22 +1766,24 @@ export class AetherMotionEngine {
       case 'bicep_curl': {
         const elbow = f.primaryElbowDeg;
         if (elbow === null) {
-          this.feedback = 'Keep shoulders, elbows, and wrists in frame for Bicep Curls.';
+          this.feedback = 'Keep shoulders, elbows, and hands inside the frame for Bicep Curls.';
           return;
         }
         const upperArmPinned =
-          Math.max(f.leftArmAbductionDeg ?? 0, f.rightArmAbductionDeg ?? 0) <= 48;
-        const armExtended = elbow >= 142;
-        const armCurled = elbow <= 68;
+          Math.max(f.leftArmAbductionDeg ?? 0, f.rightArmAbductionDeg ?? 0) <= 62;
+        const armExtended = elbow >= 134;
+        const armCurled = elbow <= 82;
 
         if (c.phase === 'WAIT_START') {
           if (armExtended && upperArmPinned) {
             c.phase = 'READY';
             c.minElbowSeen = elbow;
-            this.feedback = 'Starting curl posture ready (arms extended). Curl forearms upward with elbows pinned.';
+            this.feedback = 'Arms ready! Curl hands up smoothly toward your shoulders.';
           } else if (elbow <= 122 && upperArmPinned) {
             const startMs = this.findRecentStartTime(
-              s => (s.primaryElbowDeg ?? 0) >= 142 && Math.max(s.leftArmAbductionDeg ?? 0, s.rightArmAbductionDeg ?? 0) <= 48,
+              s =>
+                (s.primaryElbowDeg ?? 0) >= 134 &&
+                Math.max(s.leftArmAbductionDeg ?? 0, s.rightArmAbductionDeg ?? 0) <= 62,
               nowMs
             );
             if (startMs !== null) {
@@ -1464,50 +1793,47 @@ export class AetherMotionEngine {
               if (c.phase === 'PEAK') c.peakEnteredAtMs = nowMs;
               return;
             }
-            this.feedback = `Lower arms to full extension (${Math.round(elbow)}°, need ≥142°) to begin curls.`;
+            this.feedback = 'Extend arms comfortably at your sides to begin Curls.';
           } else {
             this.feedback = !upperArmPinned
-              ? 'Pin upper arms closer to your sides without swinging elbows forward.'
-              : `Lower arms to full extension (${Math.round(elbow)}°, need ≥142°) to begin curls.`;
+              ? 'Keep elbows comfortably close to your torso as you curl.'
+              : 'Extend arms comfortably at your sides to begin Curls.';
           }
           return;
         }
 
         if (c.phase === 'READY') {
-          if (elbow <= 122) {
+          if (elbow <= 120) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.minElbowSeen = elbow;
-            this.feedback = `Curling upward (${Math.round(elbow)}° elbow flexion).`;
+            this.feedback = 'Curling up smoothly.';
           }
           return;
         }
 
         if (c.phase === 'ACTIVE_PHASE') {
           c.minElbowSeen = Math.min(c.minElbowSeen, elbow);
-          if (!upperArmPinned) {
-            this.feedback = 'Keep elbows tucked by your torso — avoid swinging your shoulders.';
-          }
           if (armCurled && upperArmPinned && !f.wristAboveHead) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
-            this.feedback = `Peak bicep contraction (${Math.round(elbow)}°)! Lower slowly to full extension.`;
+            this.feedback = 'Great squeeze at the top! Lower slowly.';
           } else if (armExtended) {
             c.phase = 'READY';
             this.incompleteRepCount++;
-            this.feedback = `Partial curl ignored (min elbow ${Math.round(c.minElbowSeen)}°; curl to ≤68°).`;
+            this.feedback = 'Curl slightly higher toward your shoulders next rep.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
           if (armExtended) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 550 && nowMs - c.activeEnteredAtMs >= 300) {
-              this.repCount++;
-              const nextCurls = (this.exerciseRepCounts.bicep_curl || 0) + 1;
-              this.exerciseRepCounts.bicep_curl = nextCurls;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `Bicep Curl #${nextCurls} verified (elbow ${Math.round(c.minElbowSeen)}°).`;
+            if (
+              canCountRep &&
+              this.recordRepVerified('bicep_curl', nowMs, nowMs - c.activeEnteredAtMs)
+            ) {
+              const count = this.exerciseRepCounts.bicep_curl || 1;
+              this.feedback = `Bicep Curl #${count}!`;
             }
             c.phase = 'READY';
             c.minElbowSeen = elbow;
@@ -1520,21 +1846,25 @@ export class AetherMotionEngine {
       case 'shoulder_press': {
         const elbow = f.primaryElbowDeg;
         if (elbow === null) {
-          this.feedback = 'Keep upper body and overhead arm space visible in frame for Shoulder Presses.';
+          this.feedback = 'Step slightly back so there is space overhead for Shoulder Presses.';
           return;
         }
-        const atRackStart = elbow <= 112 && f.wristAboveShoulderNorm >= -0.05 && f.wristAboveShoulderNorm <= 0.34;
-        const pressingUp = elbow > 118 && f.wristAboveShoulderNorm > 0.28;
-        const overheadLockout = elbow >= 148 && f.wristAboveShoulderNorm >= 0.42;
+        const atRackStart =
+          elbow <= 122 && f.wristAboveShoulderNorm >= -0.12 && f.wristAboveShoulderNorm <= 0.38;
+        const pressingUp = elbow > 120 && f.wristAboveShoulderNorm > 0.22;
+        const overheadLockout = elbow >= 138 && f.wristAboveShoulderNorm >= 0.32;
 
         if (c.phase === 'WAIT_START') {
           if (atRackStart) {
             c.phase = 'READY';
             c.maxWristHeightSeen = f.wristAboveShoulderNorm;
-            this.feedback = 'Rack position locked at shoulder height. Press hands straight overhead!';
+            this.feedback = 'Hands ready near shoulders — press smoothly overhead!';
           } else if (pressingUp) {
             const startMs = this.findRecentStartTime(
-              s => (s.primaryElbowDeg ?? 180) <= 112 && s.wristAboveShoulderNorm >= -0.05 && s.wristAboveShoulderNorm <= 0.34,
+              s =>
+                (s.primaryElbowDeg ?? 180) <= 122 &&
+                s.wristAboveShoulderNorm >= -0.12 &&
+                s.wristAboveShoulderNorm <= 0.38,
               nowMs
             );
             if (startMs !== null) {
@@ -1544,9 +1874,9 @@ export class AetherMotionEngine {
               if (overheadLockout) c.peakEnteredAtMs = nowMs;
               return;
             }
-            this.feedback = 'Hold hands at shoulder height (elbows ~70–110°) to start Shoulder Presses.';
+            this.feedback = 'Hold hands comfortably near shoulder height to start Shoulder Presses.';
           } else {
-            this.feedback = 'Hold hands at shoulder height (elbows ~70–110°) to start Shoulder Presses.';
+            this.feedback = 'Hold hands comfortably near shoulder height to start Shoulder Presses.';
           }
           return;
         }
@@ -1556,7 +1886,7 @@ export class AetherMotionEngine {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.maxWristHeightSeen = f.wristAboveShoulderNorm;
-            this.feedback = `Pressing overhead (${Math.round(elbow)}° extension).`;
+            this.feedback = 'Pressing smoothly overhead.';
           }
           return;
         }
@@ -1566,23 +1896,23 @@ export class AetherMotionEngine {
           if (overheadLockout) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
-            this.feedback = `Overhead lockout reached (${Math.round(elbow)}°)! Lower with control to shoulder rack.`;
+            this.feedback = 'Nice overhead press! Lower with control to shoulder height.';
           } else if (atRackStart) {
             c.phase = 'READY';
             this.incompleteRepCount++;
-            this.feedback = 'Incomplete press ignored — extend elbows ≥148° cleanly overhead.';
+            this.feedback = 'Extend a touch higher overhead next rep when ready.';
           }
           return;
         }
 
         if (c.phase === 'PEAK') {
           if (atRackStart) {
-            if (canCountRep && nowMs - c.lastCountedAtMs >= 580 && nowMs - c.activeEnteredAtMs >= 320) {
-              this.repCount++;
-              const nextPress = (this.exerciseRepCounts.shoulder_press || 0) + 1;
-              this.exerciseRepCounts.shoulder_press = nextPress;
-              c.lastCountedAtMs = nowMs;
-              this.feedback = `Shoulder Press #${nextPress} verified!`;
+            if (
+              canCountRep &&
+              this.recordRepVerified('shoulder_press', nowMs, nowMs - c.activeEnteredAtMs)
+            ) {
+              const count = this.exerciseRepCounts.shoulder_press || 1;
+              this.feedback = `Shoulder Press #${count}!`;
             }
             c.phase = 'READY';
           }
@@ -1593,43 +1923,76 @@ export class AetherMotionEngine {
     }
   }
 
+  private derivePositioningGuidance(
+    f: TemporalFeatureSample | undefined,
+    lightingQuality: LightingQuality
+  ): string {
+    if (!f) {
+      return lightingQuality === 'dim'
+        ? 'Low lighting detected — try facing a window or room light so tracking stays smooth.'
+        : 'Center your upper body and hips inside the camera view.';
+    }
+    if (lightingQuality === 'dim') {
+      return 'Lighting looks dim — Aither Vision loosened sensitivity, though facing a soft light helps even more.';
+    }
+    if (f.primaryKneeDeg === null && !f.isHorizontalBody && this.targetProtocol !== 'bicep_curl' && this.targetProtocol !== 'shoulder_press') {
+      return 'Stepping back slightly keeps your knees and ankles clearly in frame.';
+    }
+    return 'Framing looks clear! Move at a steady, comfortable pace.';
+  }
+
   private deriveLowConfidenceFeedback(
     f: TemporalFeatureSample,
     minArmAbd: number,
     kneeMin: number,
     elbowMin: number
   ): string {
-    if (this.window.length < 6) {
-      return 'Initializing multi-frame pose tracking — hold steady inside the camera view...';
+    if (this.window.length < 5) {
+      return 'Getting set up — hold comfortably inside the camera view...';
     }
-    if (f.primaryKneeDeg === null && !f.isHorizontalBody) {
-      return 'Lower legs not clearly detected — step back slightly so hips, knees, and ankles fit inside frame.';
+    if (
+      f.primaryKneeDeg === null &&
+      !f.isHorizontalBody &&
+      this.targetProtocol !== 'bicep_curl' &&
+      this.targetProtocol !== 'shoulder_press'
+    ) {
+      return "Movement wasn't fully recognized. Try stepping back slightly so your legs stay in view.";
     }
     if (kneeMin > 160 && elbowMin > 150 && !f.isHorizontalBody && minArmAbd < 40) {
-      return 'Standing still — perform full movement cycles for exercise identification (movement not yet identified reliably).';
+      return 'Ready when you are — start moving through a full, comfortable repetition.';
     }
-    return 'Movement cannot be identified reliably — perform full, clear repetitions facing the camera or side-on.';
+    return "Movement wasn't fully recognized. Try adjusting your position slightly.";
   }
 
   private buildOutputFromScores(
     latest: TemporalFeatureSample | undefined,
     cameraUnstable: boolean,
-    preservedLastClass: boolean
+    preservedLastClass: boolean,
+    lightingQuality: LightingQuality
   ): MotionEngineOutput {
+    const ex = preservedLastClass ? this.lastClassified : null;
     return {
-      classifiedExercise: preservedLastClass ? this.lastClassified : null,
-      candidateExercise: preservedLastClass ? this.lastClassified : null,
-      confidence: preservedLastClass ? 75 : 0,
-      confidenceLevel: preservedLastClass ? 'high' : 'low',
-      classificationStatus: preservedLastClass ? 'identified' : 'unreliable',
+      classifiedExercise: ex,
+      candidateExercise: ex,
+      confidence: ex ? 70 : 0,
+      confidenceLevel: ex ? 'high' : 'low',
+      classificationStatus: ex ? 'identified' : 'unreliable',
+      trackingStatus: cameraUnstable ? 'unstable' : ex ? 'recovering' : 'searching',
+      lightingQuality,
+      inRecoveryWindow: preservedLastClass,
       protocolMismatch: false,
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
       exerciseRepCounts: { ...this.exerciseRepCounts },
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
+      exerciseProgressPercent: this.getGoalProgressPercent(ex),
       phase: this.cycle.phase,
-      orientation: latest ? (latest.isHorizontalBody || latest.torsoTiltDeg > 28 ? 'side' : 'front') : 'unknown',
+      orientation: latest
+        ? latest.isHorizontalBody || latest.torsoTiltDeg > 28
+          ? 'side'
+          : 'front'
+        : 'unknown',
       angles: {
         leftKneeDeg: latest?.leftKneeDeg != null ? Math.round(latest.leftKneeDeg) : null,
         rightKneeDeg: latest?.rightKneeDeg != null ? Math.round(latest.rightKneeDeg) : null,
@@ -1648,12 +2011,13 @@ export class AetherMotionEngine {
       cameraUnstable,
       motionIntensity: 0,
       feedback: this.feedback,
+      positioningGuidance: this.derivePositioningGuidance(latest, lightingQuality),
+      antiExploitNotice: this.antiExploitNotice,
       smoothedLandmarks: this.smoothedLandmarks,
     };
   }
 }
 
 function maxKneeLiftBelowHip(maxAnyKneeLift: number): boolean {
-  // In a lunge, knees stay lower than chest/high-knee drive height (< -0.05)
-  return maxAnyKneeLift < 0.05;
+  return maxAnyKneeLift < 0.08;
 }

@@ -200,26 +200,26 @@ async function startServer() {
       const ai = getGeminiClient();
 
       const systemInstruction = [
-        'You are Aether Vision, a careful, honest fitness movement analyst.',
-        'STRICT ACCURACY RULES:',
-        '1. Identify an exercise ONLY when there is clear visual evidence. If unclear, occluded, non-exercise, or ambiguous, set identified=false, exerciseType="unknown", needsUserConfirmation=true, and confidence <= 50.',
-        '2. Distinguish carefully between similar movements: squat vs lunge vs deadlift, push-up vs plank vs dip, jumping jack vs standing knee raise, walking vs running, yoga pose vs general stretch.',
+        'You are Aether Vision, a supportive, observant, and honest fitness movement analyst.',
+        'BALANCED RECOGNITION & ACCURACY RULES:',
+        '1. Identify exercises fairly across reasonable variations in form, pacing, camera angle (front, side, 3/4), partial framing, or home lighting. Only mark identified=false, exerciseType="unknown", and confidence <= 50 when the media is clearly non-exercise, heavily obscured, or genuinely unrecognizable.',
+        '2. Distinguish carefully between distinct movements: squat vs lunge vs deadlift, push-up vs plank vs dip, jumping jack vs standing knee raise, walking vs running, yoga pose vs general stretch.',
         '3. NEVER invent repetitions, sets, duration, or completed workouts.',
         normalizedKind === 'image'
           ? '4. CRITICAL: This input is a SINGLE STILL PHOTOGRAPH. A still photo CANNOT count repetitions, verify sets, or prove workout duration. You MUST set repsSupported=false, estimatedReps=0, estimatedSets=0, durationSupported=false, estimatedDurationMinutes=0, and clearly state in countingLimitation that a single image only captures posture/moment and requires video or live camera tracking to verify repetitions.'
-          : '4. This input is a VIDEO. Count repetitions ONLY if full movement cycles (eccentric + concentric return) are clearly visible across frames. If partial or obscured, set repsSupported=false, estimatedReps=0, and explain why in countingLimitation.',
+          : '4. This input is a VIDEO. Count repetitions across reasonable speed and camera-angle variations when full movement cycles are visible. If partial or obscured, set repsSupported=false, estimatedReps=0, and explain why gently in countingLimitation.',
         isMinor
-          ? '5. AGE SAFETY (Minor <18): Use supportive WHO youth physical activity guidance (~60 min/day varied joyful movement, play, sports, plus bone/muscle strengthening 3x/week and rest days). NEVER encourage excessive exercise or exercising to compensate for eating.'
-          : '5. ADULT GUIDANCE: Use supportive WHO adult physical activity guidance (150-300 min/week moderate or 75-150 min/week vigorous movement, 2+ days/week muscle strengthening, proper rest and recovery). Never promote compensatory exercise.',
-        '6. Return concise structured JSON matching the schema.',
+          ? '5. AGE SAFETY (Minor <18): Use supportive WHO youth physical activity guidance (~60 min/day varied joyful movement, play, sports, plus bone/muscle strengthening 3x/week and rest days). NEVER encourage excessive exercise, pushing through pain, or exercising to compensate for eating.'
+          : '5. ADULT GUIDANCE: Use supportive WHO adult physical activity guidance (150-300 min/week moderate or 75-150 min/week vigorous movement, 2+ days/week muscle strengthening, proper rest and recovery). Never promote exercising through pain or compensatory exercise.',
+        '6. Return concise, encouraging structured JSON matching the schema.',
       ].join('\n');
 
       const userPrompt = [
         `Media type: ${normalizedKind}.`,
-        selectedExerciseHint ? `User selected hint (do NOT blindly agree if visual evidence differs): ${selectedExerciseHint}.` : '',
+        selectedExerciseHint ? `User selected hint (use as helpful context if movement matches reasonably): ${selectedExerciseHint}.` : '',
         userContext?.ageGroup ? `User age group: ${userContext.ageGroup}.` : '',
         userContext?.activityLevel ? `User activity level: ${userContext.activityLevel}.` : '',
-        'Analyze the uploaded media carefully. Map exerciseType to one of: squat, pushup, jumping_jack, lunge, knee_raise, plank, bicep_curl, shoulder_press, walking, running, cycling, gym, yoga, unknown.',
+        'Analyze the uploaded media thoughtfully. Map exerciseType to one of: squat, pushup, jumping_jack, lunge, knee_raise, plank, bicep_curl, shoulder_press, walking, running, cycling, gym, yoga, unknown.',
       ]
         .filter(Boolean)
         .join(' ');
@@ -298,7 +298,7 @@ async function startServer() {
         : 'unknown';
       const safeConfidence = Math.min(100, Math.max(0, Math.round(Number(parsed.confidence || 0))));
       const safeConfidenceLevel =
-        safeConfidence >= 75 ? 'high' : safeConfidence >= 45 ? 'medium' : 'low';
+        safeConfidence >= 60 ? 'high' : safeConfidence >= 40 ? 'medium' : 'low';
 
       const isSingleImage = normalizedKind === 'image';
       const repsSupported = isSingleImage ? false : Boolean(parsed.repsSupported) && Number(parsed.estimatedReps) > 0;
@@ -325,7 +325,7 @@ async function startServer() {
           Boolean(parsed.needsUserConfirmation) ||
           !parsed.identified ||
           safeExerciseType === 'unknown' ||
-          safeConfidence < 75 ||
+          safeConfidence < 60 ||
           isSingleImage ||
           !repsSupported,
         similarExerciseDistinction: String(parsed.similarExerciseDistinction || ''),

@@ -92,13 +92,13 @@ test('Skill Tree evaluateSkillNodeStatus enforces locked -> available -> unlocke
   assert.equal(evaluateSkillNodeStatus(tier2Node, highProg, ['str-1a']).status, 'available');
   assert.equal(evaluateSkillNodeStatus(tier2Node, highProg, ['str-1a', 'str-1b']).status, 'unlocked');
 
-  // Daily safety cap clamps physiological inputs safely
+  // Daily safety cap clamps physiological inputs safely (36/day cap for Strength)
   const safe = calculateSafeVerifiedActivityXp(
     'strength_workout',
-    { durationMinutes: 999, repetitions: 999, verifiedWithAetherVision: true },
-    110
+    { durationMinutes: 999, repetitions: 999, verifiedWithAetherVision: true, streak: 10 },
+    32
   );
-  assert.equal(safe.xpAwarded, 10);
+  assert.equal(safe.xpAwarded, 4);
   assert.equal(safe.safetyCapped, true);
 });
 
