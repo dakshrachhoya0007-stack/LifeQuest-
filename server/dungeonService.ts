@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { Express, Request, Response } from 'express';
-import { resolveVerifiedCaller } from './authGuard.ts';
+import { isSupabaseAuthConfigured, resolveVerifiedCaller } from './authGuard.ts';
 import type {
   DungeonCombatAction,
   DungeonDifficultyTier,
@@ -13,11 +13,14 @@ import type {
 } from '../src/types/game.ts';
 import {
   DUNGEON_BOSS_TIERS,
+  MAX_DAILY_DUNGEON_COMPLETIONS,
   SHADOW_ARMORS,
   SHADOW_WEAPONS,
+  computeDungeonBossMaxHp,
   getBossSpecForDungeonLevel,
   getBossTierSummaries,
   getDungeonDifficultyConfig,
+  getRequiredStrengthForFloor,
   getShadowArmorById,
   getShadowWeaponById,
   isArmorUnlockedForProgress,
@@ -25,7 +28,14 @@ import {
   normalizeDungeonDifficulty,
 } from '../src/data/shadowDungeonData.ts';
 
-export { DUNGEON_BOSS_TIERS, getBossSpecForDungeonLevel, normalizeDungeonDifficulty };
+export {
+  DUNGEON_BOSS_TIERS,
+  MAX_DAILY_DUNGEON_COMPLETIONS,
+  computeDungeonBossMaxHp,
+  getBossSpecForDungeonLevel,
+  getRequiredStrengthForFloor,
+  normalizeDungeonDifficulty,
+};
 
 interface PlayerDungeonRecord {
   userId: string;
@@ -34,6 +44,8 @@ interface PlayerDungeonRecord {
   totalWins: number;
   totalEnemiesDefeated: number;
   totalBossesDefeated: number;
+  dailyCompletionsDate: string;
+  dailyCompletionsCount: number;
   difficultyTier: DungeonDifficultyTier;
   equippedWeaponId: string;
   equippedArmorId: string;
@@ -47,6 +59,25 @@ interface DungeonLedgerFile {
 }
 
 const MIN_ROOM_CLEAR_DURATION_MS = 2800;
+
+export function getDateKeyInTimezone(date: Date, timezone?: string): string {
+  const tz = typeof timezone === 'string' && timezone.trim() ? timezone.trim() : 'UTC';
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const y = parts.find(p => p.type === 'year')?.value;
+    const m = parts.find(p => p.type === 'month')?.value;
+    const d = parts.find(p => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // fallback to UTC date
+  }
+  return date.toISOString().slice(0, 10);
+}
 
 function makeEnemySpec(
   encounterId: string,
@@ -65,7 +96,7 @@ function makeEnemySpec(
   const miniAtkMult = options?.isMiniBoss ? 1.18 : 1;
   const miniDefMult = options?.isMiniBoss ? 1.15 : 1;
   const id = `${encounterId}_r${roomIndex}_e${slotIndex}`;
-  const hpMult = levelScale * diffCfg.enemyHpMult * miniHpMult;
+  const hpMult = levelScale * Math.max(1, diffCfg.enemyHpMult) * miniHpMult;
   const atkMult = levelScale * diffCfg.enemyAtkMult * miniAtkMult;
   const defScale = diffCfg.enemyDefMult * miniDefMult;
   const spdMult = diffCfg.enemySpeedMult;
@@ -169,7 +200,7 @@ export function generateRoomsForDungeonFloor(
   const spec = getBossSpecForDungeonLevel(level, difficultyTier);
   const realm = spec.template.realmName;
 
-  // Room 1: Vanguard Skirmish (tactical melee + flanker/ranged pairing, plus wave-2 ambush on Nightmare/Hell)
+  // Room 1: Vanguard Skirmish
   const room1Enemies: ShadowDungeonEnemySpec[] = [
     makeEnemySpec(encounterId, 0, 0, 'basic_warrior', level, spec.tierNumber, realm, difficultyTier),
     makeEnemySpec(
@@ -249,7 +280,7 @@ export function generateRoomsForDungeonFloor(
     );
   }
 
-  // Room 3: Boss Sanctum (3 phases on Hard+, hazards, and phase-2 escort on Nightmare/Hell or milestone floors)
+  // Room 3: Boss Sanctum — exponential 8.36x boss HP
   const bossEnemy: ShadowDungeonEnemySpec = {
     id: `${encounterId}_r2_boss`,
     name: spec.template.bossName,
@@ -339,6 +370,7 @@ export function createDungeonService(
       source: string,
       idempotencyKey?: string
     ) => Promise<any>;
+    getVerifiedStrength?: (userId: string) => Promise<number> | number;
   }
 ) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_dungeons.json');
@@ -380,25 +412,60 @@ export function createDungeonService(
     fs.renameSync(tmp, LEDGER_PATH);
   };
 
-  const ensurePlayerRecord = (ledger: DungeonLedgerFile, userId: string): PlayerDungeonRecord => {
+  const ensurePlayerRecord = (
+    ledger: DungeonLedgerFile,
+    userId: string,
+    todayKey: string
+  ): PlayerDungeonRecord => {
     const existing = ledger.players[userId];
     if (existing) {
-      // Hydrate fields from older ledger entries safely
       if (typeof existing.totalEnemiesDefeated !== 'number') existing.totalEnemiesDefeated = 0;
-      if (typeof existing.totalBossesDefeated !== 'number') existing.totalBossesDefeated = existing.totalWins || 0;
+      if (typeof existing.totalBossesDefeated !== 'number') {
+        existing.totalBossesDefeated = existing.totalWins || 0;
+      }
+      if (existing.dailyCompletionsDate !== todayKey) {
+        existing.dailyCompletionsDate = todayKey;
+        existing.dailyCompletionsCount = 0;
+      } else {
+        existing.dailyCompletionsCount = Math.max(
+          0,
+          Number(existing.dailyCompletionsCount || 0)
+        );
+      }
       existing.difficultyTier = normalizeDungeonDifficulty(existing.difficultyTier);
-      if (!existing.equippedWeaponId || !isWeaponUnlockedForProgress(existing.equippedWeaponId, existing.highestClearedLevel)) {
+      if (
+        !existing.equippedWeaponId ||
+        !isWeaponUnlockedForProgress(existing.equippedWeaponId, existing.highestClearedLevel)
+      ) {
         existing.equippedWeaponId = SHADOW_WEAPONS[0].id;
       }
-      if (!existing.equippedArmorId || !isArmorUnlockedForProgress(existing.equippedArmorId, existing.highestClearedLevel)) {
+      if (
+        !existing.equippedArmorId ||
+        !isArmorUnlockedForProgress(existing.equippedArmorId, existing.highestClearedLevel)
+      ) {
         existing.equippedArmorId = SHADOW_ARMORS[0].id;
       }
       if (!Array.isArray(existing.claimedEncounterIds)) {
         existing.claimedEncounterIds = [];
       }
-      // Clear incompatible legacy turn-only encounters safely
       if (existing.activeEncounter && !Array.isArray((existing.activeEncounter as any).rooms)) {
         existing.activeEncounter = null;
+      }
+      // Deterministically synchronize activeEncounter bossMaxHp from base formula (never re-multiply)
+      if (existing.activeEncounter) {
+        const enc = existing.activeEncounter;
+        const spec = getBossSpecForDungeonLevel(enc.level, enc.difficultyTier);
+        enc.bossMaxHp = spec.bossMaxHp;
+        enc.rewardXp = spec.rewardXp;
+        enc.rewardGold = spec.rewardGold;
+        if (enc.status === 'active') {
+          enc.bossHp = Math.max(0, Math.min(spec.bossMaxHp, Number(enc.bossHp || spec.bossMaxHp)));
+        }
+        const bossRoom = enc.rooms?.[2];
+        const bossSpecEntry = bossRoom?.enemies?.find(e => e.isBoss);
+        if (bossSpecEntry) {
+          bossSpecEntry.maxHp = spec.bossMaxHp;
+        }
       }
       return existing;
     }
@@ -409,6 +476,8 @@ export function createDungeonService(
       totalWins: 0,
       totalEnemiesDefeated: 0,
       totalBossesDefeated: 0,
+      dailyCompletionsDate: todayKey,
+      dailyCompletionsCount: 0,
       difficultyTier: 'normal',
       equippedWeaponId: SHADOW_WEAPONS[0].id,
       equippedArmorId: SHADOW_ARMORS[0].id,
@@ -420,7 +489,99 @@ export function createDungeonService(
     return created;
   };
 
-  const buildPublicState = (rec: PlayerDungeonRecord) => {
+  /**
+   * Authoritatively resolves player's Strength and daily completions.
+   * Rejects client-side spoofing (never accepts arbitrary client strength > server-verified strength).
+   */
+  const resolveAuthoritativePlayerAccess = async (params: {
+    req: Request;
+    userId: string;
+    targetLevel: number;
+    timezone: string;
+    rec: PlayerDungeonRecord;
+  }): Promise<{
+    playerStrength: number;
+    dailyCompletionsToday: number;
+    dailyDateKey: string;
+  }> => {
+    const todayKey = getDateKeyInTimezone(new Date(), params.timezone);
+    let serverStrength = 5 + Math.floor(params.rec.totalWins / 2);
+
+    if (deps?.getVerifiedStrength) {
+      try {
+        const computed = await deps.getVerifiedStrength(params.userId);
+        if (Number.isFinite(computed) && computed >= 5) {
+          serverStrength = Math.max(serverStrength, Math.round(computed));
+        }
+      } catch {
+        // retain baseline
+      }
+    }
+
+    let dailyCount =
+      params.rec.dailyCompletionsDate === todayKey ? params.rec.dailyCompletionsCount : 0;
+
+    // If Supabase Auth + RPC is active, verify authoritative strength and daily count in Postgres
+    const authHeader = String(params.req.headers['authorization'] || '').trim();
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+    const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+
+    if (bearer && supabaseUrl && anonKey && isSupabaseAuthConfigured()) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          const resp = await fetch(
+            `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/rpc/rpc_check_dungeon_access`,
+            {
+              method: 'POST',
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${bearer}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                p_target_level: params.targetLevel,
+                p_timezone: params.timezone || 'UTC',
+              }),
+              signal: controller.signal,
+            }
+          );
+          if (resp.ok) {
+            const rpcData = await resp.json().catch(() => null);
+            if (rpcData && typeof rpcData.playerStrength === 'number') {
+              serverStrength = Math.max(5, Math.round(rpcData.playerStrength));
+            }
+            if (rpcData && typeof rpcData.dailyCompletionsToday === 'number') {
+              dailyCount = Math.max(dailyCount, Math.round(rpcData.dailyCompletionsToday));
+              params.rec.dailyCompletionsDate = todayKey;
+              params.rec.dailyCompletionsCount = dailyCount;
+            }
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch {
+        // Keep local server-verified bounds if RPC not deployed
+      }
+    }
+
+    return {
+      playerStrength: serverStrength,
+      dailyCompletionsToday: dailyCount,
+      dailyDateKey: todayKey,
+    };
+  };
+
+  const buildPublicState = (
+    rec: PlayerDungeonRecord,
+    accessInfo?: {
+      playerStrength: number;
+      dailyCompletionsToday: number;
+      dailyDateKey: string;
+    }
+  ) => {
     const clampedLevel = Math.max(1, Math.min(100, rec.dungeonLevel || 1));
     const difficultyTier = normalizeDungeonDifficulty(
       rec.activeEncounter?.difficultyTier || rec.difficultyTier
@@ -433,6 +594,11 @@ export function createDungeonService(
       isArmorUnlockedForProgress(a.id, rec.highestClearedLevel)
     ).map(a => a.id);
 
+    const dailyCompletionsToday = accessInfo
+      ? accessInfo.dailyCompletionsToday
+      : rec.dailyCompletionsCount;
+    const dailyRemaining = Math.max(0, MAX_DAILY_DUNGEON_COMPLETIONS - dailyCompletionsToday);
+
     return {
       dungeonLevel: clampedLevel,
       highestClearedLevel: Math.min(100, rec.highestClearedLevel),
@@ -440,6 +606,12 @@ export function createDungeonService(
       totalWins: rec.totalWins,
       totalEnemiesDefeated: rec.totalEnemiesDefeated,
       totalBossesDefeated: rec.totalBossesDefeated,
+      dailyCompletionsToday,
+      dailyCompletionLimit: MAX_DAILY_DUNGEON_COMPLETIONS,
+      dailyRemaining,
+      dailyDateKey: accessInfo?.dailyDateKey || rec.dailyCompletionsDate,
+      playerStrength: accessInfo?.playerStrength ?? 5,
+      requiredStrength: spec.requiredStrength,
       difficultyTier,
       equippedWeaponId: rec.equippedWeaponId,
       equippedArmorId: rec.equippedArmorId,
@@ -466,6 +638,7 @@ export function createDungeonService(
         bossMaxHp: spec.bossMaxHp,
         bossAtk: spec.bossAtk,
         bossDef: spec.bossDef,
+        requiredStrength: spec.requiredStrength,
         signatureName: spec.template.signatureName,
         lore: spec.template.lore,
         rewardXp: spec.rewardXp,
@@ -486,11 +659,24 @@ export function createDungeonService(
         return;
       }
 
-      const payload = await withLock(() => {
+      const timezone =
+        typeof req.query.timezone === 'string' && req.query.timezone.trim()
+          ? req.query.timezone.trim()
+          : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
+
+      const payload = await withLock(async () => {
         const ledger = readLedger();
-        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
+        const accessInfo = await resolveAuthoritativePlayerAccess({
+          req,
+          userId: auth.userId!,
+          targetLevel: rec.dungeonLevel,
+          timezone,
+          rec,
+        });
         writeLedger(ledger);
-        return buildPublicState(rec);
+        return buildPublicState(rec, accessInfo);
       });
 
       res.json({ success: true, ...payload });
@@ -508,10 +694,12 @@ export function createDungeonService(
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const reqWeaponId = typeof body.weaponId === 'string' ? body.weaponId.trim() : null;
       const reqArmorId = typeof body.armorId === 'string' ? body.armorId.trim() : null;
+      const timezone = typeof body.timezone === 'string' ? body.timezone.trim() : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
 
-      const result = await withLock(() => {
+      const result = await withLock(async () => {
         const ledger = readLedger();
-        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
 
         if (reqWeaponId) {
           const valid = SHADOW_WEAPONS.some(w => w.id === reqWeaponId);
@@ -544,8 +732,15 @@ export function createDungeonService(
         }
 
         rec.updatedAt = new Date().toISOString();
+        const accessInfo = await resolveAuthoritativePlayerAccess({
+          req,
+          userId: auth.userId!,
+          targetLevel: rec.dungeonLevel,
+          timezone,
+          rec,
+        });
         writeLedger(ledger);
-        return { status: 200, payload: { success: true, ...buildPublicState(rec) } };
+        return { status: 200, payload: { success: true, ...buildPublicState(rec, accessInfo) } };
       });
 
       res.status(result.status).json(result.payload);
@@ -563,6 +758,8 @@ export function createDungeonService(
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const requestedLevel = Number(body.targetLevel);
       const requestedDifficulty = body.difficulty;
+      const timezone = typeof body.timezone === 'string' && body.timezone.trim() ? body.timezone.trim() : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
       const playerPowerStats =
         body.playerStats && typeof body.playerStats === 'object' ? body.playerStats : {};
       const playerHeroLevel = Math.max(
@@ -572,15 +769,62 @@ export function createDungeonService(
       const resAttr = Math.max(5, Math.min(250, Math.round(Number(playerPowerStats.resilience || 10))));
       const vitAttr = Math.max(5, Math.min(250, Math.round(Number(playerPowerStats.vitality || 10))));
 
-      const payload = await withLock(() => {
+      const result = await withLock(async () => {
         const ledger = readLedger();
-        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
         const difficultyTier = normalizeDungeonDifficulty(requestedDifficulty ?? rec.difficultyTier);
         const maxUnlocked = Math.min(100, rec.highestClearedLevel + 1);
         const targetLevel =
           Number.isFinite(requestedLevel) && requestedLevel >= 1
-            ? Math.min(100, maxUnlocked, Math.floor(requestedLevel))
+            ? Math.min(100, Math.floor(requestedLevel))
             : Math.min(100, rec.dungeonLevel);
+
+        if (targetLevel > maxUnlocked) {
+          return {
+            status: 403,
+            payload: {
+              success: false,
+              error: `Floor ${targetLevel} is locked. Defeat Floor ${maxUnlocked} first.`,
+            },
+          };
+        }
+
+        const accessInfo = await resolveAuthoritativePlayerAccess({
+          req,
+          userId: auth.userId!,
+          targetLevel,
+          timezone,
+          rec,
+        });
+
+        // 1. Server-side daily completion limit enforcement (Max 2 completed dungeon levels per day)
+        if (accessInfo.dailyCompletionsToday >= MAX_DAILY_DUNGEON_COMPLETIONS) {
+          return {
+            status: 429,
+            payload: {
+              success: false,
+              dailyLimitReached: true,
+              error: `Daily dungeon limit reached (${accessInfo.dailyCompletionsToday}/${MAX_DAILY_DUNGEON_COMPLETIONS} completed today). Rest and train until tomorrow!`,
+              ...buildPublicState(rec, accessInfo),
+            },
+          };
+        }
+
+        // 2. Server-side progressive Strength requirement enforcement
+        const requiredStrength = getRequiredStrengthForFloor(targetLevel);
+        if (accessInfo.playerStrength < requiredStrength) {
+          return {
+            status: 403,
+            payload: {
+              success: false,
+              strengthLocked: true,
+              requiredStrength,
+              playerStrength: accessInfo.playerStrength,
+              error: `Insufficient Strength for Floor ${targetLevel}. Requires ${requiredStrength} STR (Your verified Strength: ${accessInfo.playerStrength} STR). Complete Aither Vision workouts to increase Strength!`,
+              ...buildPublicState(rec, accessInfo),
+            },
+          };
+        }
 
         rec.dungeonLevel = targetLevel;
         rec.difficultyTier = difficultyTier;
@@ -635,10 +879,58 @@ export function createDungeonService(
         };
         rec.updatedAt = new Date().toISOString();
         writeLedger(ledger);
-        return buildPublicState(rec);
+        return {
+          status: 200,
+          payload: { success: true, ...buildPublicState(rec, accessInfo) },
+        };
       });
 
-      res.json({ success: true, ...payload });
+      res.status(result.status).json(result.payload);
+    });
+
+    // Mid-encounter checkpointing so boss damage & player HP persist cleanly across page refreshes
+    app.post('/api/dungeons/progress', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res
+          .status(auth.status || 401)
+          .json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const encounterId = String(body.encounterId || '').trim();
+      const timezone = typeof body.timezone === 'string' && body.timezone.trim() ? body.timezone.trim() : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
+      const nextBossHp = Number(body.bossHp);
+      const nextPlayerHp = Number(body.playerHp);
+
+      if (!encounterId) {
+        res.status(400).json({ success: false, error: 'Missing encounterId.' });
+        return;
+      }
+
+      const result = await withLock(() => {
+        const ledger = readLedger();
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
+        const enc = rec.activeEncounter;
+        if (!enc || enc.encounterId !== encounterId || enc.status !== 'active') {
+          return { status: 404, payload: { success: false, error: 'Active encounter not found.' } };
+        }
+
+        // Boss HP can only decrease monotonically while fighting in Room 3 (never inflate bossMaxHp)
+        if (enc.currentRoomIndex === 2 && Number.isFinite(nextBossHp) && nextBossHp > 0) {
+          enc.bossHp = Math.min(enc.bossHp, Math.min(enc.bossMaxHp, nextBossHp));
+        }
+        if (Number.isFinite(nextPlayerHp) && nextPlayerHp >= 1) {
+          enc.playerHp = Math.min(enc.playerMaxHp, Math.max(1, Math.round(nextPlayerHp)));
+        }
+        rec.updatedAt = new Date().toISOString();
+        writeLedger(ledger);
+        return { status: 200, payload: { success: true, bossHp: enc.bossHp, playerHp: enc.playerHp } };
+      });
+
+      res.status(result.status).json(result.payload);
     });
 
     app.post('/api/dungeons/room-clear', async (req: Request, res: Response) => {
@@ -658,6 +950,8 @@ export function createDungeonService(
         : [];
       const remainingHp = Number(body.remainingHp);
       const damageDealt = Number(body.damageDealt || 0);
+      const timezone = typeof body.timezone === 'string' && body.timezone.trim() ? body.timezone.trim() : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
 
       if (!encounterId || !Number.isInteger(roomIndex)) {
         res.status(400).json({ success: false, error: 'Missing encounterId or roomIndex.' });
@@ -666,7 +960,7 @@ export function createDungeonService(
 
       const outcome = await withLock(async () => {
         const ledger = readLedger();
-        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
         const enc = rec.activeEncounter;
 
         if (!enc || enc.encounterId !== encounterId) {
@@ -721,8 +1015,13 @@ export function createDungeonService(
           };
         }
 
-        // Verify damage plausibility & clamp HP
-        const minExpectedDamage = room.enemies.reduce((s, e) => s + e.maxHp, 0);
+        // Verify damage plausibility (respecting persisted boss damage from prior session checkpoints)
+        const minExpectedDamage = room.enemies.reduce((s, e) => {
+          if (e.isBoss && enc.bossHp > 0 && enc.bossHp < e.maxHp) {
+            return s + enc.bossHp;
+          }
+          return s + e.maxHp;
+        }, 0);
         if (!Number.isFinite(damageDealt) || damageDealt < minExpectedDamage * 0.85) {
           return {
             status: 400,
@@ -748,7 +1047,6 @@ export function createDungeonService(
         const encDiffCfg = getDungeonDifficultyConfig(enc.difficultyTier);
         const isFinalRoom = roomIndex >= enc.rooms.length - 1;
         if (!isFinalRoom) {
-          // Advance to next room with difficulty-scaled Vitality recovery breath
           const healedHp = Math.min(
             enc.playerMaxHp,
             Math.max(
@@ -761,6 +1059,13 @@ export function createDungeonService(
           enc.currentRoomIndex = roomIndex + 1;
           enc.roomStartedAt = Date.now();
           rec.updatedAt = new Date().toISOString();
+          const accessInfo = await resolveAuthoritativePlayerAccess({
+            req,
+            userId: auth.userId!,
+            targetLevel: enc.level,
+            timezone,
+            rec,
+          });
           writeLedger(ledger);
 
           return {
@@ -770,7 +1075,7 @@ export function createDungeonService(
               encounterCompleted: false,
               roomIndex,
               nextRoomIndex: enc.currentRoomIndex,
-              ...buildPublicState(rec),
+              ...buildPublicState(rec, accessInfo),
             },
           };
         }
@@ -783,6 +1088,39 @@ export function createDungeonService(
           };
         }
 
+        const accessInfo = await resolveAuthoritativePlayerAccess({
+          req,
+          userId: auth.userId!,
+          targetLevel: enc.level,
+          timezone,
+          rec,
+        });
+
+        // Server-side daily cap check (Max 2 completed dungeon levels per day)
+        if (accessInfo.dailyCompletionsToday >= MAX_DAILY_DUNGEON_COMPLETIONS) {
+          return {
+            status: 429,
+            payload: {
+              success: false,
+              dailyLimitReached: true,
+              error: `Daily dungeon limit reached (${accessInfo.dailyCompletionsToday}/${MAX_DAILY_DUNGEON_COMPLETIONS} completed today). No additional dungeon completions allowed today.`,
+            },
+          };
+        }
+
+        // Server-side Strength gate check on completion as well
+        const requiredStrength = getRequiredStrengthForFloor(enc.level);
+        if (accessInfo.playerStrength < requiredStrength) {
+          return {
+            status: 403,
+            payload: {
+              success: false,
+              strengthLocked: true,
+              error: `Strength requirement (${requiredStrength} STR) not met for Floor ${enc.level}.`,
+            },
+          };
+        }
+
         const prevHighest = rec.highestClearedLevel;
         const firstTimeLevelClear = enc.level > prevHighest;
         if (firstTimeLevelClear) {
@@ -790,6 +1128,8 @@ export function createDungeonService(
         }
         rec.totalWins += 1;
         rec.totalBossesDefeated += 1;
+        rec.dailyCompletionsDate = todayKey;
+        rec.dailyCompletionsCount = accessInfo.dailyCompletionsToday + 1;
         rec.dungeonLevel = Math.min(100, Math.max(rec.dungeonLevel, enc.level + 1));
         rec.claimedEncounterIds.push(enc.encounterId);
         if (rec.claimedEncounterIds.length > 50) {
@@ -837,7 +1177,10 @@ export function createDungeonService(
               newlyUnlockedWeaponIds,
               newlyUnlockedArmorIds,
             },
-            ...buildPublicState(rec),
+            ...buildPublicState(rec, {
+              ...accessInfo,
+              dailyCompletionsToday: rec.dailyCompletionsCount,
+            }),
           },
         };
       });
@@ -856,17 +1199,26 @@ export function createDungeonService(
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const encounterId = String(body.encounterId || '').trim();
+      const timezone = typeof body.timezone === 'string' ? body.timezone.trim() : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
 
-      const payload = await withLock(() => {
+      const payload = await withLock(async () => {
         const ledger = readLedger();
-        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
         if (rec.activeEncounter && (!encounterId || rec.activeEncounter.encounterId === encounterId)) {
           rec.activeEncounter.status = 'defeat';
           rec.activeEncounter.playerHp = 0;
           rec.updatedAt = new Date().toISOString();
           writeLedger(ledger);
         }
-        return buildPublicState(rec);
+        const accessInfo = await resolveAuthoritativePlayerAccess({
+          req,
+          userId: auth.userId!,
+          targetLevel: rec.dungeonLevel,
+          timezone,
+          rec,
+        });
+        return buildPublicState(rec, accessInfo);
       });
 
       res.json({ success: true, ...payload });
@@ -881,13 +1233,24 @@ export function createDungeonService(
         return;
       }
 
-      const payload = await withLock(() => {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const timezone = typeof body.timezone === 'string' ? body.timezone.trim() : 'UTC';
+      const todayKey = getDateKeyInTimezone(new Date(), timezone);
+
+      const payload = await withLock(async () => {
         const ledger = readLedger();
-        const rec = ensurePlayerRecord(ledger, auth.userId!);
+        const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
         rec.activeEncounter = null;
         rec.updatedAt = new Date().toISOString();
+        const accessInfo = await resolveAuthoritativePlayerAccess({
+          req,
+          userId: auth.userId!,
+          targetLevel: rec.dungeonLevel,
+          timezone,
+          rec,
+        });
         writeLedger(ledger);
-        return buildPublicState(rec);
+        return buildPublicState(rec, accessInfo);
       });
 
       res.json({ success: true, ...payload });

@@ -685,7 +685,8 @@ export const toggleBuffServer = (buffId: string) =>
 export const fetchDungeonStateServer = async (userId?: string): Promise<RpcResult<any>> => {
   try {
     const headers = await getLifequestAuthHeaders(userId, false);
-    const httpRes = await fetchWithTimeout('/api/dungeons/state', { headers });
+    const tz = encodeURIComponent(getUserTimezone());
+    const httpRes = await fetchWithTimeout(`/api/dungeons/state?timezone=${tz}`, { headers });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
       return { ok: false, error: payload?.error || 'Could not load Dungeon state.' };
@@ -709,6 +710,7 @@ export const equipDungeonLoadoutServer = async (params: {
       body: JSON.stringify({
         weaponId: params.weaponId,
         armorId: params.armorId,
+        timezone: getUserTimezone(),
       }),
     });
     const payload = await httpRes.json().catch(() => ({}));
@@ -737,6 +739,7 @@ export const startDungeonBattleServer = async (params: {
       body: JSON.stringify({
         targetLevel: params.targetLevel,
         difficulty: params.difficulty,
+        timezone: getUserTimezone(),
         playerStats: {
           level: params.playerLevel || 1,
           resilience: params.resilience || 10,
@@ -751,6 +754,34 @@ export const startDungeonBattleServer = async (params: {
     return { ok: true, data: payload };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Unable to start Dungeon battle.' };
+  }
+};
+
+export const saveDungeonProgressServer = async (params: {
+  userId?: string;
+  encounterId: string;
+  bossHp?: number;
+  playerHp?: number;
+}): Promise<RpcResult<any>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/dungeons/progress', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        encounterId: params.encounterId,
+        bossHp: params.bossHp,
+        playerHp: params.playerHp,
+        timezone: getUserTimezone(),
+      }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false) {
+      return { ok: false, error: payload?.error || 'Could not checkpoint dungeon progress.' };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to checkpoint dungeon progress.' };
   }
 };
 
@@ -773,6 +804,7 @@ export const clearDungeonRoomServer = async (params: {
         defeatedEnemyIds: params.defeatedEnemyIds,
         remainingHp: params.remainingHp,
         damageDealt: params.damageDealt,
+        timezone: getUserTimezone(),
       }),
     });
     const payload = await httpRes.json().catch(() => ({}));
@@ -794,7 +826,10 @@ export const failDungeonEncounterServer = async (params: {
     const httpRes = await fetchWithTimeout('/api/dungeons/fail', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ encounterId: params.encounterId }),
+      body: JSON.stringify({
+        encounterId: params.encounterId,
+        timezone: getUserTimezone(),
+      }),
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {
@@ -837,7 +872,7 @@ export const resetDungeonBattleServer = async (userId?: string): Promise<RpcResu
     const httpRes = await fetchWithTimeout('/api/dungeons/reset', {
       method: 'POST',
       headers,
-      body: JSON.stringify({}),
+      body: JSON.stringify({ timezone: getUserTimezone() }),
     });
     const payload = await httpRes.json().catch(() => ({}));
     if (!httpRes.ok || payload?.success === false) {

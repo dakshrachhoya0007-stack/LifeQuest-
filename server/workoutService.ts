@@ -319,9 +319,35 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     });
   };
 
+  const getUserWorkoutMetricsSync = (userId: string) => {
+    const cleanUserId = String(userId || '').trim();
+    if (!cleanUserId) {
+      return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 5 };
+    }
+    const ledger = readLedger();
+    const u = ledger.users[cleanUserId];
+    if (!u || !Array.isArray(u.sessions)) {
+      return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 5 };
+    }
+    const verifiedSessions = u.sessions.filter(s => s.verifiedWithAetherVision);
+    const totalWorkoutsCompleted = verifiedSessions.length;
+    const totalVerifiedReps = verifiedSessions.reduce(
+      (sum, s) => sum + Math.max(0, Number(s.repetitions || 0)),
+      0
+    );
+    const verifiedStrength =
+      5 + totalWorkoutsCompleted * 2 + Math.floor(totalVerifiedReps / 12);
+    return {
+      totalWorkoutsCompleted,
+      totalVerifiedReps,
+      verifiedStrength,
+    };
+  };
+
   return {
     getWorkoutStateForUser,
     logWorkoutForUser,
+    getUserWorkoutMetricsSync,
     registerRoutes,
   };
 }

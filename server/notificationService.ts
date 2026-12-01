@@ -116,6 +116,7 @@ export function createNotificationService(rootDir: string) {
     actionTab?: string | null;
     actionSubTab?: string | null;
     payload?: Record<string, any>;
+    bypassPreferences?: boolean;
   }): Promise<{ created: boolean; suppressedByPreference?: boolean; notification?: AppNotification }> => {
     const uid = String(input.userId || '').trim();
     const eventKey = String(input.eventKey || '').trim();
@@ -125,7 +126,7 @@ export function createNotificationService(rootDir: string) {
       const ledger = readLedger();
       const prefs = getUserPrefs(ledger, uid);
 
-      if (!prefs.masterEnabled || !prefs[input.preferenceKey]) {
+      if (!input.bypassPreferences && (!prefs.masterEnabled || !prefs[input.preferenceKey])) {
         return { created: false, suppressedByPreference: true };
       }
 

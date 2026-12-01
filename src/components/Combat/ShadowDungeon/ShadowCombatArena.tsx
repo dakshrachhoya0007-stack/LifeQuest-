@@ -47,6 +47,7 @@ import {
 import { renderShadowCombatFrame, type AmbushPortalVisual } from './shadowRenderer';
 import { KeybindSettingsModal } from './KeybindSettingsModal';
 import { MobileTouchControls } from './MobileTouchControls';
+import { formatDungeonHp } from '../../../utils/numberFormat';
 
 interface ShadowCombatArenaProps {
   encounter: DungeonEncounterState;
@@ -54,6 +55,11 @@ interface ShadowCombatArenaProps {
   profile: PlayerCombatProfile;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  onSaveProgress?: (payload: {
+    encounterId: string;
+    bossHp?: number;
+    playerHp?: number;
+  }) => Promise<void>;
   onRoomClear: (payload: {
     encounterId: string;
     roomIndex: number;
@@ -96,6 +102,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   profile,
   soundEnabled,
   onToggleSound,
+  onSaveProgress,
   onRoomClear,
   onEncounterDefeat,
   onAdvanceNextFloor,
@@ -138,7 +145,9 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       : initialRoom?.enemies[0]?.isMiniBoss
       ? 'Mini-Boss'
       : 'Shadow Vanguard',
-    featuredEnemyHp: initialRoom?.enemies[0]?.maxHp || encounter.bossMaxHp,
+    featuredEnemyHp: initialRoom?.enemies[0]?.isBoss && encounter.bossHp > 0
+      ? encounter.bossHp
+      : initialRoom?.enemies[0]?.maxHp || encounter.bossMaxHp,
     featuredEnemyMaxHp: initialRoom?.enemies[0]?.maxHp || encounter.bossMaxHp,
     featuredEnemyIsBoss: Boolean(initialRoom?.enemies[0]?.isBoss),
     bossPhase: 1,
@@ -352,15 +361,18 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           if (sim.outcomeDelayTimer <= 0) {
             sim.roomClearSubmitted = true;
             const defeatedIds = sim.enemies.map(e => e.id);
+            const expectedMinDamage = sim.enemies.reduce((s, e) => {
+              if (e.isBoss && encounter.bossHp > 0 && encounter.bossHp < e.maxHp) {
+                return s + encounter.bossHp;
+              }
+              return s + e.maxHp;
+            }, 0);
             const payload = {
               encounterId: sim.encounterId,
               roomIndex: sim.roomIndex,
               defeatedEnemyIds: defeatedIds,
               remainingHp: Math.max(1, Math.round(sim.player.hp)),
-              damageDealt: Math.max(
-                sim.damageDealtInRoom,
-                sim.enemies.reduce((s, e) => s + e.maxHp, 0)
-              ),
+              damageDealt: Math.max(sim.damageDealtInRoom, expectedMinDamage),
             };
             setRoomClearBusy(true);
             void onRoomClear(payload).then(res => {
@@ -455,7 +467,10 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
             : featured?.isMiniBoss
             ? 'Sanctum Mini-Boss'
             : archMeta?.roleTag || 'Shadow Enemy',
-          featuredEnemyHp: Math.max(0, Math.round(featured?.hp || 0)),
+          featuredEnemyHp:
+            (featured?.hp || 0) >= 1e12
+              ? Math.max(0, featured?.hp || 0)
+              : Math.max(0, Math.round((featured?.hp || 0) * 100) / 100),
           featuredEnemyMaxHp: featured?.maxHp || 1,
           featuredEnemyIsBoss: Boolean(featured?.isBoss),
           bossPhase: featured?.phase || 1,
@@ -479,12 +494,49 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     encounter.tierNumber,
     encounter.element,
     encounter.bossName,
+    encounter.bossHp,
     encounter.level,
     encounter.rooms,
     profile,
     onRoomClear,
     onEncounterDefeat,
   ]);
+
+  // Periodically checkpoint Room 3 boss HP & player HP so page refreshes preserve remaining boss HP
+  useEffect(() => {
+    if (!onSaveProgress || encounter.status !== 'active') return;
+    let lastSavedBossHp = encounter.bossHp;
+    let lastSavedPlayerHp = encounter.playerHp;
+
+    const flushProgress = () => {
+      const sim = simRef.current;
+      if (sim.encounterId !== encounter.encounterId || sim.outcomePhase !== 'fighting') return;
+      const bossEntity = sim.enemies.find(e => e.isBoss);
+      const nextBossHp =
+        sim.roomIndex === 2 && bossEntity && bossEntity.hp > 0
+          ? bossEntity.hp >= 1e12
+            ? bossEntity.hp
+            : Math.round(bossEntity.hp * 100) / 100
+          : undefined;
+      const nextPlayerHp = Math.max(1, Math.round(sim.player.hp));
+      const bossChanged = typeof nextBossHp === 'number' && nextBossHp < lastSavedBossHp;
+      const playerChanged = nextPlayerHp !== lastSavedPlayerHp;
+      if (!bossChanged && !playerChanged) return;
+      if (typeof nextBossHp === 'number') lastSavedBossHp = nextBossHp;
+      lastSavedPlayerHp = nextPlayerHp;
+      void onSaveProgress({
+        encounterId: encounter.encounterId,
+        bossHp: nextBossHp,
+        playerHp: nextPlayerHp,
+      });
+    };
+
+    const intervalId = window.setInterval(flushProgress, 2500);
+    return () => {
+      window.clearInterval(intervalId);
+      flushProgress();
+    };
+  }, [onSaveProgress, encounter.encounterId, encounter.status, encounter.bossHp, encounter.playerHp]);
 
   const playerHpPct = Math.max(0, Math.min(100, (hud.playerHp / Math.max(1, hud.playerMaxHp)) * 100));
   const staminaPct = Math.max(0, Math.min(100, (hud.playerStamina / Math.max(1, hud.playerMaxStamina)) * 100));
@@ -681,9 +733,9 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
 
           {/* Target Enemy / Boss Bar */}
           <div>
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="font-mono font-bold tabular-nums text-rose-300">
-                {hud.featuredEnemyHp} / {hud.featuredEnemyMaxHp} HP
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+              <span className="font-mono font-bold tabular-nums text-rose-300 whitespace-nowrap">
+                {formatDungeonHp(hud.featuredEnemyHp)} / {formatDungeonHp(hud.featuredEnemyMaxHp)} HP
               </span>
               <div className="flex items-center gap-2 truncate">
                 {hud.bossPhase >= 2 && hud.featuredEnemyIsBoss && (

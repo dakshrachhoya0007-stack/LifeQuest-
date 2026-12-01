@@ -32,6 +32,7 @@ import { createQuestsClaimService } from './server/questsClaimService.ts';
 import { createNutritionService } from './server/nutritionService.ts';
 import { createDungeonService } from './server/dungeonService.ts';
 import { createWorkoutService } from './server/workoutService.ts';
+import { createFeedbackService } from './server/feedbackService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1868,14 +1869,46 @@ async function startServer() {
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
   });
 
-  const dungeonService = createDungeonService(__dirname, {
+  const workoutService = createWorkoutService(__dirname, {
     creditGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
   });
 
-  const workoutService = createWorkoutService(__dirname, {
+  const dungeonService = createDungeonService(__dirname, {
     creditGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
+    getVerifiedStrength: userId => workoutService.getUserWorkoutMetricsSync(userId).verifiedStrength,
+  });
+
+  const feedbackService = createFeedbackService(__dirname, {
+    onNotifyUser: async ({ userId, eventKey, title, body, actionTab, payload }) => {
+      await notificationService.emitNotification({
+        userId,
+        category: 'player_progression',
+        preferenceKey: 'achievement',
+        eventKey,
+        type: 'feedback_status_update',
+        title,
+        body,
+        actionTab: actionTab || 'feedback',
+        payload,
+        bypassPreferences: true,
+      });
+    },
+    onNotifyAdminUser: async ({ userId, eventKey, title, body, actionTab, payload }) => {
+      await notificationService.emitNotification({
+        userId,
+        category: 'game_world',
+        preferenceKey: 'community',
+        eventKey,
+        type: 'feedback_admin_alert',
+        title,
+        body,
+        actionTab: actionTab || 'feedback',
+        payload,
+        bypassPreferences: true,
+      });
+    },
   });
 
   weeklyBossService.registerRoutes(app);
@@ -1899,6 +1932,7 @@ async function startServer() {
   nutritionService.registerRoutes(app);
   dungeonService.registerRoutes(app);
   workoutService.registerRoutes(app);
+  feedbackService.registerRoutes(app);
 
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,

@@ -290,6 +290,7 @@ import {
   fetchDungeonStateServer,
   equipDungeonLoadoutServer,
   startDungeonBattleServer,
+  saveDungeonProgressServer,
   clearDungeonRoomServer,
   failDungeonEncounterServer,
   playDungeonTurnServer,
@@ -648,6 +649,11 @@ interface GameContextType {
     remainingHp: number;
     damageDealt: number;
   }) => Promise<ShadowRoomClearResult>;
+  saveDungeonProgress: (params: {
+    encounterId: string;
+    bossHp?: number;
+    playerHp?: number;
+  }) => Promise<void>;
   failDungeonEncounter: (encounterId: string) => Promise<void>;
   playDungeonTurn: (action: DungeonCombatAction) => Promise<DungeonTurnOutcome>;
   resetDungeonBattle: () => Promise<void>;
@@ -4598,6 +4604,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       totalWins: d.totalWins,
       totalEnemiesDefeated: d.totalEnemiesDefeated,
       totalBossesDefeated: d.totalBossesDefeated,
+      dailyCompletionsToday: d.dailyCompletionsToday,
+      dailyCompletionLimit: d.dailyCompletionLimit,
+      dailyRemaining: d.dailyRemaining,
+      dailyDateKey: d.dailyDateKey,
+      playerStrength: d.playerStrength,
+      requiredStrength: d.requiredStrength,
+      difficultyTier: d.difficultyTier,
       equippedWeaponId: d.equippedWeaponId,
       equippedArmorId: d.equippedArmorId,
       unlockedWeaponIds: d.unlockedWeaponIds,
@@ -4687,6 +4700,31 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       rewards: d.rewards,
       state: nextState,
     };
+  };
+
+  const saveDungeonProgress = async (params: {
+    encounterId: string;
+    bossHp?: number;
+    playerHp?: number;
+  }) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    const res = await saveDungeonProgressServer({ userId: uid, ...params });
+    if (res.ok && res.data?.success !== false) {
+      setDungeonState(prev => {
+        if (!prev?.activeEncounter || prev.activeEncounter.encounterId !== params.encounterId) {
+          return prev;
+        }
+        return {
+          ...prev,
+          activeEncounter: {
+            ...prev.activeEncounter,
+            bossHp: typeof res.data.bossHp === 'number' ? res.data.bossHp : prev.activeEncounter.bossHp,
+            playerHp: typeof res.data.playerHp === 'number' ? res.data.playerHp : prev.activeEncounter.playerHp,
+          },
+        };
+      });
+    }
   };
 
   const failDungeonEncounter = async (encounterId: string) => {
@@ -9789,6 +9827,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshDungeonState,
         equipDungeonLoadout,
         startDungeonBattle,
+        saveDungeonProgress,
         clearDungeonRoom,
         failDungeonEncounter,
         playDungeonTurn,

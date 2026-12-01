@@ -30,6 +30,7 @@ import { AiMentorView } from './components/Mentor/AiMentorView';
 import { CommunityEventsView } from './components/Events/CommunityEventsView';
 import { RecordsMuseumView } from './components/Museum/RecordsMuseumView';
 import { NotificationCenterView } from './components/Notifications/NotificationCenterView';
+import { FeedbackCenterView } from './components/Feedback/FeedbackCenterView';
 import {
   AetheriaAtmosphericBackdrop,
   CyberRouteProgressBar,
@@ -215,6 +216,8 @@ const MainAppContent: React.FC = () => {
         return <GuildsView />;
       case 'notifications':
         return <NotificationCenterView />;
+      case 'feedback':
+        return <FeedbackCenterView />;
       case 'settings':
         return <SettingsView />;
       default:

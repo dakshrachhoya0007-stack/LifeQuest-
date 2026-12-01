@@ -38,7 +38,7 @@ export const DUNGEON_DIFFICULTY_CONFIGS: Record<DungeonDifficultyTier, DungeonDi
     label: 'NORMAL',
     tagline: 'Tactical action combat with 3-phase bosses, telegraphed openings, and real punishment for mashing.',
     accentHex: '#38D9F5',
-    enemyHpMult: 1.08,
+    enemyHpMult: 1.0,
     enemyAtkMult: 1.0,
     enemyDefMult: 1.06,
     enemySpeedMult: 1.0,
@@ -667,6 +667,39 @@ export const isArmorUnlockedForProgress = (armorId: string, highestClearedLevel:
   return highestClearedLevel + 1 >= a.unlockMinLevel;
 };
 
+export const DUNGEON_BOSS_BASE_HP = 100;
+export const DUNGEON_BOSS_HP_MULTIPLIER = 8.36;
+export const MAX_DAILY_DUNGEON_COMPLETIONS = 2;
+
+/**
+ * Deterministic progressive Strength requirement per floor.
+ * Floor 1 requires 5 STR (base hero), scaling strictly upward every floor.
+ */
+export const getRequiredStrengthForFloor = (level: number): number => {
+  const safeLevel = Math.max(1, Math.min(100, Math.floor(level || 1)));
+  if (safeLevel === 1) return 5;
+  return Math.round(5 + (safeLevel - 1) * 5 + Math.floor((safeLevel - 1) / 5) * 4);
+};
+
+/**
+ * Deterministic exponential boss HP formula:
+ * Floor 1 = 100 HP, Floor N = Floor (N-1) * 8.36 (scaled cleanly by difficulty tier).
+ * Calculated purely from stable constants so reloading never double-multiplies HP.
+ */
+export const computeDungeonBossMaxHp = (
+  level: number,
+  difficulty?: DungeonDifficultyTier | string | null
+): number => {
+  const safeLevel = Math.max(1, Math.min(100, Math.floor(level || 1)));
+  const diffCfg = getDungeonDifficultyConfig(difficulty);
+  const raw = DUNGEON_BOSS_BASE_HP * Math.pow(DUNGEON_BOSS_HP_MULTIPLIER, safeLevel - 1) * diffCfg.enemyHpMult;
+  if (!Number.isFinite(raw)) return Number.MAX_VALUE;
+  if (raw < 1e12) {
+    return Math.round(raw * 100) / 100;
+  }
+  return raw;
+};
+
 export const getBossSpecForDungeonLevel = (
   level: number,
   difficulty?: DungeonDifficultyTier | string | null
@@ -680,15 +713,18 @@ export const getBossSpecForDungeonLevel = (
   const tierStart = rawTierIndex * 10 + 1;
   const tierEnd = tierStart + 9;
 
-  const baseHpRaw = template.baseHp + (levelInTier - 1) * template.hpPerLevel;
   const baseAtkRaw = template.baseAtk + (levelInTier - 1) * template.atkPerLevel;
   const baseDefRaw = template.baseDef + (levelInTier - 1) * template.defPerLevel;
 
-  const bossMaxHp = Math.round(baseHpRaw * diffCfg.enemyHpMult);
+  const bossMaxHp = computeDungeonBossMaxHp(safeLevel, difficultyTier);
   const bossAtk = Math.round(baseAtkRaw * diffCfg.enemyAtkMult);
   const bossDef = Math.round(baseDefRaw * diffCfg.enemyDefMult);
-  const rewardXp = Math.round((90 + safeLevel * 22) * diffCfg.rewardMult);
-  const rewardGold = Math.round((55 + safeLevel * 14) * diffCfg.rewardMult);
+  const requiredStrength = getRequiredStrengthForFloor(safeLevel);
+
+  // Keep dungeon rewards intentionally very low compared to fitness training
+  const lowRewardMult = Math.min(1.4, Math.max(1.0, 1 + (diffCfg.rewardMult - 1) * 0.35));
+  const rewardXp = Math.min(70, Math.round((10 + (safeLevel - 1) * 0.35) * lowRewardMult));
+  const rewardGold = Math.min(50, Math.round((6 + (safeLevel - 1) * 0.25) * lowRewardMult));
 
   return {
     level: safeLevel,
@@ -705,6 +741,7 @@ export const getBossSpecForDungeonLevel = (
     bossMaxHp,
     bossAtk,
     bossDef,
+    requiredStrength,
     rewardXp,
     rewardGold,
   };

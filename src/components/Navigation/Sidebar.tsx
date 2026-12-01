@@ -24,6 +24,7 @@ import {
   Scroll,
   Swords,
   MessageSquare,
+  LifeBuoy,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
@@ -221,6 +222,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           label: 'Notifications',
           icon: Bell,
           badge: unreadNotificationsCount,
+        },
+        {
+          id: 'feedback',
+          label: 'Feedback & Bug Reports',
+          subtitle: 'Report Bugs & Suggestions',
+          icon: LifeBuoy,
         },
         { id: 'settings', label: 'Settings & Privacy', icon: Settings },
       ],

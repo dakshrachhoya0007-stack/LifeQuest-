@@ -1,6 +1,9 @@
 import type { Request } from 'express';
 
-const verifiedTokenCache = new Map<string, { userId: string; expiresAt: number }>();
+const verifiedTokenCache = new Map<
+  string,
+  { userId: string; email?: string; expiresAt: number }
+>();
 
 export function isSupabaseAuthConfigured(): boolean {
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
@@ -8,11 +11,13 @@ export function isSupabaseAuthConfigured(): boolean {
   return Boolean(supabaseUrl && anonKey);
 }
 
-export async function verifySupabaseBearerToken(token: string): Promise<string | null> {
+export async function verifySupabaseBearerUser(
+  token: string
+): Promise<{ userId: string; email?: string } | null> {
   if (!token) return null;
   const cached = verifiedTokenCache.get(token);
   if (cached && cached.expiresAt > Date.now()) {
-    return cached.userId;
+    return { userId: cached.userId, email: cached.email };
   }
 
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
@@ -35,12 +40,16 @@ export async function verifySupabaseBearerToken(token: string): Promise<string |
     const data = await resp.json().catch(() => null);
     const uid = typeof data?.id === 'string' ? data.id.trim() : '';
     if (!uid) return null;
-    verifiedTokenCache.set(token, { userId: uid, expiresAt: Date.now() + 60_000 });
+    const email =
+      typeof data?.email === 'string' && data.email.trim()
+        ? data.email.trim().toLowerCase()
+        : undefined;
+    verifiedTokenCache.set(token, { userId: uid, email, expiresAt: Date.now() + 60_000 });
     if (verifiedTokenCache.size > 500) {
       const oldestKey = verifiedTokenCache.keys().next().value;
       if (oldestKey) verifiedTokenCache.delete(oldestKey);
     }
-    return uid;
+    return { userId: uid, email };
   } catch {
     return null;
   } finally {
@@ -48,9 +57,15 @@ export async function verifySupabaseBearerToken(token: string): Promise<string |
   }
 }
 
+export async function verifySupabaseBearerToken(token: string): Promise<string | null> {
+  const verified = await verifySupabaseBearerUser(token);
+  return verified?.userId ?? null;
+}
+
 export interface CallerAuthResult {
   ok: boolean;
   userId?: string;
+  email?: string;
   status?: number;
   error?: string;
 }
@@ -74,11 +89,11 @@ export async function resolveVerifiedCaller(
   const headerUid = String(req.headers['x-lifequest-user-id'] || '').trim();
   const supabaseConfigured = isSupabaseAuthConfigured();
 
-  let verifiedUid: string | null = null;
+  let verifiedUser: { userId: string; email?: string } | null = null;
 
   if (bearer) {
-    verifiedUid = await verifySupabaseBearerToken(bearer);
-    if (supabaseConfigured && !verifiedUid) {
+    verifiedUser = await verifySupabaseBearerUser(bearer);
+    if (supabaseConfigured && !verifiedUser) {
       return { ok: false, status: 401, error: 'Invalid or expired authentication token.' };
     }
   } else if (supabaseConfigured || opts?.requireSession) {
@@ -89,12 +104,12 @@ export async function resolveVerifiedCaller(
     };
   }
 
-  const effectiveUid = verifiedUid || headerUid;
+  const effectiveUid = verifiedUser?.userId || headerUid;
   if (!effectiveUid) {
     return { ok: false, status: 401, error: 'Authentication required.' };
   }
 
-  if (verifiedUid && headerUid && verifiedUid !== headerUid) {
+  if (verifiedUser?.userId && headerUid && verifiedUser.userId !== headerUid) {
     return {
       ok: false,
       status: 403,
@@ -110,7 +125,7 @@ export async function resolveVerifiedCaller(
     };
   }
 
-  return { ok: true, userId: effectiveUid };
+  return { ok: true, userId: effectiveUid, email: verifiedUser?.email };
 }
 
 /**
@@ -145,4 +160,54 @@ export function verifyAdminHeader(req: Request, envVarNames: string[]): boolean 
     }
   }
   return false;
+}
+
+/**
+ * Verifies admin authorization via fail-closed secret header OR verified Supabase email allowlist.
+ */
+export async function resolveVerifiedAdmin(
+  req: Request,
+  envVarNames: string[] = ['LIFEQUEST_ADMIN_KEY', 'LIFEQUEST_ADMIN_SECRET']
+): Promise<{ ok: boolean; userId?: string; email?: string; method?: 'secret_key' | 'admin_email' }> {
+  if (verifyAdminHeader(req, envVarNames)) {
+    const caller = await resolveVerifiedCaller(req).catch(() => ({ ok: false as const }));
+    return {
+      ok: true,
+      userId: caller.ok ? caller.userId : 'system-admin',
+      email: caller.ok ? caller.email : undefined,
+      method: 'secret_key',
+    };
+  }
+
+  const allowlistRaw = String(process.env.LIFEQUEST_ADMIN_EMAILS || '').trim();
+  if (!allowlistRaw) {
+    return { ok: false };
+  }
+  const allowedEmails = new Set(
+    allowlistRaw
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  if (allowedEmails.size === 0) {
+    return { ok: false };
+  }
+
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  const bearer = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+  if (!bearer) {
+    return { ok: false };
+  }
+  const verified = await verifySupabaseBearerUser(bearer);
+  if (verified?.email && allowedEmails.has(verified.email)) {
+    return {
+      ok: true,
+      userId: verified.userId,
+      email: verified.email,
+      method: 'admin_email',
+    };
+  }
+  return { ok: false };
 }

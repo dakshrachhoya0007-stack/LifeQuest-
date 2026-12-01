@@ -141,6 +141,15 @@ export function createFighterFromSpec(
   const scale = spec.isMiniBoss ? meta.scale * 1.12 : meta.scale;
   const maxPoise = getEnemyBasePoise(spec.archetype, spec.isBoss, spec.isMiniBoss);
 
+  const restoredHp =
+    spec.isBoss &&
+    typeof encounter.bossHp === 'number' &&
+    Number.isFinite(encounter.bossHp) &&
+    encounter.bossHp > 0 &&
+    encounter.bossHp <= spec.maxHp
+      ? encounter.bossHp
+      : spec.maxHp;
+
   return {
     id: spec.id,
     name: spec.name,
@@ -159,7 +168,7 @@ export function createFighterFromSpec(
     width: 46 * scale,
     height: 98 * scale,
     scale,
-    hp: spec.maxHp,
+    hp: restoredHp,
     maxHp: spec.maxHp,
     atk: spec.atk,
     def: spec.def,

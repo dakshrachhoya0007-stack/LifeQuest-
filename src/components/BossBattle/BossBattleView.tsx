@@ -20,6 +20,7 @@ import {
 } from '../../assets/images';
 import {
   DUNGEON_DIFFICULTY_CONFIGS,
+  MAX_DAILY_DUNGEON_COMPLETIONS,
   SHADOW_ARMORS,
   SHADOW_WEAPONS,
   getBossSpecForDungeonLevel,
@@ -27,6 +28,7 @@ import {
   isWeaponUnlockedForProgress,
 } from '../../data/shadowDungeonData';
 import type { DungeonBossSpec, DungeonDifficultyTier } from '../../types/game';
+import { formatDungeonHp } from '../../utils/numberFormat';
 import { ShadowCombatArena } from '../Combat/ShadowDungeon/ShadowCombatArena';
 import { buildPlayerCombatProfile } from '../Combat/ShadowDungeon/fitnessEquipmentBridge';
 import { WeeklyBossRaidPanel } from './WeeklyBossRaidPanel';
@@ -64,6 +66,7 @@ export const BossBattleView: React.FC = () => {
     refreshDungeonState,
     equipDungeonLoadout,
     startDungeonBattle,
+    saveDungeonProgress,
     clearDungeonRoom,
     failDungeonEncounter,
     resetDungeonBattle,
@@ -101,6 +104,10 @@ export const BossBattleView: React.FC = () => {
   const highestCleared = dungeonState?.highestClearedLevel ?? 0;
   const maxSelectableLevel = dungeonState?.maxSelectableLevel ?? 1;
   const totalWins = dungeonState?.totalWins ?? 0;
+  const dailyCompletionsToday = dungeonState?.dailyCompletionsToday ?? 0;
+  const dailyCompletionLimit = dungeonState?.dailyCompletionLimit ?? MAX_DAILY_DUNGEON_COMPLETIONS;
+  const dailyRemaining = dungeonState?.dailyRemaining ?? Math.max(0, dailyCompletionLimit - dailyCompletionsToday);
+  const verifiedPlayerStrength = dungeonState?.playerStrength ?? rpgAttributes.strength;
   const activeEnc = dungeonState?.activeEncounter ?? null;
   const bossSpec = dungeonState?.bossSpec;
   const bossTiers = dungeonState?.bossTiers ?? [];
@@ -248,6 +255,18 @@ export const BossBattleView: React.FC = () => {
               <div className="text-[10px] uppercase tracking-wider text-slate-400">Victories</div>
               <div className="text-lg font-black text-amber-300">{totalWins}</div>
             </div>
+            <div className="h-7 w-px bg-white/10" />
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Daily Clears</div>
+              <div className={`text-lg font-black ${dailyRemaining <= 0 ? 'text-rose-400' : 'text-cyan-300'}`}>
+                {dailyCompletionsToday} / {dailyCompletionLimit}
+              </div>
+            </div>
+            <div className="h-7 w-px bg-white/10" />
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Verified STR</div>
+              <div className="text-lg font-black text-emerald-300">{verifiedPlayerStrength}</div>
+            </div>
           </div>
         </div>
       </FeatureBanner>
@@ -324,12 +343,20 @@ export const BossBattleView: React.FC = () => {
                   </select>
                   <button
                     type="button"
-                    disabled={dungeonLoading}
+                    disabled={
+                      dungeonLoading ||
+                      dailyRemaining <= 0 ||
+                      verifiedPlayerStrength < previewBossSpec.requiredStrength
+                    }
                     onClick={() => void handleStartEncounter(selectedLevel)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-violet-600 to-amber-500 px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-900/40 transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-violet-600 to-amber-500 px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-900/40 transition hover:brightness-110 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <Swords className="h-3.5 w-3.5" />
-                    {activeEnc && activeEnc.status === 'active'
+                    {dailyRemaining <= 0
+                      ? 'Daily Limit Reached'
+                      : verifiedPlayerStrength < previewBossSpec.requiredStrength
+                      ? `Needs ${previewBossSpec.requiredStrength} STR`
+                      : activeEnc && activeEnc.status === 'active'
                       ? `Restart Floor ${selectedLevel}`
                       : `Enter Floor ${selectedLevel}`}
                   </button>
@@ -596,6 +623,7 @@ export const BossBattleView: React.FC = () => {
                 profile={combatProfile}
                 soundEnabled={stats.soundEnabled}
                 onToggleSound={toggleSound}
+                onSaveProgress={saveDungeonProgress}
                 onRoomClear={clearDungeonRoom}
                 onEncounterDefeat={failDungeonEncounter}
                 onAdvanceNextFloor={nextLv => {
@@ -647,11 +675,28 @@ export const BossBattleView: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Live Fitness + Loadout Combat Modifiers */}
+                    {/* Live Boss Scaling, Strength Gate & Loadout Combat Modifiers */}
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Zap className="h-3.5 w-3.5 text-cyan-300" />
-                        {combatProfile.fitnessSummary.strBonusLabel}
+                      <span className="inline-flex items-center gap-1.5 font-mono font-bold text-rose-300 tabular-nums">
+                        <Skull className="h-3.5 w-3.5 text-rose-400" />
+                        Boss HP: {formatDungeonHp(previewBossSpec.bossMaxHp)}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-mono font-bold tabular-nums ${
+                          verifiedPlayerStrength >= previewBossSpec.requiredStrength
+                            ? 'text-emerald-300'
+                            : 'text-rose-300'
+                        }`}
+                      >
+                        <Zap className="h-3.5 w-3.5" />
+                        Strength: {verifiedPlayerStrength} / {previewBossSpec.requiredStrength} STR
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-mono font-bold tabular-nums ${
+                          dailyRemaining > 0 ? 'text-cyan-300' : 'text-rose-300'
+                        }`}
+                      >
+                        Daily Clears Left: {dailyRemaining}/{dailyCompletionLimit}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <Shield className="h-3.5 w-3.5 text-emerald-300" />
@@ -670,15 +715,31 @@ export const BossBattleView: React.FC = () => {
                       </span>
                     </div>
 
+                    {(dailyRemaining <= 0 || verifiedPlayerStrength < previewBossSpec.requiredStrength) && (
+                      <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+                        {dailyRemaining <= 0
+                          ? `Daily limit reached: You have completed ${dailyCompletionsToday}/${dailyCompletionLimit} dungeon floors today. Daily clears reset at midnight in your timezone.`
+                          : `Strength Gate: Floor ${selectedLevel} requires ${previewBossSpec.requiredStrength} STR (your verified Strength is ${verifiedPlayerStrength} STR). Complete AI-verified Aither Vision workouts to boost Strength!`}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <button
                         type="button"
-                        disabled={dungeonLoading}
+                        disabled={
+                          dungeonLoading ||
+                          dailyRemaining <= 0 ||
+                          verifiedPlayerStrength < previewBossSpec.requiredStrength
+                        }
                         onClick={() => void handleStartEncounter(selectedLevel)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 via-violet-600 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-purple-900/40 transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 via-violet-600 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-purple-900/40 transition hover:brightness-110 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                       >
                         <Swords className="h-4 w-4" />
-                        Enter Shadow Dungeon · Floor {selectedLevel}
+                        {dailyRemaining <= 0
+                          ? 'Daily Limit Reached (2/2)'
+                          : verifiedPlayerStrength < previewBossSpec.requiredStrength
+                          ? `Requires ${previewBossSpec.requiredStrength} STR`
+                          : `Enter Shadow Dungeon · Floor ${selectedLevel}`}
                         <ChevronRight className="h-4 w-4" />
                       </button>
                       <button

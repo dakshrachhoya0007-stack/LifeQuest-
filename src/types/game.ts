@@ -3298,6 +3298,7 @@ export interface DungeonBossSpec {
   bossMaxHp: number;
   bossAtk: number;
   bossDef: number;
+  requiredStrength?: number;
   signatureName: string;
   lore: string;
   rewardXp: number;
@@ -3361,6 +3362,12 @@ export interface DungeonStatePayload {
   totalWins: number;
   totalEnemiesDefeated?: number;
   totalBossesDefeated?: number;
+  dailyCompletionsToday?: number;
+  dailyCompletionLimit?: number;
+  dailyRemaining?: number;
+  dailyDateKey?: string;
+  playerStrength?: number;
+  requiredStrength?: number;
   difficultyTier?: DungeonDifficultyTier;
   equippedWeaponId: string;
   equippedArmorId: string;
@@ -3448,5 +3455,49 @@ export interface CyberToastPayload {
   badgeText?: string;
   navigateTab?: string;
   durationMs?: number;
+}
+
+// --- FEEDBACK & BUG REPORT CENTER ---
+
+export type FeedbackSubmissionType = 'general_feedback' | 'bug_report';
+
+export type FeedbackReportStatus =
+  | 'New'
+  | 'Under Review'
+  | 'In Progress'
+  | 'Resolved'
+  | 'Closed';
+
+export interface FeedbackReportRecord {
+  id: string;
+  userId: string;
+  username?: string | null;
+  userEmail?: string | null;
+  submissionType: FeedbackSubmissionType;
+  category: string;
+  title: string;
+  description: string;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentMime?: string | null;
+  attachmentSizeBytes?: number | null;
+  status: FeedbackReportStatus;
+  adminNotes?: string | null;
+  emailStatus: 'sent' | 'failed' | 'not_configured' | 'pending';
+  emailError?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeedbackAdminNotificationItem {
+  id: string;
+  reportId: string;
+  submissionType: FeedbackSubmissionType;
+  category: string;
+  title: string;
+  userId: string;
+  username?: string | null;
+  readAt: string | null;
+  createdAt: string;
 }
 
