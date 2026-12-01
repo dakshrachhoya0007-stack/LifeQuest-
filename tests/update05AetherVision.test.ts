@@ -270,8 +270,11 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
       timezone: 'UTC',
     });
   }
+  const freshMetrics = service.getUserWorkoutMetricsSync('brand-new-account-check');
+  assert.equal(freshMetrics.verifiedStrength, 0, 'Brand new accounts must start at strictly 0 Strength');
+
   const sameDayMetrics = service.getUserWorkoutMetricsSync('hero-u05');
-  assert.equal(sameDayMetrics.verifiedStrength, 5, 'Same-day workout farming must stay capped at base 5 STR (max 2 sessions / 50 reps/day)');
+  assert.equal(sameDayMetrics.verifiedStrength, 0, 'Same-day workout farming must stay capped at 0 STR (max 2 sessions / 50 reps/day)');
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });

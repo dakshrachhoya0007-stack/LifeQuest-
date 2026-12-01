@@ -483,7 +483,8 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
               {RPG_ATTRIBUTE_META.map(attr => {
                 const Icon = ATTR_ICON_MAP[attr.key];
                 const val = rpgAttributes[attr.key];
-                const pct = Math.min(100, Math.max(5, Math.round((val / maxStatScale) * 100)));
+                const pct =
+                  val <= 0 ? 0 : Math.min(100, Math.max(5, Math.round((val / maxStatScale) * 100)));
                 const isFocus = heroDef.attributeFocus.includes(attr.key);
 
                 return (

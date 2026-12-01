@@ -505,12 +505,12 @@ export function createDungeonService(
     dailyDateKey: string;
   }> => {
     const todayKey = getDateKeyInTimezone(new Date(), params.timezone);
-    let serverStrength = 5 + Math.floor(params.rec.totalWins / 2);
+    let serverStrength = Math.floor(params.rec.totalWins / 2);
 
     if (deps?.getVerifiedStrength) {
       try {
         const computed = await deps.getVerifiedStrength(params.userId);
-        if (Number.isFinite(computed) && computed >= 5) {
+        if (Number.isFinite(computed) && computed >= 0) {
           serverStrength = Math.max(serverStrength, Math.round(computed));
         }
       } catch {
@@ -551,7 +551,7 @@ export function createDungeonService(
           if (resp.ok) {
             const rpcData = await resp.json().catch(() => null);
             if (rpcData && typeof rpcData.playerStrength === 'number') {
-              serverStrength = Math.max(5, Math.round(rpcData.playerStrength));
+              serverStrength = Math.max(0, Math.round(rpcData.playerStrength));
             }
             if (rpcData && typeof rpcData.dailyCompletionsToday === 'number') {
               dailyCount = Math.max(dailyCount, Math.round(rpcData.dailyCompletionsToday));
@@ -610,7 +610,7 @@ export function createDungeonService(
       dailyCompletionLimit: MAX_DAILY_DUNGEON_COMPLETIONS,
       dailyRemaining,
       dailyDateKey: accessInfo?.dailyDateKey || rec.dailyCompletionsDate,
-      playerStrength: accessInfo?.playerStrength ?? 5,
+      playerStrength: accessInfo?.playerStrength ?? 0,
       requiredStrength: spec.requiredStrength,
       difficultyTier,
       equippedWeaponId: rec.equippedWeaponId,
@@ -816,12 +816,12 @@ export function createDungeonService(
           return {
             status: 403,
             payload: {
+              ...buildPublicState(rec, accessInfo),
               success: false,
               strengthLocked: true,
               requiredStrength,
               playerStrength: accessInfo.playerStrength,
               error: `Insufficient Strength for Floor ${targetLevel}. Requires ${requiredStrength} STR (Your verified Strength: ${accessInfo.playerStrength} STR). Complete Aither Vision workouts to increase Strength!`,
-              ...buildPublicState(rec, accessInfo),
             },
           };
         }

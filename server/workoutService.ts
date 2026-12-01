@@ -146,7 +146,6 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     }
 
     const verifiedStrength =
-      5 +
       Math.floor(effectiveDailySessions / 3) +
       Math.floor(effectiveDailyReps / 60);
 
@@ -393,12 +392,12 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
   const getUserWorkoutMetricsSync = (userId: string) => {
     const cleanUserId = String(userId || '').trim();
     if (!cleanUserId) {
-      return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 5 };
+      return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 0 };
     }
     const ledger = readLedger();
     const u = ledger.users[cleanUserId];
     if (!u || !Array.isArray(u.sessions)) {
-      return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 5 };
+      return { totalWorkoutsCompleted: 0, totalVerifiedReps: 0, verifiedStrength: 0 };
     }
     return computeVerifiedStrengthMetrics(u.sessions);
   };

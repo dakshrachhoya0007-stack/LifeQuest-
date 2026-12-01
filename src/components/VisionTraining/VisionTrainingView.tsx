@@ -1900,7 +1900,7 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
                 )}
 
-                {cameraError && (
+                {cameraError && !isSandboxDemo && (
                   <div className="p-4 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 text-xs text-[#F2F7FF] flex items-start gap-3">
                     <Info className="w-5 h-5 text-[#F43F5E] shrink-0 mt-0.5" />
                     <div>
@@ -1950,27 +1950,27 @@ export const VisionTrainingView: React.FC = () => {
                     <Zap className="w-4 h-4 text-[#00D9FF]" />
                     <span>Balanced AI-Verified Rewards</span>
                   </h3>
-                  <div className="flex justify-between gap-2 pt-1">
-                    <span className="text-[#94A8C7]">Verified Player XP</span>
-                    <span className="font-mono font-bold text-[#10B981] tabular-nums">
-                      25 + 1.5/rep + 1.5/min (max 120)
+                  <div className="flex items-baseline justify-between gap-3 pt-1">
+                    <span className="text-[#94A8C7] shrink-0">Verified Player XP</span>
+                    <span className="font-mono font-bold text-[#10B981] tabular-nums text-right">
+                      25 + 1.5/rep + 1.5/min (cap 120)
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
-                    <span className="text-[#94A8C7]">Gold Earned</span>
-                    <span className="font-mono font-bold text-[#FBBF24] tabular-nums">
-                      12 + 0.75/rep + 0.75/min (max 45)
+                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
+                    <span className="text-[#94A8C7] shrink-0">Gold Earned</span>
+                    <span className="font-mono font-bold text-[#FBBF24] tabular-nums text-right">
+                      12 + 0.75/rep + 0.75/min (cap 45)
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
-                    <span className="text-[#94A8C7]">Strength Growth</span>
-                    <span className="font-mono font-bold text-[#E07A5F] tabular-nums">
-                      Gradual Multi-Day (max 2/day counted)
+                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
+                    <span className="text-[#94A8C7] shrink-0">Strength Growth</span>
+                    <span className="font-mono font-bold text-[#E07A5F] tabular-nums text-right">
+                      Multi-Day (2/day cap)
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
-                    <span className="text-[#94A8C7]">Daily AI Reward Cap</span>
-                    <span className="font-mono font-bold text-[#38D9F5] tabular-nums">
+                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
+                    <span className="text-[#94A8C7] shrink-0">Daily AI Reward Cap</span>
+                    <span className="font-mono font-bold text-[#38D9F5] tabular-nums text-right">
                       {todayRewardedAiCount} / 12 sessions
                     </span>
                   </div>

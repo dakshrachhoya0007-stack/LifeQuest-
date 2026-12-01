@@ -124,7 +124,7 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
       assert.equal(s1.bossSpec.bossMaxHp, 100);
       assert.equal(s2.bossSpec.bossMaxHp, 100);
       assert.equal(s1.dailyCompletionLimit, MAX_DAILY_DUNGEON_COMPLETIONS);
-      assert.equal(s1.playerStrength, 5);
+      assert.equal(s1.playerStrength, 0);
 
       // 2. Start Floor 1 -> succeeds
       const start1 = await fetch(`${srv.baseUrl}/api/dungeons/start`, {
@@ -201,7 +201,7 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
 
       // 3. Attempting Floor 2 WITHOUT enough Strength fails even if client tampers playerStats.strength = 9999!
       const reqStrFloor2 = getRequiredStrengthForFloor(2);
-      assert.equal(reqStrFloor2, 10);
+      assert.equal(reqStrFloor2, 5);
       const blockedStr = await fetch(`${srv.baseUrl}/api/dungeons/start`, {
         method: 'POST',
         headers,

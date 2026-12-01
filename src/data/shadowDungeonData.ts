@@ -673,12 +673,12 @@ export const MAX_DAILY_DUNGEON_COMPLETIONS = 2;
 
 /**
  * Deterministic progressive Strength requirement per floor.
- * Floor 1 requires 5 STR (base hero), scaling strictly upward every floor.
+ * Floor 1 requires 0 STR (new hero baseline), scaling strictly upward every floor.
  */
 export const getRequiredStrengthForFloor = (level: number): number => {
   const safeLevel = Math.max(1, Math.min(100, Math.floor(level || 1)));
-  if (safeLevel === 1) return 5;
-  return Math.round(5 + (safeLevel - 1) * 5 + Math.floor((safeLevel - 1) / 5) * 4);
+  if (safeLevel === 1) return 0;
+  return Math.round((safeLevel - 1) * 5 + Math.floor((safeLevel - 1) / 5) * 4);
 };
 
 /**

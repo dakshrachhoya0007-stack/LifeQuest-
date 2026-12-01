@@ -6106,13 +6106,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? Object.values(strengthDailyBuckets).reduce((sum, b) => sum + Math.min(50, b.reps), 0)
       : Math.min(stats.totalVerifiedReps, 50);
 
+  const hasStrengthTrainingHistory = cappedStrengthWorkouts > 0 || cappedStrengthReps > 0;
   const rpgAttributes: RpgAttributes = {
     strength:
-      5 +
       Math.floor(cappedStrengthWorkouts / 3) +
       Math.floor(cappedStrengthReps / 60) +
-      Math.floor(stats.level / 2) +
-      (heroDef.id === 'fallen_knight' ? 2 : 0) +
+      (hasStrengthTrainingHistory ? Math.floor(stats.level / 2) : 0) +
+      (heroDef.id === 'fallen_knight' && hasStrengthTrainingHistory ? 2 : 0) +
       attributeBonuses.strength,
     discipline:
       5 +

@@ -86,7 +86,7 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       },
     ],
     strengths: [
-      'Bonus Strength (+2) & Resilience (+2) affinity from day one',
+      'Awakens +2 Strength upon your first verified workout (+2 Resilience affinity)',
       'Dominates calisthenics, pushup/squat sets, and frontline boss combat',
       'Heavy-impact hand and leg strikes scale directly with bodyweight conditioning',
     ],
