@@ -9,6 +9,7 @@ import type {
   MentorRecommendedQuest,
   MentorWeeklyAnalysis,
 } from '../src/types/game.ts';
+import type { FitnessIntelligenceServiceInstance } from './fitnessIntelligenceService.ts';
 
 interface UserMentorStore {
   messages: MentorChatMessage[];
@@ -106,7 +107,8 @@ export function createAiMentorService(
     geminiModel: string;
     getGeminiClient: () => GoogleGenAI;
     parseGeminiJson: <T>(text: string | undefined) => T;
-    extractErrorStatus: (err: any) => { status: number; message: string };
+    extractErrorStatus?: (err: any) => { status: number; message: string };
+    fitnessIntelligenceService?: FitnessIntelligenceServiceInstance;
   }
 ) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_ai_mentor.json');
@@ -236,14 +238,18 @@ export function createAiMentorService(
           return u.messages.slice(-6).map(m => ({ role: m.role, content: m.content }));
         });
 
+        const fitnessIntelligenceContext = opts.fitnessIntelligenceService
+          ? await opts.fitnessIntelligenceService.getCompactContextForUser(userId)
+          : undefined;
+
         const systemInstruction = [
           'You are Master Eldric, the wise, practical AI Fitness & Life-Progression Mentor inside FITNESSFIGHT.',
           'STRICT BOUNDARIES & INTEGRITY:',
-          '1. Ground every observation strictly in the caller playerContext JSON provided. Never invent workouts, PRs, or XP the player has not logged.',
+          '1. Ground every observation strictly in the caller playerContext and verified fitnessIntelligenceContext provided. Never invent workouts, PRs, or XP the player has not logged.',
           '2. NEVER provide medical diagnosis, prescribe treatment, or recommend extreme calorie restriction, dehydration, or unsafe overtraining.',
           hasMedicalFlag
             ? '3. CRITICAL SAFETY NOTICE: The player mentioned potential pain, injury, or medical symptoms. Express empathy, advise pausing strenuous activity for that symptom, and clearly recommend consulting a qualified physician or licensed healthcare professional. Do NOT prescribe exercises for pain/injury.'
-            : '3. Emphasize balanced progressive consistency, form quality, sleep/hydration recovery, and realistic weekly habits.',
+            : '3. Emphasize balanced progressive consistency, form quality, sleep/hydration recovery, and realistic weekly habits. Explain WHY recommendations fit the player goals, equipment, and recent volume.',
           '4. You CANNOT directly award XP, Gold, Rank, or Boss damage. You may optionally propose ONE safe, realistic recommendedQuest when helpful; if inappropriate (e.g. injury/rest), set includeQuest=false.',
           '5. Keep advice warm, concise, structured, and genuinely tailored to the player.',
         ].join('\n');
@@ -257,6 +263,7 @@ export function createAiMentorService(
                 text: JSON.stringify({
                   playerMessage: message,
                   playerContext: safeContext,
+                  ...(fitnessIntelligenceContext ? { fitnessIntelligenceContext } : {}),
                   recentHistory,
                 }),
               },
@@ -367,8 +374,14 @@ export function createAiMentorService(
           ...persistedState,
         });
       } catch (err: any) {
-        const { status, message: errMsg } = opts.extractErrorStatus(err);
-        res.status(status).json({ success: false, error: errMsg });
+        const extracted =
+          typeof opts.extractErrorStatus === 'function'
+            ? opts.extractErrorStatus(err)
+            : {
+                status: Number(err?.statusCode || err?.status || 503),
+                message: String(err?.message || 'AI Mentor is currently unavailable.'),
+              };
+        res.status(extracted.status).json({ success: false, error: extracted.message });
       }
     });
 
@@ -392,16 +405,28 @@ export function createAiMentorService(
           });
           return;
         }
+        const fitnessIntelligenceContext = opts.fitnessIntelligenceService
+          ? await opts.fitnessIntelligenceService.getCompactContextForUser(userId)
+          : undefined;
         const systemInstruction = [
           'You are Master Eldric conducting a Weekly Fitness & Progression Review for FITNESSFIGHT.',
-          'Base every insight strictly on the real playerContext provided. Never fabricate workouts or records.',
+          'Base every insight strictly on the real playerContext and verified fitnessIntelligenceContext provided. Never fabricate workouts or records.',
           'Provide honest strengths, constructive improvement areas, a realistic 3-step plan for the coming week, and supportive recovery guidance.',
         ].join('\n');
 
         const response = await withAiTimeout(
           ai.models.generateContent({
             model: opts.geminiModel,
-            contents: { parts: [{ text: JSON.stringify({ playerContext: safeContext }) }] },
+            contents: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    playerContext: safeContext,
+                    ...(fitnessIntelligenceContext ? { fitnessIntelligenceContext } : {}),
+                  }),
+                },
+              ],
+            },
             config: {
               systemInstruction,
               responseMimeType: 'application/json',
@@ -450,8 +475,14 @@ export function createAiMentorService(
 
         res.json({ success: true, analysis });
       } catch (err: any) {
-        const { status, message: errMsg } = opts.extractErrorStatus(err);
-        res.status(status).json({ success: false, error: errMsg });
+        const extracted =
+          typeof opts.extractErrorStatus === 'function'
+            ? opts.extractErrorStatus(err)
+            : {
+                status: Number(err?.statusCode || err?.status || 503),
+                message: String(err?.message || 'AI Mentor weekly analysis is currently unavailable.'),
+              };
+        res.status(extracted.status).json({ success: false, error: extracted.message });
       }
     });
 
@@ -496,6 +527,62 @@ export function createAiMentorService(
       });
 
       res.status(outcome.status).json(outcome.payload);
+    });
+
+    app.post('/api/mentor/workout-recommendation', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+      if (!opts.fitnessIntelligenceService) {
+        res.status(503).json({ success: false, error: 'Fitness Intelligence service unavailable.' });
+        return;
+      }
+      const focusHint = typeof req.body?.focusHint === 'string' ? req.body.focusHint : undefined;
+      const timezone = typeof req.body?.timezone === 'string' ? req.body.timezone : 'UTC';
+      const recommendation = await opts.fitnessIntelligenceService.generateMentorWorkoutRecommendation(
+        auth.userId,
+        focusHint,
+        timezone
+      );
+      res.json({ success: true, recommendation, aiMeta: recommendation.aiMeta });
+    });
+
+    app.post('/api/mentor/progress-analysis', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+      if (!opts.fitnessIntelligenceService) {
+        res.status(503).json({ success: false, error: 'Fitness Intelligence service unavailable.' });
+        return;
+      }
+      const timezone = typeof req.body?.timezone === 'string' ? req.body.timezone : 'UTC';
+      const analysis = await opts.fitnessIntelligenceService.generateMentorProgressAnalysis(
+        auth.userId,
+        timezone
+      );
+      res.json({ success: true, analysis, aiMeta: analysis.aiMeta });
+    });
+
+    app.post('/api/mentor/daily-guidance', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error || 'Authentication required.' });
+        return;
+      }
+      if (!opts.fitnessIntelligenceService) {
+        res.status(503).json({ success: false, error: 'Fitness Intelligence service unavailable.' });
+        return;
+      }
+      const timezone = typeof req.body?.timezone === 'string' ? req.body.timezone : 'UTC';
+      const guidance = await opts.fitnessIntelligenceService.generateMentorDailyGuidance(
+        auth.userId,
+        timezone
+      );
+      res.json({ success: true, guidance, aiMeta: guidance.aiMeta });
     });
   };
 

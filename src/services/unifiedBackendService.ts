@@ -348,6 +348,45 @@ export const createHabitServer = (params: {
 export const archiveHabitServer = (habitId: string) =>
   callRpc<any>('rpc_archive_habit', { p_habit_id: habitId });
 
+export const verifyLiveMotionSessionServer = async (params: {
+  userId?: string;
+  exerciseType: string;
+  repCount: number;
+  holdSeconds: number;
+  durationSec: number;
+  trackedFrames: number;
+  isSandboxDemo?: boolean;
+  confidence?: number;
+}): Promise<RpcResult<{ visionProof: string; expiresAt: string; verifiedReps: number }>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const httpRes = await fetchWithTimeout('/api/vision/verify-live-session', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        exerciseType: params.exerciseType,
+        repCount: params.repCount,
+        holdSeconds: params.holdSeconds,
+        durationSec: params.durationSec,
+        trackedFrames: params.trackedFrames,
+        isSandboxDemo: Boolean(params.isSandboxDemo),
+        confidence: params.confidence,
+      }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false || !payload?.visionProof) {
+      return {
+        ok: false,
+        error: payload?.error || 'Live motion session could not be verified.',
+        data: payload,
+      };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to verify live motion session.' };
+  }
+};
+
 export const logWorkoutServer = async (params: {
   exerciseType: string;
   exerciseName: string;
@@ -355,6 +394,7 @@ export const logWorkoutServer = async (params: {
   repetitions?: number;
   distanceKm?: number;
   verifiedWithAetherVision: boolean;
+  visionProof?: string;
   notes?: string;
   idempotencyKey?: string;
   userId?: string;

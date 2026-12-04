@@ -25,6 +25,7 @@ import {
   Swords,
   MessageSquare,
   LifeBuoy,
+  Dumbbell,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
@@ -162,6 +163,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     {
       title: 'Wellness',
       items: [
+        {
+          id: 'fitness-intelligence',
+          label: 'Fitness Intelligence',
+          subtitle: 'Analytics, Planner & Logs',
+          icon: Dumbbell,
+        },
         {
           id: 'vision-training',
           label: 'Vision Training',

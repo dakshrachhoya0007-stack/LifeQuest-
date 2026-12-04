@@ -570,7 +570,8 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
         if (!wid) continue;
         const exType = String(w?.exerciseType || 'gym').toLowerCase();
         const durationMinutes = Math.max(0, Math.min(240, Number(w?.durationMinutes || 0)));
-        const repetitions = Math.max(0, Math.min(500, Number(w?.repetitions || 0)));
+        const rawReps = w?.repetitions ?? w?.reps ?? 0;
+        const repetitions = Math.max(0, Math.min(500, Number(rawReps || 0)));
         if (durationMinutes <= 0 && repetitions <= 0) continue;
 
         const activityType: SkillActivityType =
@@ -583,7 +584,8 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
             ? 'cardio_workout'
             : 'strength_workout';
 
-        const ts = typeof w?.timestamp === 'string' ? w.timestamp : new Date().toISOString();
+        const rawTs = w?.timestamp || w?.date;
+        const ts = typeof rawTs === 'string' && rawTs.trim() ? rawTs : new Date().toISOString();
         const bucket = getBucketForDate(ts, timezone);
 
         const rec = recordVerifiedEntry(userRecord, {
@@ -604,7 +606,13 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
 
       for (const h of habits) {
         const habitId = String(h?.habitId || h?.id || '').trim();
-        const periodKey = String(h?.periodKey || '').trim();
+        const rawTs = h?.timestamp || h?.lastCompleted;
+        const ts = typeof rawTs === 'string' && rawTs.trim() ? rawTs : new Date().toISOString();
+        const derivedPeriod =
+          typeof h?.lastCompleted === 'string' && h.lastCompleted.trim()
+            ? getBucketForDate(h.lastCompleted, timezone)
+            : '';
+        const periodKey = String(h?.periodKey || derivedPeriod || '').trim();
         if (!habitId || !periodKey) continue;
         const cat = String(h?.category || 'discipline').toLowerCase();
         const activityType: SkillActivityType =
@@ -616,7 +624,6 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
             ? 'strength_workout'
             : 'habit_completion';
 
-        const ts = typeof h?.timestamp === 'string' ? h.timestamp : new Date().toISOString();
         const bucket = /^\d{4}-\d{2}-\d{2}$/.test(periodKey)
           ? periodKey
           : getBucketForDate(ts, timezone);
@@ -626,7 +633,7 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
           activityType,
           sourceType: 'habit_completion_reconcile',
           sourceId: habitId,
-          metadata: { streak: Math.max(0, Number(h?.streak || 1)) },
+          metadata: { streak: Math.max(0, Number(h?.streak || h?.completedCount || 1)) },
           bucket,
           createdAtIso: ts,
         });

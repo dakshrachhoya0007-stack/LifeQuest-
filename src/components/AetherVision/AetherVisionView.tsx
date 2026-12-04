@@ -9,7 +9,11 @@ import {
   MealType,
   WorkoutVisionAnalysis,
 } from '../../types/game';
-import { createIdempotencyKey } from '../../services/unifiedBackendService';
+import {
+  createIdempotencyKey,
+  getLifequestAuthHeaders,
+  verifyLiveMotionSessionServer,
+} from '../../services/unifiedBackendService';
 import {
   getAgeAppropriateActivityGuidance,
   isMinorUser,
@@ -268,6 +272,7 @@ export const AetherVisionView: React.FC = () => {
   const phaseRef = useRef<number>(0);
   const directionRef = useRef<number>(1);
   const isTrackingRef = useRef<boolean>(false);
+  const trackedPoseFramesRef = useRef<number>(0);
   const isMountedRef = useRef<boolean>(true);
 
   // ---------------------------------------------------------------------------
@@ -346,9 +351,10 @@ export const AetherVisionView: React.FC = () => {
     setWorkoutSaveError(null);
 
     try {
+      const headers = await getLifequestAuthHeaders(user?.id, true);
       const resp = await fetch('/api/vision/analyze-workout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           mediaBase64: workoutMediaPreview,
           mimeType: workoutMediaMime,
@@ -401,16 +407,26 @@ export const AetherVisionView: React.FC = () => {
 
   const handleConfirmWorkoutMediaLog = async () => {
     if (!workoutAnalysis) return;
-    setIsSavingWorkout(true);
-    setWorkoutSaveError(null);
-
     // Integrity rule: only mark verifiedWithAetherVision=true if Gemini verified real video repetition cycles
     const isVisionRepVerified = Boolean(
-      workoutAnalysis.mediaKind === 'video' &&
+      workoutAnalysis.identified &&
+        workoutAnalysis.mediaKind === 'video' &&
         workoutAnalysis.repsSupported &&
         confirmReps > 0 &&
-        workoutAnalysis.confidence >= 60
+        workoutAnalysis.confidence >= 60 &&
+        workoutAnalysis.visionProof
     );
+    if (!isVisionRepVerified) {
+      setWorkoutSaveError(
+        workoutAnalysis.mediaKind === 'image'
+          ? 'Single photos provide form feedback only (0 XP). Upload a real workout video or use Live Camera Pose Tracking to earn verified XP.'
+          : 'AI video verification could not confirm active repetitions (confidence >= 60%). Upload a clearer clip or use Live Camera Pose Tracking.'
+      );
+      return;
+    }
+
+    setIsSavingWorkout(true);
+    setWorkoutSaveError(null);
 
     const idemKey = workoutIdempotencyKey || createIdempotencyKey();
     if (!workoutIdempotencyKey) setWorkoutIdempotencyKey(idemKey);
@@ -421,6 +437,7 @@ export const AetherVisionView: React.FC = () => {
       repetitions: confirmReps > 0 ? confirmReps : undefined,
       durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
       verifiedWithAetherVision: isVisionRepVerified,
+      visionProof: workoutAnalysis.visionProof,
       confidence: workoutAnalysis.confidence,
       observations: workoutAnalysis.observations,
       notes:
@@ -677,6 +694,9 @@ export const AetherVisionView: React.FC = () => {
               try {
                 const poseRes = poseLandmarkerRef.current.detectForVideo(video, nowMs);
                 rawLandmarks = poseRes.landmarks?.[0] as PoseLandmark[] | undefined;
+                if (rawLandmarks && rawLandmarks.length >= 17) {
+                  trackedPoseFramesRef.current += 1;
+                }
               } catch (detectErr) {
                 console.warn('PoseLandmarker frame detection error:', detectErr);
               }
@@ -806,6 +826,7 @@ export const AetherVisionView: React.FC = () => {
     lastDetectedExerciseRef.current = null;
     lastVideoTimeRef.current = -1;
     prevLumaRef.current = null;
+    trackedPoseFramesRef.current = 0;
     setRepCount(0);
     setHoldSeconds(0);
     setIncompleteRepCount(0);
@@ -895,12 +916,50 @@ export const AetherVisionView: React.FC = () => {
   };
 
   const handleConfirmCameraSave = async () => {
+    if (isSandboxDemo) {
+      setCameraSaveError(
+        'Visual Demo Preview is for calibration only and cannot be logged for XP or progression. Start Live Camera tracking to verify your real movement.'
+      );
+      return;
+    }
+
+    const verifiedLive =
+      repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5);
+    if (!verifiedLive) {
+      setCameraSaveError(
+        confirmCameraExercise === 'plank'
+          ? 'Hold an aligned plank for at least 5 seconds so Aether Vision can verify your session.'
+          : 'Complete at least 1 AI-verified repetition before saving this session.'
+      );
+      return;
+    }
+
+    if (workoutDurationSec < 5 || trackedPoseFramesRef.current < 12) {
+      setCameraSaveError(
+        'Perform at least 5 seconds of visible pose-tracked movement in frame before saving verified XP.'
+      );
+      return;
+    }
+
     setIsSavingCamera(true);
     setCameraSaveError(null);
 
-    const verifiedLive =
-      !isSandboxDemo &&
-      (repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5));
+    const proofRes = await verifyLiveMotionSessionServer({
+      userId: user?.id,
+      exerciseType: confirmCameraExercise,
+      repCount,
+      holdSeconds,
+      durationSec: workoutDurationSec,
+      trackedFrames: trackedPoseFramesRef.current,
+      isSandboxDemo,
+      confidence: motionOutput?.confidence,
+    });
+    if (!proofRes.ok || !proofRes.data?.visionProof) {
+      setIsSavingCamera(false);
+      setCameraSaveError(proofRes.error || 'Could not obtain live pose verification proof.');
+      return;
+    }
+
     const durMin = Math.max(1, Math.round(workoutDurationSec / 60));
     const idemKey = cameraIdempotencyKey || createIdempotencyKey();
     if (!cameraIdempotencyKey) setCameraIdempotencyKey(idemKey);
@@ -915,13 +974,13 @@ export const AetherVisionView: React.FC = () => {
       exerciseName: resolvedName,
       repetitions: repCount > 0 ? repCount : undefined,
       durationMinutes: durMin,
-      verifiedWithAetherVision: verifiedLive,
+      verifiedWithAetherVision: true,
+      visionProof: proofRes.data.visionProof,
       confidence: motionOutput?.confidence,
-      notes: isSandboxDemo
-        ? 'Practice workout logged manually after Demo Preview.'
-        : confirmCameraExercise === 'plank' && holdSeconds > 0
-        ? `Live Pose Landmark Tracking (${holdSeconds}s verified plank hold, ${repCount} endurance points).`
-        : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
+      notes:
+        confirmCameraExercise === 'plank' && holdSeconds > 0
+          ? `Live Pose Landmark Tracking (${holdSeconds}s verified plank hold, ${repCount} endurance points).`
+          : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
       idempotencyKey: idemKey,
     });
 
@@ -1011,9 +1070,10 @@ export const AetherVisionView: React.FC = () => {
         : [];
 
     try {
+      const headers = await getLifequestAuthHeaders(user?.id, true);
       const resp = await fetch('/api/vision/analyze-food', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           mediaBase64: foodImagePreview,
           mimeType: foodMimeType,
@@ -1454,22 +1514,40 @@ export const AetherVisionView: React.FC = () => {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <span className="text-[11px] text-[#94A8C7]">
-                        {workoutAnalysis.mediaKind === 'video' &&
+                        {workoutAnalysis.identified &&
+                        workoutAnalysis.mediaKind === 'video' &&
                         workoutAnalysis.repsSupported &&
-                        confirmReps > 0
+                        confirmReps > 0 &&
+                        workoutAnalysis.confidence >= 60 &&
+                        workoutAnalysis.visionProof
                           ? 'Eligible for Video Rep-Verified XP & Warrior’s Momentum buff.'
-                          : 'Saved as standard duration-based session XP (single images cannot verify full reps).'}
+                          : 'Single images provide form review only (0 XP). Upload a real workout video or use Live Camera Pose Tracking.'}
                       </span>
 
                       <button
                         type="button"
                         onClick={handleConfirmWorkoutMediaLog}
-                        disabled={isSavingWorkout}
+                        disabled={
+                          isSavingWorkout ||
+                          !workoutAnalysis.identified ||
+                          workoutAnalysis.mediaKind !== 'video' ||
+                          !workoutAnalysis.repsSupported ||
+                          confirmReps <= 0 ||
+                          workoutAnalysis.confidence < 60 ||
+                          !workoutAnalysis.visionProof
+                        }
                         className="lq-btn lq-btn-gold px-5 py-3 text-xs shrink-0 disabled:opacity-60"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
-                          {isSavingWorkout ? 'Saving to Realm...' : 'Confirm & Claim Rewards'}
+                          {isSavingWorkout
+                            ? 'Saving to Realm...'
+                            : workoutAnalysis.identified &&
+                              workoutAnalysis.mediaKind === 'video' &&
+                              workoutAnalysis.repsSupported &&
+                              Boolean(workoutAnalysis.visionProof)
+                            ? 'Confirm & Claim Rewards'
+                            : 'Requires Video or Live Pose'}
                         </span>
                       </button>
                     </div>

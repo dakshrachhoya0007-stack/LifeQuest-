@@ -800,16 +800,23 @@ export const reconcileSkillTreeServer = async (params: {
     id: string;
     exerciseName: string;
     exerciseType?: string;
+    repetitions?: number;
     reps?: number;
     durationMinutes?: number;
+    timestamp?: string;
     date?: string;
+    verifiedWithAetherVision?: boolean;
   }>;
   habits: Array<{
+    habitId?: string;
     id: string;
     name: string;
     category?: string;
+    periodKey?: string;
+    streak?: number;
     completedCount?: number;
     lastCompleted?: string | null;
+    timestamp?: string;
   }>;
 }): Promise<{ ok: boolean; reconciledCount?: number; state?: any; error?: string }> => {
   if (!params.userId) return { ok: false, error: 'Missing player identity.' };

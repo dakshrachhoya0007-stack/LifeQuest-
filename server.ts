@@ -33,6 +33,12 @@ import { createNutritionService } from './server/nutritionService.ts';
 import { createDungeonService } from './server/dungeonService.ts';
 import { createWorkoutService } from './server/workoutService.ts';
 import { createFeedbackService } from './server/feedbackService.ts';
+import { createFitnessIntelligenceService } from './server/fitnessIntelligenceService.ts';
+import {
+  registerAetherVisionProofRoutes,
+  signAetherVisionProof,
+  verifyAetherVisionProof,
+} from './server/aetherVisionProof.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -110,6 +116,27 @@ const parseGeminiJson = <T>(text: string | undefined): T => {
   return JSON.parse(cleaned) as T;
 };
 
+const withAiTimeout = async <T>(
+  promise: Promise<T>,
+  label: string,
+  timeoutMs: number = 25000
+): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`${label} timed out (ETIMEDOUT). Please try again.`)),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+
 const extractErrorStatus = (err: any): { status: number; message: string } => {
   const rawMsg = String(err?.message || 'AI request failed.');
   if (rawMsg.includes('GEMINI_API_KEY is not configured')) {
@@ -171,6 +198,12 @@ async function startServer() {
   // 1. Server-Side Workout Media Vision Analysis (Image or Video)
   app.post('/api/vision/analyze-workout', async (req: Request, res: Response) => {
     try {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ error: auth.error || 'Authentication required.' });
+        return;
+      }
+
       const {
         mediaBase64,
         mimeType,
@@ -224,8 +257,9 @@ async function startServer() {
         .filter(Boolean)
         .join(' ');
 
-      const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
+      const response = await withAiTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
         contents: {
           parts: [
             {
@@ -288,7 +322,10 @@ async function startServer() {
             ],
           },
         },
-      });
+      }),
+      'Aether Vision workout analysis',
+      25000
+    );
 
       const parsed = parseGeminiJson<any>(response.text);
 
@@ -313,9 +350,25 @@ async function startServer() {
         ? 'Single photographs show form or posture at one moment, not completed repetitions or workout duration. Upload a workout video or use Live Motion Tracking for rep verification, or confirm your actual session duration below.'
         : String(parsed.countingLimitation || (repsSupported ? 'Rep count estimated from visible movement cycles; please confirm before saving.' : 'Could not reliably count full movement cycles in this video clip; please confirm reps or duration manually.'));
 
+      const identified = Boolean(parsed.identified) && safeExerciseType !== 'unknown';
+      const visionProof =
+        normalizedKind === 'video' &&
+        identified &&
+        repsSupported &&
+        estimatedReps > 0 &&
+        safeConfidence >= 60
+          ? signAetherVisionProof({
+              userId: auth.userId,
+              source: 'video',
+              exerciseType: safeExerciseType,
+              reps: estimatedReps,
+              durationMinutes: durationSupported ? estimatedDurationMinutes : 15,
+            })
+          : undefined;
+
       res.json({
         mediaKind: normalizedKind,
-        identified: Boolean(parsed.identified) && safeExerciseType !== 'unknown',
+        identified,
         exerciseType: safeExerciseType,
         exerciseName: String(parsed.exerciseName || (safeExerciseType === 'unknown' ? 'Unconfirmed Activity' : safeExerciseType)),
         movementCategory: String(parsed.movementCategory || 'Physical Activity'),
@@ -338,6 +391,7 @@ async function startServer() {
         observations: Array.isArray(parsed.observations) ? parsed.observations.map(String).slice(0, 6) : [],
         safetyAndFormNotes: Array.isArray(parsed.safetyAndFormNotes) ? parsed.safetyAndFormNotes.map(String).slice(0, 5) : [],
         ageAppropriateGuidance: String(parsed.ageAppropriateGuidance || ''),
+        ...(visionProof ? { visionProof } : {}),
       });
     } catch (err: any) {
       const { status, message } = extractErrorStatus(err);
@@ -348,6 +402,12 @@ async function startServer() {
   // 2. Server-Side Food & Nutrition Vision Analysis (Image Upload)
   app.post('/api/vision/analyze-food', async (req: Request, res: Response) => {
     try {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ error: auth.error || 'Authentication required.' });
+        return;
+      }
+
       const { mediaBase64, mimeType, userContext } = req.body || {};
 
       if (!mediaBase64 || typeof mediaBase64 !== 'string') {
@@ -397,8 +457,9 @@ async function startServer() {
         .filter(Boolean)
         .join(' ');
 
-      const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
+      const response = await withAiTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
         contents: {
           parts: [
             {
@@ -542,7 +603,10 @@ async function startServer() {
             ],
           },
         },
-      });
+      }),
+      'Aether Vision food analysis',
+      25000
+    );
 
       const parsed = parseGeminiJson<any>(response.text);
       const safeConfidence = Math.min(100, Math.max(0, Math.round(Number(parsed.confidence || 0))));
@@ -687,6 +751,12 @@ async function startServer() {
 
   app.post('/api/ai/generate-daily-quests', async (req: Request, res: Response) => {
     try {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ error: auth.error || 'Authentication required.' });
+        return;
+      }
+
       const body = req.body || {};
       const periodKey = String(body.periodKey || new Date().toISOString().split('T')[0]);
       const player = body.player || {};
@@ -715,229 +785,121 @@ async function startServer() {
         Math.max(10, Math.round(Number(checkIn.availableMinutes || 45)))
       );
 
-      const buildAdaptiveFallbackDailyQuests = () => {
-        const tierLabel =
-          adaptiveTier === 'gentle_comeback'
-            ? 'gentle comeback'
-            : adaptiveTier === 'supportive'
-            ? 'supportive momentum'
-            : adaptiveTier === 'escalating'
-            ? 'escalating vanguard'
-            : 'balanced discipline';
-        const workoutMinutes =
-          adaptiveTier === 'gentle_comeback'
-            ? Math.min(15, availableMinutes)
-            : adaptiveTier === 'supportive'
-            ? Math.min(20, availableMinutes)
-            : adaptiveTier === 'escalating'
-            ? Math.min(45, availableMinutes)
-            : Math.min(30, availableMinutes);
-        const habitTarget = adaptiveTier === 'escalating' ? 2 : 1;
-        const heroName = String(player.username || 'Champion');
+      const ai = getGeminiClient();
 
-        return {
-          mentorGreeting: `${heroName}, your ${tierLabel} slate is forged for today (${availableMinutes}m available, ${energyLevel} energy).`,
-          quests: [
-            {
-              title: 'Morning Kinetic Calibration',
-              description: `Complete ${workoutMinutes} minutes of purposeful bodyweight movement, brisk walking, or mobility conditioning.`,
-              category: 'physical',
-              difficulty: 'medium',
-              objectiveLabel: 'Log physical training minutes',
-              evidenceType: 'workout_minutes',
-              maxProgress: workoutMinutes,
-              unitLabel: 'min',
-              estimatedMinutes: workoutMinutes,
-              playerXpReward: 50,
-              goldReward: 35,
-              isSpecialChallenge: false,
-              personalizationReason: `Scaled to your ${availableMinutes}m schedule and ${energyLevel} energy tier.`,
-            },
-            {
-              title: 'Focused Craft & Mind Study',
-              description: 'Dedicate one uninterrupted block to reading, skill practice, or structured notes and record your key takeaway.',
-              category: 'intellectual',
-              difficulty: 'medium',
-              objectiveLabel: 'Submit 1 study reflection',
-              evidenceType: 'study_or_skill_reflection',
-              maxProgress: 1,
-              unitLabel: 'session',
-              estimatedMinutes: 20,
-              playerXpReward: 55,
-              goldReward: 38,
-              isSpecialChallenge: false,
-              personalizationReason: 'Builds tactical clarity and feeds your Skill Tree Intelligence path.',
-            },
-            {
-              title: 'Daily Oath Consistency Check',
-              description: `Complete ${habitTarget} core daily habit${habitTarget > 1 ? 's' : ''} on your Command Center to reinforce momentum.`,
-              category: 'discipline',
-              difficulty: 'easy',
-              objectiveLabel: 'Complete daily habits',
-              evidenceType: 'habit_completions',
-              maxProgress: habitTarget,
-              unitLabel: 'habit',
-              estimatedMinutes: 10,
-              playerXpReward: 40,
-              goldReward: 28,
-              isSpecialChallenge: false,
-              personalizationReason: 'Anchors your daily streak and Discipline attribute without friction.',
-            },
-            {
-              title: 'Sovereign Clarity Reflection',
-              description: 'Pause for intentional planning or mindset reflection and note one real-world bottleneck you cleared today.',
-              category: 'personal_growth',
-              difficulty: 'challenging',
-              objectiveLabel: 'Record personal growth reflection',
-              evidenceType: 'personal_reflection',
-              maxProgress: 1,
-              unitLabel: 'milestone',
-              estimatedMinutes: 15,
-              playerXpReward: 65,
-              goldReward: 45,
-              isSpecialChallenge: false,
-              personalizationReason: 'Converts daily awareness into lasting personal growth milestones.',
-            },
-            {
-              title: 'Fellowship Vanguard Outreach',
-              description: 'Encourage an ally in Tavern Chat or connect with a training partner in real life and log your outreach.',
-              category: 'social',
-              difficulty: 'special',
-              objectiveLabel: 'Log real-world or fellowship outreach',
-              evidenceType: 'friend_interaction',
-              maxProgress: 1,
-              unitLabel: 'connection',
-              estimatedMinutes: 10,
-              playerXpReward: 85,
-              goldReward: 60,
-              isSpecialChallenge: true,
-              personalizationReason: 'Special Daily Challenge honoring Aetheria solidarity and accountability.',
-            },
-          ],
-        };
-      };
+      const systemInstruction = [
+        'You are the Aetheria Quest Architect, an intelligent, empathetic RPG Mentor generating personalized daily real-life quests for LIFEQUEST.',
+        'REQUIREMENTS:',
+        '1. Generate EXACTLY 5 daily quests covering ALL 5 distinct categories once each: physical, intellectual, discipline, personal_growth, social.',
+        '2. Difficulty balance across the 5 quests:',
+        '   - 1 easy quest (difficulty="easy", isSpecialChallenge=false)',
+        '   - 2 medium quests (difficulty="medium", isSpecialChallenge=false)',
+        '   - 1 challenging quest (difficulty="challenging", isSpecialChallenge=false)',
+        '   - 1 Special Daily Challenge (difficulty="special", isSpecialChallenge=true)',
+        '3. ADAPTIVE DIFFICULTY:',
+        `   Current computed adaptive tier: "${adaptiveTier}".`,
+        '   - If gentle_comeback: lower friction, short achievable wins (5-15 min), encouraging comeback tone.',
+        '   - If supportive: realistic medium steps tied directly to habits/incomplete tasks.',
+        '   - If balanced: brisk rewarding routine fitting the player availableMinutes.',
+        '   - If escalating: stretch goals with memorable RPG flair, never unsafe or overwhelming.',
+        '4. NEVER repeat any quest title from recentQuestTitles.',
+        '5. Map evidenceType strictly based on how progress can be verified honestly:',
+        '   - Physical workout duration: "workout_minutes" (unitLabel="min", maxProgress 10..60) or "workout_sessions" (unitLabel="session", maxProgress=1..2) or "vision_reps" (unitLabel="reps", maxProgress 15..60)',
+        '   - Discipline / habits / hydration / meals: "habit_completions" (unitLabel="habit", maxProgress=1..3), "meal_logs" (unitLabel="meal", maxProgress=1..3), or "water_glasses" (unitLabel="glasses", maxProgress=4..8)',
+        '   - Intellectual / study / reading: "study_or_skill_reflection" (unitLabel="session", maxProgress=1)',
+        '   - Personal Growth / confidence / planning: "personal_reflection" (unitLabel="milestone", maxProgress=1)',
+        '   - Social / real-world connection or fellowship: "friend_interaction" (unitLabel="connection", maxProgress=1) or "personal_reflection" (unitLabel="outreach", maxProgress=1)',
+        '6. Tailor each personalizationReason specifically to the player habits, goals, incomplete tasks, energyLevel, and availableMinutes.',
+      ].join('\n');
 
-      let parsed: any = null;
-      try {
-        const ai = getGeminiClient();
+      const userPrompt = JSON.stringify({
+        periodKey,
+        adaptiveTier,
+        checkIn: {
+          availableMinutes,
+          energyLevel,
+          focusNote: String(checkIn.focusNote || '').slice(0, 200),
+        },
+        playerContext: {
+          username: String(player.username || 'Champion'),
+          characterClass: String(player.characterClass || 'Warrior'),
+          level,
+          currentStreak: streak,
+          personalGoals: Array.isArray(player.personalGoals) ? player.personalGoals : [],
+          preferredActivities: Array.isArray(player.preferredActivities) ? player.preferredActivities : [],
+          habits: Array.isArray(player.habits) ? player.habits.slice(0, 12) : [],
+          incompleteClassicQuests: Array.isArray(player.incompleteClassicQuests) ? player.incompleteClassicQuests : [],
+          recentAchievements: Array.isArray(player.recentAchievements) ? player.recentAchievements : [],
+          yesterdaySummary: player.yesterdaySummary || {},
+          struggleCategories: Array.isArray(player.struggleCategories) ? player.struggleCategories : [],
+          preferredCategories: Array.isArray(player.preferredCategories) ? player.preferredCategories : [],
+        },
+        recentQuestTitles: recentTitles,
+      });
 
-        const systemInstruction = [
-          'You are the Aetheria Quest Architect, an intelligent, empathetic RPG Mentor generating personalized daily real-life quests for LIFEQUEST.',
-          'REQUIREMENTS:',
-          '1. Generate EXACTLY 5 daily quests covering ALL 5 distinct categories once each: physical, intellectual, discipline, personal_growth, social.',
-          '2. Difficulty balance across the 5 quests:',
-          '   - 1 easy quest (difficulty="easy", isSpecialChallenge=false)',
-          '   - 2 medium quests (difficulty="medium", isSpecialChallenge=false)',
-          '   - 1 challenging quest (difficulty="challenging", isSpecialChallenge=false)',
-          '   - 1 Special Daily Challenge (difficulty="special", isSpecialChallenge=true)',
-          '3. ADAPTIVE DIFFICULTY:',
-          `   Current computed adaptive tier: "${adaptiveTier}".`,
-          '   - If gentle_comeback: lower friction, short achievable wins (5-15 min), encouraging comeback tone.',
-          '   - If supportive: realistic medium steps tied directly to habits/incomplete tasks.',
-          '   - If balanced: brisk rewarding routine fitting the player availableMinutes.',
-          '   - If escalating: stretch goals with memorable RPG flair, never unsafe or overwhelming.',
-          '4. NEVER repeat any quest title from recentQuestTitles.',
-          '5. Map evidenceType strictly based on how progress can be verified honestly:',
-          '   - Physical workout duration: "workout_minutes" (unitLabel="min", maxProgress 10..60) or "workout_sessions" (unitLabel="session", maxProgress=1..2) or "vision_reps" (unitLabel="reps", maxProgress 15..60)',
-          '   - Discipline / habits / hydration / meals: "habit_completions" (unitLabel="habit", maxProgress=1..3), "meal_logs" (unitLabel="meal", maxProgress=1..3), or "water_glasses" (unitLabel="glasses", maxProgress=4..8)',
-          '   - Intellectual / study / reading: "study_or_skill_reflection" (unitLabel="session", maxProgress=1)',
-          '   - Personal Growth / confidence / planning: "personal_reflection" (unitLabel="milestone", maxProgress=1)',
-          '   - Social / real-world connection or fellowship: "friend_interaction" (unitLabel="connection", maxProgress=1) or "personal_reflection" (unitLabel="outreach", maxProgress=1)',
-          '6. Tailor each personalizationReason specifically to the player habits, goals, incomplete tasks, energyLevel, and availableMinutes.',
-        ].join('\n');
-
-        const userPrompt = JSON.stringify({
-          periodKey,
-          adaptiveTier,
-          checkIn: {
-            availableMinutes,
-            energyLevel,
-            focusNote: String(checkIn.focusNote || '').slice(0, 200),
-          },
-          playerContext: {
-            username: String(player.username || 'Champion'),
-            characterClass: String(player.characterClass || 'Warrior'),
-            level,
-            currentStreak: streak,
-            personalGoals: Array.isArray(player.personalGoals) ? player.personalGoals : [],
-            preferredActivities: Array.isArray(player.preferredActivities) ? player.preferredActivities : [],
-            habits: Array.isArray(player.habits) ? player.habits.slice(0, 12) : [],
-            incompleteClassicQuests: Array.isArray(player.incompleteClassicQuests) ? player.incompleteClassicQuests : [],
-            recentAchievements: Array.isArray(player.recentAchievements) ? player.recentAchievements : [],
-            yesterdaySummary: player.yesterdaySummary || {},
-            struggleCategories: Array.isArray(player.struggleCategories) ? player.struggleCategories : [],
-            preferredCategories: Array.isArray(player.preferredCategories) ? player.preferredCategories : [],
-          },
-          recentQuestTitles: recentTitles,
-        });
-
-        const response = await Promise.race([
-          ai.models.generateContent({
-            model: GEMINI_MODEL,
-            contents: { parts: [{ text: userPrompt }] },
-            config: {
-              systemInstruction,
-              responseMimeType: 'application/json',
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  mentorGreeting: { type: Type.STRING },
-                  quests: {
-                    type: Type.ARRAY,
-                    items: {
-                      type: Type.OBJECT,
-                      properties: {
-                        title: { type: Type.STRING },
-                        description: { type: Type.STRING },
-                        category: { type: Type.STRING },
-                        difficulty: { type: Type.STRING },
-                        objectiveLabel: { type: Type.STRING },
-                        evidenceType: { type: Type.STRING },
-                        maxProgress: { type: Type.INTEGER },
-                        unitLabel: { type: Type.STRING },
-                        estimatedMinutes: { type: Type.INTEGER },
-                        playerXpReward: { type: Type.INTEGER },
-                        goldReward: { type: Type.INTEGER },
-                        isSpecialChallenge: { type: Type.BOOLEAN },
-                        personalizationReason: { type: Type.STRING },
-                      },
-                      required: [
-                        'title',
-                        'description',
-                        'category',
-                        'difficulty',
-                        'objectiveLabel',
-                        'evidenceType',
-                        'maxProgress',
-                        'unitLabel',
-                        'estimatedMinutes',
-                        'playerXpReward',
-                        'goldReward',
-                        'isSpecialChallenge',
-                        'personalizationReason',
-                      ],
+      const response = await withAiTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents: { parts: [{ text: userPrompt }] },
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                mentorGreeting: { type: Type.STRING },
+                quests: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      title: { type: Type.STRING },
+                      description: { type: Type.STRING },
+                      category: { type: Type.STRING },
+                      difficulty: { type: Type.STRING },
+                      objectiveLabel: { type: Type.STRING },
+                      evidenceType: { type: Type.STRING },
+                      maxProgress: { type: Type.INTEGER },
+                      unitLabel: { type: Type.STRING },
+                      estimatedMinutes: { type: Type.INTEGER },
+                      playerXpReward: { type: Type.INTEGER },
+                      goldReward: { type: Type.INTEGER },
+                      isSpecialChallenge: { type: Type.BOOLEAN },
+                      personalizationReason: { type: Type.STRING },
                     },
+                    required: [
+                      'title',
+                      'description',
+                      'category',
+                      'difficulty',
+                      'objectiveLabel',
+                      'evidenceType',
+                      'maxProgress',
+                      'unitLabel',
+                      'estimatedMinutes',
+                      'playerXpReward',
+                      'goldReward',
+                      'isSpecialChallenge',
+                      'personalizationReason',
+                    ],
                   },
                 },
-                required: ['mentorGreeting', 'quests'],
               },
+              required: ['mentorGreeting', 'quests'],
             },
-          }),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('Gemini daily quest generation timed out after 8s')), 8000)
-          ),
-        ]);
+          },
+        }),
+        'Gemini daily quest generation',
+        25000
+      );
 
-        parsed = parseGeminiJson<any>(response.text);
-      } catch (aiErr: any) {
-        console.warn('[DailyQuests] Gemini unavailable, using adaptive deterministic slate:', aiErr?.message || aiErr);
-        parsed = buildAdaptiveFallbackDailyQuests();
-      }
-
-      let rawQuests = Array.isArray(parsed?.quests) ? parsed.quests : [];
+      const parsed = parseGeminiJson<any>(response.text);
+      const rawQuests = Array.isArray(parsed?.quests) ? parsed.quests : [];
       if (rawQuests.length === 0) {
-        parsed = buildAdaptiveFallbackDailyQuests();
-        rawQuests = parsed.quests;
+        res.status(502).json({
+          error: 'AI Daily Quest Architect returned an empty quest slate. Please try again.',
+        });
+        return;
       }
 
       const requiredCategories = ['physical', 'intellectual', 'discipline', 'personal_growth', 'social'];
@@ -1043,6 +1005,12 @@ async function startServer() {
   // 4. Server-Side AI Daily Quest Report (Feature 11)
   app.post('/api/ai/daily-quest-report', async (req: Request, res: Response) => {
     try {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ error: auth.error || 'Authentication required.' });
+        return;
+      }
+
       const body = req.body || {};
       const reportDate = String(body.reportDate || new Date().toISOString().split('T')[0]);
       const yesterdayDate = String(body.yesterdayDate || reportDate);
@@ -1059,87 +1027,91 @@ async function startServer() {
         '4. Organize into: yesterdayPerformance summary, personalStrengths (at least 1 grounded observation), areasForImprovement (gentle actionable feedback), todayRecommendations (focused & realistic), and dailyRpgEvaluation (warm mentor narrative tying real-life effort to RPG character progression).',
       ].join('\n');
 
-      const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: {
-          parts: [
-            {
-              text: JSON.stringify({
-                reportDate,
-                yesterdayDate,
-                metrics,
-              }),
-            },
-          ],
-        },
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              headline: { type: Type.STRING },
-              adaptiveTone: { type: Type.STRING },
-              yesterdaySummary: { type: Type.STRING },
-              personalStrengths: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    title: { type: Type.STRING },
-                    detail: { type: Type.STRING },
-                    category: { type: Type.STRING },
-                  },
-                  required: ['title', 'detail', 'category'],
-                },
+      const response = await withAiTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents: {
+            parts: [
+              {
+                text: JSON.stringify({
+                  reportDate,
+                  yesterdayDate,
+                  metrics,
+                }),
               },
-              areasForImprovement: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    area: { type: Type.STRING },
-                    observation: { type: Type.STRING },
-                    gentleAction: { type: Type.STRING },
-                  },
-                  required: ['area', 'observation', 'gentleAction'],
-                },
-              },
-              todayRecommendations: {
-                type: Type.OBJECT,
-                properties: {
-                  primaryFocus: { type: Type.STRING },
-                  realisticGoals: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                  },
-                  specialChallengeAdvice: { type: Type.STRING },
-                  suggestedMinutes: { type: Type.INTEGER },
-                },
-                required: ['primaryFocus', 'realisticGoals', 'specialChallengeAdvice', 'suggestedMinutes'],
-              },
-              dailyRpgEvaluation: {
-                type: Type.OBJECT,
-                properties: {
-                  mentorTitle: { type: Type.STRING },
-                  narrative: { type: Type.STRING },
-                  longTermConnection: { type: Type.STRING },
-                },
-                required: ['mentorTitle', 'narrative', 'longTermConnection'],
-              },
-            },
-            required: [
-              'headline',
-              'adaptiveTone',
-              'yesterdaySummary',
-              'personalStrengths',
-              'areasForImprovement',
-              'todayRecommendations',
-              'dailyRpgEvaluation',
             ],
           },
-        },
-      });
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                headline: { type: Type.STRING },
+                adaptiveTone: { type: Type.STRING },
+                yesterdaySummary: { type: Type.STRING },
+                personalStrengths: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      title: { type: Type.STRING },
+                      detail: { type: Type.STRING },
+                      category: { type: Type.STRING },
+                    },
+                    required: ['title', 'detail', 'category'],
+                  },
+                },
+                areasForImprovement: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      area: { type: Type.STRING },
+                      observation: { type: Type.STRING },
+                      gentleAction: { type: Type.STRING },
+                    },
+                    required: ['area', 'observation', 'gentleAction'],
+                  },
+                },
+                todayRecommendations: {
+                  type: Type.OBJECT,
+                  properties: {
+                    primaryFocus: { type: Type.STRING },
+                    realisticGoals: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                    specialChallengeAdvice: { type: Type.STRING },
+                    suggestedMinutes: { type: Type.INTEGER },
+                  },
+                  required: ['primaryFocus', 'realisticGoals', 'specialChallengeAdvice', 'suggestedMinutes'],
+                },
+                dailyRpgEvaluation: {
+                  type: Type.OBJECT,
+                  properties: {
+                    mentorTitle: { type: Type.STRING },
+                    narrative: { type: Type.STRING },
+                    longTermConnection: { type: Type.STRING },
+                  },
+                  required: ['mentorTitle', 'narrative', 'longTermConnection'],
+                },
+              },
+              required: [
+                'headline',
+                'adaptiveTone',
+                'yesterdaySummary',
+                'personalStrengths',
+                'areasForImprovement',
+                'todayRecommendations',
+                'dailyRpgEvaluation',
+              ],
+            },
+          },
+        }),
+        'Gemini daily quest report',
+        25000
+      );
 
       const parsed = parseGeminiJson<any>(response.text);
 
@@ -1857,11 +1829,22 @@ async function startServer() {
     },
   });
 
+  const fitnessIntelligenceService = createFitnessIntelligenceService(__dirname, {
+    geminiModel: GEMINI_MODEL,
+    getGeminiClient,
+    parseGeminiJson,
+    extractErrorStatus,
+    onRecordsUpdated: async ({ userId, records }) => {
+      await recordsMuseumService.syncStructuredWorkoutPRs({ userId, records });
+    },
+  });
+
   const aiMentorService = createAiMentorService(__dirname, {
     geminiModel: GEMINI_MODEL,
     getGeminiClient,
     parseGeminiJson,
     extractErrorStatus,
+    fitnessIntelligenceService,
   });
 
   const nutritionService = createNutritionService(__dirname, {
@@ -1872,6 +1855,7 @@ async function startServer() {
   const workoutService = createWorkoutService(__dirname, {
     creditGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
+    verifyVisionProof: verifyAetherVisionProof,
   });
 
   const dungeonService = createDungeonService(__dirname, {
@@ -1932,7 +1916,9 @@ async function startServer() {
   nutritionService.registerRoutes(app);
   dungeonService.registerRoutes(app);
   workoutService.registerRoutes(app);
+  registerAetherVisionProofRoutes(app);
   feedbackService.registerRoutes(app);
+  fitnessIntelligenceService.registerRoutes(app);
 
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,

@@ -38,7 +38,7 @@ test('Dungeons 10-tier system covers Levels 1-100 with one boss per 10 levels an
   assert.ok(lv100.bossMaxHp > lv21.bossMaxHp);
 });
 
-test('dungeonService executes 3-action combat, grants rewards on victory, and rejects unknown actions', async () => {
+test('dungeonService enforces 410 on legacy /turn, completes 3-room runs, grants rewards on victory, and advances floor', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-dungeon-test-'));
   const prevUrl = process.env.VITE_SUPABASE_URL;
   const prevKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -76,48 +76,69 @@ test('dungeonService executes 3-action combat, grants rewards on victory, and re
     const startRes = await fetch(`${baseUrl}/api/dungeons/start`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ targetLevel: 1, playerStats: { level: 15 } }),
+      body: JSON.stringify({ targetLevel: 1, difficulty: 'normal', timezone: 'UTC' }),
     });
     assert.equal(startRes.status, 200);
     const startJson = (await startRes.json()) as any;
-    assert.equal(startJson.activeEncounter.level, 1);
-    assert.equal(startJson.activeEncounter.status, 'active');
+    const enc = startJson.activeEncounter;
+    assert.equal(enc.level, 1);
+    assert.equal(enc.status, 'active');
+    assert.equal(enc.rooms.length, 3);
 
-    const badActionRes = await fetch(`${baseUrl}/api/dungeons/turn`, {
+    // Deprecated /api/dungeons/turn returns 410 Gone
+    const legacyRes = await fetch(`${baseUrl}/api/dungeons/turn`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ action: 'fireball_spell' }),
     });
-    assert.equal(badActionRes.status, 400);
+    assert.equal(legacyRes.status, 410);
 
-    let status = 'active';
-    let guard = 0;
-    const sequence = ['punch', 'leg_attack', 'defence_step_back'] as const;
-    while (status === 'active' && guard < 25) {
-      const action = sequence[guard % sequence.length];
-      const turnRes = await fetch(`${baseUrl}/api/dungeons/turn`, {
+    // Rapid clear (< MIN_ROOM_CLEAR_DURATION_MS) is rejected cleanly
+    const rapidRes = await fetch(`${baseUrl}/api/dungeons/room-clear`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        encounterId: enc.encounterId,
+        roomIndex: 0,
+        defeatedEnemyIds: enc.rooms[0].enemies.map((e: any) => e.id),
+        remainingHp: 110,
+        damageDealt: 80,
+        timezone: 'UTC',
+      }),
+    });
+    assert.equal(rapidRes.status, 400);
+
+    const ledgerPath = path.join(tmpDir, '.lifequest_dungeons.json');
+    let finalJson: any = null;
+    for (let r = 0; r < 3; r++) {
+      const ledger = JSON.parse(fs.readFileSync(ledgerPath, 'utf8'));
+      ledger.players['dungeon-hero-1'].activeEncounter.roomStartedAt = Date.now() - 5000;
+      fs.writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2));
+
+      const roomDamage = enc.rooms[r].enemies.reduce(
+        (sum: number, e: any) => sum + Number(e.maxHp || 0),
+        0
+      );
+      const clearRes = await fetch(`${baseUrl}/api/dungeons/room-clear`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          action,
-          attributes: {
-            level: 15,
-            strength: 45,
-            agility: 30,
-            resilience: 25,
-          },
+          encounterId: enc.encounterId,
+          roomIndex: r,
+          defeatedEnemyIds: enc.rooms[r].enemies.map((e: any) => e.id),
+          remainingHp: 105,
+          damageDealt: roomDamage,
+          timezone: 'UTC',
         }),
       });
-      assert.equal(turnRes.status, 200);
-      const turnJson = (await turnRes.json()) as any;
-      status = turnJson.activeEncounter.status;
-      guard += 1;
+      assert.equal(clearRes.status, 200);
+      finalJson = await clearRes.json();
     }
 
-    assert.equal(status, 'victory');
+    assert.equal(finalJson?.encounterCompleted, true);
     assert.ok(gold > 0, 'Victory should credit gold');
 
-    const stateRes = await fetch(`${baseUrl}/api/dungeons/state`, { headers });
+    const stateRes = await fetch(`${baseUrl}/api/dungeons/state?timezone=UTC`, { headers });
     const stateJson = (await stateRes.json()) as any;
     assert.equal(stateJson.highestClearedLevel, 1);
     assert.equal(stateJson.dungeonLevel, 2);
@@ -249,7 +270,8 @@ test('Navigation structure, 3 combat actions, and removal of Store/Aethens hold 
   assert.equal(stageSrc.includes("onAction('heal')"), false);
 
   const rivalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/Social/RivalsView.tsx'), 'utf8');
-  assert.ok(rivalsSrc.includes('<ArcadeBattleStage'));
+  assert.ok(rivalsSrc.includes('Real-Time 1v1 Exercise Arena'));
+  assert.ok(rivalsSrc.includes('Live Matchmaking'));
 
   const gameContextSrc = fs.readFileSync(path.join(ROOT, 'src/context/GameContext.tsx'), 'utf8');
   assert.ok(gameContextSrc.includes("setActiveTab('seasons')"));
@@ -344,7 +366,8 @@ test('Unified 2D Fighting Engine connects Dungeons, Rivals, and preserves Chat/B
   assert.ok(canvasSrc.includes('dungeonLevel'));
 
   const rivalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/Social/RivalsView.tsx'), 'utf8');
-  assert.ok(rivalsSrc.includes('resolveUnifiedCombatTurn'));
+  assert.ok(rivalsSrc.includes('Rivals 1v1 Fitness Battle'));
+  assert.ok(rivalsSrc.includes('submitBattleReps'));
 
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
   assert.ok(appSrc.includes("case 'chat':"));
@@ -353,7 +376,7 @@ test('Unified 2D Fighting Engine connects Dungeons, Rivals, and preserves Chat/B
   assert.ok(appSrc.includes('<SeasonalProgressionView'));
 });
 
-test('dungeonService Level 100 Final Boss starts as Tier 10 and supports guard/special turn responses', async () => {
+test('dungeonService Level 100 Final Boss starts as Tier 10 with Strength gate and supports progress checkpointing', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-lv100-test-'));
   const prevUrl = process.env.VITE_SUPABASE_URL;
   const prevKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -382,7 +405,9 @@ test('dungeonService Level 100 Final Boss starts as Tier 10 and supports guard/s
     })
   );
 
-  const svc = createDungeonService(tmpDir);
+  const svc = createDungeonService(tmpDir, {
+    getVerifiedStrength: () => 600,
+  });
   const app = express();
   app.use(express.json());
   svc.registerRoutes(app);
@@ -402,28 +427,26 @@ test('dungeonService Level 100 Final Boss starts as Tier 10 and supports guard/s
     const startRes = await fetch(`${baseUrl}/api/dungeons/start`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ targetLevel: 100, playerStats: { level: 60 } }),
+      body: JSON.stringify({ targetLevel: 100, difficulty: 'normal', timezone: 'UTC' }),
     });
     assert.equal(startRes.status, 200);
     const startJson = (await startRes.json()) as any;
     assert.equal(startJson.activeEncounter.level, 100);
     assert.equal(startJson.activeEncounter.tierNumber, 10);
-    assert.equal(startJson.activeEncounter.bossGuarding, false);
+    assert.equal(startJson.activeEncounter.rooms.length, 3);
 
-    const turnRes = await fetch(`${baseUrl}/api/dungeons/turn`, {
+    const progRes = await fetch(`${baseUrl}/api/dungeons/progress`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        action: 'leg_attack',
-        attributes: { level: 60, strength: 80, agility: 60, resilience: 50 },
+        encounterId: startJson.activeEncounter.encounterId,
+        playerHp: 90,
+        timezone: 'UTC',
       }),
     });
-    assert.equal(turnRes.status, 200);
-    const turnJson = (await turnRes.json()) as any;
-    assert.equal(typeof turnJson.guardBroken, 'boolean');
-    assert.equal(typeof turnJson.bossBlocked, 'boolean');
-    assert.equal(typeof turnJson.isSpecialAttack, 'boolean');
-    assert.equal(typeof turnJson.bossGuardingNext, 'boolean');
+    assert.equal(progRes.status, 200);
+    const progJson = (await progRes.json()) as any;
+    assert.equal(progJson.playerHp, 90);
   } finally {
     server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

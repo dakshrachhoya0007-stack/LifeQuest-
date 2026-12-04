@@ -4,9 +4,12 @@ import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
 import { FeatureBanner } from '../Theme/FeatureThemePrimitives';
 import { AnimatedCounter, RpgScrollReveal } from '../Motion/RpgMotionPrimitives';
 import {
+  Activity,
   AlertTriangle,
+  CalendarCheck,
   CheckCircle2,
   Compass,
+  Dumbbell,
   HeartPulse,
   Send,
   ShieldAlert,
@@ -30,11 +33,18 @@ export const AiMentorView: React.FC = () => {
     mentorMessages,
     mentorQuests,
     mentorWeeklyAnalysis,
+    mentorWorkoutRec,
+    mentorProgressAnalysis,
+    mentorDailyGuidance,
+    fitnessIntelState,
     mentorLoading,
     mentorError,
     refreshAiMentorState,
     sendAiMentorMessage,
     requestMentorWeeklyAnalysis,
+    requestMentorWorkoutRecommendation,
+    requestMentorProgressAnalysis,
+    requestMentorDailyGuidance,
     acceptMentorQuest,
     setActiveTab,
   } = useGame();
@@ -104,26 +114,175 @@ export const AiMentorView: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={mentorLoading}
-            onClick={() => void requestMentorWeeklyAnalysis()}
-            className="lq-btn lq-btn-gold px-4 py-2.5 text-xs whitespace-nowrap shrink-0 self-start md:self-auto disabled:opacity-50"
-          >
-            <TrendingUp className="w-4 h-4" />
-            <span>{mentorLoading ? 'Analyzing...' : 'Generate Weekly Analysis'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start md:self-auto">
+            <button
+              type="button"
+              disabled={mentorLoading}
+              onClick={() => void requestMentorDailyGuidance()}
+              className="lq-btn lq-btn-secondary min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            >
+              <CalendarCheck className="w-4 h-4 text-[#38D9F5]" />
+              <span>Daily Guidance</span>
+            </button>
+            <button
+              type="button"
+              disabled={mentorLoading}
+              onClick={() => void requestMentorWorkoutRecommendation()}
+              className="lq-btn lq-btn-primary min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            >
+              <Dumbbell className="w-4 h-4" />
+              <span>Recommend Workout</span>
+            </button>
+            <button
+              type="button"
+              disabled={mentorLoading}
+              onClick={() => void requestMentorProgressAnalysis()}
+              className="lq-btn lq-btn-secondary min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            >
+              <Activity className="w-4 h-4 text-[#C084FC]" />
+              <span>Progress Analysis</span>
+            </button>
+            <button
+              type="button"
+              disabled={mentorLoading}
+              onClick={() => void requestMentorWeeklyAnalysis()}
+              className="lq-btn lq-btn-gold min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            >
+              <TrendingUp className="w-4 h-4" />
+              <span>{mentorLoading ? 'Analyzing...' : 'Weekly Review'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Safety boundary note */}
-        <div className="mt-4 pt-3 border-t border-[#1E3A63] flex items-center gap-2 text-[11px] text-[#94A8C7]">
-          <ShieldAlert className="w-3.5 h-3.5 text-[#38D9F5] shrink-0" />
-          <span>
-            Coaching guidance is educational only and never replaces qualified medical advice.
-            Mentor cannot modify XP or rankings directly.
+        <div className="mt-4 pt-3 border-t border-[#1E3A63] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A8C7]">
+          <span className="flex items-center gap-2">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#38D9F5] shrink-0" />
+            <span>
+              Coaching guidance is grounded strictly in your Fitness Intelligence profile ({fitnessIntelState?.analytics?.totalWorkouts || 0} structured sessions) and never replaces medical advice.
+            </span>
           </span>
+          <button
+            type="button"
+            onClick={() => setActiveTab('fitness-intelligence')}
+            className="text-[#38D9F5] font-semibold hover:underline cursor-pointer"
+          >
+            Open Fitness Intelligence →
+          </button>
         </div>
       </FeatureBanner>
+
+      {/* Personalized Intelligence Panels (Daily Guidance / Workout Recommendation / Deep Progress Analysis) */}
+      {(mentorDailyGuidance || mentorWorkoutRec || mentorProgressAnalysis) && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {mentorDailyGuidance && (
+            <div className="lq-card rounded-2xl p-5 space-y-2.5 border border-[#1E3A63]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="text-[#38D9F5] font-bold uppercase">Daily Guidance</span>
+                <span
+                  className={
+                    mentorDailyGuidance.aiMeta.aiAvailable ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                  }
+                >
+                  {mentorDailyGuidance.aiMeta.aiAvailable
+                    ? mentorDailyGuidance.aiMeta.cached
+                      ? 'Gemini AI · Cached'
+                      : 'Gemini AI'
+                    : 'Rule-Based Guidance'}
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-[#F2F7FF]">{mentorDailyGuidance.guidanceTitle}</h3>
+              <p className="text-[11px] font-mono text-[#38D9F5]">{mentorDailyGuidance.readinessLabel}</p>
+              <p className="text-xs text-[#94A8C7] leading-relaxed">{mentorDailyGuidance.message}</p>
+              <div className="pt-2 border-t border-[#1E3A63]/70 space-y-1 text-xs">
+                <p className="text-[#F2F7FF]">
+                  <span className="text-[#34D399] font-semibold">Action:</span>{' '}
+                  {mentorDailyGuidance.recommendedAction}
+                </p>
+                <p className="text-[#94A8C7]">
+                  <span className="text-[#38D9F5] font-semibold">Recovery:</span>{' '}
+                  {mentorDailyGuidance.recoveryTip}
+                </p>
+                <p className="text-[#94A8C7]">
+                  <span className="text-[#FBBF24] font-semibold">Alternative:</span>{' '}
+                  {mentorDailyGuidance.alternativeOption}
+                </p>
+              </div>
+              {!mentorDailyGuidance.aiMeta.aiAvailable && mentorDailyGuidance.aiMeta.aiError && (
+                <p className="text-[10px] font-mono text-[#FBBF24]">
+                  AI offline notice: {mentorDailyGuidance.aiMeta.aiError}
+                </p>
+              )}
+            </div>
+          )}
+
+          {mentorWorkoutRec && (
+            <div className="lq-card rounded-2xl p-5 space-y-2.5 border border-[#A855F7]/40">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="text-[#C084FC] font-bold uppercase">Recommended Session</span>
+                <span
+                  className={
+                    mentorWorkoutRec.aiMeta.aiAvailable ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                  }
+                >
+                  {mentorWorkoutRec.aiMeta.aiAvailable ? 'Gemini AI' : 'Rule-Based Guidance'}
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-[#F2F7FF]">{mentorWorkoutRec.title}</h3>
+              <p className="text-[11px] font-mono text-[#94A8C7]">
+                {mentorWorkoutRec.focusLabel} · ~{mentorWorkoutRec.estimatedMinutes} min
+              </p>
+              <p className="text-xs text-[#94A8C7] leading-relaxed">{mentorWorkoutRec.rationale}</p>
+              <div className="divide-y divide-[#1E3A63]/70 border-t border-[#1E3A63]/70 text-xs">
+                {mentorWorkoutRec.exercises.map(ex => (
+                  <div key={ex.exerciseId} className="py-2 space-y-0.5">
+                    <div className="flex justify-between font-semibold text-[#F2F7FF]">
+                      <span>{ex.exerciseName}</span>
+                      <span className="font-mono text-[#38D9F5]">
+                        {ex.sets}x · {ex.repsOrDuration}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#94A8C7]">Why: {ex.whyChosen}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#34D399]">{mentorWorkoutRec.adaptationNote}</p>
+            </div>
+          )}
+
+          {mentorProgressAnalysis && (
+            <div className="lq-card rounded-2xl p-5 space-y-2.5 border border-[#1E3A63]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="text-[#34D399] font-bold uppercase">Progress Analysis</span>
+                <span
+                  className={
+                    mentorProgressAnalysis.aiMeta.aiAvailable ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                  }
+                >
+                  {mentorProgressAnalysis.aiMeta.aiAvailable ? 'Gemini AI' : 'Rule-Based Analysis'}
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-[#F2F7FF]">{mentorProgressAnalysis.headline}</h3>
+              <p className="text-[10px] font-mono text-[#647A9E]">
+                {mentorProgressAnalysis.comparisonWindow}
+              </p>
+              <p className="text-xs text-[#94A8C7] leading-relaxed">
+                {mentorProgressAnalysis.summary}
+              </p>
+              <p className="text-xs text-[#F2F7FF]">
+                {mentorProgressAnalysis.volumeAndLoadAssessment}
+              </p>
+              {mentorProgressAnalysis.nextStepRecommendations.length > 0 && (
+                <ul className="list-disc pl-4 text-[11px] text-[#38D9F5] space-y-1">
+                  {mentorProgressAnalysis.nextStepRecommendations.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {mentorError && (
         <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#F2F7FF] flex flex-wrap items-center justify-between gap-3">
@@ -131,12 +290,12 @@ export const AiMentorView: React.FC = () => {
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#F43F5E]" />
             <div className="space-y-0.5">
               <p className="text-[#FB7185] font-medium">{mentorError}</p>
-              {(mentorError.toLowerCase().includes('gemini_api_key') ||
+              {(mentorError.toLowerCase().includes('api key') ||
+                mentorError.toLowerCase().includes('gemini') ||
                 mentorError.toLowerCase().includes('503') ||
                 mentorError.toLowerCase().includes('unavailable')) && (
                 <p className="text-[11px] text-[#94A8C7]">
-                  Verify that <code className="font-mono text-[#38D9F5]">GEMINI_API_KEY</code> is
-                  configured in AI Studio Secrets so Master Eldric can generate live responses.
+                  Verify that the server AI service is configured and available so Master Eldric can generate live responses.
                 </p>
               )}
             </div>

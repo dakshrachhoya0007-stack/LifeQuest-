@@ -9,7 +9,11 @@ import {
   MealType,
   WorkoutVisionAnalysis,
 } from '../../types/game';
-import { createIdempotencyKey } from '../../services/unifiedBackendService';
+import {
+  createIdempotencyKey,
+  getLifequestAuthHeaders,
+  verifyLiveMotionSessionServer,
+} from '../../services/unifiedBackendService';
 import { isMinorUser, resolveAgeGroupFromUser } from '../../utils/nutritionGuidance';
 import {
   AetherMotionEngine,
@@ -284,6 +288,7 @@ export const VisionTrainingView: React.FC = () => {
   const phaseRef = useRef<number>(0);
   const directionRef = useRef<number>(1);
   const isTrackingRef = useRef<boolean>(false);
+  const trackedPoseFramesRef = useRef<number>(0);
   const isMountedRef = useRef<boolean>(true);
 
   // ---------------------------------------------------------------------------
@@ -391,9 +396,10 @@ export const VisionTrainingView: React.FC = () => {
     setWorkoutSaveError(null);
 
     try {
+      const headers = await getLifequestAuthHeaders(user?.id, true);
       const resp = await fetch('/api/vision/analyze-workout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           mediaBase64: workoutMediaPreview,
           mimeType: workoutMediaMime,
@@ -446,9 +452,19 @@ export const VisionTrainingView: React.FC = () => {
 
   const handleConfirmWorkoutMediaLog = async () => {
     if (!workoutAnalysis) return;
-    if (!workoutAnalysis.identified) {
+    const isVisionVerified = Boolean(
+      workoutAnalysis.identified &&
+        workoutAnalysis.mediaKind === 'video' &&
+        workoutAnalysis.repsSupported &&
+        confirmReps > 0 &&
+        workoutAnalysis.confidence >= 60 &&
+        workoutAnalysis.visionProof
+    );
+    if (!isVisionVerified) {
       setWorkoutSaveError(
-        'AI verification failed to identify a real exercise in this media. Upload a clearer workout photo or clip to earn rewards.'
+        workoutAnalysis.mediaKind === 'image'
+          ? 'Still photos provide form feedback only (0 XP). Upload a workout video with clear repetitions or use Live Camera Pose Tracking to earn verified XP.'
+          : 'AI video verification could not confirm active repetitions (confidence >= 60%). Upload a clearer workout clip or use Live Camera Pose Tracking.'
       );
       return;
     }
@@ -456,7 +472,6 @@ export const VisionTrainingView: React.FC = () => {
     setIsSavingWorkout(true);
     setWorkoutSaveError(null);
 
-    const isVisionVerified = Boolean(workoutAnalysis.identified);
     const idemKey = workoutIdempotencyKey || createIdempotencyKey();
     if (!workoutIdempotencyKey) setWorkoutIdempotencyKey(idemKey);
 
@@ -466,6 +481,7 @@ export const VisionTrainingView: React.FC = () => {
       repetitions: confirmReps > 0 ? confirmReps : undefined,
       durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
       verifiedWithAetherVision: isVisionVerified,
+      visionProof: workoutAnalysis.visionProof,
       observations: workoutAnalysis.observations,
       notes:
         confirmNotes.trim() ||
@@ -740,6 +756,9 @@ export const VisionTrainingView: React.FC = () => {
               try {
                 const poseRes = poseLandmarkerRef.current.detectForVideo(video, nowMs);
                 rawLandmarks = poseRes.landmarks?.[0] as PoseLandmark[] | undefined;
+                if (rawLandmarks && rawLandmarks.length >= 17) {
+                  trackedPoseFramesRef.current += 1;
+                }
               } catch (detectErr) {
                 console.warn('PoseLandmarker frame detection error:', detectErr);
               }
@@ -869,6 +888,7 @@ export const VisionTrainingView: React.FC = () => {
     lastVideoTimeRef.current = -1;
     prevLumaRef.current = null;
     unstableStreakRef.current = 0;
+    trackedPoseFramesRef.current = 0;
     isPausedRef.current = false;
     setIsSessionPaused(false);
     setRepCount(0);
@@ -971,6 +991,13 @@ export const VisionTrainingView: React.FC = () => {
       return;
     }
 
+    if (workoutDurationSec < 5 || trackedPoseFramesRef.current < 12) {
+      setCameraSaveError(
+        'Perform at least 5 seconds of visible pose-tracked movement in frame before saving verified XP.'
+      );
+      return;
+    }
+
     setIsSavingCamera(true);
     setCameraSaveError(null);
 
@@ -1001,12 +1028,28 @@ export const VisionTrainingView: React.FC = () => {
           CAMERA_EXERCISES.find(e => e.id === exId)?.name ||
           MOTION_EXERCISE_LABELS[exId] ||
           'Workout';
+        const proofRes = await verifyLiveMotionSessionServer({
+          userId: user?.id,
+          exerciseType: exId,
+          repCount: exReps,
+          holdSeconds: exId === 'plank' ? holdSeconds : 0,
+          durationSec: workoutDurationSec,
+          trackedFrames: trackedPoseFramesRef.current,
+          isSandboxDemo,
+          confidence: motionOutput?.confidence,
+        });
+        if (!proofRes.ok || !proofRes.data?.visionProof) {
+          setIsSavingCamera(false);
+          setCameraSaveError(proofRes.error || `Could not verify ${label} motion session.`);
+          return;
+        }
         const res = await logFitnessSession({
           exerciseType: exId,
           exerciseName: label,
           repetitions: exReps,
           durationMinutes: perExDuration,
           verifiedWithAetherVision: true,
+          visionProof: proofRes.data.visionProof,
           notes:
             exId === 'plank' && holdSeconds > 0
               ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${exReps} endurance units).`
@@ -1065,6 +1108,22 @@ export const VisionTrainingView: React.FC = () => {
       return;
     }
 
+    const proofRes = await verifyLiveMotionSessionServer({
+      userId: user?.id,
+      exerciseType: confirmCameraExercise,
+      repCount,
+      holdSeconds,
+      durationSec: workoutDurationSec,
+      trackedFrames: trackedPoseFramesRef.current,
+      isSandboxDemo,
+      confidence: motionOutput?.confidence,
+    });
+    if (!proofRes.ok || !proofRes.data?.visionProof) {
+      setIsSavingCamera(false);
+      setCameraSaveError(proofRes.error || 'Could not obtain live pose verification proof.');
+      return;
+    }
+
     const resolvedName =
       CAMERA_EXERCISES.find(e => e.id === confirmCameraExercise)?.name ||
       MOTION_EXERCISE_LABELS[confirmCameraExercise] ||
@@ -1076,6 +1135,7 @@ export const VisionTrainingView: React.FC = () => {
       repetitions: repCount > 0 ? repCount : undefined,
       durationMinutes: durMin,
       verifiedWithAetherVision: true,
+      visionProof: proofRes.data.visionProof,
       notes:
         confirmCameraExercise === 'plank' && holdSeconds > 0
           ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${repCount} endurance points).`
@@ -1177,9 +1237,10 @@ export const VisionTrainingView: React.FC = () => {
         : [];
 
     try {
+      const headers = await getLifequestAuthHeaders(user?.id, true);
       const resp = await fetch('/api/vision/analyze-food', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           mediaBase64: foodImagePreview,
           mimeType: foodMimeType,
@@ -1446,11 +1507,22 @@ export const VisionTrainingView: React.FC = () => {
                           : 'Needs Your Confirmation'}
                       </h3>
                     </div>
-                    <span className={`text-xs font-mono font-semibold ${workoutAnalysis.identified ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                    <span
+                      className={`text-xs font-mono font-semibold ${
+                        workoutAnalysis.identified &&
+                        workoutAnalysis.mediaKind === 'video' &&
+                        workoutAnalysis.repsSupported &&
+                        workoutAnalysis.visionProof
+                          ? 'text-[#10B981]'
+                          : 'text-[#F59E0B]'
+                      }`}
+                    >
                       {workoutAnalysis.identified
-                        ? workoutAnalysis.mediaKind === 'video' && workoutAnalysis.repsSupported
+                        ? workoutAnalysis.mediaKind === 'video' &&
+                          workoutAnalysis.repsSupported &&
+                          workoutAnalysis.visionProof
                           ? 'AI Video Verified'
-                          : 'AI Photo Verified'
+                          : 'Form Feedback Only (0 XP)'
                         : 'Verification Required'}
                     </span>
                   </div>
@@ -1594,24 +1666,42 @@ export const VisionTrainingView: React.FC = () => {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <span className="text-[11px] text-[#94A8C7]">
-                        {workoutAnalysis.identified
-                          ? `AI Verified (${todayRewardedAiCount}/12 daily cap) · Grants balanced XP, Gold & Warrior’s Momentum.`
-                          : 'Not yet AI-verified — upload a clearer exercise clip or photo to qualify.'}
+                        {workoutAnalysis.identified &&
+                        workoutAnalysis.mediaKind === 'video' &&
+                        workoutAnalysis.repsSupported &&
+                        confirmReps > 0 &&
+                        workoutAnalysis.confidence >= 60 &&
+                        workoutAnalysis.visionProof
+                          ? `AI Video Verified (${todayRewardedAiCount}/12 daily cap) · Grants balanced XP, Gold & Warrior’s Momentum.`
+                          : workoutAnalysis.mediaKind === 'image'
+                          ? 'Still photos provide form review only (0 XP). Upload a workout video or use Live Camera Pose Tracking.'
+                          : 'Upload a clearer workout video with verified reps or use Live Camera Pose Tracking.'}
                       </span>
 
                       <button
                         type="button"
                         onClick={handleConfirmWorkoutMediaLog}
-                        disabled={isSavingWorkout || !workoutAnalysis.identified}
+                        disabled={
+                          isSavingWorkout ||
+                          !workoutAnalysis.identified ||
+                          workoutAnalysis.mediaKind !== 'video' ||
+                          !workoutAnalysis.repsSupported ||
+                          confirmReps <= 0 ||
+                          workoutAnalysis.confidence < 60 ||
+                          !workoutAnalysis.visionProof
+                        }
                         className="lq-btn lq-btn-gold px-5 py-3 text-xs shrink-0 disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
                           {isSavingWorkout
                             ? 'Verifying...'
-                            : workoutAnalysis.identified
+                            : workoutAnalysis.identified &&
+                              workoutAnalysis.mediaKind === 'video' &&
+                              workoutAnalysis.repsSupported &&
+                              Boolean(workoutAnalysis.visionProof)
                             ? 'Confirm AI Verification & Claim'
-                            : 'Requires AI Verification'}
+                            : 'Requires Video or Live Pose'}
                         </span>
                       </button>
                     </div>

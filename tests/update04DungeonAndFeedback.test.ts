@@ -17,6 +17,7 @@ import { formatDungeonHp } from '../src/utils/numberFormat.ts';
 import { createFighterFromSpec } from '../src/components/Combat/ShadowDungeon/combatSimulation.ts';
 import { createDungeonService } from '../server/dungeonService.ts';
 import { createWorkoutService } from '../server/workoutService.ts';
+import { registerAetherVisionProofRoutes } from '../server/aetherVisionProof.ts';
 import { createNotificationService } from '../server/notificationService.ts';
 import {
   FEEDBACK_RECIPIENT_EMAIL,
@@ -107,6 +108,7 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
     });
 
     const srv = await startTempServer(app => {
+      registerAetherVisionProofRoutes(app);
       workoutService.registerRoutes(app);
       dungeonService.registerRoutes(app);
     });
@@ -218,7 +220,21 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
 
       // Same-day farming (3 workouts in 1 day) stays capped below Floor 2 Strength requirement (10)
       for (let i = 0; i < 3; i++) {
-        await fetch(`${srv.baseUrl}/api/workouts/log`, {
+        const proofRes = await fetch(`${srv.baseUrl}/api/vision/verify-live-session`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            exerciseType: 'squat',
+            repCount: 24 + i,
+            holdSeconds: 0,
+            durationSec: 600,
+            trackedFrames: 30,
+            isSandboxDemo: false,
+            confidence: 92,
+          }),
+        }).then(r => r.json());
+        assert.equal(proofRes.success, true);
+        const logRes = await fetch(`${srv.baseUrl}/api/workouts/log`, {
           method: 'POST',
           headers,
           body: JSON.stringify({
@@ -227,10 +243,12 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
             durationMinutes: 10,
             repetitions: 24 + i,
             verifiedWithAetherVision: true,
+            visionProof: proofRes.visionProof,
             idempotencyKey: `wk-str-${i}`,
             timezone: 'UTC',
           }),
         });
+        assert.equal(logRes.status, 200);
       }
       const blockedSameDay = await fetch(`${srv.baseUrl}/api/dungeons/start`, {
         method: 'POST',

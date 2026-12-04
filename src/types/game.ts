@@ -345,6 +345,7 @@ export interface WorkoutVisionAnalysis {
   observations: string[];
   safetyAndFormNotes: string[];
   ageAppropriateGuidance: string;
+  visionProof?: string;
 }
 
 export interface FoodVisionAnalysis {
@@ -3582,5 +3583,378 @@ export interface FeedbackAdminNotificationItem {
   readAt: string | null;
   createdAt: string;
 }
+
+// --- ADVANCED FITNESS INTELLIGENCE SYSTEM ---
+
+export type FitnessGoalType =
+  | 'muscle_building'
+  | 'strength'
+  | 'endurance'
+  | 'general_fitness'
+  | 'weight_management'
+  | 'flexibility_mobility'
+  | 'bodyweight';
+
+export type FitnessEquipmentTag =
+  | 'none'
+  | 'dumbbells'
+  | 'barbell'
+  | 'kettlebell'
+  | 'pullup_bar'
+  | 'bench'
+  | 'resistance_bands'
+  | 'machines'
+  | 'cardio_machine'
+  | 'yoga_mat';
+
+export type FitnessMuscleGroup =
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'core'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'full_body'
+  | 'cardiorespiratory';
+
+export type FitnessExerciseCategory =
+  | 'strength_weighted'
+  | 'bodyweight'
+  | 'cardio'
+  | 'endurance'
+  | 'mobility';
+
+export type FitnessRecoveryPreference = 'gentle' | 'balanced' | 'high_readiness';
+
+export type FitnessTimeframeFilter = '7d' | '30d' | '90d' | 'all';
+
+export interface FitnessProfile {
+  userId: string;
+  experienceLevel: ExperienceLevel;
+  trainingGoals: FitnessGoalType[];
+  preferredExerciseTypes: FitnessExerciseCategory[];
+  availableEquipment: FitnessEquipmentTag[];
+  targetWeeklyFrequency: number;
+  targetSessionMinutes: number;
+  preferredWeightUnit: 'kg' | 'lbs';
+  preferredDistanceUnit: 'km' | 'mi';
+  injuriesOrLimitations: string;
+  recoveryPreference: FitnessRecoveryPreference;
+  configuredByUser: boolean;
+  updatedAt: string;
+}
+
+export interface ExerciseCatalogItem {
+  id: string;
+  name: string;
+  category: FitnessExerciseCategory;
+  primaryMuscles: FitnessMuscleGroup[];
+  secondaryMuscles: FitnessMuscleGroup[];
+  equipmentRequired: FitnessEquipmentTag[];
+  supportsWeight: boolean;
+  supportsReps: boolean;
+  supportsDuration: boolean;
+  supportsDistance: boolean;
+  substitutions: string[];
+  description: string;
+}
+
+export interface StructuredWorkoutSet {
+  setNumber: number;
+  reps?: number;
+  weightKg?: number;
+  durationSeconds?: number;
+  distanceKm?: number;
+  restSeconds?: number;
+  rpe?: number;
+  completed?: boolean;
+}
+
+export type StructuredWorkoutStatus = 'completed' | 'partial' | 'skipped';
+export type StructuredWorkoutSource = 'structured_log' | 'aether_vision_sync' | 'planner_session';
+
+export interface StructuredWorkoutEntry {
+  id: string;
+  userId: string;
+  exerciseId: string;
+  exerciseName: string;
+  category: FitnessExerciseCategory;
+  muscleGroups: FitnessMuscleGroup[];
+  equipmentUsed: FitnessEquipmentTag[];
+  sets: StructuredWorkoutSet[];
+  setsCount: number;
+  totalReps: number;
+  maxWeightKg: number;
+  volumeKg: number;
+  volumeApplicable: boolean;
+  durationSeconds: number;
+  distanceKm: number;
+  restSeconds: number;
+  rpe?: number | null;
+  notes: string;
+  status: StructuredWorkoutStatus;
+  source: StructuredWorkoutSource;
+  linkedVisionSessionId?: string | null;
+  performedAt: string;
+  timezone: string;
+  idempotencyKey?: string | null;
+  editCount: number;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkoutAuditLogEntry {
+  id: string;
+  workoutId: string;
+  userId: string;
+  action: 'create' | 'edit' | 'delete';
+  editReason: string;
+  previousSnapshot: Partial<StructuredWorkoutEntry> | null;
+  newSnapshot: Partial<StructuredWorkoutEntry> | null;
+  createdAt: string;
+}
+
+export type FitnessPrMetricType =
+  | 'max_weight'
+  | 'max_reps'
+  | 'best_volume'
+  | 'longest_duration'
+  | 'longest_distance'
+  | 'consistency_streak';
+
+export interface FitnessPersonalRecord {
+  recordKey: string;
+  userId: string;
+  exerciseId: string;
+  exerciseName: string;
+  metricType: FitnessPrMetricType;
+  numericValue: number;
+  displayValue: string;
+  unit: string;
+  workoutId: string | null;
+  achievedAt: string;
+  previousValue: number | null;
+}
+
+export interface FitnessPrTimelineEvent {
+  id: string;
+  recordKey: string;
+  exerciseId: string;
+  exerciseName: string;
+  metricType: FitnessPrMetricType;
+  numericValue: number;
+  previousValue: number | null;
+  displayValue: string;
+  unit: string;
+  workoutId: string;
+  achievedAt: string;
+}
+
+export interface FitnessSmartInsight {
+  id: string;
+  kind: 'frequency' | 'strength' | 'endurance' | 'muscle_balance' | 'consistency' | 'recovery' | 'empty_state';
+  title: string;
+  message: string;
+  comparisonPeriod: string;
+  trendDirection: 'up' | 'down' | 'neutral' | 'attention';
+  deltaLabel?: string;
+}
+
+export interface FitnessPeriodSummary {
+  label: string;
+  startDateKey: string;
+  endDateKey: string;
+  workoutCount: number;
+  activeDaysCount: number;
+  totalDurationMinutes: number;
+  totalReps: number;
+  totalWeightedVolumeKg: number;
+  totalDistanceKm: number;
+  weightedSessionCount: number;
+  bodyweightSessionCount: number;
+  cardioEnduranceSessionCount: number;
+}
+
+export interface FitnessAnalyticsSummary {
+  timeframe: FitnessTimeframeFilter;
+  timezone: string;
+  totalWorkouts: number;
+  isEmpty: boolean;
+  weeklySummary: FitnessPeriodSummary;
+  previousWeeklySummary: FitnessPeriodSummary;
+  monthlySummary: FitnessPeriodSummary;
+  previousMonthlySummary: FitnessPeriodSummary;
+  timeframeSummary: FitnessPeriodSummary;
+  dailySeries: Array<{
+    dateKey: string;
+    label: string;
+    workoutCount: number;
+    durationMinutes: number;
+    weightedVolumeKg: number;
+    reps: number;
+    distanceKm: number;
+  }>;
+  consistencyCalendar: Array<{
+    dateKey: string;
+    workoutCount: number;
+    durationMinutes: number;
+    intensityLevel: 0 | 1 | 2 | 3;
+  }>;
+  currentStreakDays: number;
+  longestStreakDays: number;
+  muscleDistribution: Array<{
+    muscle: FitnessMuscleGroup;
+    label: string;
+    sessionCount: number;
+    totalSets: number;
+    sharePercent: number;
+  }>;
+  exerciseHistories: Array<{
+    exerciseId: string;
+    exerciseName: string;
+    category: FitnessExerciseCategory;
+    sessionCount: number;
+    lastPerformedAt: string;
+    latestSummary: string;
+    bestWeightKg: number;
+    bestReps: number;
+    bestVolumeKg: number;
+    bestDurationSeconds: number;
+    bestDistanceKm: number;
+    trendDeltaLabel: string | null;
+    historyPoints: Array<{
+      workoutId: string;
+      dateKey: string;
+      performedAt: string;
+      maxWeightKg: number;
+      totalReps: number;
+      volumeKg: number;
+      durationSeconds: number;
+      distanceKm: number;
+    }>;
+  }>;
+  strengthProgression: Array<{
+    dateKey: string;
+    volumeKg: number;
+    maxWeightKg: number;
+    reps: number;
+  }>;
+  enduranceProgression: Array<{
+    dateKey: string;
+    durationMinutes: number;
+    distanceKm: number;
+  }>;
+  goalCompletion: {
+    weeklyFrequencyTarget: number;
+    weeklyFrequencyActual: number;
+    weeklyFrequencyPercent: number;
+    weeklyDurationTargetMinutes: number;
+    weeklyDurationActualMinutes: number;
+    weeklyDurationPercent: number;
+  };
+  insights: FitnessSmartInsight[];
+}
+
+export interface FitnessPlannedExercise {
+  slotId: string;
+  exerciseId: string;
+  exerciseName: string;
+  category: FitnessExerciseCategory;
+  targetSets: number;
+  targetReps?: number;
+  targetWeightKg?: number;
+  targetDurationSeconds?: number;
+  restSeconds: number;
+  progressionNote: string;
+  substitutions: Array<{ exerciseId: string; exerciseName: string }>;
+}
+
+export interface FitnessPlannedSession {
+  id: string;
+  dayIndex: number; // 0..6 (Mon..Sun)
+  dayLabel: string;
+  dateKey: string;
+  sessionType: 'training' | 'active_recovery' | 'rest';
+  title: string;
+  focusMuscles: FitnessMuscleGroup[];
+  estimatedMinutes: number;
+  status: 'planned' | 'accepted' | 'completed' | 'skipped';
+  rationale: string;
+  exercises: FitnessPlannedExercise[];
+  linkedWorkoutIds?: string[];
+}
+
+export interface FitnessTrainingPlan {
+  id: string;
+  userId: string;
+  weekStartKey: string;
+  title: string;
+  rationale: string;
+  safetyDisclaimer: string;
+  generatedBy: 'gemini_ai' | 'rule_based_fallback' | 'user_custom';
+  aiNotice?: string | null;
+  sessions: FitnessPlannedSession[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FitnessAiStatusMeta {
+  generatedBy: 'gemini_ai' | 'rule_based_fallback';
+  cached: boolean;
+  aiAvailable: boolean;
+  aiError?: string | null;
+  generatedAt: string;
+}
+
+export interface MentorWorkoutRecommendationPayload {
+  title: string;
+  focusLabel: string;
+  estimatedMinutes: number;
+  rationale: string;
+  adaptationNote: string;
+  safetyNote: string;
+  exercises: Array<{
+    exerciseId: string;
+    exerciseName: string;
+    sets: number;
+    repsOrDuration: string;
+    suggestedLoadNote: string;
+    restSeconds: number;
+    whyChosen: string;
+  }>;
+  warmup: string[];
+  cooldown: string[];
+  aiMeta: FitnessAiStatusMeta;
+}
+
+export interface MentorProgressAnalysisPayload {
+  headline: string;
+  summary: string;
+  comparisonWindow: string;
+  strengths: string[];
+  gapsAndAttention: string[];
+  volumeAndLoadAssessment: string;
+  nextStepRecommendations: string[];
+  recoveryCheck: string;
+  aiMeta: FitnessAiStatusMeta;
+}
+
+export interface MentorDailyGuidancePayload {
+  dateKey: string;
+  readinessLabel: string;
+  guidanceTitle: string;
+  message: string;
+  recommendedAction: string;
+  recoveryTip: string;
+  alternativeOption: string;
+  safetyNote: string;
+  aiMeta: FitnessAiStatusMeta;
+}
+
 
 

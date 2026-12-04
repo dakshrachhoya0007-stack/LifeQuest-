@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
+import { verifyAetherVisionProof } from './aetherVisionProof.ts';
 import {
   computeWorkoutRewardMetrics,
   incrementExerciseCounterMap,
@@ -65,6 +66,13 @@ export interface WorkoutServiceDeps {
     sourceLabel: string,
     idempotencyKey?: string
   ) => Promise<any>;
+  verifyVisionProof?: (params: {
+    proof: unknown;
+    userId: string;
+    exerciseType: string;
+    repetitions: number;
+    durationMinutes: number;
+  }) => { ok: boolean; error?: string };
 }
 
 export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps = {}) {
@@ -184,6 +192,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     notes?: string;
     idempotencyKey?: string;
     timezone?: string;
+    visionProof?: string;
   }) => {
     const cleanUserId = String(params.userId || '').trim();
     const exerciseType = normalizeExerciseType(params.exerciseType, params.exerciseName);
@@ -205,6 +214,23 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         error:
           'Manual exercise logging has been removed. Complete an AI-verified Aither Vision workout session to earn XP, Gold, and progression.',
       };
+    }
+    if (params.visionProof !== undefined) {
+      const verifier = deps.verifyVisionProof ?? verifyAetherVisionProof;
+      const proofCheck = verifier({
+        proof: params.visionProof,
+        userId: cleanUserId,
+        exerciseType,
+        repetitions,
+        durationMinutes,
+      });
+      if (!proofCheck.ok) {
+        return {
+          success: false,
+          status: 400,
+          error: proofCheck.error || 'Aither Vision verification proof invalid.',
+        };
+      }
     }
     const rawIdemKey = String(params.idempotencyKey || '').trim().slice(0, 120);
     const todayKey = getDateKeyInTimezone(new Date(), params.timezone);
@@ -369,6 +395,27 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         });
         return;
       }
+      const normEx = normalizeExerciseType(body.exerciseType, body.exerciseName);
+      const normDur = Math.min(180, Math.max(1, Math.round(Number(body.durationMinutes || 15))));
+      const rawReps = Math.min(500, Math.max(0, Math.round(Number(body.repetitions || 0))));
+      const normReps = Math.min(rawReps, Math.max(15, normDur * 45));
+      const verifier = deps.verifyVisionProof ?? verifyAetherVisionProof;
+      const proofCheck = verifier({
+        proof: body.visionProof,
+        userId: auth.userId,
+        exerciseType: normEx,
+        repetitions: normReps,
+        durationMinutes: normDur,
+      });
+      if (!proofCheck.ok) {
+        res.status(400).json({
+          success: false,
+          error:
+            proofCheck.error ||
+            'A verified Aither Vision video or Live Camera motion proof is required to earn workout XP.',
+        });
+        return;
+      }
       const result = await logWorkoutForUser({
         userId: auth.userId,
         exerciseType: body.exerciseType,
@@ -380,6 +427,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         notes: body.notes,
         idempotencyKey: body.idempotencyKey,
         timezone: body.timezone,
+        visionProof: body.visionProof,
       });
       if (!result.success) {
         res.status((result as any).status || 400).json(result);

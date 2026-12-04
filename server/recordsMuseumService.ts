@@ -700,9 +700,69 @@ export function createRecordsMuseumService(
     });
   };
 
+  const syncStructuredWorkoutPRs = async (params: {
+    userId: string;
+    records: Array<{
+      recordKey: string;
+      exerciseId: string;
+      exerciseName: string;
+      metricType: string;
+      numericValue: number;
+      displayValue: string;
+      achievedAt: string;
+      workoutId: string | null;
+    }>;
+  }) => {
+    const { userId, records } = params;
+    return withLock(() => {
+      const ledger = readLedger();
+      // Remove previous active fitness_pr sync entries for this user so edits/deletions never leave inflated phantom PBs
+      ledger.records = ledger.records.filter(
+        r => !(r.userId === userId && r.metricKey.startsWith('fitness_pr:'))
+      );
+
+      for (const pr of records) {
+        const cat: MuseumCategory =
+          pr.metricType === 'max_weight' || pr.metricType === 'best_volume' || pr.metricType === 'max_reps'
+            ? 'strength'
+            : pr.metricType === 'longest_distance' || pr.metricType === 'longest_duration'
+            ? 'endurance'
+            : 'consistency';
+
+        const rarity: MuseumRarity =
+          pr.metricType === 'consistency_streak' && pr.numericValue >= 21
+            ? 'Legendary'
+            : pr.metricType === 'consistency_streak' && pr.numericValue >= 7
+            ? 'Epic'
+            : 'Rare';
+
+        ledger.records.unshift({
+          id: `rec-fit-${pr.recordKey}-${Date.now()}`,
+          userId,
+          idempotencyKey: `fitness_pr:${pr.recordKey}:${pr.workoutId || 'streak'}:${pr.numericValue}`,
+          category: cat,
+          metricKey: `fitness_pr:${pr.recordKey}`,
+          title: `${pr.exerciseName} · ${pr.metricType.replace(/_/g, ' ')}`,
+          description: `Verified Personal Record from Fitness Intelligence telemetry.`,
+          numericValue: pr.numericValue,
+          displayValue: pr.displayValue,
+          isPersonalBest: true,
+          achievedAt: pr.achievedAt || new Date().toISOString(),
+          sourceActivityRef: pr.workoutId ? `fitness_workout:${pr.workoutId}` : 'fitness_intel:streak',
+          verified: true,
+          rarity,
+        });
+      }
+
+      writeLedger(ledger);
+      return { syncedCount: records.length };
+    });
+  };
+
   return {
     registerRoutes,
     archiveDirectMilestone,
     evaluateAndArchiveVerifiedRecords,
+    syncStructuredWorkoutPRs,
   };
 }

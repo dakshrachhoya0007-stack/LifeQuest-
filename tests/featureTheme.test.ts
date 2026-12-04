@@ -81,7 +81,7 @@ test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their 
   assert.equal(resolveFeatureTheme({ activeTab: 'dashboard' }).primaryHex, '#1677FF');
   assert.equal(resolveFeatureTheme({ activeTab: 'dungeons' }).primaryHex, '#F43F5E');
   assert.equal(resolveFeatureTheme({ activeTab: 'nutrition' }).primaryHex, '#10B981');
-  assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#1677FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#8B5CF6');
   assert.equal(resolveFeatureTheme({ activeTab: 'social' }).primaryHex, '#1677FF');
   assert.equal(resolveFeatureTheme({ activeTab: 'quests' }).primaryHex, '#00D9FF');
 });

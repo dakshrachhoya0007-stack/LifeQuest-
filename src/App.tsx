@@ -13,6 +13,7 @@ import { DashboardView } from './components/Dashboard/DashboardView';
 import { CharacterView } from './components/Character/CharacterView';
 import { NutritionView } from './components/Nutrition/NutritionView';
 import { VisionTrainingView } from './components/VisionTraining/VisionTrainingView';
+import { FitnessIntelligenceView } from './components/Fitness/FitnessIntelligenceView';
 import { BossBattleView } from './components/BossBattle/BossBattleView';
 import { SocialHubView } from './components/Social/SocialHubView';
 import { SeasonalProgressionView } from './components/Seasons/SeasonalProgressionView';
@@ -173,8 +174,10 @@ const MainAppContent: React.FC = () => {
       case 'cards':
       case 'trophies':
         return <CharacterView />;
-      case 'vision-training':
+      case 'fitness-intelligence':
       case 'fitness':
+        return <FitnessIntelligenceView />;
+      case 'vision-training':
       case 'aether-vision':
         return <VisionTrainingView />;
       case 'nutrition':

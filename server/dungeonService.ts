@@ -489,9 +489,72 @@ export function createDungeonService(
     return created;
   };
 
+  const getSupabaseRpcContext = (req: Request) => {
+    const authHeader = String(req.headers['authorization'] || '').trim();
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+    const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+    if (!bearer || !supabaseUrl || !anonKey || !isSupabaseAuthConfigured()) {
+      return null;
+    }
+    return {
+      bearer,
+      baseUrl: supabaseUrl.replace(/\/+$/, ''),
+      anonKey,
+    };
+  };
+
+  const callDungeonSupabaseRpc = async (
+    ctx: { bearer: string; baseUrl: string; anonKey: string },
+    fnName: string,
+    payload: Record<string, any>
+  ) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const resp = await fetch(`${ctx.baseUrl}/rest/v1/rpc/${fnName}`, {
+        method: 'POST',
+        headers: {
+          apikey: ctx.anonKey,
+          Authorization: `Bearer ${ctx.bearer}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      if (!resp.ok) return null;
+      return await resp.json().catch(() => null);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const persistDungeonRecordToSupabase = async (
+    req: Request,
+    rec: PlayerDungeonRecord,
+    clearActiveEncounter: boolean = false
+  ): Promise<void> => {
+    const ctx = getSupabaseRpcContext(req);
+    if (!ctx) return;
+    await callDungeonSupabaseRpc(ctx, 'rpc_save_dungeon_progress', {
+      p_difficulty_tier: rec.difficultyTier,
+      p_equipped_weapon_id: rec.equippedWeaponId,
+      p_equipped_armor_id: rec.equippedArmorId,
+      p_active_encounter: clearActiveEncounter ? null : rec.activeEncounter,
+      p_clear_active_encounter: clearActiveEncounter,
+      p_active_boss_hp: rec.activeEncounter ? rec.activeEncounter.bossHp : null,
+      p_player_hp: rec.activeEncounter ? rec.activeEncounter.playerHp : null,
+      p_player_max_hp: rec.activeEncounter ? rec.activeEncounter.playerMaxHp : null,
+      p_total_enemies_defeated: rec.totalEnemiesDefeated,
+      p_dungeon_level: rec.dungeonLevel,
+    });
+  };
+
   /**
-   * Authoritatively resolves player's Strength and daily completions.
-   * Rejects client-side spoofing (never accepts arbitrary client strength > server-verified strength).
+   * Authoritatively resolves player's Strength, daily completions, and restores persisted
+   * dungeon floor/loadout/encounter state from Supabase when available.
    */
   const resolveAuthoritativePlayerAccess = async (params: {
     req: Request;
@@ -521,49 +584,95 @@ export function createDungeonService(
     let dailyCount =
       params.rec.dailyCompletionsDate === todayKey ? params.rec.dailyCompletionsCount : 0;
 
-    // If Supabase Auth + RPC is active, verify authoritative strength and daily count in Postgres
-    const authHeader = String(params.req.headers['authorization'] || '').trim();
-    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
-    const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
-    const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
-
-    if (bearer && supabaseUrl && anonKey && isSupabaseAuthConfigured()) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        try {
-          const resp = await fetch(
-            `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/rpc/rpc_check_dungeon_access`,
-            {
-              method: 'POST',
-              headers: {
-                apikey: anonKey,
-                Authorization: `Bearer ${bearer}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                p_target_level: params.targetLevel,
-                p_timezone: params.timezone || 'UTC',
-              }),
-              signal: controller.signal,
-            }
-          );
-          if (resp.ok) {
-            const rpcData = await resp.json().catch(() => null);
-            if (rpcData && typeof rpcData.playerStrength === 'number') {
-              serverStrength = Math.max(0, Math.round(rpcData.playerStrength));
-            }
-            if (rpcData && typeof rpcData.dailyCompletionsToday === 'number') {
-              dailyCount = Math.max(dailyCount, Math.round(rpcData.dailyCompletionsToday));
-              params.rec.dailyCompletionsDate = todayKey;
-              params.rec.dailyCompletionsCount = dailyCount;
-            }
-          }
-        } finally {
-          clearTimeout(timer);
+    const ctx = getSupabaseRpcContext(params.req);
+    if (ctx) {
+      const fullState = await callDungeonSupabaseRpc(ctx, 'rpc_get_dungeon_state', {
+        p_timezone: params.timezone || 'UTC',
+      });
+      if (fullState && fullState.success === true) {
+        if (typeof fullState.playerStrength === 'number') {
+          serverStrength = Math.max(0, Math.round(fullState.playerStrength));
         }
-      } catch {
-        // Keep local server-verified bounds if RPC not deployed
+        if (typeof fullState.dailyCompletionsToday === 'number') {
+          dailyCount = Math.max(dailyCount, Math.round(fullState.dailyCompletionsToday));
+          params.rec.dailyCompletionsDate = todayKey;
+          params.rec.dailyCompletionsCount = dailyCount;
+        }
+        if (typeof fullState.highestClearedLevel === 'number') {
+          params.rec.highestClearedLevel = Math.max(
+            params.rec.highestClearedLevel,
+            Math.min(100, Math.max(0, Math.round(fullState.highestClearedLevel)))
+          );
+        }
+        if (typeof fullState.dungeonLevel === 'number') {
+          params.rec.dungeonLevel = Math.max(
+            params.rec.dungeonLevel,
+            Math.min(100, Math.max(1, Math.round(fullState.dungeonLevel)))
+          );
+        }
+        if (typeof fullState.totalWins === 'number') {
+          params.rec.totalWins = Math.max(params.rec.totalWins, Math.max(0, Math.round(fullState.totalWins)));
+        }
+        if (typeof fullState.totalEnemiesDefeated === 'number') {
+          params.rec.totalEnemiesDefeated = Math.max(
+            params.rec.totalEnemiesDefeated,
+            Math.max(0, Math.round(fullState.totalEnemiesDefeated))
+          );
+        }
+        if (typeof fullState.totalBossesDefeated === 'number') {
+          params.rec.totalBossesDefeated = Math.max(
+            params.rec.totalBossesDefeated,
+            Math.max(0, Math.round(fullState.totalBossesDefeated))
+          );
+        }
+        if (
+          typeof fullState.difficultyTier === 'string' &&
+          !params.rec.activeEncounter
+        ) {
+          params.rec.difficultyTier = normalizeDungeonDifficulty(fullState.difficultyTier);
+        }
+        if (
+          typeof fullState.equippedWeaponId === 'string' &&
+          isWeaponUnlockedForProgress(fullState.equippedWeaponId, params.rec.highestClearedLevel) &&
+          params.rec.equippedWeaponId === SHADOW_WEAPONS[0].id
+        ) {
+          params.rec.equippedWeaponId = fullState.equippedWeaponId;
+        }
+        if (
+          typeof fullState.equippedArmorId === 'string' &&
+          isArmorUnlockedForProgress(fullState.equippedArmorId, params.rec.highestClearedLevel) &&
+          params.rec.equippedArmorId === SHADOW_ARMORS[0].id
+        ) {
+          params.rec.equippedArmorId = fullState.equippedArmorId;
+        }
+        if (Array.isArray(fullState.claimedEncounterIds)) {
+          const merged = new Set([
+            ...params.rec.claimedEncounterIds,
+            ...fullState.claimedEncounterIds.map(String),
+          ]);
+          params.rec.claimedEncounterIds = Array.from(merged).slice(-50);
+        }
+        if (
+          !params.rec.activeEncounter &&
+          fullState.activeEncounter &&
+          typeof fullState.activeEncounter === 'object' &&
+          Array.isArray(fullState.activeEncounter.rooms)
+        ) {
+          params.rec.activeEncounter = fullState.activeEncounter as DungeonEncounterState;
+        }
+      } else {
+        const rpcData = await callDungeonSupabaseRpc(ctx, 'rpc_check_dungeon_access', {
+          p_target_level: params.targetLevel,
+          p_timezone: params.timezone || 'UTC',
+        });
+        if (rpcData && typeof rpcData.playerStrength === 'number') {
+          serverStrength = Math.max(0, Math.round(rpcData.playerStrength));
+        }
+        if (rpcData && typeof rpcData.dailyCompletionsToday === 'number') {
+          dailyCount = Math.max(dailyCount, Math.round(rpcData.dailyCompletionsToday));
+          params.rec.dailyCompletionsDate = todayKey;
+          params.rec.dailyCompletionsCount = dailyCount;
+        }
       }
     }
 
@@ -740,6 +849,7 @@ export function createDungeonService(
           rec,
         });
         writeLedger(ledger);
+        await persistDungeonRecordToSupabase(req, rec, false);
         return { status: 200, payload: { success: true, ...buildPublicState(rec, accessInfo) } };
       });
 
@@ -879,6 +989,7 @@ export function createDungeonService(
         };
         rec.updatedAt = new Date().toISOString();
         writeLedger(ledger);
+        await persistDungeonRecordToSupabase(req, rec, false);
         return {
           status: 200,
           payload: { success: true, ...buildPublicState(rec, accessInfo) },
@@ -910,7 +1021,7 @@ export function createDungeonService(
         return;
       }
 
-      const result = await withLock(() => {
+      const result = await withLock(async () => {
         const ledger = readLedger();
         const rec = ensurePlayerRecord(ledger, auth.userId!, todayKey);
         const enc = rec.activeEncounter;
@@ -927,6 +1038,7 @@ export function createDungeonService(
         }
         rec.updatedAt = new Date().toISOString();
         writeLedger(ledger);
+        await persistDungeonRecordToSupabase(req, rec, false);
         return { status: 200, payload: { success: true, bossHp: enc.bossHp, playerHp: enc.playerHp } };
       });
 
@@ -1067,6 +1179,7 @@ export function createDungeonService(
             rec,
           });
           writeLedger(ledger);
+          await persistDungeonRecordToSupabase(req, rec, false);
 
           return {
             status: 200,
@@ -1210,6 +1323,7 @@ export function createDungeonService(
           rec.activeEncounter.playerHp = 0;
           rec.updatedAt = new Date().toISOString();
           writeLedger(ledger);
+          await persistDungeonRecordToSupabase(req, rec, false);
         }
         const accessInfo = await resolveAuthoritativePlayerAccess({
           req,
@@ -1250,6 +1364,7 @@ export function createDungeonService(
           rec,
         });
         writeLedger(ledger);
+        await persistDungeonRecordToSupabase(req, rec, true);
         return buildPublicState(rec, accessInfo);
       });
 

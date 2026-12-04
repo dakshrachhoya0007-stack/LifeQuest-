@@ -210,7 +210,7 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   if (activeTab === 'vision-training' || activeTab === 'fitness' || activeTab === 'aether-vision') {
     return 'dashboard';
   }
-  if (activeTab === 'nutrition') {
+  if (activeTab === 'fitness-intelligence' || activeTab === 'nutrition') {
     return 'fitness';
   }
   if (activeTab === 'skill-tree') {

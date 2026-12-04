@@ -267,6 +267,14 @@ export const FitnessCommandCenter: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
+            onClick={() => setActiveTab('fitness-intelligence')}
+            className="cyber-btn px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#0A132C] border border-[#A855F7]/50 text-[#F2F7FF] hover:border-[#00D9FF]/60 cursor-pointer"
+          >
+            <Activity className="w-3.5 h-3.5 text-[#38D9F5]" />
+            Fitness Analytics &amp; Planner
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('vision-training')}
             className="cyber-btn px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 text-[#F2F7FF] shadow-[0_0_20px_rgba(0,217,255,0.3)] cursor-pointer"
           >

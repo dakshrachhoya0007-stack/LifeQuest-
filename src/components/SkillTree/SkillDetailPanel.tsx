@@ -384,7 +384,7 @@ export const SkillDetailPanel: React.FC<SkillDetailPanelProps> = ({
             <Crown className="w-4 h-4 shrink-0" />
             Maximum Mastery Achieved
           </div>
-        ) : isUnlocked && evaluation.canAfford ? (
+        ) : isUnlocked && evaluation.requirementsMet && evaluation.canAfford ? (
           <button
             type="button"
             disabled={isMutating}

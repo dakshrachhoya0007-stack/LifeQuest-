@@ -38,8 +38,10 @@ export const RecordsMuseumView: React.FC = () => {
     user,
     museumData,
     museumLoading,
+    fitnessIntelState,
     refreshMuseumRecords,
     reconcileMuseum,
+    setActiveTab,
   } = useGame();
 
   const [category, setCategory] = useState<MuseumCategory | 'all'>('all');
@@ -191,14 +193,25 @@ export const RecordsMuseumView: React.FC = () => {
 
       {/* Personal Best Trophy Showcase */}
       <RpgScrollReveal className="lq-card rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
             <Crown className="w-4 h-4 text-[#F59E0B]" />
             Active Personal Best Trophy Case
           </h2>
-          <span className="text-[11px] text-[#94A8C7]">
-            Previous PBs remain preserved in the archive below
-          </span>
+          <div className="flex items-center gap-3">
+            {fitnessIntelState && fitnessIntelState.personalRecords.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('fitness-intelligence')}
+                className="text-xs font-semibold text-[#38D9F5] hover:underline cursor-pointer"
+              >
+                {fitnessIntelState.personalRecords.length} Fitness PRs Tracked →
+              </button>
+            )}
+            <span className="text-[11px] text-[#94A8C7]">
+              Previous PBs remain preserved in the archive below
+            </span>
+          </div>
         </div>
 
         {personalBests.length === 0 ? (

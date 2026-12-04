@@ -108,13 +108,39 @@ import { normalizeNitroProfile } from '../data/nitroProfileThemes';
 import { pushCyberToast } from '../utils/cyberToastBus';
 import type {
   CommunityEventPlayerState,
+  FitnessPersonalRecord,
+  FitnessProfile,
+  FitnessTimeframeFilter,
+  FitnessTrainingPlan,
   MentorChatMessage,
+  MentorDailyGuidancePayload,
+  MentorProgressAnalysisPayload,
   MentorRecommendedQuest,
   MentorWeeklyAnalysis,
+  MentorWorkoutRecommendationPayload,
   MuseumCategory,
   MuseumRecord,
+  StructuredWorkoutEntry,
+  StructuredWorkoutSet,
+  StructuredWorkoutStatus,
   WeeklyBossStatePayload,
+  WorkoutAuditLogEntry,
 } from '../types/game';
+import {
+  deleteStructuredWorkoutServer,
+  editStructuredWorkoutServer,
+  fetchFitnessIntelligenceStateServer,
+  fetchWorkoutAuditTrailServer,
+  generateTrainingPlanServer,
+  logStructuredWorkoutServer,
+  requestMentorDailyGuidanceServer,
+  requestMentorProgressAnalysisServer,
+  requestMentorWorkoutRecommendationServer,
+  saveFitnessProfileServer,
+  syncVisionWorkoutsToIntelServer,
+  updatePlannedSessionServer,
+  type FitnessIntelligenceStatePayload,
+} from '../services/fitnessIntelligenceService';
 import {
   acceptMentorQuestServer,
   archiveSkillNodeMuseumServer,
@@ -744,6 +770,63 @@ interface GameContextType {
     targetUserId: string,
     page?: number
   ) => Promise<{ ok: boolean; data?: MuseumQueryResponse; error?: string }>;
+  // Advanced Fitness Intelligence System
+  fitnessIntelState: FitnessIntelligenceStatePayload | null;
+  fitnessIntelLoading: boolean;
+  fitnessTimeframe: FitnessTimeframeFilter;
+  mentorWorkoutRec: MentorWorkoutRecommendationPayload | null;
+  mentorProgressAnalysis: MentorProgressAnalysisPayload | null;
+  mentorDailyGuidance: MentorDailyGuidancePayload | null;
+  refreshFitnessIntelligence: (timeframe?: FitnessTimeframeFilter) => Promise<void>;
+  saveFitnessProfile: (updates: Partial<FitnessProfile>) => Promise<{ success: boolean; error?: string }>;
+  logStructuredWorkout: (params: {
+    exerciseId: string;
+    exerciseName?: string;
+    sets: StructuredWorkoutSet[];
+    durationSeconds?: number;
+    distanceKm?: number;
+    restSeconds?: number;
+    rpe?: number | null;
+    notes?: string;
+    status?: StructuredWorkoutStatus;
+    performedAt?: string;
+  }) => Promise<{
+    success: boolean;
+    deduplicated?: boolean;
+    newlyBrokenPrs?: FitnessPersonalRecord[];
+    workout?: StructuredWorkoutEntry;
+    error?: string;
+  }>;
+  editStructuredWorkout: (
+    workoutId: string,
+    patch: {
+      exerciseId?: string;
+      exerciseName?: string;
+      sets?: StructuredWorkoutSet[];
+      durationSeconds?: number;
+      distanceKm?: number;
+      restSeconds?: number;
+      rpe?: number | null;
+      notes?: string;
+      status?: StructuredWorkoutStatus;
+      performedAt?: string;
+      editReason?: string;
+    }
+  ) => Promise<{ success: boolean; error?: string }>;
+  deleteStructuredWorkout: (workoutId: string, reason?: string) => Promise<{ success: boolean; error?: string }>;
+  fetchWorkoutAuditTrail: (workoutId: string) => Promise<{ ok: boolean; logs?: WorkoutAuditLogEntry[]; error?: string }>;
+  generateFitnessTrainingPlan: () => Promise<{ success: boolean; plan?: FitnessTrainingPlan; error?: string }>;
+  updatePlannedWorkoutSession: (params: {
+    planId: string;
+    sessionId: string;
+    action: 'accept' | 'complete' | 'skip' | 'reschedule' | 'replace_exercise';
+    newDayIndex?: number;
+    slotId?: string;
+    newExerciseId?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  requestMentorWorkoutRecommendation: (focusHint?: string) => Promise<{ success: boolean; error?: string }>;
+  requestMentorProgressAnalysis: () => Promise<{ success: boolean; error?: string }>;
+  requestMentorDailyGuidance: () => Promise<{ success: boolean; error?: string }>;
   // Feature 10: AI-Powered Dynamic Quest Generator
   dynamicDailyQuests: DynamicDailyQuest[];
   dynamicQuestHistory: DynamicQuestHistoryEntry[];
@@ -824,6 +907,7 @@ interface GameContextType {
   logFitnessSession: (
     session: Omit<FitnessSession, 'id' | 'timestamp' | 'playerXpEarned'> & {
       idempotencyKey?: string;
+      visionProof?: string;
     }
   ) => Promise<{
     success: boolean;
@@ -1254,6 +1338,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [communityEventLoading, setCommunityEventLoading] = useState<boolean>(false);
   const [museumData, setMuseumData] = useState<MuseumQueryResponse | null>(null);
   const [museumLoading, setMuseumLoading] = useState<boolean>(false);
+  const [fitnessIntelState, setFitnessIntelState] = useState<FitnessIntelligenceStatePayload | null>(null);
+  const [fitnessIntelLoading, setFitnessIntelLoading] = useState<boolean>(false);
+  const [fitnessTimeframe, setFitnessTimeframe] = useState<FitnessTimeframeFilter>('30d');
+  const [mentorWorkoutRec, setMentorWorkoutRec] = useState<MentorWorkoutRecommendationPayload | null>(null);
+  const [mentorProgressAnalysis, setMentorProgressAnalysis] = useState<MentorProgressAnalysisPayload | null>(null);
+  const [mentorDailyGuidance, setMentorDailyGuidance] = useState<MentorDailyGuidancePayload | null>(null);
   const [showAuthModal, setShowAuthModalState] = useState<boolean>(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -1667,6 +1757,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPrivateGameState = () => {
     clearPrivateStorage();
+    activeSessionUserIdRef.current = null;
+    claimingLocksRef.current.clear();
     lastAppliedProfileRef.current = null;
     setStats(INITIAL_PLAYER_STATS);
     setHabits(INITIAL_HABITS);
@@ -1702,12 +1794,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLastSkillAwardBanner(null);
     setWeeklyBossState(null);
     setRivalsState(null);
+    setDungeonState(null);
     setMentorMessages([]);
     setMentorQuests([]);
     setMentorWeeklyAnalysis(null);
     setMentorError(null);
     setCommunityEventState(null);
     setMuseumData(null);
+    setFitnessIntelState(null);
+    setFitnessIntelLoading(false);
+    setFitnessTimeframe('30d');
+    setMentorWorkoutRec(null);
+    setMentorProgressAnalysis(null);
+    setMentorDailyGuidance(null);
     setPresenceMap({});
     setMyManualPresence('online');
     setMyEffectivePresence('offline');
@@ -2474,6 +2573,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setDungeonState(r.data as DungeonStatePayload);
             }
           }),
+          fetchFitnessIntelligenceStateServer({
+            userId: sbUser.id,
+            timeframe: '30d',
+            timezone: userTimezone,
+          }).then(r => {
+            if (r.ok && r.data) setFitnessIntelState(r.data);
+          }),
         ]);
         const hydratedWorkouts = Array.isArray(cloudRes.workoutSessions) ? cloudRes.workoutSessions : [];
         const hydratedHabits = Array.isArray(cloudRes.gameState?.habits) ? cloudRes.gameState!.habits : [];
@@ -2487,17 +2593,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               id: w.id,
               exerciseName: w.exerciseName,
               exerciseType: w.exerciseType,
-              reps: w.repetitions,
+              repetitions: w.repetitions,
               durationMinutes: w.durationMinutes,
-              date: w.timestamp,
+              timestamp: w.timestamp,
+              verifiedWithAetherVision: Boolean(w.verifiedWithAetherVision),
             })),
-            habits: hydratedHabits.map(h => ({
-              id: h.id,
-              name: h.name,
-              category: h.category,
-              completedCount: h.history?.length || (h.completedToday ? 1 : 0),
-              lastCompleted: h.lastCompletedDate || null,
-            })),
+            habits: hydratedHabits
+              .filter(h => Boolean(h.completedToday || h.lastCompletedDate || (h.history?.length ?? 0) > 0))
+              .map(h => ({
+                habitId: h.id,
+                id: h.id,
+                name: h.name,
+                category: h.category,
+                periodKey: h.lastPeriodKey || getPeriodKeyForFrequency(h.frequency || 'daily', userTimezone),
+                streak: h.streak || 1,
+                timestamp: h.lastCompletedDate || undefined,
+              })),
           }).then(rec => {
             if (rec.ok && rec.state) {
               setSkillTreeState(normalizeSkillTreeState(rec.state));
@@ -2770,6 +2881,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       if (mergedSessions.length > 0) {
         setFitnessSessions(mergedSessions);
+        void syncVisionWorkoutsToIntelServer({
+          userId: account.id,
+          sessions: mergedSessions,
+          timezone: tz,
+        }).then(r => {
+          if (r.ok && r.data) setFitnessIntelState(r.data);
+        });
+      } else {
+        void fetchFitnessIntelligenceStateServer({
+          userId: account.id,
+          timeframe: '30d',
+          timezone: tz,
+        }).then(r => {
+          if (r.ok && r.data) setFitnessIntelState(r.data);
+        });
       }
       setStats(prev =>
         reconcileLoadedStatsProgression({
@@ -3848,6 +3974,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logFitnessSession = async (
     session: Omit<FitnessSession, 'id' | 'timestamp' | 'playerXpEarned'> & {
       idempotencyKey?: string;
+      visionProof?: string;
     }
   ) => {
     if (!user) {
@@ -3869,6 +3996,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       repetitions: sessionPayload.repetitions,
       distanceKm: sessionPayload.distanceKm,
       verifiedWithAetherVision: sessionPayload.verifiedWithAetherVision,
+      visionProof: sessionPayload.visionProof,
       notes: sessionPayload.notes,
       idempotencyKey,
       userId: user.id,
@@ -3967,6 +4095,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setFitnessSessions(prev => {
       if (prev.some(s => s.id === savedSession.id)) return prev;
       return [savedSession, ...prev];
+    });
+    void syncVisionWorkoutsToIntelServer({
+      userId: user.id,
+      sessions: [savedSession],
+      timezone: tz,
+    }).then(r => {
+      if (r.ok && r.data) setFitnessIntelState(r.data);
     });
 
     if (!deduplicated) {
@@ -7781,17 +7916,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id: w.id,
           exerciseName: w.exerciseName,
           exerciseType: w.exerciseType,
-          reps: w.repetitions,
+          repetitions: w.repetitions,
           durationMinutes: w.durationMinutes,
-          date: w.timestamp,
+          timestamp: w.timestamp,
+          verifiedWithAetherVision: Boolean(w.verifiedWithAetherVision),
         })),
-        habits: habits.map(h => ({
-          id: h.id,
-          name: h.name,
-          category: h.category,
-          completedCount: h.history?.length || (h.completedToday ? 1 : 0),
-          lastCompleted: h.lastCompletedDate || null,
-        })),
+        habits: habits
+          .filter(h => Boolean(h.completedToday || h.lastCompletedDate || (h.history?.length ?? 0) > 0))
+          .map(h => ({
+            habitId: h.id,
+            id: h.id,
+            name: h.name,
+            category: h.category,
+            periodKey: h.lastPeriodKey || getPeriodKeyForFrequency(h.frequency || 'daily', tz),
+            streak: h.streak || 1,
+            timestamp: h.lastCompletedDate || undefined,
+          })),
       });
       if (res.ok && res.state) {
         setSkillTreeState(normalizeSkillTreeState(res.state));
@@ -7872,21 +8012,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const tz = user?.timezone || getUserTimezone();
-    const res = await unlockSkillNodeServer({ userId: uid, nodeId, timezone: tz });
-    if (res.success && res.state) {
-      setSkillTreeState(res.state);
-      sound.playQuestComplete();
-      confetti({
-        particleCount: 45,
-        spread: 60,
-        origin: { y: 0.65 },
-        colors: ['#FFD978', '#00D9FF', '#35D69A'],
-      });
-      void archiveSkillNodeMuseumServer(uid, nodeId).then(() => refreshMuseumRecords());
-      return { success: true };
+    const lockKey = `unlock-skill:${nodeId}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'Skill unlock already in progress.' };
     }
-    return { success: false, error: res.error || 'Could not unlock skill node.' };
+    claimingLocksRef.current.add(lockKey);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await unlockSkillNodeServer({ userId: uid, nodeId, timezone: tz });
+      if (res.success && res.state) {
+        setSkillTreeState(res.state);
+        sound.playQuestComplete();
+        confetti({
+          particleCount: 45,
+          spread: 60,
+          origin: { y: 0.65 },
+          colors: ['#FFD978', '#00D9FF', '#35D69A'],
+        });
+        void archiveSkillNodeMuseumServer(uid, nodeId).then(() => refreshMuseumRecords());
+        return { success: true };
+      }
+      return { success: false, error: res.error || 'Could not unlock skill node.' };
+    } finally {
+      claimingLocksRef.current.delete(lockKey);
+    }
   };
 
   const upgradeConstellationNode = async (
@@ -7894,44 +8043,53 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<ConstellationUpgradeResult> => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const tz = user?.timezone || getUserTimezone();
-    const res = await upgradeConstellationNodeServer({
-      userId: uid,
-      nodeId,
-      idempotencyKey: createIdempotencyKey(),
-      timezone: tz,
-    });
-    if (res.success && res.state) {
-      setSkillTreeState(res.state);
-      if (!res.alreadyProcessed) {
-        if (res.milestoneCompleted) {
-          sound.playConstellationMilestone();
-          confetti({
-            particleCount: 80,
-            spread: 80,
-            origin: { y: 0.6 },
-            colors: ['#D6A84B', '#8B5CF6', '#FB7185', '#34D399', '#38BDF8'],
-          });
-        } else if (res.branchActivated) {
-          sound.playConstellationBranchComplete();
-          confetti({
-            particleCount: 55,
-            spread: 65,
-            origin: { y: 0.64 },
-            colors: ['#D6A84B', '#8B5CF6', '#FBBF24'],
-          });
-        } else {
-          sound.playConstellationUnlock();
-        }
-        void archiveSkillNodeMuseumServer(uid, nodeId).then(() => refreshMuseumRecords());
-        void refreshIdentityState();
-      }
-      return res;
+    const lockKey = `upgrade-constellation:${nodeId}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'Skill upgrade already in progress.' };
     }
-    return {
-      success: false,
-      error: res.error || 'Could not unlock or upgrade this constellation skill.',
-    };
+    claimingLocksRef.current.add(lockKey);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await upgradeConstellationNodeServer({
+        userId: uid,
+        nodeId,
+        idempotencyKey: createIdempotencyKey(),
+        timezone: tz,
+      });
+      if (res.success && res.state) {
+        setSkillTreeState(res.state);
+        if (!res.alreadyProcessed) {
+          if (res.milestoneCompleted) {
+            sound.playConstellationMilestone();
+            confetti({
+              particleCount: 80,
+              spread: 80,
+              origin: { y: 0.6 },
+              colors: ['#D6A84B', '#8B5CF6', '#FB7185', '#34D399', '#38BDF8'],
+            });
+          } else if (res.branchActivated) {
+            sound.playConstellationBranchComplete();
+            confetti({
+              particleCount: 55,
+              spread: 65,
+              origin: { y: 0.64 },
+              colors: ['#D6A84B', '#8B5CF6', '#FBBF24'],
+            });
+          } else {
+            sound.playConstellationUnlock();
+          }
+          void archiveSkillNodeMuseumServer(uid, nodeId).then(() => refreshMuseumRecords());
+          void refreshIdentityState();
+        }
+        return res;
+      }
+      return {
+        success: false,
+        error: res.error || 'Could not unlock or upgrade this constellation skill.',
+      };
+    } finally {
+      claimingLocksRef.current.delete(lockKey);
+    }
   };
 
   const claimSkillMilestone = async (
@@ -7939,14 +8097,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const tz = user?.timezone || getUserTimezone();
-    const res = await claimSkillMilestoneServer({ userId: uid, milestoneId, timezone: tz });
-    if (res.success && res.state) {
-      setSkillTreeState(res.state);
-      sound.playVictory();
-      return { success: true };
+    const lockKey = `claim-skill-milestone:${milestoneId}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'Milestone claim already in progress.' };
     }
-    return { success: false, error: res.error || 'Could not claim milestone.' };
+    claimingLocksRef.current.add(lockKey);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await claimSkillMilestoneServer({ userId: uid, milestoneId, timezone: tz });
+      if (res.success && res.state) {
+        setSkillTreeState(res.state);
+        sound.playVictory();
+        return { success: true };
+      }
+      return { success: false, error: res.error || 'Could not claim milestone.' };
+    } finally {
+      claimingLocksRef.current.delete(lockKey);
+    }
   };
 
   const logVerifiedStudySession = async (params: {
@@ -8050,39 +8217,48 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const tz = user?.timezone || getUserTimezone();
-    const res = await claimWeeklyBossRewardServer({ userId: uid, claimType, claimId, timezone: tz });
-    if (res.ok) {
-      if (res.state) setWeeklyBossState(res.state);
-      if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
-        const label = `Weekly Raid (${claimType.replace('_', ' ')})`;
-        if (isSupabaseConfigured()) {
-          const wkKey = res.state?.event?.weekKey || weeklyBossState?.event?.weekKey || 'cur';
-          const syncRes = await syncExternalActivityRewardToSupabaseServer({
-            sourceType: 'weekly_boss_reward',
-            rewardKey: `wb:${wkKey}:${claimType}:${claimId}`,
-            xpAwarded: res.rewards.xp || 0,
-            goldAwarded: res.rewards.gold || 0,
-            label,
-          });
-          if (!syncRes.ok || !syncRes.data?.profile) {
-            return {
-              success: false,
-              error:
-                syncRes.error ||
-                syncRes.data?.error ||
-                'Could not persist Weekly Raid reward to database. Please retry.',
-            };
-          }
-          syncProfileWithCelebration(syncRes.data.profile);
-        } else {
-          applyCentralRewardGrant(label, res.rewards.xp || 0, res.rewards.gold || 0);
-        }
-      }
-      sound.playQuestComplete();
-      return { success: true, rewards: res.rewards };
+    const lockKey = `claim-weekly-boss:${claimType}:${claimId}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'Reward claim already in progress.' };
     }
-    return { success: false, error: res.error || 'Could not claim reward.' };
+    claimingLocksRef.current.add(lockKey);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await claimWeeklyBossRewardServer({ userId: uid, claimType, claimId, timezone: tz });
+      if (res.ok) {
+        if (res.state) setWeeklyBossState(res.state);
+        if (res.rewards && ((res.rewards.xp || 0) > 0 || (res.rewards.gold || 0) > 0)) {
+          const label = `Weekly Raid (${claimType.replace('_', ' ')})`;
+          if (isSupabaseConfigured()) {
+            const wkKey = res.state?.event?.weekKey || weeklyBossState?.event?.weekKey || 'cur';
+            const syncRes = await syncExternalActivityRewardToSupabaseServer({
+              sourceType: 'weekly_boss_reward',
+              rewardKey: `wb:${wkKey}:${claimType}:${claimId}`,
+              xpAwarded: res.rewards.xp || 0,
+              goldAwarded: res.rewards.gold || 0,
+              label,
+            });
+            if (!syncRes.ok || !syncRes.data?.profile) {
+              return {
+                success: false,
+                error:
+                  syncRes.error ||
+                  syncRes.data?.error ||
+                  'Could not persist Weekly Raid reward to database. Please retry.',
+              };
+            }
+            syncProfileWithCelebration(syncRes.data.profile);
+          } else {
+            applyCentralRewardGrant(label, res.rewards.xp || 0, res.rewards.gold || 0);
+          }
+        }
+        sound.playQuestComplete();
+        return { success: true, rewards: res.rewards };
+      }
+      return { success: false, error: res.error || 'Could not claim reward.' };
+    } finally {
+      claimingLocksRef.current.delete(lockKey);
+    }
   };
 
   // --- REAL-TIME 1V1 FITNESS BATTLE ARENA ---
@@ -8242,55 +8418,64 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const claimRivalBattleReward = async (battleId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
-    const res = await claimRivalryBattleRewardServer({ userId: uid, battleId });
-    if (!res.ok || !res.rewardClaim) {
-      return { success: false, error: res.error || 'Could not claim battle reward.' };
+    const lockKey = `claim-rival-reward:${battleId}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'Battle reward claim already in progress.' };
     }
-    if (res.data) setRivalsState(res.data);
-
-    const claim = res.rewardClaim;
-    if (claim.xpEarned > 0 || claim.coinsEarned > 0) {
-      const outcomeForRpc: 'winner' | 'loser' | 'draw' =
-        claim.outcome === 'winner'
-          ? 'winner'
-          : claim.outcome === 'draw'
-          ? 'draw'
-          : 'loser';
-
-      if (isSupabaseConfigured()) {
-        const rpcRes = await claimRivalryBattleRewardSupabaseServer(battleId, outcomeForRpc);
-        if (rpcRes.ok && rpcRes.data?.profile) {
-          syncProfileWithCelebration(rpcRes.data.profile);
-        } else if (rpcRes.schemaMissing) {
-          // Fallback to existing permanent external reward RPC if battle migration hasn't been pushed yet
-          const fallbackSync = await syncExternalActivityRewardToSupabaseServer({
-            sourceType: 'community_challenge',
-            rewardKey: `rivalry_battle:${battleId}`,
-            xpAwarded: claim.xpEarned,
-            goldAwarded: claim.coinsEarned,
-            label: `1v1 Fitness Battle (${claim.outcome})`,
-          });
-          if (fallbackSync.ok && fallbackSync.data?.profile) {
-            syncProfileWithCelebration(fallbackSync.data.profile);
-          } else {
-            applyCentralRewardGrant(
-              `1v1 Fitness Battle (${claim.outcome})`,
-              claim.xpEarned,
-              claim.coinsEarned
-            );
-          }
-        }
-      } else {
-        applyCentralRewardGrant(
-          `1v1 Fitness Battle (${claim.outcome})`,
-          claim.xpEarned,
-          claim.coinsEarned
-        );
+    claimingLocksRef.current.add(lockKey);
+    try {
+      const res = await claimRivalryBattleRewardServer({ userId: uid, battleId });
+      if (!res.ok || !res.rewardClaim) {
+        return { success: false, error: res.error || 'Could not claim battle reward.' };
       }
-      if (claim.outcome === 'winner') sound.playVictory();
-      else sound.playQuestComplete();
+      if (res.data) setRivalsState(res.data);
+
+      const claim = res.rewardClaim;
+      if (claim.xpEarned > 0 || claim.coinsEarned > 0) {
+        const outcomeForRpc: 'winner' | 'loser' | 'draw' =
+          claim.outcome === 'winner'
+            ? 'winner'
+            : claim.outcome === 'draw'
+            ? 'draw'
+            : 'loser';
+
+        if (isSupabaseConfigured()) {
+          const rpcRes = await claimRivalryBattleRewardSupabaseServer(battleId, outcomeForRpc);
+          if (rpcRes.ok && rpcRes.data?.profile) {
+            syncProfileWithCelebration(rpcRes.data.profile);
+          } else if (rpcRes.schemaMissing) {
+            // Fallback to existing permanent external reward RPC if battle migration hasn't been pushed yet
+            const fallbackSync = await syncExternalActivityRewardToSupabaseServer({
+              sourceType: 'community_challenge',
+              rewardKey: `rivalry_battle:${battleId}`,
+              xpAwarded: claim.xpEarned,
+              goldAwarded: claim.coinsEarned,
+              label: `1v1 Fitness Battle (${claim.outcome})`,
+            });
+            if (fallbackSync.ok && fallbackSync.data?.profile) {
+              syncProfileWithCelebration(fallbackSync.data.profile);
+            } else {
+              applyCentralRewardGrant(
+                `1v1 Fitness Battle (${claim.outcome})`,
+                claim.xpEarned,
+                claim.coinsEarned
+              );
+            }
+          }
+        } else {
+          applyCentralRewardGrant(
+            `1v1 Fitness Battle (${claim.outcome})`,
+            claim.xpEarned,
+            claim.coinsEarned
+          );
+        }
+        if (claim.outcome === 'winner') sound.playVictory();
+        else sound.playQuestComplete();
+      }
+      return { success: true, rewardClaim: claim };
+    } finally {
+      claimingLocksRef.current.delete(lockKey);
     }
-    return { success: true, rewardClaim: claim };
   };
 
   const blockRivalUser = async (targetUserId: string, unblock: boolean = false) => {
@@ -8343,6 +8528,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const sendAiMentorMessage = async (message: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
+    const lockKey = `ai-mentor-msg:${uid}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'AI Mentor is processing your previous message.' };
+    }
+    claimingLocksRef.current.add(lockKey);
     setMentorLoading(true);
     setMentorError(null);
     try {
@@ -8360,6 +8550,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.recommendedQuests) setMentorQuests(res.recommendedQuests);
       return { success: true };
     } finally {
+      claimingLocksRef.current.delete(lockKey);
       setMentorLoading(false);
     }
   };
@@ -8367,6 +8558,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const requestMentorWeeklyAnalysis = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { success: false, error: 'Authentication required.' };
+    const lockKey = `ai-mentor-weekly:${uid}`;
+    if (claimingLocksRef.current.has(lockKey)) {
+      return { success: false, error: 'Weekly analysis is already running.' };
+    }
+    claimingLocksRef.current.add(lockKey);
     setMentorLoading(true);
     setMentorError(null);
     try {
@@ -8382,6 +8578,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setMentorWeeklyAnalysis(res.analysis);
       return { success: true };
     } finally {
+      claimingLocksRef.current.delete(lockKey);
       setMentorLoading(false);
     }
   };
@@ -8547,6 +8744,213 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       page,
       limit: 10,
     });
+  };
+
+  // --- ADVANCED FITNESS INTELLIGENCE SYSTEM ---
+  const refreshFitnessIntelligence = async (timeframe: FitnessTimeframeFilter = fitnessTimeframe) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    setFitnessTimeframe(timeframe);
+    setFitnessIntelLoading(true);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await fetchFitnessIntelligenceStateServer({ userId: uid, timeframe, timezone: tz });
+      if (res.ok && res.data) {
+        setFitnessIntelState(res.data);
+      }
+    } finally {
+      setFitnessIntelLoading(false);
+    }
+  };
+
+  const saveFitnessProfile = async (updates: Partial<FitnessProfile>) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await saveFitnessProfileServer({ userId: uid, updates });
+    if (res.ok && res.data) {
+      setFitnessIntelState(res.data);
+      sound.playClick();
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not save fitness profile.' };
+  };
+
+  const logStructuredWorkout = async (params: {
+    exerciseId: string;
+    exerciseName?: string;
+    sets: StructuredWorkoutSet[];
+    durationSeconds?: number;
+    distanceKm?: number;
+    restSeconds?: number;
+    rpe?: number | null;
+    notes?: string;
+    status?: StructuredWorkoutStatus;
+    performedAt?: string;
+  }) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const tz = user?.timezone || getUserTimezone();
+    const res = await logStructuredWorkoutServer({
+      userId: uid,
+      ...params,
+      timezone: tz,
+    });
+    if (res.ok && res.state) {
+      setFitnessIntelState(res.state);
+      if (!res.deduplicated) {
+        sound.playQuestComplete();
+        void refreshMuseumRecords({ page: 1 });
+      }
+      return {
+        success: true,
+        deduplicated: res.deduplicated,
+        newlyBrokenPrs: res.newlyBrokenPrs,
+        workout: res.workout,
+      };
+    }
+    return { success: false, error: res.error || 'Could not save structured workout.' };
+  };
+
+  const editStructuredWorkout = async (
+    workoutId: string,
+    patch: {
+      exerciseId?: string;
+      exerciseName?: string;
+      sets?: StructuredWorkoutSet[];
+      durationSeconds?: number;
+      distanceKm?: number;
+      restSeconds?: number;
+      rpe?: number | null;
+      notes?: string;
+      status?: StructuredWorkoutStatus;
+      performedAt?: string;
+      editReason?: string;
+    }
+  ) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const tz = user?.timezone || getUserTimezone();
+    const res = await editStructuredWorkoutServer({
+      userId: uid,
+      workoutId,
+      patch: { ...patch, timezone: tz },
+    });
+    if (res.ok && res.state) {
+      setFitnessIntelState(res.state);
+      sound.playClick();
+      void refreshMuseumRecords({ page: 1 });
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not edit workout.' };
+  };
+
+  const deleteStructuredWorkout = async (workoutId: string, reason?: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await deleteStructuredWorkoutServer({ userId: uid, workoutId, reason });
+    if (res.ok && res.state) {
+      setFitnessIntelState(res.state);
+      sound.playClick();
+      void refreshMuseumRecords({ page: 1 });
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not delete workout.' };
+  };
+
+  const fetchWorkoutAuditTrail = async (workoutId: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { ok: false, error: 'Authentication required.' };
+    return fetchWorkoutAuditTrailServer({ userId: uid, workoutId });
+  };
+
+  const generateFitnessTrainingPlan = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const tz = user?.timezone || getUserTimezone();
+    const res = await generateTrainingPlanServer({ userId: uid, timezone: tz });
+    if (res.ok && res.plan) {
+      setFitnessIntelState(prev => (prev ? { ...prev, activePlan: res.plan! } : prev));
+      await refreshFitnessIntelligence();
+      sound.playQuestComplete();
+      return { success: true, plan: res.plan };
+    }
+    return { success: false, error: res.error || 'Could not generate training plan.' };
+  };
+
+  const updatePlannedWorkoutSession = async (params: {
+    planId: string;
+    sessionId: string;
+    action: 'accept' | 'complete' | 'skip' | 'reschedule' | 'replace_exercise';
+    newDayIndex?: number;
+    slotId?: string;
+    newExerciseId?: string;
+  }) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await updatePlannedSessionServer({ userId: uid, ...params });
+    if (res.ok && res.plan) {
+      setFitnessIntelState(prev => (prev ? { ...prev, activePlan: res.plan! } : prev));
+      sound.playClick();
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not update planned session.' };
+  };
+
+  const requestMentorWorkoutRecommendation = async (focusHint?: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    setMentorLoading(true);
+    setMentorError(null);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await requestMentorWorkoutRecommendationServer({ userId: uid, focusHint, timezone: tz });
+      if (res.ok && res.recommendation) {
+        setMentorWorkoutRec(res.recommendation);
+        return { success: true };
+      }
+      setMentorError(res.error || 'Could not generate workout recommendation.');
+      return { success: false, error: res.error };
+    } finally {
+      setMentorLoading(false);
+    }
+  };
+
+  const requestMentorProgressAnalysis = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    setMentorLoading(true);
+    setMentorError(null);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await requestMentorProgressAnalysisServer({ userId: uid, timezone: tz });
+      if (res.ok && res.analysis) {
+        setMentorProgressAnalysis(res.analysis);
+        return { success: true };
+      }
+      setMentorError(res.error || 'Could not analyze fitness progress.');
+      return { success: false, error: res.error };
+    } finally {
+      setMentorLoading(false);
+    }
+  };
+
+  const requestMentorDailyGuidance = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    setMentorLoading(true);
+    setMentorError(null);
+    try {
+      const tz = user?.timezone || getUserTimezone();
+      const res = await requestMentorDailyGuidanceServer({ userId: uid, timezone: tz });
+      if (res.ok && res.guidance) {
+        setMentorDailyGuidance(res.guidance);
+        return { success: true };
+      }
+      setMentorError(res.error || 'Could not load daily guidance.');
+      return { success: false, error: res.error };
+    } finally {
+      setMentorLoading(false);
+    }
   };
 
   // --- POLISH 2.0 PHASE 1: ADVANCED PLAYER IDENTITY ---
@@ -9925,6 +10329,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshMuseumRecords,
         reconcileMuseum,
         inspectPlayerMuseumRecords,
+        fitnessIntelState,
+        fitnessIntelLoading,
+        fitnessTimeframe,
+        mentorWorkoutRec,
+        mentorProgressAnalysis,
+        mentorDailyGuidance,
+        refreshFitnessIntelligence,
+        saveFitnessProfile,
+        logStructuredWorkout,
+        editStructuredWorkout,
+        deleteStructuredWorkout,
+        fetchWorkoutAuditTrail,
+        generateFitnessTrainingPlan,
+        updatePlannedWorkoutSession,
+        requestMentorWorkoutRecommendation,
+        requestMentorProgressAnalysis,
+        requestMentorDailyGuidance,
         dynamicDailyQuests,
         dynamicQuestHistory,
         aiMentorMemory,
