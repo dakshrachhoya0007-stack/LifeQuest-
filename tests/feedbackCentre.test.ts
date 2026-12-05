@@ -495,3 +495,384 @@ test('Feedback Centre free mode: disables email by default without SMTP/Resend a
     }
   });
 });
+
+test('Feedback Centre audit checks: Pending/Reviewing/Resolved lifecycle, subject/message aliases, private adminNotes, and guest isolation', async () => {
+  await withLocalAuthEnv(async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-audit-feedback-'));
+    const prevAdminKey = process.env.LIFEQUEST_ADMIN_KEY;
+    process.env.LIFEQUEST_ADMIN_KEY = 'audit-admin-secret';
+
+    const feedbackService = createFeedbackService(tmpDir);
+    const srv = await startTempServer(app => {
+      feedbackService.registerRoutes(app);
+    });
+
+    try {
+      const playerHeaders = {
+        'Content-Type': 'application/json',
+        'x-lifequest-user-id': 'audit-player-1',
+      };
+      const otherHeaders = {
+        'Content-Type': 'application/json',
+        'x-lifequest-user-id': 'audit-player-2',
+      };
+      const adminHeaders = {
+        'Content-Type': 'application/json',
+        'x-lifequest-admin-key': 'audit-admin-secret',
+      };
+
+      // 1. Authenticated submit using subject/message aliases and status: Pending
+      const authSubmit = await fetch(`${srv.baseUrl}/api/feedback/submit`, {
+        method: 'POST',
+        headers: playerHeaders,
+        body: JSON.stringify({
+          category: 'Gameplay Feedback',
+          subject: 'Floor 3 elite stagger pacing',
+          message: 'Stagger window recovers slightly too quickly after heavy parry.',
+          status: 'Pending',
+          username: 'Valkyrie',
+        }),
+      });
+      assert.equal(authSubmit.status, 201);
+      const authJson = await authSubmit.json();
+      assert.equal(authJson.success, true);
+      assert.equal(authJson.report.status, 'Pending');
+      assert.equal(authJson.report.userId, 'audit-player-1');
+      assert.equal(authJson.report.title, 'Floor 3 elite stagger pacing');
+      assert.ok(authJson.report.id);
+      assert.ok(authJson.report.createdAt);
+
+      // 2. Admin moves Pending -> Reviewing -> Resolved and stores private adminNotes
+      const reviewingRes = await fetch(`${srv.baseUrl}/api/feedback/admin/update`, {
+        method: 'PATCH',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          reportId: authJson.report.id,
+          status: 'Reviewing',
+          adminNotes: 'INTERNAL TRIAGE SECRET: adjust stagger ms from 450 to 650.',
+        }),
+      }).then(r => r.json());
+      assert.equal(reviewingRes.success, true);
+      assert.equal(reviewingRes.report.status, 'Reviewing');
+      assert.equal(
+        reviewingRes.report.adminNotes,
+        'INTERNAL TRIAGE SECRET: adjust stagger ms from 450 to 650.'
+      );
+
+      const resolvedRes = await fetch(`${srv.baseUrl}/api/feedback/admin/update`, {
+        method: 'PATCH',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          reportId: authJson.report.id,
+          status: 'Resolved',
+        }),
+      }).then(r => r.json());
+      assert.equal(resolvedRes.success, true);
+      assert.equal(resolvedRes.report.status, 'Resolved');
+      assert.ok(resolvedRes.report.resolvedAt);
+
+      // Player cannot see adminNotes on own ticket
+      const myRes = await fetch(`${srv.baseUrl}/api/feedback/my`, {
+        headers: playerHeaders,
+      }).then(r => r.json());
+      assert.equal(myRes.reports.length, 1);
+      assert.equal(myRes.reports[0].adminNotes, null);
+      assert.ok(!JSON.stringify(myRes).includes('INTERNAL TRIAGE SECRET'));
+
+      // 3. Optional unauthenticated guest submission persists with userId: null
+      const guestSubmit = await fetch(`${srv.baseUrl}/api/feedback/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: 'UI/UX Feedback',
+          subject: 'Mobile menu contrast adjustment',
+          message: 'Gold borders look great; sidebar text could be brighter on OLED screens.',
+          status: 'Pending',
+        }),
+      });
+      assert.equal(guestSubmit.status, 201);
+      const guestJson = await guestSubmit.json();
+      assert.equal(guestJson.success, true);
+      assert.equal(guestJson.report.userId, null);
+      assert.equal(guestJson.report.status, 'Pending');
+
+      // 4. Unauthorized users cannot read guest or other users' submissions
+      const unauthRead = await fetch(`${srv.baseUrl}/api/feedback/my`);
+      assert.equal(unauthRead.status, 401);
+
+      const otherRead = await fetch(`${srv.baseUrl}/api/feedback/my`, {
+        headers: otherHeaders,
+      }).then(r => r.json());
+      assert.equal(otherRead.reports.length, 0);
+
+      // 5. Admin dashboard sees both authenticated and guest submissions + persisted adminNotes
+      const adminList = await fetch(`${srv.baseUrl}/api/feedback/admin/list`, {
+        headers: adminHeaders,
+      }).then(r => r.json());
+      assert.equal(adminList.reports.length, 2);
+      const adminAuthReport = adminList.reports.find((r: any) => r.id === authJson.report.id);
+      const adminGuestReport = adminList.reports.find((r: any) => r.id === guestJson.report.id);
+      assert.ok(adminAuthReport);
+      assert.equal(
+        adminAuthReport.adminNotes,
+        'INTERNAL TRIAGE SECRET: adjust stagger ms from 450 to 650.'
+      );
+      assert.ok(adminGuestReport);
+      assert.equal(adminGuestReport.userId, null);
+    } finally {
+      if (prevAdminKey === undefined) delete process.env.LIFEQUEST_ADMIN_KEY;
+      else process.env.LIFEQUEST_ADMIN_KEY = prevAdminKey;
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+test('Feedback Centre Supabase mode: persists directly to Supabase feedback_submissions and fails honestly on DB error', async () => {
+  const prevUrl = process.env.VITE_SUPABASE_URL;
+  const prevKey = process.env.VITE_SUPABASE_ANON_KEY;
+  const prevSrvUrl = process.env.SUPABASE_URL;
+  const prevSrvKey = process.env.SUPABASE_ANON_KEY;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-sb-feedback-'));
+
+  const dbRows: any[] = [];
+  let seq = 1001;
+  let simulateDbFailure = false;
+
+  const mockSupabaseSrv = await startTempServer(app => {
+    app.get('/auth/v1/user', (req, res) => {
+      const authHeader = String(req.headers.authorization || '');
+      const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+      if (token === 'token-player-1') {
+        res.json({
+          id: '11111111-1111-4111-8111-111111111111',
+          email: 'player1@lifequest.test',
+          app_metadata: { role: 'player' },
+        });
+        return;
+      }
+      if (token === 'token-admin-1') {
+        res.json({
+          id: '22222222-2222-4222-8222-222222222222',
+          email: 'admin@lifequest.test',
+          app_metadata: { role: 'super_admin' },
+        });
+        return;
+      }
+      res.status(401).json({ message: 'Invalid JWT' });
+    });
+
+    app.post('/rest/v1/feedback_submissions', (req, res) => {
+      if (simulateDbFailure) {
+        res.status(500).json({ message: 'Simulated database outage' });
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const row = {
+        id: `33333333-3333-4333-8333-${String(seq).padStart(12, '0')}`,
+        ticket_number: `LQ-2026-${seq++}`,
+        user_id: req.body.user_id ?? null,
+        username: req.body.username ?? null,
+        submission_type: req.body.submission_type || 'bug_report',
+        category: req.body.category,
+        priority: req.body.priority || 'Medium',
+        title: req.body.title,
+        description: req.body.description,
+        reproduction_steps: req.body.reproduction_steps ?? null,
+        expected_behavior: req.body.expected_behavior ?? null,
+        actual_behavior: req.body.actual_behavior ?? null,
+        device_info: req.body.device_info ?? {},
+        status: req.body.status || 'Pending',
+        admin_notes: null,
+        is_public_approved: false,
+        public_approved_at: null,
+        duplicate_of_id: null,
+        resolved_at: null,
+        email_status: 'disabled',
+        email_error: null,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      dbRows.unshift(row);
+      res.status(201).json([row]);
+    });
+
+    app.get('/rest/v1/feedback_submissions', (req, res) => {
+      const userFilter = String(req.query.user_id || '').replace(/^eq\./, '');
+      const matching = userFilter ? dbRows.filter(r => r.user_id === userFilter) : [];
+      res.json(matching);
+    });
+
+    app.post('/rest/v1/rpc/rpc_submit_feedback_submission', (req, res) => {
+      if (simulateDbFailure) {
+        res.status(500).json({ message: 'Simulated RPC outage' });
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const row = {
+        id: `44444444-4444-4444-8444-${String(seq).padStart(12, '0')}`,
+        ticket_number: `LQ-2026-${seq++}`,
+        user_id: null,
+        username: req.body.p_username ?? null,
+        submission_type: req.body.p_submission_type || 'general_feedback',
+        category: req.body.p_category,
+        priority: req.body.p_priority || 'Medium',
+        title: req.body.p_title,
+        description: req.body.p_description,
+        status: 'Pending',
+        is_public_approved: false,
+        email_status: 'disabled',
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      dbRows.unshift(row);
+      res.json({ success: true, report: row });
+    });
+
+    app.post('/rest/v1/rpc/rpc_list_admin_feedback_submissions', (req, res) => {
+      const authHeader = String(req.headers.authorization || '');
+      if (!authHeader.includes('token-admin-1')) {
+        res.status(403).json({ message: 'Forbidden' });
+        return;
+      }
+      res.json(dbRows);
+    });
+
+    app.post('/rest/v1/rpc/rpc_get_feedback_admin_stats', (_req, res) => {
+      res.json({
+        totalSubmissions: dbRows.length,
+        openBugs: dbRows.filter(r => r.status === 'Pending' || r.status === 'Reviewing').length,
+        criticalBugs: 0,
+        pendingFeatureRequests: 0,
+        resolvedReports: dbRows.filter(r => r.status === 'Resolved').length,
+        avgResolutionHours: null,
+      });
+    });
+
+    app.post('/rest/v1/rpc/rpc_admin_update_feedback_submission', (req, res) => {
+      const target = dbRows.find(r => r.id === req.body.p_report_id);
+      if (!target) {
+        res.status(404).json({ success: false, error: 'Not found' });
+        return;
+      }
+      if (req.body.p_status) target.status = req.body.p_status;
+      if (req.body.p_update_admin_notes) target.admin_notes = req.body.p_admin_notes;
+      target.updated_at = new Date().toISOString();
+      res.json({ success: true, report: target });
+    });
+  });
+
+  process.env.VITE_SUPABASE_URL = mockSupabaseSrv.baseUrl;
+  process.env.VITE_SUPABASE_ANON_KEY = 'mock-anon-key-with-sufficient-length';
+  process.env.SUPABASE_URL = mockSupabaseSrv.baseUrl;
+  process.env.SUPABASE_ANON_KEY = 'mock-anon-key-with-sufficient-length';
+
+  const feedbackService = createFeedbackService(tmpDir);
+  const srv = await startTempServer(app => {
+    feedbackService.registerRoutes(app);
+  });
+
+  try {
+    // 1. Authenticated submit routes straight to Supabase feedback_submissions
+    const authRes = await fetch(`${srv.baseUrl}/api/feedback/submit`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer token-player-1',
+      },
+      body: JSON.stringify({
+        category: 'Bug Report',
+        subject: 'Quest tracker sync check',
+        message: 'Testing direct persistence into Supabase feedback_submissions table.',
+        status: 'Pending',
+        username: 'Aria',
+      }),
+    });
+    assert.equal(authRes.status, 201);
+    const authJson = await authRes.json();
+    assert.equal(authJson.storageBackend, 'supabase');
+    assert.equal(authJson.report.status, 'Pending');
+    assert.equal(dbRows.length, 1);
+    assert.equal(fs.existsSync(path.join(tmpDir, '.lifequest_feedback.json')), false);
+
+    // 2. Unauthenticated guest submit routes through rpc_submit_feedback_submission
+    const guestRes = await fetch(`${srv.baseUrl}/api/feedback/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: 'Other',
+        subject: 'Guest feedback submission',
+        message: 'Submitting feedback without being authenticated stores user_id as null.',
+        status: 'Pending',
+      }),
+    });
+    assert.equal(guestRes.status, 201);
+    const guestJson = await guestRes.json();
+    assert.equal(guestJson.storageBackend, 'supabase');
+    assert.equal(guestJson.report.userId, null);
+    assert.equal(dbRows.length, 2);
+
+    // 3. Ordinary player is denied admin dashboard
+    const playerAdminAttempt = await fetch(`${srv.baseUrl}/api/feedback/admin/list`, {
+      headers: { Authorization: 'Bearer token-player-1' },
+    });
+    assert.equal(playerAdminAttempt.status, 403);
+
+    // 4. Super admin reads submissions from Supabase and updates status -> Resolved + admin_notes
+    const adminList = await fetch(`${srv.baseUrl}/api/feedback/admin/list`, {
+      headers: { Authorization: 'Bearer token-admin-1' },
+    }).then(r => r.json());
+    assert.equal(adminList.success, true);
+    assert.equal(adminList.reports.length, 2);
+
+    const updateRes = await fetch(`${srv.baseUrl}/api/feedback/admin/update`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer token-admin-1',
+      },
+      body: JSON.stringify({
+        reportId: authJson.report.id,
+        status: 'Resolved',
+        adminNotes: 'Verified fix in Supabase feedback_submissions',
+      }),
+    }).then(r => r.json());
+    assert.equal(updateRes.success, true);
+    assert.equal(updateRes.report.status, 'Resolved');
+    assert.equal(updateRes.report.adminNotes, 'Verified fix in Supabase feedback_submissions');
+
+    // 5. Simulated DB failure returns explicit error and NEVER pretends success or falls back to local JSON
+    simulateDbFailure = true;
+    const failedRes = await fetch(`${srv.baseUrl}/api/feedback/submit`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer token-player-1',
+      },
+      body: JSON.stringify({
+        category: 'Bug Report',
+        subject: 'Should fail honestly',
+        message: 'When database insert fails, user must see an error instead of fake confirmation.',
+        status: 'Pending',
+      }),
+    });
+    assert.equal(failedRes.ok, false);
+    const failedJson = await failedRes.json();
+    assert.equal(failedJson.success, false);
+    assert.ok(failedJson.error);
+    assert.equal(fs.existsSync(path.join(tmpDir, '.lifequest_feedback.json')), false);
+  } finally {
+    if (prevUrl === undefined) delete process.env.VITE_SUPABASE_URL;
+    else process.env.VITE_SUPABASE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.VITE_SUPABASE_ANON_KEY;
+    else process.env.VITE_SUPABASE_ANON_KEY = prevKey;
+    if (prevSrvUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prevSrvUrl;
+    if (prevSrvKey === undefined) delete process.env.SUPABASE_ANON_KEY;
+    else process.env.SUPABASE_ANON_KEY = prevSrvKey;
+    await srv.close();
+    await mockSupabaseSrv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+

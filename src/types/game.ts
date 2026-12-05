@@ -120,6 +120,7 @@ export interface UserAccount {
   legendEmblem?: string | null;
   legendAchievementId?: string | null;
   nitroProfile?: NitroProfileConfig;
+  appRole?: string | null;
 }
 
 export interface ExerciseCounterEntry {
@@ -3474,10 +3475,12 @@ export type FeedbackCategory =
 export type FeedbackPriority = 'Low' | 'Medium' | 'High' | 'Critical';
 
 export type FeedbackReportStatus =
+  | 'Pending'
+  | 'Reviewing'
+  | 'Resolved'
   | 'Submitted'
   | 'Under Review'
   | 'In Progress'
-  | 'Resolved'
   | 'Closed'
   | 'Rejected';
 
@@ -3503,7 +3506,7 @@ export interface FeedbackReplyRecord {
 export interface FeedbackReportRecord {
   id: string;
   ticketNumber: string;
-  userId: string;
+  userId: string | null;
   username?: string | null;
   userEmail?: string | null;
   submissionType: FeedbackSubmissionType;
@@ -3522,6 +3525,9 @@ export interface FeedbackReportRecord {
   attachmentSizeBytes?: number | null;
   status: FeedbackReportStatus;
   adminNotes?: string | null;
+  adminResponse?: string | null;
+  adminRespondedAt?: string | null;
+  adminResponderId?: string | null;
   isPublicApproved: boolean;
   publicApprovedAt?: string | null;
   duplicateOfId?: string | null;
@@ -3955,6 +3961,139 @@ export interface MentorDailyGuidancePayload {
   safetyNote: string;
   aiMeta: FitnessAiStatusMeta;
 }
+
+// --- SUPERADMIN COMMAND CENTRE ---
+
+export type SuperadminAccountStatus = 'active' | 'flagged' | 'suspended';
+
+export interface SuperadminOverviewMetrics {
+  totalUsers: number | null;
+  activeUsers7d: number | null;
+  feedbackTotal: number | null;
+  feedbackPending: number | null;
+  feedbackReviewing: number | null;
+  feedbackResolved: number | null;
+  feedbackRejected: number | null;
+  auditEventsTotal: number | null;
+  errorEvents24h: number | null;
+  failedFeedbackCount: number | null;
+}
+
+export interface SuperadminOverviewPayload {
+  metrics: SuperadminOverviewMetrics;
+  recentFeedback: Array<{
+    id: string;
+    ticket_number: string;
+    user_id: string | null;
+    username: string | null;
+    category: string;
+    priority: string;
+    title: string;
+    status: string;
+    created_at: string;
+  }>;
+  recentAuditLogs: SuperadminAuditLogEntry[];
+}
+
+export interface SuperadminUserRecord {
+  id: string;
+  username: string;
+  email?: string | null;
+  characterClass: string;
+  level: number;
+  totalXp: number;
+  aetherRank: string;
+  currentStreak: number;
+  totalWorkoutsCompleted: number;
+  accountStatus: SuperadminAccountStatus;
+  moderationNote?: string | null;
+  isOnboarded: boolean;
+  feedbackCount: number;
+  appRole?: string | null;
+  lastActiveAt?: string | null;
+  createdAt: string;
+}
+
+export interface SuperadminAnalyticsBreakdownItem {
+  label: string;
+  count: number;
+}
+
+export interface SuperadminAnalyticsDailyPoint {
+  day: string;
+  feedbackCount: number;
+  newUsers: number;
+}
+
+export interface SuperadminAnalyticsPayload {
+  totalFeedback: number;
+  resolvedFeedback: number;
+  resolutionRatePct: number;
+  avgResolutionHours: number | null;
+  byStatus: SuperadminAnalyticsBreakdownItem[];
+  byCategory: SuperadminAnalyticsBreakdownItem[];
+  byPriority: SuperadminAnalyticsBreakdownItem[];
+  dailyActivity: SuperadminAnalyticsDailyPoint[];
+}
+
+export interface SuperadminAuditLogEntry {
+  id: string;
+  adminId: string;
+  adminEmail?: string | null;
+  action: string;
+  targetTable?: string | null;
+  targetId?: string | null;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface SuperadminSystemHealthPayload {
+  checkedAt: string;
+  server: {
+    status: 'healthy' | 'degraded';
+    uptimeSeconds: number | null;
+    nodeVersion: string | null;
+    supabaseConfigured: boolean;
+  };
+  database: {
+    status: 'connected' | 'unavailable';
+    latencyMs: number | null;
+    error?: string;
+    errorCount24h: number | null;
+    failedFeedbackSubmissions: Array<{
+      id: string;
+      ticket_number: string;
+      title: string;
+      email_status: string;
+      email_error: string | null;
+      created_at: string;
+    }>;
+    recentErrorEvents: Array<{
+      id: string;
+      source: string;
+      severity: string;
+      message: string;
+      context: Record<string, unknown>;
+      user_id: string | null;
+      created_at: string;
+    }>;
+  };
+  aiProvider: {
+    provider: string;
+    configured: boolean;
+    status: 'configured' | 'missing' | 'unavailable';
+  };
+  runtimeBufferErrors: Array<{
+    id: string;
+    source: string;
+    severity: string;
+    message: string;
+    context: Record<string, unknown>;
+    userId?: string | null;
+    createdAt: string;
+  }>;
+}
+
 
 
 

@@ -124,7 +124,12 @@ export const FeedbackCenterView: React.FC = () => {
   };
 
   const openCount = myReports.filter(
-    r => r.status === 'Submitted' || r.status === 'Under Review' || r.status === 'In Progress'
+    r =>
+      r.status === 'Pending' ||
+      r.status === 'Reviewing' ||
+      r.status === 'Submitted' ||
+      r.status === 'Under Review' ||
+      r.status === 'In Progress'
   ).length;
   const resolvedCount = myReports.filter(
     r => r.status === 'Resolved' || r.status === 'Closed'

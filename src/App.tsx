@@ -32,6 +32,7 @@ import { CommunityEventsView } from './components/Events/CommunityEventsView';
 import { RecordsMuseumView } from './components/Museum/RecordsMuseumView';
 import { NotificationCenterView } from './components/Notifications/NotificationCenterView';
 import { FeedbackCenterView } from './components/Feedback/FeedbackCenterView';
+import { SuperadminCommandCentre } from './components/Superadmin/SuperadminCommandCentre';
 import {
   AetheriaAtmosphericBackdrop,
   CyberRouteProgressBar,
@@ -46,6 +47,7 @@ const MainAppContent: React.FC = () => {
     isAuthLoading,
     isAuthenticated,
     activeTab,
+    setActiveTab,
     progressionSubTab,
     socialSubTab,
     characterSubTab,
@@ -107,6 +109,47 @@ const MainAppContent: React.FC = () => {
           </div>
         </div>
       </div>
+    );
+  }
+
+  const normalizedPath =
+    typeof window !== 'undefined'
+      ? window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+      : '/';
+  const isSuperadminRoute = normalizedPath === '/superadmin' || activeTab === 'superadmin';
+
+  // Strict /superadmin route handling (works before login/onboarding gates without exposing game or admin data)
+  if (isSuperadminRoute) {
+    return (
+      <>
+        <SuperadminCommandCentre
+          onExitToGame={() => {
+            if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+              window.history.pushState(null, '', '/');
+            }
+            if (isAuthenticated && user) {
+              setActiveTab('dashboard');
+            } else {
+              window.location.assign('/');
+            }
+          }}
+          onRequireSignIn={() => setShowAuthModal(true, 'login')}
+        />
+        <AuthModal
+          isOpen={showAuthModal}
+          initialMode={authMode}
+          canClose={true}
+          onClose={() => setShowAuthModal(false)}
+          onSuccessRegister={() => {}}
+        />
+        {import.meta.env.DEV && showSupabaseConfigModal && (
+          <SupabaseConfigModal
+            isOpen={showSupabaseConfigModal}
+            onClose={() => setShowSupabaseConfigModal(false)}
+            onConfigUpdated={recheckAuthSession}
+          />
+        )}
+      </>
     );
   }
 

@@ -61,6 +61,8 @@ export interface Database {
           auto_away_minutes: number;
           privacy_settings: Json;
           legacy_migrated: boolean;
+          account_status: string;
+          moderation_note: string | null;
           last_active_at: string;
           created_at: string;
           updated_at: string;
@@ -602,6 +604,169 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
+      feedback_submissions: {
+        Row: {
+          id: string;
+          ticket_number: string;
+          user_id: string | null;
+          username: string | null;
+          submission_type: string;
+          category: string;
+          priority: string;
+          title: string;
+          description: string;
+          reproduction_steps: string | null;
+          expected_behavior: string | null;
+          actual_behavior: string | null;
+          device_info: Json;
+          attachment_path: string | null;
+          attachment_name: string | null;
+          attachment_mime: string | null;
+          attachment_size_bytes: number | null;
+          status: string;
+          admin_notes: string | null;
+          admin_response: string | null;
+          admin_responded_at: string | null;
+          admin_responder_id: string | null;
+          is_public_approved: boolean;
+          public_approved_at: string | null;
+          duplicate_of_id: string | null;
+          resolved_at: string | null;
+          email_status: string;
+          email_error: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          username?: string | null;
+          submission_type?: string;
+          category: string;
+          priority?: string;
+          title: string;
+          description: string;
+          reproduction_steps?: string | null;
+          expected_behavior?: string | null;
+          actual_behavior?: string | null;
+          device_info?: Json;
+          attachment_path?: string | null;
+          attachment_name?: string | null;
+          attachment_mime?: string | null;
+          attachment_size_bytes?: number | null;
+          status?: string;
+          is_public_approved?: boolean;
+          duplicate_of_id?: string | null;
+          email_status?: string;
+        };
+        Update: {
+          status?: string;
+          priority?: string;
+          is_public_approved?: boolean;
+          duplicate_of_id?: string | null;
+          admin_notes?: string | null;
+          admin_response?: string | null;
+          admin_responded_at?: string | null;
+          admin_responder_id?: string | null;
+        };
+        Relationships: [];
+      };
+      superadmin_audit_logs: {
+        Row: {
+          id: string;
+          admin_id: string;
+          admin_email: string | null;
+          action: string;
+          target_table: string | null;
+          target_id: string | null;
+          details: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          admin_id: string;
+          admin_email?: string | null;
+          action: string;
+          target_table?: string | null;
+          target_id?: string | null;
+          details?: Json;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      system_error_events: {
+        Row: {
+          id: string;
+          source: string;
+          severity: string;
+          message: string;
+          context: Json;
+          user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          source: string;
+          severity?: string;
+          message: string;
+          context?: Json;
+          user_id?: string | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      feedback_replies: {
+        Row: {
+          id: string;
+          submission_id: string;
+          sender_id: string;
+          sender_role: string;
+          message: string;
+          is_internal: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          submission_id: string;
+          sender_id: string;
+          sender_role?: string;
+          message: string;
+          is_internal?: boolean;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      feedback_votes: {
+        Row: {
+          id: string;
+          suggestion_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          suggestion_id: string;
+          user_id: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      feedback_notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          submission_id: string;
+          event_key: string;
+          message: string;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: never;
+        Update: {
+          is_read?: boolean;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       champion_public_profiles: {
@@ -1014,6 +1179,113 @@ export interface Database {
       };
       rpc_update_privacy_settings: {
         Args: { p_privacy_settings: Json };
+        Returns: Json;
+      };
+      rpc_check_is_feedback_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      rpc_submit_feedback_submission: {
+        Args: {
+          p_category: string;
+          p_title: string;
+          p_description: string;
+          p_priority?: string;
+          p_submission_type?: string | null;
+          p_username?: string | null;
+          p_reproduction_steps?: string | null;
+          p_expected_behavior?: string | null;
+          p_actual_behavior?: string | null;
+          p_device_info?: Json;
+        };
+        Returns: Json;
+      };
+      rpc_list_admin_feedback_submissions: {
+        Args: Record<string, never>;
+        Returns: Json[];
+      };
+      rpc_get_feedback_admin_stats: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_admin_update_feedback_submission: {
+        Args: {
+          p_report_id: string;
+          p_status?: string | null;
+          p_priority?: string | null;
+          p_is_public_approved?: boolean | null;
+          p_duplicate_of?: string | null;
+          p_clear_duplicate?: boolean;
+          p_admin_notes?: string | null;
+          p_update_admin_notes?: boolean;
+        };
+        Returns: Json;
+      };
+      rpc_mark_admin_feedback_notifications_read: {
+        Args: { p_notification_id?: string | null };
+        Returns: number;
+      };
+      rpc_list_public_feature_suggestions: {
+        Args: Record<string, never>;
+        Returns: Json[];
+      };
+      rpc_superadmin_check: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      rpc_superadmin_get_overview: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_superadmin_list_feedback: {
+        Args: {
+          p_status?: string | null;
+          p_category?: string | null;
+          p_search?: string | null;
+          p_sort_dir?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_update_feedback: {
+        Args: {
+          p_report_id: string;
+          p_status?: string | null;
+          p_admin_response?: string | null;
+          p_admin_notes?: string | null;
+          p_priority?: string | null;
+          p_is_public_approved?: boolean | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_list_users: {
+        Args: {
+          p_search?: string | null;
+          p_limit?: number | null;
+          p_offset?: number | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_update_user_status: {
+        Args: {
+          p_target_user_id: string;
+          p_account_status: string;
+          p_reason?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_get_analytics: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_superadmin_get_system_health: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_superadmin_list_audit_logs: {
+        Args: {
+          p_action?: string | null;
+          p_limit?: number | null;
+        };
         Returns: Json;
       };
     };

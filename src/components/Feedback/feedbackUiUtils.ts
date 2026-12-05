@@ -4,6 +4,12 @@ import type {
   FeedbackReportStatus,
 } from '../../types/game';
 
+export const PENDING_STATUS_FLOW_ORDER: readonly FeedbackReportStatus[] = [
+  'Pending',
+  'Reviewing',
+  'Resolved',
+];
+
 export const STATUS_FLOW_ORDER: readonly FeedbackReportStatus[] = [
   'Submitted',
   'Under Review',
@@ -49,6 +55,18 @@ export const STATUS_STYLE_MAP: Record<
   FeedbackReportStatus,
   { text: string; bg: string; border: string; dot: string }
 > = {
+  Pending: {
+    text: 'text-[#C4A8FF]',
+    bg: 'bg-[#6638B8]/25',
+    border: 'border-[#A875FF]/45',
+    dot: 'bg-[#A875FF]',
+  },
+  Reviewing: {
+    text: 'text-[#89C2FF]',
+    bg: 'bg-[#2B4C8C]/30',
+    border: 'border-[#65A9FF]/45',
+    dot: 'bg-[#65A9FF]',
+  },
   Submitted: {
     text: 'text-[#C4A8FF]',
     bg: 'bg-[#6638B8]/25',

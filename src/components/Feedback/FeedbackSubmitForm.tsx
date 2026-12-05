@@ -140,6 +140,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
         username,
         category,
         priority,
+        status: 'Pending',
         title: cleanTitle,
         description: cleanDesc,
         reproductionSteps: reproductionSteps.trim() || null,
@@ -203,7 +204,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Title</div>
+            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Subject</div>
             <div className="mt-1 font-semibold text-[#F6F1FF]">{confirmedReport.title}</div>
           </div>
           <div>
@@ -213,8 +214,11 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Reference ID</div>
+            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Submission ID</div>
             <div className="mt-1 font-mono text-[#FFD978] tabular-nums">{confirmedReport.ticketNumber}</div>
+            <div className="mt-0.5 font-mono text-[10px] text-[#8E7FB0] truncate" title={confirmedReport.id}>
+              {confirmedReport.id}
+            </div>
           </div>
         </div>
 
@@ -291,7 +295,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
               htmlFor="feedback-title"
               className="text-xs font-bold uppercase tracking-wider text-[#D8CCF2]"
             >
-              Title <span className="text-[#E7B94F]">*</span>
+              Subject <span className="text-[#E7B94F]">*</span>
             </label>
             <span className="font-mono text-[10px] text-[#8E7FB0] tabular-nums">
               {title.trim().length} / 140
@@ -342,7 +346,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
             htmlFor="feedback-description"
             className="text-xs font-bold uppercase tracking-wider text-[#D8CCF2]"
           >
-            Detailed Description <span className="text-[#E7B94F]">*</span>
+            Message <span className="text-[#E7B94F]">*</span>
           </label>
           <span className="font-mono text-[10px] text-[#8E7FB0] tabular-nums">
             {description.trim().length} / 4000
@@ -543,7 +547,16 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#492D7A]/40 pt-4">
         <span className="text-[11px] text-[#8E7FB0]">
-          Submitted securely as <span className="text-[#E8DEFF] font-semibold">{username || userId || 'Champion'}</span>
+          {userId ? (
+            <>
+              Submitted securely as{' '}
+              <span className="text-[#E8DEFF] font-semibold">{username || userId}</span>
+            </>
+          ) : (
+            <>
+              Submitting as <span className="text-[#E8DEFF] font-semibold">Guest</span> (User ID optional · sign in to track updates)
+            </>
+          )}
         </span>
         <button
           type="submit"

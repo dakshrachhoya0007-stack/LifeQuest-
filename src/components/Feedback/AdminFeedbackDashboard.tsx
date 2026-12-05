@@ -8,7 +8,9 @@ import {
   Globe,
   Lock,
   MessageSquare,
+  RefreshCw,
   RotateCcw,
+  Save,
   Search,
   Send,
   ShieldCheck,
@@ -69,6 +71,7 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [duplicateDraft, setDuplicateDraft] = useState('');
+  const [adminNotesDraft, setAdminNotesDraft] = useState('');
   const [replyMode, setReplyMode] = useState<'public' | 'internal'>('public');
   const [replyText, setReplyText] = useState('');
   const [showAlertsDrawer, setShowAlertsDrawer] = useState(false);
@@ -119,7 +122,8 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
 
   useEffect(() => {
     setDuplicateDraft(activeReport?.duplicateOfTicketNumber || '');
-  }, [activeReport?.id, activeReport?.duplicateOfTicketNumber]);
+    setAdminNotesDraft(activeReport?.adminNotes || '');
+  }, [activeReport?.id, activeReport?.duplicateOfTicketNumber, activeReport?.adminNotes]);
 
   const applyUpdatedReport = (
     updated: FeedbackReportRecord,
@@ -135,6 +139,7 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
     priority?: FeedbackPriority;
     isPublicApproved?: boolean;
     duplicateOfId?: string | null;
+    adminNotes?: string | null;
   }) => {
     if (!activeReport || busyAction) return;
     setBusyAction(true);
@@ -378,6 +383,16 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={() => void loadAdminData()}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#6638B8]/50 bg-[#1B1233] px-3 py-2 text-xs font-semibold text-[#E8DEFF] hover:border-[#E7B94F]/60 hover:text-[#FFD978] disabled:opacity-50 transition cursor-pointer"
+          title="Refresh submissions from database"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {loading ? (
@@ -418,7 +433,7 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
                   </div>
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[#9A8BB8]">
                     <span className="truncate">
-                      {r.username || r.userId} · {r.category}
+                      {r.username || r.userId || 'Guest'} · {r.category}
                     </span>
                     <span className={`font-semibold shrink-0 ${pr.text}`}>
                       {r.priority}
@@ -440,17 +455,22 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
                       {activeReport.ticketNumber}
                     </span>
                     <span className="text-[#6D5F8A]" aria-hidden="true">·</span>
+                    <span className="font-mono text-[10px] text-[#8E7FB0]" title="Unique Database Record ID">
+                      ID: {activeReport.id}
+                    </span>
+                    <span className="text-[#6D5F8A]" aria-hidden="true">·</span>
                     <span className="text-[#D6B8FF] font-semibold">{activeReport.category}</span>
                     <span className="text-[#6D5F8A]" aria-hidden="true">·</span>
                     <span className="text-[#C4B7E0]">
-                      Player: {activeReport.username || activeReport.userId}
+                      Submitter: {activeReport.username || activeReport.userId || 'Guest (unauthenticated)'}
+                      {activeReport.username && activeReport.userId ? ` (${activeReport.userId})` : ''}
                     </span>
                   </div>
                   <h3 className="font-['Cinzel'] text-lg font-black text-white">
                     {activeReport.title}
                   </h3>
                   <div className="text-[11px] font-mono text-[#8E7FB0] tabular-nums">
-                    Created {formatFeedbackTimestamp(activeReport.createdAt)} · Updated{' '}
+                    Submitted {formatFeedbackTimestamp(activeReport.createdAt)} · Updated{' '}
                     {formatFeedbackTimestamp(activeReport.updatedAt)}
                     {activeReport.resolvedAt
                       ? ` · Resolved in ${formatResolutionDuration(activeReport.resolutionMinutes)}`
@@ -458,13 +478,31 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
                   </div>
                 </div>
 
-                {/* Quick Close / Reopen */}
-                <div className="flex items-center gap-2">
+                {/* Quick Status Transitions */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(['Pending', 'Reviewing', 'Resolved'] as FeedbackReportStatus[]).map(st => {
+                    const active = activeReport.status === st;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={busyAction || active}
+                        onClick={() => void handleUpdate({ status: st })}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
+                          active
+                            ? 'border-[#E7B94F]/80 bg-[#E7B94F]/20 text-[#FFD978]'
+                            : 'border-[#492D7A]/70 bg-[#1B1233] text-[#D8CCF2] hover:border-[#A875FF]'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    );
+                  })}
                   {activeReport.status === 'Closed' || activeReport.status === 'Resolved' ? (
                     <button
                       type="button"
                       disabled={busyAction}
-                      onClick={() => void handleUpdate({ status: 'In Progress' })}
+                      onClick={() => void handleUpdate({ status: 'Reviewing' })}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#A875FF]/50 bg-[#6638B8]/25 px-3 py-1.5 text-xs font-semibold text-[#E8DEFF] hover:bg-[#6638B8]/40 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -665,6 +703,37 @@ export const AdminFeedbackDashboard: React.FC<AdminFeedbackDashboardProps> = ({
                   />
                 </div>
               )}
+
+              {/* Admin Internal Triage Summary Note (Never visible to players) */}
+              <div className="rounded-xl border border-[#FFAA45]/35 bg-[#2A1912]/45 p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="admin-notes-summary"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FFAA45]"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Internal Admin Notes (Admins Only)</span>
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleUpdate({ adminNotes: adminNotesDraft })}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#FFAA45]/50 bg-[#FFAA45]/15 px-2.5 py-1 text-[11px] font-bold text-[#FFAA45] hover:bg-[#FFAA45]/25 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Save className="w-3 h-3" />
+                    Save Admin Notes
+                  </button>
+                </div>
+                <textarea
+                  id="admin-notes-summary"
+                  rows={2}
+                  maxLength={4000}
+                  value={adminNotesDraft}
+                  onChange={e => setAdminNotesDraft(e.target.value)}
+                  placeholder="Private administrator triage summary, root cause, or follow-up notes..."
+                  className="w-full rounded-xl border border-[#5C3A20] bg-[#0E0A1B] px-3 py-2 text-xs text-white placeholder-[#7D6659] focus:border-[#FFAA45] focus:outline-none"
+                />
+              </div>
 
               {/* Replies & Internal Notes Thread */}
               <div className="border-t border-[#492D7A]/45 pt-4 space-y-3">

@@ -34,6 +34,7 @@ import { createDungeonService } from './server/dungeonService.ts';
 import { createWorkoutService } from './server/workoutService.ts';
 import { createFeedbackService } from './server/feedbackService.ts';
 import { createFitnessIntelligenceService } from './server/fitnessIntelligenceService.ts';
+import { createSuperadminService } from './server/superadminService.ts';
 import {
   registerAetherVisionProofRoutes,
   signAetherVisionProof,
@@ -1895,6 +1896,8 @@ async function startServer() {
     },
   });
 
+  const superadminService = createSuperadminService();
+
   weeklyBossService.registerRoutes(app);
   rivalService.registerRoutes(app);
   communityEventsService.registerRoutes(app);
@@ -1919,6 +1922,7 @@ async function startServer() {
   registerAetherVisionProofRoutes(app);
   feedbackService.registerRoutes(app);
   fitnessIntelligenceService.registerRoutes(app);
+  superadminService.registerRoutes(app);
 
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,

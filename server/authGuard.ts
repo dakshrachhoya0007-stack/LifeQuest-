@@ -12,12 +12,15 @@ export function isSupabaseAuthConfigured(): boolean {
 }
 
 export async function verifySupabaseBearerUser(
-  token: string
+  token: string,
+  opts?: { bypassCache?: boolean }
 ): Promise<{ userId: string; email?: string; appRole?: string } | null> {
   if (!token) return null;
-  const cached = verifiedTokenCache.get(token);
-  if (cached && cached.expiresAt > Date.now()) {
-    return { userId: cached.userId, email: cached.email, appRole: cached.appRole };
+  if (!opts?.bypassCache) {
+    const cached = verifiedTokenCache.get(token);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { userId: cached.userId, email: cached.email, appRole: cached.appRole };
+    }
   }
 
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
@@ -300,4 +303,83 @@ export async function resolveVerifiedAdmin(
 
   return { ok: false };
 }
+
+export interface SuperAdminAuthResult {
+  ok: boolean;
+  status: 200 | 401 | 403;
+  userId?: string;
+  email?: string;
+  appRole?: string;
+  bearerToken?: string;
+  error?: string;
+}
+
+export type SuperAdminTokenVerifier = (
+  token: string
+) => Promise<{ userId: string; email?: string; appRole?: string } | null>;
+
+/**
+ * Strictly validates Superadmin Command Centre requests using ONLY trusted
+ * Supabase Auth `app_metadata.role === 'super_admin'`.
+ * - Never trusts `user_metadata`, hardcoded emails, `x-lifequest-user-id`, or static secret keys.
+ * - Bypasses token cache so role revocation takes effect immediately after refresh/update.
+ */
+export async function resolveVerifiedSuperAdmin(
+  req: Request,
+  customVerifier?: SuperAdminTokenVerifier
+): Promise<SuperAdminAuthResult> {
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  const bearer = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+
+  if (!bearer) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Authentication required: missing session bearer token.',
+    };
+  }
+
+  if (!customVerifier && !isSupabaseAuthConfigured()) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Supabase authentication is not configured on the server.',
+    };
+  }
+
+  const verified = customVerifier
+    ? await customVerifier(bearer)
+    : await verifySupabaseBearerUser(bearer, { bypassCache: true });
+
+  if (!verified || !verified.userId) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Invalid or expired authentication session.',
+    };
+  }
+
+  if (verified.appRole !== 'super_admin') {
+    return {
+      ok: false,
+      status: 403,
+      userId: verified.userId,
+      email: verified.email,
+      appRole: verified.appRole,
+      error: 'Forbidden: app_metadata.role = "super_admin" is required.',
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    userId: verified.userId,
+    email: verified.email,
+    appRole: verified.appRole,
+    bearerToken: bearer,
+  };
+}
+
 

@@ -1098,6 +1098,8 @@ const ROUTE_TO_TAB: Record<string, string> = {
   '/skills': 'skill-tree',
   '/seasons': 'seasons',
   '/notifications': 'notifications',
+  '/feedback': 'feedback',
+  '/superadmin': 'superadmin',
   '/settings': 'settings',
 };
 
@@ -1701,6 +1703,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     }
 
+    if (tab === 'superadmin') {
+      if (window.location.pathname.toLowerCase().replace(/\/+$/, '') !== '/superadmin') {
+        window.history.pushState(null, '', '/superadmin');
+      }
+    } else if (window.location.pathname.toLowerCase().replace(/\/+$/, '') === '/superadmin') {
+      window.history.pushState(null, '', '/');
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2070,6 +2080,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   localCached
               );
             })(),
+            appRole:
+              typeof (sbUser.app_metadata as Record<string, unknown> | undefined)?.role === 'string'
+                ? String((sbUser.app_metadata as Record<string, unknown>).role).trim().toLowerCase()
+                : null,
           };
         };
 
@@ -3208,13 +3222,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           event === 'TOKEN_REFRESHED' ||
           event === 'USER_UPDATED')
       ) {
+        const nextAppRole =
+          typeof (session.user.app_metadata as Record<string, unknown> | undefined)?.role === 'string'
+            ? String((session.user.app_metadata as Record<string, unknown>).role).trim().toLowerCase()
+            : null;
         const needsHydration = activeSessionUserIdRef.current !== session.user.id;
         if (needsHydration) {
           await loadUserCloudData(session.user);
+        } else {
+          setUser(prev => (prev && prev.appRole !== nextAppRole ? { ...prev, appRole: nextAppRole } : prev));
         }
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
           if (needsHydration) {
-            setActiveTabState('dashboard');
+            const routeTab = resolveTabFromPathname(window.location.pathname);
+            setActiveTabState(routeTab || 'dashboard');
           }
           clearOAuthUrlArtifacts();
           setAuthError(null);
@@ -3225,8 +3246,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
+    const handlePopState = () => {
+      const routeTab = resolveTabFromPathname(window.location.pathname);
+      setActiveTabState(routeTab || 'dashboard');
+    };
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       mounted = false;
+      window.removeEventListener('popstate', handlePopState);
       subscription.unsubscribe();
     };
   }, []);

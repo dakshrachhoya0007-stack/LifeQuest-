@@ -4,10 +4,12 @@ import path from 'path';
 import type { Express, Request, Response } from 'express';
 import nodemailer from 'nodemailer';
 import {
+  isSupabaseAuthConfigured,
   resolveOptionalViewerId,
   resolveVerifiedAdmin,
   resolveVerifiedCaller,
 } from './authGuard.ts';
+import { recordSuperadminRuntimeError } from './superadminService.ts';
 import type {
   FeedbackAdminNotificationItem,
   FeedbackAdminStats,
@@ -47,10 +49,12 @@ export const FEEDBACK_PRIORITIES: readonly FeedbackPriority[] = [
 ];
 
 export const FEEDBACK_STATUSES: readonly FeedbackReportStatus[] = [
+  'Pending',
+  'Reviewing',
+  'Resolved',
   'Submitted',
   'Under Review',
   'In Progress',
-  'Resolved',
   'Closed',
   'Rejected',
 ];
@@ -510,7 +514,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
     const statusRaw = String(raw.status || 'Submitted');
     const normalizedStatus: FeedbackReportStatus =
       statusRaw === 'New'
-        ? 'Submitted'
+        ? 'Pending'
         : VALID_STATUSES.has(statusRaw)
         ? (statusRaw as FeedbackReportStatus)
         : 'Submitted';
@@ -521,7 +525,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
     return {
       id: String(raw.id),
       ticketNumber: String(raw.ticketNumber || `LQ-${new Date(createdAt).getUTCFullYear()}-${String(raw.id).slice(-4).toUpperCase()}`),
-      userId: String(raw.userId),
+      userId: raw.userId ? String(raw.userId) : null,
       username: raw.username ?? null,
       userEmail: raw.userEmail ?? null,
       submissionType:
@@ -681,6 +685,8 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
 
   const computeAdminStats = (reports: FeedbackReportRecord[]): FeedbackAdminStats => {
     const openStatuses = new Set<FeedbackReportStatus>([
+      'Pending',
+      'Reviewing',
       'Submitted',
       'Under Review',
       'In Progress',
@@ -768,7 +774,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       `Priority      : ${report.priority}`,
       `Title         : ${report.title}`,
       `Timestamp     : ${report.createdAt}`,
-      `User ID       : ${report.userId}`,
+      `User ID       : ${report.userId || 'Guest (unauthenticated)'}`,
       ...(report.username ? [`Username      : ${report.username}`] : []),
       ...(report.userEmail ? [`User Email    : ${report.userEmail}`] : []),
       `Status        : ${report.status}`,
@@ -792,7 +798,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
           <tr><td style="padding:4px 8px;color:#B8A8D8;">Category</td><td style="padding:4px 8px;">${escapeHtml(report.category)}</td></tr>
           <tr><td style="padding:4px 8px;color:#B8A8D8;">Priority</td><td style="padding:4px 8px;">${escapeHtml(report.priority)}</td></tr>
           <tr><td style="padding:4px 8px;color:#B8A8D8;">Title</td><td style="padding:4px 8px;font-weight:bold;color:#FFFFFF;">${escapeHtml(report.title)}</td></tr>
-          <tr><td style="padding:4px 8px;color:#B8A8D8;">Champion</td><td style="padding:4px 8px;">${escapeHtml(report.username || report.userId)}</td></tr>
+          <tr><td style="padding:4px 8px;color:#B8A8D8;">Champion</td><td style="padding:4px 8px;">${escapeHtml(report.username || report.userId || 'Guest')}</td></tr>
           <tr><td style="padding:4px 8px;color:#B8A8D8;">Timestamp</td><td style="padding:4px 8px;">${escapeHtml(report.createdAt)}</td></tr>
           <tr><td style="padding:4px 8px;color:#B8A8D8;">Attachment</td><td style="padding:4px 8px;">${escapeHtml(attachmentSummary)}</td></tr>
         </table>
@@ -809,6 +815,67 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       text,
       html,
       attachment,
+    };
+  };
+
+  const getSupabaseEnv = () => {
+    const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+    return { supabaseUrl, anonKey };
+  };
+
+  const extractBearerToken = (req: Request): string => {
+    const raw = String(req.headers['authorization'] || '').trim();
+    return raw.toLowerCase().startsWith('bearer ') ? raw.slice(7).trim() : '';
+  };
+
+  const mapSupabaseRestRow = (
+    row: any,
+    extras?: { includeAdminNotes?: boolean; replies?: FeedbackReplyRecord[] }
+  ): FeedbackReportRecord => {
+    const createdAt = String(row.created_at || new Date().toISOString());
+    const resolvedAt = row.resolved_at ?? null;
+    const c = Date.parse(createdAt);
+    const r = resolvedAt ? Date.parse(resolvedAt) : NaN;
+    return {
+      id: String(row.id),
+      ticketNumber: String(row.ticket_number || ''),
+      userId: row.user_id ? String(row.user_id) : null,
+      username: row.username ?? null,
+      userEmail: null,
+      submissionType: deriveSubmissionType(String(row.category || 'Other') as FeedbackCategory, row.submission_type),
+      category: String(row.category || 'Other'),
+      priority: (row.priority || 'Medium') as FeedbackPriority,
+      title: String(row.title || ''),
+      description: String(row.description || ''),
+      reproductionSteps: row.reproduction_steps ?? null,
+      expectedBehavior: row.expected_behavior ?? null,
+      actualBehavior: row.actual_behavior ?? null,
+      deviceInfo: row.device_info && Object.keys(row.device_info).length > 0 ? row.device_info : null,
+      attachmentPath: extras?.includeAdminNotes ? row.attachment_path ?? null : null,
+      attachmentUrl: null,
+      attachmentName: row.attachment_name ?? null,
+      attachmentMime: row.attachment_mime ?? null,
+      attachmentSizeBytes:
+        typeof row.attachment_size_bytes === 'number' ? row.attachment_size_bytes : null,
+      status: (row.status || 'Pending') as FeedbackReportStatus,
+      adminNotes: extras?.includeAdminNotes ? row.admin_notes ?? null : null,
+      adminResponse: row.admin_response ?? null,
+      adminRespondedAt: row.admin_responded_at ?? null,
+      adminResponderId: row.admin_responder_id ?? null,
+      isPublicApproved: Boolean(row.is_public_approved),
+      publicApprovedAt: row.public_approved_at ?? null,
+      duplicateOfId: row.duplicate_of_id ?? null,
+      duplicateOfTicketNumber: row.duplicate_of_ticket_number ?? null,
+      resolvedAt,
+      resolutionMinutes:
+        Number.isFinite(c) && Number.isFinite(r) ? Math.max(0, Math.round((r - c) / 60000)) : null,
+      replies: extras?.replies,
+      voteCount: typeof row.vote_count === 'number' || typeof row.vote_count === 'string' ? Number(row.vote_count) : undefined,
+      emailStatus: (row.email_status || 'disabled') as FeedbackReportRecord['emailStatus'],
+      emailError: row.email_error ?? null,
+      createdAt,
+      updatedAt: String(row.updated_at || createdAt),
     };
   };
 
@@ -829,17 +896,30 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         userId: caller.ok ? caller.userId : null,
         isAdmin: Boolean(admin.ok),
         adminMethod: admin.ok ? admin.method : undefined,
+        supabaseConfigured: isSupabaseAuthConfigured(),
+        emailConfigured: isFeedbackEmailEnabled(),
       });
     });
 
-    // 1. Authenticated User Submit Feedback or Bug Report
+    // 1. Submit Feedback or Bug Report (Authenticated OR optional guest if no credentials provided)
     app.post('/api/feedback/submit', async (req: Request, res: Response) => {
-      const auth = await resolveVerifiedCaller(req);
-      if (!auth.ok || !auth.userId) {
-        res
-          .status(auth.status || 401)
-          .json({ success: false, error: auth.error || 'Authentication required.' });
-        return;
+      const bearerToken = extractBearerToken(req);
+      const headerUid = String(req.headers['x-lifequest-user-id'] || '').trim();
+      const hasAnyAuthAttempt = Boolean(bearerToken || headerUid);
+
+      let authenticatedUserId: string | null = null;
+      let authenticatedEmail: string | null = null;
+
+      if (hasAnyAuthAttempt) {
+        const auth = await resolveVerifiedCaller(req);
+        if (!auth.ok || !auth.userId) {
+          res
+            .status(auth.status || 401)
+            .json({ success: false, error: auth.error || 'Authentication required.' });
+          return;
+        }
+        authenticatedUserId = auth.userId;
+        authenticatedEmail = auth.email || null;
       }
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -868,20 +948,20 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
 
       const submissionType = deriveSubmissionType(category, body.submissionType);
 
-      const title = String(body.title || '').trim();
+      const title = String(body.title ?? body.subject ?? '').trim();
       if (title.length < 3 || title.length > 140 || isMeaninglessSpam(title, 3)) {
         res.status(400).json({
           success: false,
-          error: 'Please enter a meaningful title between 3 and 140 characters.',
+          error: 'Please enter a meaningful subject between 3 and 140 characters.',
         });
         return;
       }
 
-      const description = String(body.description || '').trim();
+      const description = String(body.description ?? body.message ?? '').trim();
       if (description.length < 10 || description.length > 4000 || isMeaninglessSpam(description, 8)) {
         res.status(400).json({
           success: false,
-          error: 'Detailed description must contain meaningful details (10 to 4000 characters).',
+          error: 'Detailed message must contain meaningful details (10 to 4000 characters).',
         });
         return;
       }
@@ -895,6 +975,10 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
+      const initialStatusRaw = typeof body.status === 'string' ? body.status.trim() : '';
+      const initialStatus: FeedbackReportStatus =
+        initialStatusRaw === 'Pending' ? 'Pending' : 'Submitted';
+
       const reproductionSteps = sanitizeOptionalText(body.reproductionSteps, 3000);
       const expectedBehavior = sanitizeOptionalText(body.expectedBehavior, 1500);
       const actualBehavior = sanitizeOptionalText(body.actualBehavior, 1500);
@@ -904,14 +988,160 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         typeof body.username === 'string' && body.username.trim()
           ? body.username.trim().slice(0, 60)
           : undefined;
+
+      // If Supabase Auth + PostgREST are configured on the server, persist directly to Supabase public.feedback_submissions
+      if (isSupabaseAuthConfigured()) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          if (bearerToken && authenticatedUserId) {
+            const insertPayload: Record<string, any> = {
+              user_id: authenticatedUserId,
+              username: username || null,
+              submission_type: submissionType,
+              category,
+              priority,
+              title,
+              description,
+              reproduction_steps: reproductionSteps,
+              expected_behavior: expectedBehavior,
+              actual_behavior: actualBehavior,
+              device_info: deviceInfo || {},
+              status: initialStatus,
+              is_public_approved: false,
+              duplicate_of_id: null,
+              email_status: 'disabled',
+            };
+            let sbRes = await fetch(`${supabaseUrl}/rest/v1/feedback_submissions`, {
+              method: 'POST',
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${bearerToken}`,
+                'Content-Type': 'application/json',
+                Prefer: 'return=representation',
+              },
+              body: JSON.stringify(insertPayload),
+            });
+
+            if (!sbRes.ok && initialStatus === 'Pending') {
+              const errBody = await sbRes.text().catch(() => '');
+              if (errBody.includes('status') || errBody.includes('23514')) {
+                insertPayload.status = 'Submitted';
+                sbRes = await fetch(`${supabaseUrl}/rest/v1/feedback_submissions`, {
+                  method: 'POST',
+                  headers: {
+                    apikey: anonKey,
+                    Authorization: `Bearer ${bearerToken}`,
+                    'Content-Type': 'application/json',
+                    Prefer: 'return=representation',
+                  },
+                  body: JSON.stringify(insertPayload),
+                });
+              } else {
+                res.status(sbRes.status >= 400 ? sbRes.status : 500).json({
+                  success: false,
+                  error: errBody || 'Failed to persist feedback in Supabase feedback_submissions.',
+                });
+                return;
+              }
+            }
+
+            if (!sbRes.ok) {
+              const errJson = await sbRes.json().catch(() => ({}));
+              res.status(sbRes.status >= 400 ? sbRes.status : 500).json({
+                success: false,
+                error: errJson?.message || errJson?.error || 'Failed to persist feedback in Supabase.',
+              });
+              return;
+            }
+
+            const rows = await sbRes.json().catch(() => []);
+            const row = Array.isArray(rows) ? rows[0] : rows;
+            if (!row?.id) {
+              res.status(500).json({
+                success: false,
+                error: 'Supabase did not return a saved feedback_submissions record.',
+              });
+              return;
+            }
+            const mapped = mapSupabaseRestRow(row, { replies: [] });
+            res.status(201).json({
+              success: true,
+              storageBackend: 'supabase',
+              report: mapped,
+              ticketNumber: mapped.ticketNumber,
+              emailDelivered: false,
+              emailStatus: 'disabled',
+              emailNotice: `Ticket ${mapped.ticketNumber} saved safely in Supabase with in-app notifications.`,
+            });
+            return;
+          }
+
+          // Unauthenticated guest path in Supabase mode -> call RPC (user_id stored as NULL)
+          const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/rpc_submit_feedback_submission`, {
+            method: 'POST',
+            headers: {
+              apikey: anonKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              p_category: category,
+              p_title: title,
+              p_description: description,
+              p_priority: priority,
+              p_submission_type: submissionType,
+              p_username: username || null,
+              p_reproduction_steps: reproductionSteps,
+              p_expected_behavior: expectedBehavior,
+              p_actual_behavior: actualBehavior,
+              p_device_info: deviceInfo || {},
+            }),
+          });
+          const rpcPayload = await rpcRes.json().catch(() => ({}));
+          if (!rpcRes.ok || rpcPayload?.success === false || !rpcPayload?.report?.id) {
+            res.status(rpcRes.status >= 400 ? rpcRes.status : 500).json({
+              success: false,
+              error:
+                rpcPayload?.error ||
+                rpcPayload?.message ||
+                'Could not save feedback submission to Supabase.',
+            });
+            return;
+          }
+          const mapped = mapSupabaseRestRow(rpcPayload.report, { replies: [] });
+          res.status(201).json({
+            success: true,
+            storageBackend: 'supabase',
+            report: mapped,
+            ticketNumber: mapped.ticketNumber,
+            emailDelivered: false,
+            emailStatus: 'disabled',
+            emailNotice: `Ticket ${mapped.ticketNumber} saved safely in Supabase.`,
+          });
+          return;
+        } catch (err: any) {
+          recordSuperadminRuntimeError({
+            source: 'feedback_submit',
+            severity: 'error',
+            message: err?.message || 'Supabase feedback submission failed.',
+            userId: authenticatedUserId,
+          });
+          res.status(502).json({
+            success: false,
+            error: err?.message || 'Supabase database request failed.',
+          });
+          return;
+        }
+      }
+
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
+      const rateBucketKey = authenticatedUserId || `guest:${req.ip || 'anonymous'}`;
 
       const savedStep = await withLock(() => {
         const ledger = readLedger();
 
-        // Rate limit per authenticated user
-        const prevTimestamps = (ledger.rateBuckets[auth.userId!] || []).filter(
+        // Rate limit per authenticated user or guest IP
+        const prevTimestamps = (ledger.rateBuckets[rateBucketKey] || []).filter(
           ts => nowMs - ts < FEEDBACK_RATE_LIMIT_WINDOW_MS
         );
         if (prevTimestamps.length >= FEEDBACK_RATE_LIMIT_MAX) {
@@ -923,20 +1153,22 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         }
 
         // Duplicate submission prevention within 60s
-        const duplicate = ledger.reports.find(
-          r =>
-            r.userId === auth.userId &&
-            r.category === category &&
-            r.title.toLowerCase() === title.toLowerCase() &&
-            r.description.toLowerCase() === description.toLowerCase() &&
-            nowMs - Date.parse(r.createdAt) < FEEDBACK_DUPLICATE_WINDOW_MS
-        );
-        if (duplicate) {
-          return {
-            ok: false as const,
-            status: 409,
-            error: `Duplicate submission detected (${duplicate.ticketNumber}). Your previous report was already recorded.`,
-          };
+        if (authenticatedUserId) {
+          const duplicate = ledger.reports.find(
+            r =>
+              r.userId === authenticatedUserId &&
+              r.category === category &&
+              r.title.toLowerCase() === title.toLowerCase() &&
+              r.description.toLowerCase() === description.toLowerCase() &&
+              nowMs - Date.parse(r.createdAt) < FEEDBACK_DUPLICATE_WINDOW_MS
+          );
+          if (duplicate) {
+            return {
+              ok: false as const,
+              status: 409,
+              error: `Duplicate submission detected (${duplicate.ticketNumber}). Your previous report was already recorded.`,
+            };
+          }
         }
 
         const reportId = `fb_${nowMs}_${crypto.randomBytes(4).toString('hex')}`;
@@ -950,9 +1182,9 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         const report: FeedbackReportRecord = {
           id: reportId,
           ticketNumber,
-          userId: auth.userId!,
-          username: username || null,
-          userEmail: auth.email || null,
+          userId: authenticatedUserId,
+          username: username || (authenticatedUserId ? null : 'Guest'),
+          userEmail: authenticatedEmail,
           submissionType,
           category,
           priority,
@@ -967,7 +1199,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
           attachmentName: screenshotCheck.filename,
           attachmentMime: screenshotCheck.mimeType,
           attachmentSizeBytes: screenshotCheck.buffer ? screenshotCheck.buffer.length : null,
-          status: 'Submitted',
+          status: initialStatus,
           adminNotes: null,
           isPublicApproved: false,
           publicApprovedAt: null,
@@ -989,19 +1221,21 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
           category,
           priority,
           title,
-          userId: auth.userId!,
-          username: username || null,
+          userId: authenticatedUserId || 'guest',
+          username: username || (authenticatedUserId ? null : 'Guest'),
           readAt: null,
           createdAt: nowIso,
         };
 
-        addDeduplicatedFeedbackNotification(ledger, {
-          userId: auth.userId!,
-          submissionId: report.id,
-          ticketNumber: report.ticketNumber,
-          eventKey: `fb_submitted:${report.id}`,
-          message: `Ticket ${report.ticketNumber} ("${report.title}") was received under ${report.category}.`,
-        });
+        if (authenticatedUserId) {
+          addDeduplicatedFeedbackNotification(ledger, {
+            userId: authenticatedUserId,
+            submissionId: report.id,
+            ticketNumber: report.ticketNumber,
+            eventKey: `fb_submitted:${report.id}`,
+            message: `Ticket ${report.ticketNumber} ("${report.title}") was received under ${report.category}.`,
+          });
+        }
 
         ledger.reports.unshift(report);
         if (ledger.reports.length > 4000) {
@@ -1012,7 +1246,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
           ledger.adminNotifications = ledger.adminNotifications.slice(0, 1000);
         }
         prevTimestamps.push(nowMs);
-        ledger.rateBuckets[auth.userId!] = prevTimestamps;
+        ledger.rateBuckets[rateBucketKey] = prevTimestamps;
 
         writeLedger(ledger);
         return { ok: true as const, report, adminNotification };
@@ -1024,18 +1258,18 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       }
 
       // Confirmation notification in global LIFEQUEST notification center
-      if (deps.onNotifyUser) {
+      if (deps.onNotifyUser && authenticatedUserId) {
         await deps
           .onNotifyUser({
-            userId: auth.userId,
+            userId: authenticatedUserId,
             eventKey: `fb_submitted:${savedStep.report.id}`,
             title: `Ticket Received: ${savedStep.report.ticketNumber}`,
-            body: `Your ${category} submission "${title}" has been logged with status Submitted.`,
+            body: `Your ${category} submission "${title}" has been logged with status ${initialStatus}.`,
             actionTab: 'feedback',
             payload: {
               reportId: savedStep.report.id,
               ticketNumber: savedStep.report.ticketNumber,
-              status: 'Submitted',
+              status: initialStatus,
             },
           })
           .catch(() => {});
@@ -1054,7 +1288,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
               userId: adminUid,
               eventKey: `fb_arrival:${savedStep.report.id}:${adminUid}`,
               title: `[${savedStep.report.ticketNumber}] ${category}: ${title}`,
-              body: `Priority ${priority} submitted by ${username || auth.userId}.`,
+              body: `Priority ${priority} submitted by ${username || authenticatedUserId || 'Guest'}.`,
               actionTab: 'feedback',
               payload: {
                 reportId: savedStep.report.id,
@@ -1123,6 +1357,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
 
       res.status(201).json({
         success: true,
+        storageBackend: 'local_ledger',
         report: finalReport,
         ticketNumber: finalReport.ticketNumber,
         emailDelivered: dispatchRes.delivered,
@@ -1151,10 +1386,56 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       const priorityFilter = typeof req.query.priority === 'string' ? req.query.priority.trim() : '';
       const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
 
+      const bearerToken = extractBearerToken(req);
+      if (isSupabaseAuthConfigured() && bearerToken) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const params = new URLSearchParams({
+            select:
+              'id,ticket_number,user_id,submission_type,category,priority,title,description,reproduction_steps,expected_behavior,actual_behavior,device_info,attachment_name,attachment_mime,attachment_size_bytes,status,is_public_approved,public_approved_at,duplicate_of_id,resolved_at,email_status,email_error,created_at,updated_at',
+            user_id: `eq.${auth.userId}`,
+            order: 'created_at.desc',
+          });
+          if (statusFilter) params.set('status', `eq.${statusFilter}`);
+          if (categoryFilter) params.set('category', `eq.${categoryFilter}`);
+          if (priorityFilter) params.set('priority', `eq.${priorityFilter}`);
+
+          const sbRes = await fetch(`${supabaseUrl}/rest/v1/feedback_submissions?${params.toString()}`, {
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${bearerToken}`,
+            },
+          });
+          if (!sbRes.ok) {
+            const errJson = await sbRes.json().catch(() => ({}));
+            res.status(sbRes.status).json({
+              success: false,
+              error: errJson?.message || 'Could not load your feedback history from Supabase.',
+            });
+            return;
+          }
+          const rawRows: any[] = await sbRes.json().catch(() => []);
+          const filtered = rawRows
+            .filter(r =>
+              q
+                ? `${r.ticket_number} ${r.title} ${r.category} ${r.description}`
+                    .toLowerCase()
+                    .includes(q)
+                : true
+            )
+            .map(r => mapSupabaseRestRow(r, { includeAdminNotes: false, replies: [] }));
+          res.json({ success: true, reports: filtered });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase fetch failed.' });
+          return;
+        }
+      }
+
       const reports = await withLock(() => {
         const ledger = readLedger();
         return ledger.reports
-          .filter(r => r.userId === auth.userId)
+          .filter(r => Boolean(r.userId) && r.userId === auth.userId)
           .filter(r => {
             if (statusFilter && r.status !== statusFilter) return false;
             if (categoryFilter && r.category !== categoryFilter) return false;
@@ -1436,6 +1717,68 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
       const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
       const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
 
+      const bearerToken = extractBearerToken(req);
+      if (isSupabaseAuthConfigured() && bearerToken) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const [listRes, statsRes] = await Promise.all([
+            fetch(`${supabaseUrl}/rest/v1/rpc/rpc_list_admin_feedback_submissions`, {
+              method: 'POST',
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${bearerToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: '{}',
+            }),
+            fetch(`${supabaseUrl}/rest/v1/rpc/rpc_get_feedback_admin_stats`, {
+              method: 'POST',
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${bearerToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: '{}',
+            }),
+          ]);
+          if (!listRes.ok) {
+            const errJson = await listRes.json().catch(() => ({}));
+            res.status(listRes.status).json({
+              success: false,
+              error: errJson?.message || 'Unable to load Supabase admin feedback list.',
+            });
+            return;
+          }
+          const rawRows: any[] = await listRes.json().catch(() => []);
+          const allMapped = rawRows.map(r => mapSupabaseRestRow(r, { includeAdminNotes: true, replies: [] }));
+          const filtered = allMapped.filter(r => {
+            if (typeFilter && r.submissionType !== typeFilter) return false;
+            if (categoryFilter && r.category !== categoryFilter) return false;
+            if (priorityFilter && r.priority !== priorityFilter) return false;
+            if (statusFilter && r.status !== statusFilter) return false;
+            if (q) {
+              const hay = `${r.ticketNumber} ${r.title} ${r.category} ${r.username || ''} ${r.userId || ''} ${r.description}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+          const stats = statsRes.ok
+            ? await statsRes.json().catch(() => computeAdminStats(allMapped))
+            : computeAdminStats(allMapped);
+          res.json({
+            success: true,
+            reports: filtered,
+            stats,
+            unreadNotificationsCount: 0,
+            emailConfigured: isFeedbackEmailEnabled(),
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase admin fetch failed.' });
+          return;
+        }
+      }
+
       const payload = await withLock(() => {
         const ledger = readLedger();
         const stats = computeAdminStats(ledger.reports);
@@ -1446,7 +1789,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
             if (priorityFilter && r.priority !== priorityFilter) return false;
             if (statusFilter && r.status !== statusFilter) return false;
             if (q) {
-              const hay = `${r.ticketNumber} ${r.title} ${r.category} ${r.username || ''} ${r.userId} ${r.description}`.toLowerCase();
+              const hay = `${r.ticketNumber} ${r.title} ${r.category} ${r.username || ''} ${r.userId || ''} ${r.description}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
             return true;
@@ -1520,6 +1863,47 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         body.duplicateOfId === null || String(body.duplicateOfId || '').trim() === ''
           ? null
           : String(body.duplicateOfId).trim();
+
+      const bearerToken = extractBearerToken(req);
+      if (isSupabaseAuthConfigured() && bearerToken) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/rpc_admin_update_feedback_submission`, {
+            method: 'POST',
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${bearerToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              p_report_id: reportId,
+              p_status: nextStatusRaw ?? null,
+              p_priority: nextPriorityRaw ?? null,
+              p_is_public_approved: hasApprovalField ? Boolean(body.isPublicApproved) : null,
+              p_duplicate_of: duplicateOfIdRaw,
+              p_clear_duplicate: hasDuplicateField && duplicateOfIdRaw === null,
+              p_admin_notes: adminNotesRaw ?? null,
+              p_update_admin_notes: adminNotesRaw !== undefined,
+            }),
+          });
+          const payload = await rpcRes.json().catch(() => ({}));
+          if (!rpcRes.ok || payload?.success === false || !payload?.report) {
+            res.status(rpcRes.status >= 400 ? rpcRes.status : 400).json({
+              success: false,
+              error: payload?.error || payload?.message || 'Could not update Supabase submission.',
+            });
+            return;
+          }
+          res.json({
+            success: true,
+            report: mapSupabaseRestRow(payload.report, { includeAdminNotes: true }),
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase update failed.' });
+          return;
+        }
+      }
 
       const result = await withLock(() => {
         const ledger = readLedger();
@@ -1608,7 +1992,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
 
         const emittedEvents: Array<{ eventKey: string; title: string; body: string }> = [];
 
-        if (nextStatusRaw && previousStatus !== report.status) {
+        if (report.userId && nextStatusRaw && previousStatus !== report.status) {
           const eventKey = `fb_status:${report.id}:${report.status}:${nowMs}`;
           const message = `Ticket ${report.ticketNumber} ("${report.title}") moved to ${report.status}.`;
           addDeduplicatedFeedbackNotification(ledger, {
@@ -1625,7 +2009,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
           });
         }
 
-        if (!previousApproved && report.isPublicApproved) {
+        if (report.userId && !previousApproved && report.isPublicApproved) {
           const eventKey = `fb_approved:${report.id}`;
           const message = `Your Feature Request ${report.ticketNumber} ("${report.title}") was approved for Community Voting!`;
           const inserted = addDeduplicatedFeedbackNotification(ledger, {
@@ -1663,7 +2047,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
-      if (deps.onNotifyUser && result.emittedEvents.length > 0) {
+      if (deps.onNotifyUser && result.report.userId && result.emittedEvents.length > 0) {
         for (const ev of result.emittedEvents) {
           await deps
             .onNotifyUser({
@@ -1713,6 +2097,56 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
+      const bearerToken = extractBearerToken(req);
+      if (isSupabaseAuthConfigured() && bearerToken && admin.userId) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const sbRes = await fetch(`${supabaseUrl}/rest/v1/feedback_replies`, {
+            method: 'POST',
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${bearerToken}`,
+              'Content-Type': 'application/json',
+              Prefer: 'return=representation',
+            },
+            body: JSON.stringify({
+              submission_id: reportId,
+              sender_id: admin.userId,
+              sender_role: 'admin',
+              message,
+              is_internal: isInternal,
+            }),
+          });
+          if (!sbRes.ok) {
+            const errJson = await sbRes.json().catch(() => ({}));
+            res.status(sbRes.status).json({
+              success: false,
+              error: errJson?.message || 'Could not post Supabase reply.',
+            });
+            return;
+          }
+          const rows = await sbRes.json().catch(() => []);
+          const row = Array.isArray(rows) ? rows[0] : rows;
+          res.status(201).json({
+            success: true,
+            reply: {
+              id: String(row.id),
+              submissionId: String(row.submission_id),
+              senderId: String(row.sender_id),
+              senderName,
+              senderRole: 'admin',
+              message: String(row.message),
+              isInternal: Boolean(row.is_internal),
+              createdAt: String(row.created_at),
+            },
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase reply failed.' });
+          return;
+        }
+      }
+
       const step = await withLock(() => {
         const ledger = readLedger();
         const report = ledger.reports.find(r => r.id === reportId);
@@ -1741,7 +2175,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
 
         // Only public replies trigger player notifications (NEVER leak internal notes)
         let notifEvent: { eventKey: string; title: string; body: string } | null = null;
-        if (!isInternal) {
+        if (!isInternal && report.userId) {
           const eventKey = `fb_reply:${reply.id}`;
           const notifBody = `Admin replied on ${report.ticketNumber} ("${report.title}"): ${message.slice(0, 140)}`;
           addDeduplicatedFeedbackNotification(ledger, {
@@ -1777,7 +2211,7 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
         return;
       }
 
-      if (deps.onNotifyUser && step.notifEvent) {
+      if (deps.onNotifyUser && step.report.userId && step.notifEvent) {
         await deps
           .onNotifyUser({
             userId: step.report.userId,

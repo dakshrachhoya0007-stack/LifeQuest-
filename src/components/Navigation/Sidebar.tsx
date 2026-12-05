@@ -26,6 +26,7 @@ import {
   MessageSquare,
   LifeBuoy,
   Dumbbell,
+  ShieldCheck,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
@@ -236,6 +237,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           subtitle: 'Bugs, Ideas & Ticket Status',
           icon: LifeBuoy,
         },
+        ...(user?.appRole === 'super_admin'
+          ? [
+              {
+                id: 'superadmin',
+                label: 'Superadmin',
+                subtitle: 'Command Centre',
+                icon: ShieldCheck,
+                goldHighlight: true,
+              },
+            ]
+          : []),
         { id: 'settings', label: 'Settings & Privacy', icon: Settings },
       ],
     },

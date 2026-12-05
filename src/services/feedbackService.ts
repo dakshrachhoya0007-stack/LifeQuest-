@@ -11,7 +11,7 @@ import type {
   FeedbackSubmissionType,
   PublicFeatureSuggestion,
 } from '../types/game';
-import { getSupabase } from '../lib/supabase';
+import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import {
   getLifequestAuthHeaders,
   isBackendSchemaMissingError,
@@ -35,10 +35,12 @@ export const FEEDBACK_PRIORITY_OPTIONS: readonly FeedbackPriority[] = [
 ] as const;
 
 export const FEEDBACK_STATUS_OPTIONS: readonly FeedbackReportStatus[] = [
+  'Pending',
+  'Reviewing',
+  'Resolved',
   'Submitted',
   'Under Review',
   'In Progress',
-  'Resolved',
   'Closed',
   'Rejected',
 ] as const;
@@ -79,6 +81,7 @@ export interface SubmitFeedbackParams {
   submissionType?: FeedbackSubmissionType;
   category: FeedbackCategory;
   priority?: FeedbackPriority;
+  status?: 'Pending' | 'Submitted';
   title: string;
   description: string;
   reproductionSteps?: string | null;
@@ -147,6 +150,8 @@ function computeResolutionMinutes(createdAt: string, resolvedAt?: string | null)
 
 function computeStatsFromReports(reports: FeedbackReportRecord[]): FeedbackAdminStats {
   const openStatuses = new Set<FeedbackReportStatus>([
+    'Pending',
+    'Reviewing',
     'Submitted',
     'Under Review',
     'In Progress',
@@ -240,6 +245,7 @@ function mapSubmissionRow(
     replies?: FeedbackReplyRecord[];
     voteCount?: number;
     includeAttachmentPath?: boolean;
+    includeAdminNotes?: boolean;
   }
 ): FeedbackReportRecord {
   const category = String(row.category || 'Other');
@@ -248,7 +254,7 @@ function mapSubmissionRow(
   return {
     id: String(row.id),
     ticketNumber: String(row.ticket_number || ''),
-    userId: String(row.user_id),
+    userId: row.user_id ? String(row.user_id) : null,
     username: row.username ?? null,
     userEmail: null,
     submissionType: deriveSubmissionType(category, row.submission_type),
@@ -266,8 +272,8 @@ function mapSubmissionRow(
     attachmentMime: row.attachment_mime ?? null,
     attachmentSizeBytes:
       typeof row.attachment_size_bytes === 'number' ? row.attachment_size_bytes : null,
-    status: (row.status || 'Submitted') as FeedbackReportStatus,
-    adminNotes: null,
+    status: (row.status || 'Pending') as FeedbackReportStatus,
+    adminNotes: extras?.includeAdminNotes ? (row.admin_notes ?? null) : null,
     isPublicApproved: Boolean(row.is_public_approved),
     publicApprovedAt: row.public_approved_at ?? null,
     duplicateOfId: row.duplicate_of_id ?? null,
@@ -318,6 +324,10 @@ export async function fetchFeedbackSession(userId?: string): Promise<{
       userId: ctx.userId,
       isAdmin,
     };
+  }
+
+  if (isSupabaseConfigured()) {
+    return { authenticated: false, userId: null, isAdmin: false };
   }
 
   try {
@@ -396,6 +406,7 @@ export async function submitFeedbackReport(
       }
 
       const submissionType = deriveSubmissionType(params.category, params.submissionType);
+      const initialStatus: FeedbackReportStatus = params.status || 'Pending';
       const baseInsertPayload = {
         user_id: ctx.userId,
         category: params.category,
@@ -409,13 +420,14 @@ export async function submitFeedbackReport(
         attachment_path: attachmentPath,
         attachment_mime: attachmentMime,
         attachment_size_bytes: attachmentSizeBytes,
-        status: 'Submitted',
+        status: initialStatus,
         is_public_approved: false,
         duplicate_of_id: null,
       };
 
       const extendedPayload = {
         ...baseInsertPayload,
+        username: params.username?.trim() || null,
         submission_type: submissionType,
         attachment_name: attachmentName,
         email_status: 'disabled',
@@ -427,13 +439,33 @@ export async function submitFeedbackReport(
         .select('*')
         .single();
 
-      // Compatibility fallback if 20261206 columns haven't been added yet on an older 20261205 schema
+      // Compatibility fallback if newer columns haven't been added yet on an older schema
       if (insertRes.error && String(insertRes.error.code || '') === '42703') {
         insertRes = await ctx.sb
           .from('feedback_submissions')
           .insert(baseInsertPayload)
           .select('*')
           .single();
+      }
+
+      // Compatibility fallback if older DB check constraint only allows 'Submitted'
+      if (
+        insertRes.error &&
+        String(insertRes.error.code || '') === '23514' &&
+        initialStatus === 'Pending'
+      ) {
+        insertRes = await ctx.sb
+          .from('feedback_submissions')
+          .insert({ ...extendedPayload, status: 'Submitted' })
+          .select('*')
+          .single();
+        if (insertRes.error && String(insertRes.error.code || '') === '42703') {
+          insertRes = await ctx.sb
+            .from('feedback_submissions')
+            .insert({ ...baseInsertPayload, status: 'Submitted' })
+            .select('*')
+            .single();
+        }
       }
 
       if (insertRes.error || !insertRes.data) {
@@ -454,7 +486,7 @@ export async function submitFeedbackReport(
       const report = mapSubmissionRow(
         {
           ...insertRes.data,
-          username: params.username || null,
+          username: insertRes.data.username || params.username || null,
         },
         { signedUrl, replies: [], voteCount: 0 }
       );
@@ -475,6 +507,91 @@ export async function submitFeedbackReport(
     }
   }
 
+  // If Supabase is configured in this build, NEVER fall back to Express local JSON ledger.
+  // Route unauthenticated/guest submissions through the SECURITY DEFINER RPC into feedback_submissions.
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabase();
+    if (!supabase) {
+      return {
+        success: false,
+        error: 'Supabase client is unavailable. Please verify your connection settings.',
+      };
+    }
+
+    const cleanTitle = params.title.trim();
+    const cleanDesc = params.description.trim();
+    const compactTitle = cleanTitle.replace(/\s+/g, '');
+    const compactDesc = cleanDesc.replace(/\s+/g, '');
+
+    if (cleanTitle.length < 3 || /^(.)\1+$/u.test(compactTitle)) {
+      return {
+        success: false,
+        error: 'Please enter a meaningful title between 3 and 140 characters.',
+      };
+    }
+    if (cleanDesc.length < 10 || compactDesc.length < 8 || /^(.)\1+$/u.test(compactDesc)) {
+      return {
+        success: false,
+        error: 'Detailed description must contain meaningful details (10 to 4000 characters).',
+      };
+    }
+    if (params.attachmentDataUrl) {
+      return {
+        success: false,
+        error: 'Please sign in to attach screenshots, or submit your feedback without a file.',
+      };
+    }
+
+    try {
+      const sb = supabase as any;
+      const rpcRes = await sb.rpc('rpc_submit_feedback_submission', {
+        p_category: params.category,
+        p_title: cleanTitle,
+        p_description: cleanDesc,
+        p_priority: params.priority || 'Medium',
+        p_submission_type: deriveSubmissionType(params.category, params.submissionType),
+        p_reproduction_steps: params.reproductionSteps?.trim() || null,
+        p_expected_behavior: params.expectedBehavior?.trim() || null,
+        p_actual_behavior: params.actualBehavior?.trim() || null,
+        p_device_info: params.deviceInfo || {},
+        p_username: params.username?.trim() || null,
+      });
+
+      if (rpcRes.error || !rpcRes.data || rpcRes.data?.success === false) {
+        if (isBackendSchemaMissingError(rpcRes.error)) {
+          return {
+            success: false,
+            error:
+              'Unauthenticated feedback submission requires the latest Feedback Centre SQL migration (20261209) in Supabase, or signing in first.',
+          };
+        }
+        return {
+          success: false,
+          error:
+            rpcRes.data?.error ||
+            rpcRes.error?.message ||
+            'Failed to save feedback submission to Supabase.',
+        };
+      }
+
+      const rawSubmitted = rpcRes.data?.report || rpcRes.data;
+      const report = mapSubmissionRow(rawSubmitted, { replies: [], voteCount: 0 });
+      return {
+        success: true,
+        report,
+        ticketNumber: report.ticketNumber,
+        emailDelivered: false,
+        emailStatus: 'disabled',
+        emailNotice: `Ticket ${report.ticketNumber} saved safely in Supabase.`,
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err?.message || 'Unable to save feedback submission to Supabase.',
+      };
+    }
+  }
+
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
     const res = await fetch('/api/feedback/submit', {
@@ -484,6 +601,7 @@ export async function submitFeedbackReport(
         submissionType: params.submissionType,
         category: params.category,
         priority: params.priority || 'Medium',
+        status: params.status || 'Pending',
         title: params.title,
         description: params.description,
         reproductionSteps: params.reproductionSteps ?? undefined,
@@ -518,6 +636,12 @@ export async function submitFeedbackReport(
   }
 }
 
+const PLAYER_SUBMISSION_COLUMNS_EXTENDED =
+  'id, ticket_number, user_id, username, submission_type, category, priority, title, description, reproduction_steps, expected_behavior, actual_behavior, device_info, attachment_path, attachment_name, attachment_mime, attachment_size_bytes, status, is_public_approved, public_approved_at, duplicate_of_id, resolved_at, email_status, created_at, updated_at';
+
+const PLAYER_SUBMISSION_COLUMNS_LEGACY =
+  'id, ticket_number, user_id, category, priority, title, description, reproduction_steps, expected_behavior, actual_behavior, device_info, attachment_path, attachment_mime, attachment_size_bytes, status, is_public_approved, public_approved_at, duplicate_of_id, resolved_at, created_at, updated_at';
+
 export async function fetchMyFeedbackReports(
   userId?: string,
   filters?: { q?: string; status?: string; category?: string; priority?: string }
@@ -529,17 +653,26 @@ export async function fetchMyFeedbackReports(
   const ctx = await getSupabaseAuthContext();
   if (ctx) {
     try {
-      let query = ctx.sb
-        .from('feedback_submissions')
-        .select('*')
-        .eq('user_id', ctx.userId)
-        .order('created_at', { ascending: false });
+      const runPlayerQuery = async (cols: string) => {
+        let query = ctx.sb
+          .from('feedback_submissions')
+          .select(cols)
+          .eq('user_id', ctx.userId)
+          .order('created_at', { ascending: false });
 
-      if (filters?.status) query = query.eq('status', filters.status);
-      if (filters?.category) query = query.eq('category', filters.category);
-      if (filters?.priority) query = query.eq('priority', filters.priority);
+        if (filters?.status) query = query.eq('status', filters.status);
+        if (filters?.category) query = query.eq('category', filters.category);
+        if (filters?.priority) query = query.eq('priority', filters.priority);
+        return query;
+      };
 
-      const { data: rows, error } = await query;
+      let { data: rows, error } = await runPlayerQuery(PLAYER_SUBMISSION_COLUMNS_EXTENDED);
+      if (error && String(error.code || '') === '42703') {
+        const legacyRes = await runPlayerQuery(PLAYER_SUBMISSION_COLUMNS_LEGACY);
+        rows = legacyRes.data;
+        error = legacyRes.error;
+      }
+
       if (error) {
         return {
           success: false,
@@ -583,6 +716,7 @@ export async function fetchMyFeedbackReports(
           return mapSubmissionRow(row, {
             signedUrl,
             replies: repliesBySub.get(String(row.id)) || [],
+            includeAdminNotes: false,
           });
         })
       );
@@ -595,6 +729,10 @@ export async function fetchMyFeedbackReports(
         error: err?.message || 'Unable to load submission history.',
       };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return { success: true, reports: [] };
   }
 
   try {
@@ -663,6 +801,10 @@ export async function fetchFeedbackNotifications(userId?: string): Promise<{
     }
   }
 
+  if (isSupabaseConfigured()) {
+    return { success: true, notifications: [], unreadCount: 0 };
+  }
+
   try {
     const headers = await getLifequestAuthHeaders(userId, false);
     const res = await fetch('/api/feedback/notifications', { headers });
@@ -710,6 +852,10 @@ export async function markFeedbackNotificationsRead(params: {
     } catch {
       return { success: false, unreadCount: 0 };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return { success: false, unreadCount: 0 };
   }
 
   try {
@@ -786,6 +932,10 @@ export async function fetchPublicSuggestions(
         error: err?.message || 'Unable to load community suggestions.',
       };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return { success: true, suggestions: [] };
   }
 
   try {
@@ -872,6 +1022,10 @@ export async function toggleSuggestionVote(params: {
     }
   }
 
+  if (isSupabaseConfigured()) {
+    return { success: false, error: 'Please sign in to vote on feature suggestions.' };
+  }
+
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
     const res = await fetch(
@@ -938,6 +1092,7 @@ async function hydrateAdminReportsSupabase(
       return mapSubmissionRow(row, {
         signedUrl,
         includeAttachmentPath: true,
+        includeAdminNotes: true,
         replies: repliesBySub.get(String(row.id)) || [],
         voteCount:
           typeof row.vote_count === 'number' || typeof row.vote_count === 'string'
@@ -1024,7 +1179,7 @@ export async function fetchAdminFeedbackList(params: {
         if (params.priority && r.priority !== params.priority) return false;
         if (params.status && r.status !== params.status) return false;
         if (q) {
-          const hay = `${r.ticketNumber} ${r.title} ${r.category} ${r.username || ''} ${r.userId} ${r.description}`.toLowerCase();
+          const hay = `${r.ticketNumber} ${r.id} ${r.title} ${r.category} ${r.username || ''} ${r.userId || ''} ${r.description}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1054,6 +1209,18 @@ export async function fetchAdminFeedbackList(params: {
         error: err?.message || 'Unable to load admin reports.',
       };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return {
+      success: false,
+      reports: [],
+      stats: null,
+      unreadNotificationsCount: 0,
+      emailConfigured: false,
+      statusCode: 401,
+      error: 'Authenticated administrator session required.',
+    };
   }
 
   try {
@@ -1133,9 +1300,13 @@ export async function updateAdminFeedbackSubmission(params: {
         patch.is_public_approved = Boolean(params.isPublicApproved);
       }
 
+      let resolvedDuplicateId: string | null = null;
+      let clearDuplicate = false;
+
       if (params.duplicateOfId !== undefined) {
         if (params.duplicateOfId === null || params.duplicateOfId.trim() === '') {
           patch.duplicate_of_id = null;
+          clearDuplicate = true;
         } else {
           const rawDup = params.duplicateOfId.trim();
           if (rawDup === params.reportId) {
@@ -1143,6 +1314,7 @@ export async function updateAdminFeedbackSubmission(params: {
           }
           if (UUID_REGEX.test(rawDup)) {
             patch.duplicate_of_id = rawDup;
+            resolvedDuplicateId = rawDup;
           } else {
             const { data: targetRow } = await ctx.sb
               .from('feedback_submissions')
@@ -1156,19 +1328,64 @@ export async function updateAdminFeedbackSubmission(params: {
               return { success: false, error: 'A report cannot be marked duplicate of itself.' };
             }
             patch.duplicate_of_id = targetRow.id;
+            resolvedDuplicateId = targetRow.id;
           }
         }
       }
 
-      const { data: updatedRow, error } = await ctx.sb
-        .from('feedback_submissions')
-        .update(patch)
-        .eq('id', params.reportId)
-        .select('*')
-        .single();
+      if (params.adminNotes !== undefined) {
+        patch.admin_notes =
+          params.adminNotes === null ? null : String(params.adminNotes).trim().slice(0, 4000) || null;
+      }
 
-      if (error || !updatedRow) {
-        return { success: false, error: error?.message || 'Could not update submission.' };
+      let updatedRow: any = null;
+      let updateErr: any = null;
+
+      const rpcRes = await ctx.sb.rpc('rpc_admin_update_feedback_submission', {
+        p_report_id: params.reportId,
+        p_status: params.status ?? null,
+        p_priority: params.priority ?? null,
+        p_is_public_approved:
+          params.isPublicApproved === undefined ? null : Boolean(params.isPublicApproved),
+        p_duplicate_of: resolvedDuplicateId,
+        p_clear_duplicate: clearDuplicate,
+        p_admin_notes: patch.admin_notes ?? null,
+        p_update_admin_notes: params.adminNotes !== undefined,
+      });
+
+      if (!rpcRes.error && rpcRes.data) {
+        if (rpcRes.data?.success === false) {
+          return {
+            success: false,
+            error: rpcRes.data?.error || 'Could not update submission.',
+          };
+        }
+        updatedRow = rpcRes.data?.report || rpcRes.data;
+      } else if (isBackendSchemaMissingError(rpcRes.error)) {
+        let directRes = await ctx.sb
+          .from('feedback_submissions')
+          .update(patch)
+          .eq('id', params.reportId)
+          .select('*')
+          .single();
+
+        if (directRes.error && String(directRes.error.code || '') === '42703' && 'admin_notes' in patch) {
+          const { admin_notes: _omitNotes, ...compatPatch } = patch;
+          directRes = await ctx.sb
+            .from('feedback_submissions')
+            .update(compatPatch)
+            .eq('id', params.reportId)
+            .select('*')
+            .single();
+        }
+        updatedRow = directRes.data;
+        updateErr = directRes.error;
+      } else {
+        updateErr = rpcRes.error;
+      }
+
+      if (updateErr || !updatedRow) {
+        return { success: false, error: updateErr?.message || 'Could not update submission.' };
       }
 
       const [hydrated] = await hydrateAdminReportsSupabase(ctx, [updatedRow]);
@@ -1182,6 +1399,10 @@ export async function updateAdminFeedbackSubmission(params: {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Unable to update submission.' };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return { success: false, error: 'Authenticated administrator session required.' };
   }
 
   try {
@@ -1262,6 +1483,10 @@ export async function postAdminFeedbackReply(params: {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Unable to post reply.' };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return { success: false, error: 'Authenticated administrator session required.' };
   }
 
   try {
@@ -1347,6 +1572,15 @@ export async function fetchAdminFeedbackNotifications(params: {
     }
   }
 
+  if (isSupabaseConfigured()) {
+    return {
+      success: false,
+      notifications: [],
+      unreadCount: 0,
+      error: 'Authenticated administrator session required.',
+    };
+  }
+
   try {
     const headers = await getLifequestAuthHeaders(params.userId, false);
     const res = await fetch('/api/feedback/admin/notifications', { headers });
@@ -1400,6 +1634,10 @@ export async function markAdminFeedbackNotificationsRead(params: {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Could not mark notifications read.' };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return { success: false, error: 'Authenticated administrator session required.' };
   }
 
   try {

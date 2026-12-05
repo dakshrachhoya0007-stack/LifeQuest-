@@ -21,6 +21,7 @@ import {
   FEEDBACK_STATUS_OPTIONS,
 } from '../../services/feedbackService';
 import {
+  PENDING_STATUS_FLOW_ORDER,
   PRIORITY_STYLE_MAP,
   STATUS_FLOW_ORDER,
   STATUS_STYLE_MAP,
@@ -41,24 +42,32 @@ interface MyFeedbackDashboardProps {
 const StatusTimeline: React.FC<{ status: FeedbackReportStatus }> = ({ status }) => {
   const isClosed = status === 'Closed';
   const isRejected = status === 'Rejected';
-  const activeIndex = isClosed
-    ? 3
-    : isRejected
-    ? 1
-    : Math.max(0, STATUS_FLOW_ORDER.indexOf(status));
+  const isModernFlow =
+    status === 'Pending' || status === 'Reviewing' || status === 'Resolved';
 
-  const steps: Array<{ label: string; active: boolean; rejected?: boolean }> = isRejected
-    ? [
-        { label: 'Submitted', active: true },
-        { label: 'Under Review', active: true },
-        { label: 'Rejected', active: true, rejected: true },
-      ]
-    : [
-        { label: 'Submitted', active: activeIndex >= 0 },
-        { label: 'Under Review', active: activeIndex >= 1 },
-        { label: 'In Progress', active: activeIndex >= 2 },
-        { label: isClosed ? 'Closed' : 'Resolved', active: activeIndex >= 3 },
-      ];
+  let steps: Array<{ label: string; active: boolean; rejected?: boolean }>;
+  if (isRejected) {
+    steps = [
+      { label: 'Pending', active: true },
+      { label: 'Reviewing', active: true },
+      { label: 'Rejected', active: true, rejected: true },
+    ];
+  } else if (isModernFlow) {
+    const modernIdx = Math.max(0, PENDING_STATUS_FLOW_ORDER.indexOf(status));
+    steps = [
+      { label: 'Pending', active: modernIdx >= 0 },
+      { label: 'Reviewing', active: modernIdx >= 1 },
+      { label: 'Resolved', active: modernIdx >= 2 },
+    ];
+  } else {
+    const activeIndex = isClosed ? 3 : Math.max(0, STATUS_FLOW_ORDER.indexOf(status));
+    steps = [
+      { label: 'Submitted', active: activeIndex >= 0 },
+      { label: 'Under Review', active: activeIndex >= 1 },
+      { label: 'In Progress', active: activeIndex >= 2 },
+      { label: isClosed ? 'Closed' : 'Resolved', active: activeIndex >= 3 },
+    ];
+  }
 
   return (
     <div className="flex items-center gap-2 overflow-x-auto py-1">
