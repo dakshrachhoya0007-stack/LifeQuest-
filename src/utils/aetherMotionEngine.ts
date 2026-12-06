@@ -26,39 +26,39 @@ export interface ExerciseDetectionProfile {
 export const EXERCISE_DETECTION_PROFILES: Record<SupportedMotionExercise, ExerciseDetectionProfile> = {
   squat: {
     exercise: 'squat',
-    confidenceThreshold: 60,
+    confidenceThreshold: 55,
     minCycleDurationMs: 260,
-    repCooldownMs: 520,
+    repCooldownMs: 500,
     goalReps: 10,
-    angleToleranceNote: 'Forgiving squat depth (<=122 deg) and stance width across front or side angles.',
+    angleToleranceNote: 'Forgiving squat depth (<=124 deg) and stance width across front, 3/4, or side angles.',
   },
   pushup: {
     exercise: 'pushup',
-    confidenceThreshold: 58,
+    confidenceThreshold: 54,
     minCycleDurationMs: 250,
-    repCooldownMs: 480,
+    repCooldownMs: 460,
     goalReps: 10,
     angleToleranceNote: 'Supports standard, incline, and knee push-ups across varied torso inclinations.',
   },
   lunge: {
     exercise: 'lunge',
-    confidenceThreshold: 58,
+    confidenceThreshold: 54,
     minCycleDurationMs: 260,
-    repCooldownMs: 520,
+    repCooldownMs: 500,
     goalReps: 10,
     angleToleranceNote: 'Adaptive front/back knee tracking with moderate depth tolerance.',
   },
   jumping_jack: {
     exercise: 'jumping_jack',
-    confidenceThreshold: 60,
+    confidenceThreshold: 56,
     minCycleDurationMs: 160,
-    repCooldownMs: 340,
+    repCooldownMs: 320,
     goalReps: 15,
     angleToleranceNote: 'Tolerates soft-knee landings and varied overhead arm arcs.',
   },
   plank: {
     exercise: 'plank',
-    confidenceThreshold: 58,
+    confidenceThreshold: 54,
     minCycleDurationMs: 1000,
     repCooldownMs: 1000,
     goalReps: 6,
@@ -66,7 +66,7 @@ export const EXERCISE_DETECTION_PROFILES: Record<SupportedMotionExercise, Exerci
   },
   knee_raise: {
     exercise: 'knee_raise',
-    confidenceThreshold: 58,
+    confidenceThreshold: 54,
     minCycleDurationMs: 140,
     repCooldownMs: 220,
     goalReps: 16,
@@ -74,21 +74,29 @@ export const EXERCISE_DETECTION_PROFILES: Record<SupportedMotionExercise, Exerci
   },
   bicep_curl: {
     exercise: 'bicep_curl',
-    confidenceThreshold: 60,
+    confidenceThreshold: 55,
     minCycleDurationMs: 240,
-    repCooldownMs: 450,
+    repCooldownMs: 440,
     goalReps: 12,
     angleToleranceNote: 'Allows natural slight elbow drift during controlled curls.',
   },
   shoulder_press: {
     exercise: 'shoulder_press',
-    confidenceThreshold: 60,
+    confidenceThreshold: 55,
     minCycleDurationMs: 250,
-    repCooldownMs: 480,
+    repCooldownMs: 460,
     goalReps: 10,
     angleToleranceNote: 'Accommodates partial overhead wrist crop and varied arm width.',
   },
 };
+
+export interface VerifiedRepEvent {
+  exercise: SupportedMotionExercise;
+  startedAtMs: number;
+  peakAtMs: number;
+  completedAtMs: number;
+  cycleDurationMs: number;
+}
 
 export interface MotionJointAngles {
   leftKneeDeg: number | null;
@@ -119,6 +127,7 @@ export interface MotionEngineOutput {
   activeProtocol: SupportedMotionExercise | 'auto';
   repCount: number;
   exerciseRepCounts: Partial<Record<SupportedMotionExercise, number>>;
+  repEvents: VerifiedRepEvent[];
   incompleteRepCount: number;
   holdSeconds: number;
   exerciseProgressPercent: number;
@@ -358,6 +367,7 @@ export class AetherMotionEngine {
   };
   private repCount = 0;
   private exerciseRepCounts: Partial<Record<SupportedMotionExercise, number>> = {};
+  private repEvents: VerifiedRepEvent[] = [];
   private incompleteRepCount = 0;
   private holdSeconds = 0;
   private cycle: CycleState = initialCycleState();
@@ -389,6 +399,7 @@ export class AetherMotionEngine {
     });
     this.repCount = 0;
     this.exerciseRepCounts = {};
+    this.repEvents = [];
     this.incompleteRepCount = 0;
     this.holdSeconds = 0;
     this.cycle = initialCycleState();
@@ -422,6 +433,7 @@ export class AetherMotionEngine {
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
       exerciseRepCounts: { ...this.exerciseRepCounts },
+      repEvents: [...this.repEvents],
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
       exerciseProgressPercent: this.getGoalProgressPercent(ex),
@@ -458,11 +470,11 @@ export class AetherMotionEngine {
     timestampMs: number,
     opts?: { cameraUnstable?: boolean; lightingQuality?: LightingQuality }
   ): MotionEngineOutput {
-    // Generous 1.35s recovery window so momentary occlusion never drops an ongoing rep
-    const dropoutWindowMs = 1350;
+    // Generous 1.5s recovery window so momentary occlusion never drops an ongoing rep
+    const dropoutWindowMs = 1500;
     const lightingQuality: LightingQuality = opts?.lightingQuality ?? this.lastLightingQuality;
     this.lastLightingQuality = lightingQuality;
-    const visAdjust = lightingQuality === 'dim' ? -0.07 : 0;
+    const visAdjust = lightingQuality === 'dim' ? -0.09 : lightingQuality === 'bright' ? -0.04 : 0;
     const latestBefore = this.window[this.window.length - 1];
 
     // 1. Handle temporary pose disappearance / landmark occlusion cleanly
@@ -627,9 +639,9 @@ export class AetherMotionEngine {
 
     const cameraUnstable = Boolean(opts?.cameraUnstable || poseRigidShake);
 
-    // Append to sliding 2600 ms temporal window (supports slower controlled repetitions!)
+    // Append to sliding 4500 ms temporal window (supports slow, controlled repetitions reliably)
     this.window.push(feature);
-    while (this.window.length > 0 && timestampMs - this.window[0].timestampMs > 2600) {
+    while (this.window.length > 0 && timestampMs - this.window[0].timestampMs > 4500) {
       this.window.shift();
     }
 
@@ -783,10 +795,10 @@ export class AetherMotionEngine {
 
     const shoulderToHipDropNorm = (midHip.y - midShoulder.y) / bodyScale;
     const isHorizontalBody =
-      torsoTiltDeg >= 38 ||
-      (shoulderToHipDropNorm < 0.48 &&
-        ((hasAnkles && Math.abs(midAnkle.y - midHip.y) / bodyScale < 0.5) ||
-          (kneeMid !== null && Math.abs(kneeMid.y - midHip.y) / bodyScale < 0.36)));
+      torsoTiltDeg >= 34 ||
+      (shoulderToHipDropNorm < 0.52 &&
+        ((hasAnkles && Math.abs(midAnkle.y - midHip.y) / bodyScale < 0.55) ||
+          (kneeMid !== null && Math.abs(kneeMid.y - midHip.y) / bodyScale < 0.42)));
 
     const ankleSpreadNorm =
       isVisible(la, vExtremity) && isVisible(ra, vExtremity) ? Math.abs(la.x - ra.x) / bodyScale : 0;
@@ -938,54 +950,54 @@ export class AetherMotionEngine {
     if (hasEnoughFrames) {
       // 1. SQUAT: Upright/hinged torso, balanced stance (hands may rest, clasp in front, or raise)
       const isSplitFootLunge =
-        maxAnkleSpread >= 0.85 ||
-        maxKneeVertDiff >= 0.16 ||
-        (avgKneeAsym >= 18 && maxAnkleSpread >= 0.45) ||
-        (maxAnkleVertDiff >= 0.14 && maxAnkleSpread >= 0.45);
+        maxAnkleSpread >= 0.88 ||
+        maxKneeVertDiff >= 0.17 ||
+        (avgKneeAsym >= 20 && maxAnkleSpread >= 0.46) ||
+        (maxAnkleVertDiff >= 0.15 && maxAnkleSpread >= 0.46);
       const squatPosture =
-        uprightRatio >= 0.58 &&
-        maxWristAboveShoulder < 0.62 &&
-        maxAnkleVertDiff < 0.25 &&
-        maxKneeVertDiff < 0.25 &&
+        uprightRatio >= 0.52 &&
+        maxWristAboveShoulder < 0.65 &&
+        maxAnkleVertDiff < 0.27 &&
+        maxKneeVertDiff < 0.27 &&
         !isSplitFootLunge;
       if (squatPosture) {
-        const depthScore = clamp((154 - kneeMin) / 48, 0, 1);
-        const rangeScore = clamp(kneeRange / 36, 0, 1);
-        const hipDropScore = clamp(hipYRangeNorm / 0.18, 0, 1);
-        const stanceSymPenalty = avgKneeAsym > 26 ? 0.78 : 1.0;
+        const depthScore = clamp((156 - kneeMin) / 48, 0, 1);
+        const rangeScore = clamp(kneeRange / 34, 0, 1);
+        const hipDropScore = clamp(hipYRangeNorm / 0.16, 0, 1);
+        const stanceSymPenalty = avgKneeAsym > 28 ? 0.8 : 1.0;
         const partialLegHipFallback =
-          kneeVals.length === 0 && hipYRangeNorm >= 0.14 && shoulderYRangeNorm >= 0.1;
-        if ((kneeRange >= 15 && hipYRangeNorm >= 0.08 && kneeMin <= 144) || partialLegHipFallback) {
+          kneeVals.length === 0 && hipYRangeNorm >= 0.12 && shoulderYRangeNorm >= 0.08;
+        if ((kneeRange >= 13 && hipYRangeNorm >= 0.065 && kneeMin <= 146) || partialLegHipFallback) {
           rawScores.squat = partialLegHipFallback
-            ? 0.64
+            ? 0.65
             : (0.38 * depthScore + 0.34 * rangeScore + 0.28 * hipDropScore) * stanceSymPenalty;
         }
       }
 
       // 2. LUNGE: Upright torso, split-stance leg mechanics + vertical dip
       const lungeStance =
-        uprightRatio >= 0.58 &&
+        uprightRatio >= 0.52 &&
         isSplitFootLunge &&
-        maxAnkleVertDiff < 0.32 &&
+        maxAnkleVertDiff < 0.34 &&
         maxKneeLiftBelowHip(maxAnyKneeLift);
-      if (lungeStance && kneeRange >= 14 && kneeMin <= 144 && hipYRangeNorm >= 0.06) {
+      if (lungeStance && kneeRange >= 12 && kneeMin <= 146 && hipYRangeNorm >= 0.05) {
         const splitScore = clamp(
-          Math.max(maxAnkleSpread / 0.88, maxKneeVertDiff / 0.22, avgKneeAsym / 30),
+          Math.max(maxAnkleSpread / 0.86, maxKneeVertDiff / 0.2, avgKneeAsym / 28),
           0,
           1
         );
-        const depthScore = clamp((152 - kneeMin) / 44, 0, 1);
-        const rangeScore = clamp(kneeRange / 32, 0, 1);
+        const depthScore = clamp((154 - kneeMin) / 44, 0, 1);
+        const rangeScore = clamp(kneeRange / 30, 0, 1);
         rawScores.lunge = 0.38 * splitScore + 0.32 * depthScore + 0.3 * rangeScore;
       }
 
       // 3. PUSH-UP: Horizontal OR incline torso + cyclic elbow flexion & vertical chest dip (supports knee push-ups cleanly)
-      if (horizontalRatio >= 0.56) {
-        const elbowCycleScore = clamp(elbowRange / 32, 0, 1);
-        const elbowDepthScore = clamp((146 - elbowMin) / 38, 0, 1);
-        const chestDipScore = clamp(shoulderYRangeNorm / 0.13, 0, 1);
-        const legPostureFactor = kneeMin >= 115 ? 1 : 0.88; // gentle factor so knee push-ups still score strongly!
-        if (elbowRange >= 18 && shoulderYRangeNorm >= 0.05) {
+      if (horizontalRatio >= 0.5) {
+        const elbowCycleScore = clamp(elbowRange / 30, 0, 1);
+        const elbowDepthScore = clamp((148 - elbowMin) / 38, 0, 1);
+        const chestDipScore = clamp(shoulderYRangeNorm / 0.12, 0, 1);
+        const legPostureFactor = kneeMin >= 112 ? 1 : 0.9; // gentle factor so knee push-ups still score strongly!
+        if (elbowRange >= 16 && shoulderYRangeNorm >= 0.04) {
           rawScores.pushup =
             (0.42 * elbowCycleScore + 0.32 * elbowDepthScore + 0.26 * chestDipScore) *
             legPostureFactor;
@@ -993,28 +1005,28 @@ export class AetherMotionEngine {
 
         // 4. PLANK: Horizontal torso + steady spine alignment & quiet arms
         const alignedRatio =
-          samples.filter(s => (s.hipAlignmentDeg ?? 180) >= 134).length / Math.max(1, samples.length);
-        const steadyChest = shoulderYRangeNorm < 0.13 && hipYRangeNorm < 0.13;
-        const steadyElbow = elbowRange < 22;
-        if (windowSpanMs >= 750 && alignedRatio >= 0.58 && steadyChest && steadyElbow) {
-          const durationBonus = clamp(windowSpanMs / 1350, 0.58, 1);
+          samples.filter(s => (s.hipAlignmentDeg ?? 180) >= 126).length / Math.max(1, samples.length);
+        const steadyChest = shoulderYRangeNorm < 0.15 && hipYRangeNorm < 0.15;
+        const steadyElbow = elbowRange < 26;
+        if (windowSpanMs >= 700 && alignedRatio >= 0.54 && steadyChest && steadyElbow) {
+          const durationBonus = clamp(windowSpanMs / 1300, 0.6, 1);
           rawScores.plank = Math.max(0.55, horizontalRatio) * (0.55 * alignedRatio + 0.45 * durationBonus);
         }
       }
 
       // 5. JUMPING JACKS: Upright torso + coordinated wide/overhead arms & jumping/stepping feet
       if (
-        uprightRatio >= 0.62 &&
-        ankleSpreadRange >= 0.11 &&
-        maxAnkleSpread >= 0.4 &&
-        wristVerticalRange >= 0.28 &&
-        maxWristAboveShoulder >= 0.08 &&
-        kneeMin >= 118
+        uprightRatio >= 0.56 &&
+        ankleSpreadRange >= 0.09 &&
+        maxAnkleSpread >= 0.36 &&
+        wristVerticalRange >= 0.24 &&
+        maxWristAboveShoulder >= 0.05 &&
+        kneeMin >= 114
       ) {
-        const footScore = clamp(ankleSpreadRange / 0.22, 0, 1);
-        const armArcScore = clamp(wristVerticalRange / 0.55, 0, 1);
+        const footScore = clamp(ankleSpreadRange / 0.2, 0, 1);
+        const armArcScore = clamp(wristVerticalRange / 0.52, 0, 1);
         const overheadScore = clamp(
-          Math.max(maxWristAboveShoulder / 0.36, maxWristSpread / 0.95),
+          Math.max(maxWristAboveShoulder / 0.34, maxWristSpread / 0.92),
           0,
           1
         );
@@ -1023,57 +1035,57 @@ export class AetherMotionEngine {
 
       // 6. HIGH KNEES: Upright torso, hips relatively steady, alternating vertical knee lifts
       if (
-        uprightRatio >= 0.65 &&
-        hipYRangeNorm < 0.22 &&
-        maxAnyKneeLift >= -0.36 &&
-        maxKneeVertDiff >= 0.16 &&
-        maxAnkleVertDiff >= 0.14
+        uprightRatio >= 0.58 &&
+        hipYRangeNorm < 0.24 &&
+        maxAnyKneeLift >= -0.38 &&
+        maxKneeVertDiff >= 0.13 &&
+        maxAnkleVertDiff >= 0.11
       ) {
-        const liftScore = clamp((maxAnyKneeLift + 0.38) / 0.42, 0, 1);
-        const asymScore = clamp(Math.max(maxKneeVertDiff, maxAnkleVertDiff) / 0.3, 0, 1);
+        const liftScore = clamp((maxAnyKneeLift + 0.4) / 0.42, 0, 1);
+        const asymScore = clamp(Math.max(maxKneeVertDiff, maxAnkleVertDiff) / 0.28, 0, 1);
         const bothLegsActive =
           leftKneeVals.length > 0 &&
           rightKneeVals.length > 0 &&
-          Math.abs(Math.min(...leftKneeVals) - Math.min(...rightKneeVals)) < 50
+          Math.abs(Math.min(...leftKneeVals) - Math.min(...rightKneeVals)) < 55
             ? 1
-            : 0.88;
+            : 0.9;
         rawScores.knee_raise = (0.5 * liftScore + 0.5 * asymScore) * bothLegsActive;
       }
 
       // 7. BICEP CURLS: Upright stance, elbows mostly close to torso, vertical curl flexion
       if (
-        uprightRatio >= 0.65 &&
-        ankleSpreadRange < 0.18 &&
-        kneeRange < 22 &&
-        maxArmAbd <= 64 &&
-        elbowRange >= 22 &&
-        elbowMin <= 106 &&
-        wristVerticalRange >= 0.2 &&
+        uprightRatio >= 0.58 &&
+        ankleSpreadRange < 0.2 &&
+        kneeRange < 24 &&
+        maxArmAbd <= 70 &&
+        elbowRange >= 20 &&
+        elbowMin <= 110 &&
+        wristVerticalRange >= 0.18 &&
         wristOverheadFrames <= Math.floor(samples.length * 0.25)
       ) {
-        const curlDepth = clamp((136 - elbowMin) / 58, 0, 1);
-        const curlRange = clamp(elbowRange / 58, 0, 1);
-        const upperArmPin = clamp((62 - avgArmAbd) / 34, 0.42, 1);
+        const curlDepth = clamp((138 - elbowMin) / 56, 0, 1);
+        const curlRange = clamp(elbowRange / 54, 0, 1);
+        const upperArmPin = clamp((68 - avgArmAbd) / 36, 0.45, 1);
         rawScores.bicep_curl = 0.38 * curlDepth + 0.36 * curlRange + 0.26 * upperArmPin;
       }
 
       // 8. SHOULDER PRESSES: Upright stance, overhead vertical push (tolerates partial overhead framing)
       const bilateralPressFrames = samples.filter(s => s.bothWristsAboveChest).length;
       if (
-        uprightRatio >= 0.65 &&
-        ankleSpreadRange < 0.18 &&
-        kneeRange < 22 &&
-        elbowRange >= 24 &&
-        wristVerticalRange >= 0.22 &&
-        maxWristAboveShoulder >= 0.28 &&
-        (wristOverheadFrames >= 1 || maxWristAboveShoulder >= 0.34) &&
-        bilateralPressFrames >= Math.floor(samples.length * 0.45) &&
-        maxArmAbd >= 44
+        uprightRatio >= 0.58 &&
+        ankleSpreadRange < 0.2 &&
+        kneeRange < 24 &&
+        elbowRange >= 20 &&
+        wristVerticalRange >= 0.2 &&
+        maxWristAboveShoulder >= 0.24 &&
+        (wristOverheadFrames >= 1 || maxWristAboveShoulder >= 0.3) &&
+        bilateralPressFrames >= Math.floor(samples.length * 0.38) &&
+        maxArmAbd >= 38
       ) {
-        const extScore = clamp((elbowMax - 112) / 42, 0, 1);
-        const rangeScore = clamp(elbowRange / 50, 0, 1);
-        const overheadScore = clamp(maxWristAboveShoulder / 0.45, 0, 1);
-        const stabilityBonus = ankleSpreadRange < 0.14 ? 1.0 : 0.82;
+        const extScore = clamp((elbowMax - 108) / 42, 0, 1);
+        const rangeScore = clamp(elbowRange / 46, 0, 1);
+        const overheadScore = clamp(maxWristAboveShoulder / 0.42, 0, 1);
+        const stabilityBonus = ankleSpreadRange < 0.16 ? 1.0 : 0.84;
         rawScores.shoulder_press =
           (0.36 * extScore + 0.34 * rangeScore + 0.3 * overheadScore) * stabilityBonus;
       }
@@ -1170,7 +1182,7 @@ export class AetherMotionEngine {
         ? null
         : this.targetProtocol;
 
-    const lowConfidenceGraceMs = 950;
+    const lowConfidenceGraceMs = 1150;
     let inRecoveryWindow = false;
 
     if (trackingExercise && (confidenceLevel === 'high' || confidenceLevel === 'medium')) {
@@ -1180,7 +1192,8 @@ export class AetherMotionEngine {
         latest,
         timestampMs,
         confidenceLevel,
-        activeExec
+        activeExec,
+        topScore
       );
       if (confidenceLevel === 'medium' && this.targetProtocol === 'auto') {
         this.feedback = `Picking up ${MOTION_EXERCISE_LABELS[topEx]} — keep moving smoothly!`;
@@ -1207,7 +1220,8 @@ export class AetherMotionEngine {
             latest,
             timestampMs,
             'medium',
-            null
+            null,
+            topScore
           );
           this.feedback = "Tracking interrupted. Let's continue when you're ready.";
         } else {
@@ -1245,6 +1259,7 @@ export class AetherMotionEngine {
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
       exerciseRepCounts: { ...this.exerciseRepCounts },
+      repEvents: [...this.repEvents],
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
       exerciseProgressPercent: this.getGoalProgressPercent(classifiedExercise ?? candidateOrLast),
@@ -1307,9 +1322,26 @@ export class AetherMotionEngine {
       return false;
     }
 
+    const safeCycleMs = Math.max(profile.minCycleDurationMs, Math.round(cycleDurationMs));
+    const startedAtMs = this.cycle.activeEnteredAtMs > 0 ? this.cycle.activeEnteredAtMs : nowMs - safeCycleMs;
+    const peakAtMs =
+      this.cycle.peakEnteredAtMs >= startedAtMs && this.cycle.peakEnteredAtMs <= nowMs
+        ? this.cycle.peakEnteredAtMs
+        : Math.round((startedAtMs + nowMs) / 2);
+
     this.repCount++;
     const next = (this.exerciseRepCounts[ex] || 0) + 1;
     this.exerciseRepCounts[ex] = next;
+    this.repEvents.push({
+      exercise: ex,
+      startedAtMs,
+      peakAtMs,
+      completedAtMs: nowMs,
+      cycleDurationMs: safeCycleMs,
+    });
+    if (this.repEvents.length > 500) {
+      this.repEvents.shift();
+    }
     this.cycle.lastCountedAtMs = nowMs;
     return true;
   }
@@ -1317,7 +1349,7 @@ export class AetherMotionEngine {
   private findRecentStartTime(
     predicate: (s: TemporalFeatureSample) => boolean,
     nowMs: number,
-    maxAgeMs = 1750
+    maxAgeMs = 3200
   ): number | null {
     for (let i = this.window.length - 1; i >= 0; i--) {
       const s = this.window[i];
@@ -1332,11 +1364,15 @@ export class AetherMotionEngine {
     f: TemporalFeatureSample,
     nowMs: number,
     confidenceLevel: MotionConfidenceTier,
-    classified: SupportedMotionExercise | null
+    classified: SupportedMotionExercise | null,
+    topScore = 0
   ) {
     const c = this.cycle;
     const canCountRep =
-      confidenceLevel === 'high' && (classified === ex || this.targetProtocol === ex);
+      (confidenceLevel === 'high' && (classified === ex || this.targetProtocol === ex)) ||
+      (confidenceLevel === 'medium' &&
+        this.targetProtocol === ex &&
+        (topScore >= 0.36 || this.lastClassified === ex));
 
     switch (ex) {
       case 'squat': {
@@ -1360,10 +1396,10 @@ export class AetherMotionEngine {
         }
 
         const effKnee = knee ?? (fallbackDepthReached ? 112 : 162);
-        const isStandingReady = effKnee >= 146 && !f.isHorizontalBody;
-        const hasDescended = effKnee <= 134;
-        const reachedComfortableDepth = effKnee <= 122 || fallbackDepthReached;
-        const returnedTop = effKnee >= 145 || fallbackReturnedTop;
+        const isStandingReady = effKnee >= 143 && !f.isHorizontalBody;
+        const hasDescended = effKnee <= 136;
+        const reachedComfortableDepth = effKnee <= 124 || fallbackDepthReached;
+        const returnedTop = effKnee >= 143 || fallbackReturnedTop;
 
         if (c.phase === 'WAIT_START') {
           if (isStandingReady) {
@@ -1372,7 +1408,7 @@ export class AetherMotionEngine {
             this.feedback = 'Great stance! Lower smoothly into a comfortable squat when ready.';
           } else if (hasDescended) {
             const startMs = this.findRecentStartTime(
-              s => !s.isHorizontalBody && (s.primaryKneeDeg ?? 0) >= 146,
+              s => !s.isHorizontalBody && (s.primaryKneeDeg ?? 0) >= 143,
               nowMs
             );
             if (startMs !== null) {
@@ -1436,7 +1472,7 @@ export class AetherMotionEngine {
         if (elbow === null || !f.isHorizontalBody) {
           if (c.phase === 'ACTIVE_PHASE' || c.phase === 'PEAK') {
             c.lowConfidenceSinceMs = c.lowConfidenceSinceMs ?? nowMs;
-            if (nowMs - c.lowConfidenceSinceMs < 850) {
+            if (nowMs - c.lowConfidenceSinceMs < 950) {
               this.feedback = "Tracking interrupted. Let's continue when you're ready.";
               return;
             }
@@ -1449,20 +1485,20 @@ export class AetherMotionEngine {
         }
 
         if (c.phase === 'WAIT_START') {
-          if (elbow >= 140) {
+          if (elbow >= 138) {
             c.phase = 'READY';
             c.minElbowSeen = elbow;
             this.feedback = 'Push-up ready! Lower your chest smoothly and press back up.';
-          } else if (elbow <= 128) {
+          } else if (elbow <= 130) {
             const startMs = this.findRecentStartTime(
-              s => s.isHorizontalBody && (s.primaryElbowDeg ?? 0) >= 140,
+              s => s.isHorizontalBody && (s.primaryElbowDeg ?? 0) >= 138,
               nowMs
             );
             if (startMs !== null) {
-              c.phase = elbow <= 116 ? 'PEAK' : 'ACTIVE_PHASE';
+              c.phase = elbow <= 118 ? 'PEAK' : 'ACTIVE_PHASE';
               c.activeEnteredAtMs = startMs;
               c.minElbowSeen = elbow;
-              if (elbow <= 116) c.peakEnteredAtMs = nowMs;
+              if (elbow <= 118) c.peakEnteredAtMs = nowMs;
               return;
             }
             this.feedback = 'Start with arms extended comfortably at the top of your push-up.';
@@ -1473,7 +1509,7 @@ export class AetherMotionEngine {
         }
 
         if (c.phase === 'READY') {
-          if (elbow <= 128) {
+          if (elbow <= 130) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.minElbowSeen = elbow;
@@ -1484,11 +1520,11 @@ export class AetherMotionEngine {
 
         if (c.phase === 'ACTIVE_PHASE') {
           c.minElbowSeen = Math.min(c.minElbowSeen, elbow);
-          if (elbow <= 116) {
+          if (elbow <= 118) {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
             this.feedback = 'Great push-up depth! Press up steadily.';
-          } else if (elbow >= 140) {
+          } else if (elbow >= 138) {
             c.phase = 'READY';
             this.incompleteRepCount++;
             this.feedback = 'Half rep — lower elbows a touch more next rep when comfortable.';
@@ -1498,7 +1534,7 @@ export class AetherMotionEngine {
 
         if (c.phase === 'PEAK') {
           c.minElbowSeen = Math.min(c.minElbowSeen, elbow);
-          if (elbow >= 140) {
+          if (elbow >= 138) {
             if (canCountRep && this.recordRepVerified('pushup', nowMs, nowMs - c.activeEnteredAtMs)) {
               const count = this.exerciseRepCounts.pushup || 1;
               this.feedback = `Great Push-up #${count}!`;
@@ -1520,25 +1556,25 @@ export class AetherMotionEngine {
           this.feedback = 'Step slightly back so hips and knees stay visible for Lunges.';
           return;
         }
-        const splitReady = minKnee >= 144 && !f.isHorizontalBody;
+        const splitReady = minKnee >= 142 && !f.isHorizontalBody;
         const splitDepth =
-          minKnee <= 124 &&
-          (f.ankleSpreadNorm >= 0.24 ||
-            Math.abs((lk ?? 180) - (rk ?? 180)) >= 10 ||
-            f.ankleVertDiffNorm >= 0.1);
+          minKnee <= 126 &&
+          (f.ankleSpreadNorm >= 0.22 ||
+            Math.abs((lk ?? 180) - (rk ?? 180)) >= 9 ||
+            f.ankleVertDiffNorm >= 0.08);
 
         if (c.phase === 'WAIT_START') {
           if (splitReady) {
             c.phase = 'READY';
             c.minKneeSeen = minKnee;
             this.feedback = 'Ready for Lunges — step smoothly into a split stance.';
-          } else if (minKnee <= 134) {
+          } else if (minKnee <= 135) {
             const startMs = this.findRecentStartTime(s => {
               const mk =
                 s.leftKneeDeg !== null && s.rightKneeDeg !== null
                   ? Math.min(s.leftKneeDeg, s.rightKneeDeg)
                   : s.primaryKneeDeg;
-              return !s.isHorizontalBody && (mk ?? 0) >= 144;
+              return !s.isHorizontalBody && (mk ?? 0) >= 142;
             }, nowMs);
             if (startMs !== null) {
               c.phase = splitDepth ? 'PEAK' : 'ACTIVE_PHASE';
@@ -1555,7 +1591,7 @@ export class AetherMotionEngine {
         }
 
         if (c.phase === 'READY') {
-          if (minKnee <= 134) {
+          if (minKnee <= 135) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.minKneeSeen = minKnee;
@@ -1570,7 +1606,7 @@ export class AetherMotionEngine {
             c.phase = 'PEAK';
             c.peakEnteredAtMs = nowMs;
             this.feedback = 'Nice lunge depth! Return smoothly to standing.';
-          } else if (minKnee >= 144) {
+          } else if (minKnee >= 142) {
             c.phase = 'READY';
             this.incompleteRepCount++;
             this.feedback = 'Almost — sink slightly lower into the split stance next rep.';
@@ -1579,7 +1615,7 @@ export class AetherMotionEngine {
         }
 
         if (c.phase === 'PEAK') {
-          if (minKnee >= 144) {
+          if (minKnee >= 142) {
             if (canCountRep && this.recordRepVerified('lunge', nowMs, nowMs - c.activeEnteredAtMs)) {
               const count = this.exerciseRepCounts.lunge || 1;
               this.feedback = `Strong Lunge #${count}!`;
@@ -1593,9 +1629,9 @@ export class AetherMotionEngine {
       }
 
       case 'jumping_jack': {
-        const atRest = f.ankleSpreadNorm <= 0.48 && f.wristAboveShoulderNorm <= 0.08;
-        const movingOpen = f.ankleSpreadNorm >= 0.46 || f.wristAboveShoulderNorm >= 0.08;
-        const fullOpenPeak = f.ankleSpreadNorm >= 0.48 && f.wristAboveShoulderNorm >= 0.08;
+        const atRest = f.ankleSpreadNorm <= 0.52 && f.wristAboveShoulderNorm <= 0.12;
+        const movingOpen = f.ankleSpreadNorm >= 0.42 || f.wristAboveShoulderNorm >= 0.06;
+        const fullOpenPeak = f.ankleSpreadNorm >= 0.44 && f.wristAboveShoulderNorm >= 0.06;
 
         if (c.phase === 'WAIT_START') {
           if (atRest) {
@@ -1605,7 +1641,7 @@ export class AetherMotionEngine {
             this.feedback = 'Ready! Sweep arms overhead and step or jump feet wide.';
           } else if (movingOpen) {
             const startMs = this.findRecentStartTime(
-              s => s.ankleSpreadNorm <= 0.48 && s.wristAboveShoulderNorm <= 0.08,
+              s => s.ankleSpreadNorm <= 0.52 && s.wristAboveShoulderNorm <= 0.12,
               nowMs
             );
             if (startMs !== null) {
@@ -1666,7 +1702,7 @@ export class AetherMotionEngine {
 
       case 'plank': {
         const hipAlign = f.hipAlignmentDeg ?? 0;
-        const goodPlank = f.isHorizontalBody && hipAlign >= 135;
+        const goodPlank = f.isHorizontalBody && hipAlign >= 126;
         if (goodPlank) {
           c.plankWobbleSinceMs = null;
           if (c.phase !== 'PEAK') {
@@ -1684,15 +1720,23 @@ export class AetherMotionEngine {
                 const units = Math.floor(newHoldSec / 5);
                 this.repCount = units;
                 this.exerciseRepCounts.plank = units;
+                this.repEvents.push({
+                  exercise: 'plank',
+                  startedAtMs: nowMs - 5000,
+                  peakAtMs: nowMs - 2500,
+                  completedAtMs: nowMs,
+                  cycleDurationMs: 5000,
+                });
+                if (this.repEvents.length > 500) this.repEvents.shift();
               }
             }
           }
           this.feedback = `Great plank hold (${this.holdSeconds}s) — breathe steadily and rest whenever needed.`;
         } else {
-          // 900ms plank posture wobble recovery so one jittery landmark frame doesn't lose hold rhythm
+          // 1050ms plank posture wobble recovery so one jittery landmark frame doesn't lose hold rhythm
           if (c.phase === 'PEAK') {
             c.plankWobbleSinceMs = c.plankWobbleSinceMs ?? nowMs;
-            if (nowMs - c.plankWobbleSinceMs <= 900) {
+            if (nowMs - c.plankWobbleSinceMs <= 1050) {
               c.lastPlankCheckMs = nowMs;
               this.feedback = 'Adjust hips gently into line to continue your hold.';
               return;
@@ -1709,9 +1753,9 @@ export class AetherMotionEngine {
       }
 
       case 'knee_raise': {
-        const leftUp = f.leftKneeLiftNorm >= -0.3;
-        const rightUp = f.rightKneeLiftNorm >= -0.3;
-        const bothDown = f.leftKneeLiftNorm < -0.38 && f.rightKneeLiftNorm < -0.38;
+        const leftUp = f.leftKneeLiftNorm >= -0.34;
+        const rightUp = f.rightKneeLiftNorm >= -0.34;
+        const bothDown = f.leftKneeLiftNorm < -0.4 && f.rightKneeLiftNorm < -0.4;
 
         if (c.phase === 'WAIT_START') {
           if (bothDown && !f.isHorizontalBody) {
@@ -1770,20 +1814,20 @@ export class AetherMotionEngine {
           return;
         }
         const upperArmPinned =
-          Math.max(f.leftArmAbductionDeg ?? 0, f.rightArmAbductionDeg ?? 0) <= 62;
-        const armExtended = elbow >= 134;
-        const armCurled = elbow <= 82;
+          Math.max(f.leftArmAbductionDeg ?? 0, f.rightArmAbductionDeg ?? 0) <= 68;
+        const armExtended = elbow >= 130;
+        const armCurled = elbow <= 88;
 
         if (c.phase === 'WAIT_START') {
           if (armExtended && upperArmPinned) {
             c.phase = 'READY';
             c.minElbowSeen = elbow;
             this.feedback = 'Arms ready! Curl hands up smoothly toward your shoulders.';
-          } else if (elbow <= 122 && upperArmPinned) {
+          } else if (elbow <= 124 && upperArmPinned) {
             const startMs = this.findRecentStartTime(
               s =>
-                (s.primaryElbowDeg ?? 0) >= 134 &&
-                Math.max(s.leftArmAbductionDeg ?? 0, s.rightArmAbductionDeg ?? 0) <= 62,
+                (s.primaryElbowDeg ?? 0) >= 130 &&
+                Math.max(s.leftArmAbductionDeg ?? 0, s.rightArmAbductionDeg ?? 0) <= 68,
               nowMs
             );
             if (startMs !== null) {
@@ -1803,7 +1847,7 @@ export class AetherMotionEngine {
         }
 
         if (c.phase === 'READY') {
-          if (elbow <= 120) {
+          if (elbow <= 122) {
             c.phase = 'ACTIVE_PHASE';
             c.activeEnteredAtMs = nowMs;
             c.minElbowSeen = elbow;
@@ -1850,9 +1894,9 @@ export class AetherMotionEngine {
           return;
         }
         const atRackStart =
-          elbow <= 122 && f.wristAboveShoulderNorm >= -0.12 && f.wristAboveShoulderNorm <= 0.38;
-        const pressingUp = elbow > 120 && f.wristAboveShoulderNorm > 0.22;
-        const overheadLockout = elbow >= 138 && f.wristAboveShoulderNorm >= 0.32;
+          elbow <= 126 && f.wristAboveShoulderNorm >= -0.18 && f.wristAboveShoulderNorm <= 0.4;
+        const pressingUp = elbow > 118 && f.wristAboveShoulderNorm > 0.18;
+        const overheadLockout = elbow >= 134 && f.wristAboveShoulderNorm >= 0.28;
 
         if (c.phase === 'WAIT_START') {
           if (atRackStart) {
@@ -1862,9 +1906,9 @@ export class AetherMotionEngine {
           } else if (pressingUp) {
             const startMs = this.findRecentStartTime(
               s =>
-                (s.primaryElbowDeg ?? 180) <= 122 &&
-                s.wristAboveShoulderNorm >= -0.12 &&
-                s.wristAboveShoulderNorm <= 0.38,
+                (s.primaryElbowDeg ?? 180) <= 126 &&
+                s.wristAboveShoulderNorm >= -0.18 &&
+                s.wristAboveShoulderNorm <= 0.4,
               nowMs
             );
             if (startMs !== null) {
@@ -1984,6 +2028,7 @@ export class AetherMotionEngine {
       activeProtocol: this.targetProtocol,
       repCount: this.repCount,
       exerciseRepCounts: { ...this.exerciseRepCounts },
+      repEvents: [...this.repEvents],
       incompleteRepCount: this.incompleteRepCount,
       holdSeconds: this.holdSeconds,
       exerciseProgressPercent: this.getGoalProgressPercent(ex),

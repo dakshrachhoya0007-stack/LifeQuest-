@@ -12,6 +12,7 @@ import {
 import {
   createIdempotencyKey,
   getLifequestAuthHeaders,
+  startLiveMotionSessionServer,
   verifyLiveMotionSessionServer,
 } from '../../services/unifiedBackendService';
 import {
@@ -21,6 +22,7 @@ import {
 } from '../../utils/nutritionGuidance';
 import {
   AetherMotionEngine,
+  analyzeFrameLighting,
   computeBackgroundMotionStability,
   MOTION_EXERCISE_LABELS,
   MotionEngineOutput,
@@ -254,6 +256,7 @@ export const AetherVisionView: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const motionCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevLumaRef = useRef<Uint8Array | null>(null);
+  const unstableStreakRef = useRef<number>(0);
   const poseLandmarkerRef = useRef<PoseLandmarker | null>(null);
   const poseModelPromiseRef = useRef<Promise<PoseLandmarker> | null>(null);
   const motionEngineRef = useRef<AetherMotionEngine>(
@@ -273,6 +276,7 @@ export const AetherVisionView: React.FC = () => {
   const directionRef = useRef<number>(1);
   const isTrackingRef = useRef<boolean>(false);
   const trackedPoseFramesRef = useRef<number>(0);
+  const liveSessionTokenRef = useRef<string | null>(null);
   const isMountedRef = useRef<boolean>(true);
 
   // ---------------------------------------------------------------------------
@@ -407,12 +411,20 @@ export const AetherVisionView: React.FC = () => {
 
   const handleConfirmWorkoutMediaLog = async () => {
     if (!workoutAnalysis) return;
+    const lockedReps =
+      workoutAnalysis.mediaKind === 'video' && workoutAnalysis.repsSupported
+        ? Math.max(0, Math.round(Number(workoutAnalysis.estimatedReps || 0)))
+        : 0;
+    const lockedDurationMin =
+      workoutAnalysis.durationSupported && workoutAnalysis.estimatedDurationMinutes > 0
+        ? Math.max(1, Math.round(workoutAnalysis.estimatedDurationMinutes))
+        : 10;
     // Integrity rule: only mark verifiedWithAetherVision=true if Gemini verified real video repetition cycles
     const isVisionRepVerified = Boolean(
       workoutAnalysis.identified &&
         workoutAnalysis.mediaKind === 'video' &&
         workoutAnalysis.repsSupported &&
-        confirmReps > 0 &&
+        lockedReps > 0 &&
         workoutAnalysis.confidence >= 60 &&
         workoutAnalysis.visionProof
     );
@@ -431,11 +443,16 @@ export const AetherVisionView: React.FC = () => {
     const idemKey = workoutIdempotencyKey || createIdempotencyKey();
     if (!workoutIdempotencyKey) setWorkoutIdempotencyKey(idemKey);
 
+    const lockedExerciseType: ExerciseType =
+      workoutAnalysis.exerciseType !== 'unknown' ? workoutAnalysis.exerciseType : confirmExerciseType;
+    const lockedExerciseName =
+      confirmExerciseName.trim() || workoutAnalysis.exerciseName || 'Workout Session';
+
     const result = await logFitnessSession({
-      exerciseType: confirmExerciseType,
-      exerciseName: confirmExerciseName.trim() || 'Workout Session',
-      repetitions: confirmReps > 0 ? confirmReps : undefined,
-      durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
+      exerciseType: lockedExerciseType,
+      exerciseName: lockedExerciseName,
+      repetitions: lockedReps > 0 ? lockedReps : undefined,
+      durationMinutes: lockedDurationMin,
       verifiedWithAetherVision: isVisionRepVerified,
       visionProof: workoutAnalysis.visionProof,
       confidence: workoutAnalysis.confidence,
@@ -464,15 +481,15 @@ export const AetherVisionView: React.FC = () => {
 
     setConfirmedReward({
       kind: 'workout',
-      title: confirmExerciseName.trim() || 'Workout Logged',
+      title: lockedExerciseName,
       playerXp: result.rewards?.playerXp ?? 0,
       gold: result.rewards?.gold ?? 0,
       aetherPoints: result.rewards?.aetherPoints ?? 0,
       buffActivated: result.rewards?.buffActivated,
       deduplicated: result.deduplicated,
       dailyCapReached: result.dailyCapReached,
-      reps: confirmReps > 0 ? confirmReps : undefined,
-      durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
+      reps: lockedReps > 0 ? lockedReps : undefined,
+      durationMinutes: lockedDurationMin,
       verifiedWithVision: isVisionRepVerified,
     });
   };
@@ -495,9 +512,9 @@ export const AetherVisionView: React.FC = () => {
           },
           runningMode: 'VIDEO',
           numPoses: 1,
-          minPoseDetectionConfidence: 0.5,
-          minPosePresenceConfidence: 0.5,
-          minTrackingConfidence: 0.5,
+          minPoseDetectionConfidence: 0.38,
+          minPosePresenceConfidence: 0.38,
+          minTrackingConfidence: 0.4,
         });
       } catch {
         landmarker = await PoseLandmarker.createFromOptions(vision, {
@@ -507,9 +524,9 @@ export const AetherVisionView: React.FC = () => {
           },
           runningMode: 'VIDEO',
           numPoses: 1,
-          minPoseDetectionConfidence: 0.5,
-          minPosePresenceConfidence: 0.5,
-          minTrackingConfidence: 0.5,
+          minPoseDetectionConfidence: 0.38,
+          minPosePresenceConfidence: 0.38,
+          minTrackingConfidence: 0.4,
         });
       }
       if (!isMountedRef.current) {
@@ -668,6 +685,7 @@ export const AetherVisionView: React.FC = () => {
               lastTimestampRef.current = nowMs;
 
               let cameraUnstable = false;
+              let lightingQuality: 'good' | 'dim' | 'bright' = 'good';
               if (mCanvas) {
                 const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
                 if (mCtx) {
@@ -679,13 +697,19 @@ export const AetherVisionView: React.FC = () => {
                     const idx = i * 4;
                     currLuma[i] = (imgData[idx] * 3 + imgData[idx + 1] * 6 + imgData[idx + 2]) / 10;
                   }
+                  lightingQuality = analyzeFrameLighting(currLuma).lightingQuality;
                   const stability = computeBackgroundMotionStability(
                     currLuma,
                     prevLumaRef.current,
                     64,
                     48
                   );
-                  cameraUnstable = stability.cameraUnstable;
+                  if (stability.cameraUnstable) {
+                    unstableStreakRef.current += 1;
+                  } else {
+                    unstableStreakRef.current = 0;
+                  }
+                  cameraUnstable = unstableStreakRef.current >= 2;
                   prevLumaRef.current = currLuma;
                 }
               }
@@ -703,6 +727,7 @@ export const AetherVisionView: React.FC = () => {
 
               const output = motionEngineRef.current.processPoseFrame(rawLandmarks, nowMs, {
                 cameraUnstable,
+                lightingQuality,
               });
 
               const repChanged = output.repCount > prevRepCountRef.current;
@@ -826,7 +851,9 @@ export const AetherVisionView: React.FC = () => {
     lastDetectedExerciseRef.current = null;
     lastVideoTimeRef.current = -1;
     prevLumaRef.current = null;
+    unstableStreakRef.current = 0;
     trackedPoseFramesRef.current = 0;
+    liveSessionTokenRef.current = null;
     setRepCount(0);
     setHoldSeconds(0);
     setIncompleteRepCount(0);
@@ -835,7 +862,7 @@ export const AetherVisionView: React.FC = () => {
     setFeedback('Loading on-device pose landmark model...');
 
     try {
-      const [stream] = await Promise.all([
+      const [stream, , sessionStart] = await Promise.all([
         navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: 'user',
@@ -845,7 +872,12 @@ export const AetherVisionView: React.FC = () => {
           audio: false,
         }),
         ensurePoseLandmarker(),
+        startLiveMotionSessionServer(user?.id, selectedCameraProtocol),
       ]);
+
+      if (sessionStart.ok && sessionStart.data?.liveSessionToken) {
+        liveSessionTokenRef.current = sessionStart.data.liveSessionToken;
+      }
 
       if (!isMountedRef.current) {
         stream.getTracks().forEach(t => t.stop());
@@ -923,8 +955,12 @@ export const AetherVisionView: React.FC = () => {
       return;
     }
 
+    const snap = motionEngineRef.current.getSnapshot();
+    const lockedRepCount = snap.repCount;
+    const lockedHoldSeconds = snap.holdSeconds;
+    const lockedExEvents = (snap.repEvents || []).filter(ev => ev.exercise === confirmCameraExercise);
     const verifiedLive =
-      repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5);
+      lockedRepCount > 0 || (confirmCameraExercise === 'plank' && lockedHoldSeconds >= 5);
     if (!verifiedLive) {
       setCameraSaveError(
         confirmCameraExercise === 'plank'
@@ -947,12 +983,14 @@ export const AetherVisionView: React.FC = () => {
     const proofRes = await verifyLiveMotionSessionServer({
       userId: user?.id,
       exerciseType: confirmCameraExercise,
-      repCount,
-      holdSeconds,
+      repCount: lockedRepCount,
+      holdSeconds: lockedHoldSeconds,
       durationSec: workoutDurationSec,
       trackedFrames: trackedPoseFramesRef.current,
       isSandboxDemo,
       confidence: motionOutput?.confidence,
+      liveSessionToken: liveSessionTokenRef.current || undefined,
+      repEvents: lockedExEvents,
     });
     if (!proofRes.ok || !proofRes.data?.visionProof) {
       setIsSavingCamera(false);
@@ -960,6 +998,7 @@ export const AetherVisionView: React.FC = () => {
       return;
     }
 
+    const authoritativeReps = proofRes.data.verifiedReps ?? lockedRepCount;
     const durMin = Math.max(1, Math.round(workoutDurationSec / 60));
     const idemKey = cameraIdempotencyKey || createIdempotencyKey();
     if (!cameraIdempotencyKey) setCameraIdempotencyKey(idemKey);
@@ -972,15 +1011,15 @@ export const AetherVisionView: React.FC = () => {
     const result = await logFitnessSession({
       exerciseType: confirmCameraExercise,
       exerciseName: resolvedName,
-      repetitions: repCount > 0 ? repCount : undefined,
+      repetitions: authoritativeReps > 0 ? authoritativeReps : undefined,
       durationMinutes: durMin,
       verifiedWithAetherVision: true,
       visionProof: proofRes.data.visionProof,
       confidence: motionOutput?.confidence,
       notes:
-        confirmCameraExercise === 'plank' && holdSeconds > 0
-          ? `Live Pose Landmark Tracking (${holdSeconds}s verified plank hold, ${repCount} endurance points).`
-          : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
+        confirmCameraExercise === 'plank' && lockedHoldSeconds > 0
+          ? `Live Pose Landmark Tracking (${lockedHoldSeconds}s verified plank hold, ${authoritativeReps} endurance points).`
+          : `Live Pose Landmark Tracking (${authoritativeReps} verified repetitions).`,
       idempotencyKey: idemKey,
     });
 
@@ -990,6 +1029,8 @@ export const AetherVisionView: React.FC = () => {
       return;
     }
 
+    liveSessionTokenRef.current = null;
+    motionEngineRef.current.reset();
     setCameraReviewOpen(false);
     setRepCount(0);
     setHoldSeconds(0);
@@ -1006,7 +1047,7 @@ export const AetherVisionView: React.FC = () => {
       buffActivated: result.rewards?.buffActivated,
       deduplicated: result.deduplicated,
       dailyCapReached: result.dailyCapReached,
-      reps: repCount,
+      reps: authoritativeReps,
       durationMinutes: durMin,
       verifiedWithVision: verifiedLive,
     });
@@ -1440,24 +1481,17 @@ export const AetherVisionView: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div>
                         <label className="block text-[#94A8C7] font-medium mb-1">
-                          Confirmed Exercise Category
+                          Verified Exercise Category
                         </label>
-                        <select
-                          value={confirmExerciseType}
-                          onChange={e => {
-                            const next = e.target.value as ExerciseType;
-                            setConfirmExerciseType(next);
-                            const opt = EXERCISE_OPTIONS.find(o => o.id === next);
-                            if (opt) setConfirmExerciseName(opt.name);
-                          }}
-                          className="lq-input"
-                        >
-                          {EXERCISE_OPTIONS.map(opt => (
-                            <option key={opt.id} value={opt.id}>
-                              {opt.name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="lq-input flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                          <span>
+                            {EXERCISE_OPTIONS.find(o => o.id === confirmExerciseType)?.name ||
+                              workoutAnalysis.exerciseName}
+                          </span>
+                          <span className="text-[10px] uppercase tracking-wider text-[#10B981] font-semibold">
+                            Locked by AI
+                          </span>
+                        </div>
                       </div>
 
                       <div>
@@ -1474,35 +1508,29 @@ export const AetherVisionView: React.FC = () => {
 
                       <div>
                         <label className="block text-[#94A8C7] font-medium mb-1">
-                          Duration (Minutes)
+                          Verified Duration (Minutes)
                         </label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={180}
-                          value={confirmDurationMin}
-                          onChange={e =>
-                            setConfirmDurationMin(Math.max(1, Number(e.target.value || 1)))
-                          }
-                          className="lq-input font-mono tabular-nums"
-                        />
+                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                          <span>{confirmDurationMin} min</span>
+                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#38D9F5]">
+                            AI Locked
+                          </span>
+                        </div>
                       </div>
 
                       <div>
                         <label className="block text-[#94A8C7] font-medium mb-1">
                           Repetitions{' '}
                           {workoutAnalysis.mediaKind === 'image'
-                            ? '(Optional Manual Entry)'
-                            : '(Verified / Adjusted)'}
+                            ? '(Image — 0 Counted)'
+                            : '(Locked by Aither Vision)'}
                         </label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={300}
-                          value={confirmReps}
-                          onChange={e => setConfirmReps(Math.max(0, Number(e.target.value || 0)))}
-                          className="lq-input font-mono tabular-nums"
-                        />
+                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#10B981] font-bold">
+                          <span>{workoutAnalysis.repsSupported ? workoutAnalysis.estimatedReps : 0}</span>
+                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#10B981]">
+                            Read-Only
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -2314,59 +2342,55 @@ export const AetherVisionView: React.FC = () => {
             id="camera-review-modal-title"
             className="text-lg font-bold font-['Cinzel'] text-[#F2F7FF]"
           >
-            Confirm Camera Workout Session
+            {isSandboxDemo ? 'Visual Demo Preview Complete' : 'Confirm AI-Verified Camera Session'}
           </h3>
           <p className="text-xs text-[#94A8C7] leading-relaxed">
             {isSandboxDemo
-              ? 'Demo Preview does not qualify for Vision-verified bonus XP. Adjust your actual workout duration below to save a standard workout log.'
+              ? 'Demo Preview is strictly for camera framing and calibration. It does not count as an AI-verified workout or grant XP, Gold, or quest progress.'
               : confirmCameraExercise === 'plank'
               ? `Pose tracking recorded ${holdSeconds}s aligned plank hold (${repCount} endurance unit${repCount === 1 ? '' : 's'}) over ${Math.max(1, Math.round(workoutDurationSec / 60))} minute(s).`
               : `Pose landmark tracking verified ${repCount} repetition${repCount === 1 ? '' : 's'} over ${Math.max(1, Math.round(workoutDurationSec / 60))} minute(s). Review before claiming server rewards.`}
           </p>
 
-          <div className="text-xs">
-            <label className="block text-[#94A8C7] mb-1">Verified Exercise</label>
-            <select
-              value={confirmCameraExercise}
-              onChange={e => setConfirmCameraExercise(e.target.value as CameraTrackableExercise)}
-              className="lq-input"
-            >
-              {CAMERA_EXERCISES.map(ex => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!isSandboxDemo && (
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[#94A8C7] mb-1">Verified Exercise</label>
+                <div className="lq-input flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                  <span>
+                    {CAMERA_EXERCISES.find(ex => ex.id === confirmCameraExercise)?.name ||
+                      MOTION_EXERCISE_LABELS[confirmCameraExercise]}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#10B981] font-semibold">
+                    Locked by Pose AI
+                  </span>
+                </div>
+              </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block text-[#94A8C7] mb-1">
-                {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Repetitions'}
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={300}
-                value={repCount}
-                onChange={e => setRepCount(Math.max(0, Number(e.target.value || 0)))}
-                className="lq-input font-mono tabular-nums"
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[#94A8C7] mb-1">
+                    {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Verified Repetitions'}
+                  </label>
+                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#10B981] font-bold">
+                    <span>{repCount}</span>
+                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#10B981]">
+                      Read-Only
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[#94A8C7] mb-1">Tracked Duration</label>
+                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                    <span>{Math.max(1, Math.round(workoutDurationSec / 60))} min</span>
+                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#38D9F5]">
+                      Timer Locked
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="block text-[#94A8C7] mb-1">Duration (Min)</label>
-              <input
-                type="number"
-                min={1}
-                max={180}
-                value={Math.max(1, Math.round(workoutDurationSec / 60))}
-                onChange={e =>
-                  setWorkoutDurationSec(Math.max(1, Number(e.target.value || 1)) * 60)
-                }
-                className="lq-input font-mono tabular-nums"
-              />
-            </div>
-          </div>
+          )}
 
           {cameraSaveError && (
             <div className="p-3 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/50 text-xs text-[#F2F7FF]">
@@ -2378,6 +2402,8 @@ export const AetherVisionView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                liveSessionTokenRef.current = null;
+                motionEngineRef.current.reset();
                 setCameraReviewOpen(false);
                 setRepCount(0);
                 setHoldSeconds(0);
@@ -2386,16 +2412,18 @@ export const AetherVisionView: React.FC = () => {
               }}
               className="lq-btn lq-btn-secondary flex-1 py-2.5 text-xs"
             >
-              Discard
+              {isSandboxDemo ? 'Close Preview' : 'Discard'}
             </button>
-            <button
-              type="button"
-              onClick={handleConfirmCameraSave}
-              disabled={isSavingCamera}
-              className="lq-btn lq-btn-gold flex-1 py-2.5 text-xs disabled:opacity-60"
-            >
-              {isSavingCamera ? 'Saving...' : 'Claim & Save'}
-            </button>
+            {!isSandboxDemo && (
+              <button
+                type="button"
+                onClick={handleConfirmCameraSave}
+                disabled={isSavingCamera}
+                className="lq-btn lq-btn-gold flex-1 py-2.5 text-xs disabled:opacity-60"
+              >
+                {isSavingCamera ? 'Saving...' : 'Claim & Save'}
+              </button>
+            )}
           </div>
         </div>
       </RpgModalWrapper>

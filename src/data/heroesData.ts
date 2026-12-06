@@ -121,7 +121,7 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       },
     ],
     strengths: [
-      'Bonus Agility (+2) for superior evade grace & critical tempo',
+      'Awakens +2 Agility affinity once cardio or agility training is active',
       'Excels at high-cadence interval training, mobility, and daily streaks',
       'High critical kick precision against Void Sovereign phases',
     ],
@@ -156,7 +156,7 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       },
     ],
     strengths: [
-      'Highest Intelligence affinity (+3) for tactical weak-point mastery',
+      'Awakens +3 Intelligence affinity upon mindfulness or vision training',
       'Scales smoothly with mindfulness, study, and nutrition logging',
       'Amplified elemental hand-and-leg technique power',
     ],
@@ -191,7 +191,7 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       },
     ],
     strengths: [
-      'Balanced Agility (+2) & Vitality (+1) affinity for endurance athletes',
+      'Awakens +2 Agility & +1 Vitality affinity once training and fueling begin',
       'Rewards outdoor steps, running, cycling, squats, and wholesome fueling',
       'Relentless leg-strike impact and mobility',
     ],
@@ -226,7 +226,7 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       },
     ],
     strengths: [
-      'Elite Resilience (+2) & Discipline (+1) affinity for long streaks',
+      'Awakens +2 Resilience & +1 Discipline affinity as streaks and habits grow',
       'Thrives on restful sleep, recovery consistency, and full-body bodyweight work',
       'Highest survivability in multi-phase Void Sovereign battles',
     ],

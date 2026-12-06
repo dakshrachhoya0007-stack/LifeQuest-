@@ -12,6 +12,7 @@ import {
 import {
   createIdempotencyKey,
   getLifequestAuthHeaders,
+  startLiveMotionSessionServer,
   verifyLiveMotionSessionServer,
 } from '../../services/unifiedBackendService';
 import { isMinorUser, resolveAgeGroupFromUser } from '../../utils/nutritionGuidance';
@@ -289,6 +290,7 @@ export const VisionTrainingView: React.FC = () => {
   const directionRef = useRef<number>(1);
   const isTrackingRef = useRef<boolean>(false);
   const trackedPoseFramesRef = useRef<number>(0);
+  const liveSessionTokenRef = useRef<string | null>(null);
   const isMountedRef = useRef<boolean>(true);
 
   // ---------------------------------------------------------------------------
@@ -452,11 +454,19 @@ export const VisionTrainingView: React.FC = () => {
 
   const handleConfirmWorkoutMediaLog = async () => {
     if (!workoutAnalysis) return;
+    const lockedReps =
+      workoutAnalysis.mediaKind === 'video' && workoutAnalysis.repsSupported
+        ? Math.max(0, Math.round(Number(workoutAnalysis.estimatedReps || 0)))
+        : 0;
+    const lockedDurationMin =
+      workoutAnalysis.durationSupported && workoutAnalysis.estimatedDurationMinutes > 0
+        ? Math.max(1, Math.round(workoutAnalysis.estimatedDurationMinutes))
+        : 10;
     const isVisionVerified = Boolean(
       workoutAnalysis.identified &&
         workoutAnalysis.mediaKind === 'video' &&
         workoutAnalysis.repsSupported &&
-        confirmReps > 0 &&
+        lockedReps > 0 &&
         workoutAnalysis.confidence >= 60 &&
         workoutAnalysis.visionProof
     );
@@ -475,11 +485,16 @@ export const VisionTrainingView: React.FC = () => {
     const idemKey = workoutIdempotencyKey || createIdempotencyKey();
     if (!workoutIdempotencyKey) setWorkoutIdempotencyKey(idemKey);
 
+    const lockedExerciseType: ExerciseType =
+      workoutAnalysis.exerciseType !== 'unknown' ? workoutAnalysis.exerciseType : confirmExerciseType;
+    const lockedExerciseName =
+      confirmExerciseName.trim() || workoutAnalysis.exerciseName || 'Verified Workout';
+
     const result = await logFitnessSession({
-      exerciseType: confirmExerciseType,
-      exerciseName: confirmExerciseName.trim() || workoutAnalysis.exerciseName || 'Verified Workout',
-      repetitions: confirmReps > 0 ? confirmReps : undefined,
-      durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
+      exerciseType: lockedExerciseType,
+      exerciseName: lockedExerciseName,
+      repetitions: lockedReps > 0 ? lockedReps : undefined,
+      durationMinutes: lockedDurationMin,
       verifiedWithAetherVision: isVisionVerified,
       visionProof: workoutAnalysis.visionProof,
       observations: workoutAnalysis.observations,
@@ -507,15 +522,15 @@ export const VisionTrainingView: React.FC = () => {
 
     setConfirmedReward({
       kind: 'workout',
-      title: confirmExerciseName.trim() || 'Workout Logged',
+      title: lockedExerciseName,
       playerXp: result.rewards?.playerXp ?? 0,
       gold: result.rewards?.gold ?? 0,
       aetherPoints: result.rewards?.aetherPoints ?? 0,
       buffActivated: result.rewards?.buffActivated,
       deduplicated: result.deduplicated,
       dailyCapReached: result.dailyCapReached,
-      reps: confirmReps > 0 ? confirmReps : undefined,
-      durationMinutes: Math.max(1, Math.round(confirmDurationMin || 1)),
+      reps: lockedReps > 0 ? lockedReps : undefined,
+      durationMinutes: lockedDurationMin,
       verifiedWithVision: isVisionVerified,
     });
   };
@@ -889,6 +904,7 @@ export const VisionTrainingView: React.FC = () => {
     prevLumaRef.current = null;
     unstableStreakRef.current = 0;
     trackedPoseFramesRef.current = 0;
+    liveSessionTokenRef.current = null;
     isPausedRef.current = false;
     setIsSessionPaused(false);
     setRepCount(0);
@@ -899,7 +915,7 @@ export const VisionTrainingView: React.FC = () => {
     setFeedback('Preparing pose tracker — move at a safe, comfortable pace.');
 
     try {
-      const [stream] = await Promise.all([
+      const [stream, , sessionStart] = await Promise.all([
         navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: 'user',
@@ -909,7 +925,12 @@ export const VisionTrainingView: React.FC = () => {
           audio: false,
         }),
         ensurePoseLandmarker(),
+        startLiveMotionSessionServer(user?.id, selectedCameraProtocol),
       ]);
+
+      if (sessionStart.ok && sessionStart.data?.liveSessionToken) {
+        liveSessionTokenRef.current = sessionStart.data.liveSessionToken;
+      }
 
       if (!isMountedRef.current) {
         stream.getTracks().forEach(t => t.stop());
@@ -1028,32 +1049,36 @@ export const VisionTrainingView: React.FC = () => {
           CAMERA_EXERCISES.find(e => e.id === exId)?.name ||
           MOTION_EXERCISE_LABELS[exId] ||
           'Workout';
+        const exEvents = (snap.repEvents || []).filter(ev => ev.exercise === exId);
         const proofRes = await verifyLiveMotionSessionServer({
           userId: user?.id,
           exerciseType: exId,
           repCount: exReps,
-          holdSeconds: exId === 'plank' ? holdSeconds : 0,
+          holdSeconds: exId === 'plank' ? snap.holdSeconds : 0,
           durationSec: workoutDurationSec,
           trackedFrames: trackedPoseFramesRef.current,
           isSandboxDemo,
           confidence: motionOutput?.confidence,
+          liveSessionToken: liveSessionTokenRef.current || undefined,
+          repEvents: exEvents,
         });
         if (!proofRes.ok || !proofRes.data?.visionProof) {
           setIsSavingCamera(false);
           setCameraSaveError(proofRes.error || `Could not verify ${label} motion session.`);
           return;
         }
+        const verifiedReps = proofRes.data.verifiedReps ?? exReps;
         const res = await logFitnessSession({
           exerciseType: exId,
           exerciseName: label,
-          repetitions: exReps,
+          repetitions: verifiedReps,
           durationMinutes: perExDuration,
           verifiedWithAetherVision: true,
           visionProof: proofRes.data.visionProof,
           notes:
-            exId === 'plank' && holdSeconds > 0
-              ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${exReps} endurance units).`
-              : `Live Pose Landmark Tracking (${exReps} verified repetitions).`,
+            exId === 'plank' && snap.holdSeconds > 0
+              ? `Live Pose Landmark Tracking (${snap.holdSeconds}s plank hold, ${verifiedReps} endurance units).`
+              : `Live Pose Landmark Tracking (${verifiedReps} verified repetitions).`,
           idempotencyKey: `${idemKey}:${exId}`,
         });
         if (!res.success) {
@@ -1064,13 +1089,14 @@ export const VisionTrainingView: React.FC = () => {
         totalXp += res.rewards?.playerXp ?? 0;
         totalGold += res.rewards?.gold ?? 0;
         totalAp += res.rewards?.aetherPoints ?? 0;
-        totalRepsLogged += exReps;
+        totalRepsLogged += verifiedReps;
         anyBuff = anyBuff || Boolean(res.rewards?.buffActivated);
         anyDedup = anyDedup || Boolean(res.deduplicated);
         anyCap = anyCap || Boolean(res.dailyCapReached);
       }
 
       setIsSavingCamera(false);
+      liveSessionTokenRef.current = null;
       motionEngineRef.current.reset();
       setCameraReviewOpen(false);
       setRepCount(0);
@@ -1095,8 +1121,11 @@ export const VisionTrainingView: React.FC = () => {
       return;
     }
 
+    const lockedRepCount = snap.repCount;
+    const lockedHoldSeconds = snap.holdSeconds;
+    const lockedExEvents = (snap.repEvents || []).filter(ev => ev.exercise === confirmCameraExercise);
     const verifiedLive =
-      repCount > 0 || (confirmCameraExercise === 'plank' && holdSeconds >= 5);
+      lockedRepCount > 0 || (confirmCameraExercise === 'plank' && lockedHoldSeconds >= 5);
 
     if (!verifiedLive) {
       setIsSavingCamera(false);
@@ -1111,12 +1140,14 @@ export const VisionTrainingView: React.FC = () => {
     const proofRes = await verifyLiveMotionSessionServer({
       userId: user?.id,
       exerciseType: confirmCameraExercise,
-      repCount,
-      holdSeconds,
+      repCount: lockedRepCount,
+      holdSeconds: lockedHoldSeconds,
       durationSec: workoutDurationSec,
       trackedFrames: trackedPoseFramesRef.current,
       isSandboxDemo,
       confidence: motionOutput?.confidence,
+      liveSessionToken: liveSessionTokenRef.current || undefined,
+      repEvents: lockedExEvents,
     });
     if (!proofRes.ok || !proofRes.data?.visionProof) {
       setIsSavingCamera(false);
@@ -1124,6 +1155,7 @@ export const VisionTrainingView: React.FC = () => {
       return;
     }
 
+    const authoritativeReps = proofRes.data.verifiedReps ?? lockedRepCount;
     const resolvedName =
       CAMERA_EXERCISES.find(e => e.id === confirmCameraExercise)?.name ||
       MOTION_EXERCISE_LABELS[confirmCameraExercise] ||
@@ -1132,14 +1164,14 @@ export const VisionTrainingView: React.FC = () => {
     const result = await logFitnessSession({
       exerciseType: confirmCameraExercise,
       exerciseName: resolvedName,
-      repetitions: repCount > 0 ? repCount : undefined,
+      repetitions: authoritativeReps > 0 ? authoritativeReps : undefined,
       durationMinutes: durMin,
       verifiedWithAetherVision: true,
       visionProof: proofRes.data.visionProof,
       notes:
-        confirmCameraExercise === 'plank' && holdSeconds > 0
-          ? `Live Pose Landmark Tracking (${holdSeconds}s plank hold, ${repCount} endurance points).`
-          : `Live Pose Landmark Tracking (${repCount} verified repetitions).`,
+        confirmCameraExercise === 'plank' && lockedHoldSeconds > 0
+          ? `Live Pose Landmark Tracking (${lockedHoldSeconds}s plank hold, ${authoritativeReps} endurance points).`
+          : `Live Pose Landmark Tracking (${authoritativeReps} verified repetitions).`,
       idempotencyKey: idemKey,
     });
 
@@ -1149,6 +1181,7 @@ export const VisionTrainingView: React.FC = () => {
       return;
     }
 
+    liveSessionTokenRef.current = null;
     motionEngineRef.current.reset();
     setCameraReviewOpen(false);
     setRepCount(0);
@@ -1166,7 +1199,7 @@ export const VisionTrainingView: React.FC = () => {
       buffActivated: result.rewards?.buffActivated,
       deduplicated: result.deduplicated,
       dailyCapReached: result.dailyCapReached,
-      reps: repCount,
+      reps: authoritativeReps,
       durationMinutes: durMin,
       verifiedWithVision: verifiedLive,
     });
@@ -1592,24 +1625,17 @@ export const VisionTrainingView: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div>
                         <label className="block text-[#94A8C7] font-medium mb-1">
-                          Confirmed Exercise Category
+                          Verified Exercise Category
                         </label>
-                        <select
-                          value={confirmExerciseType}
-                          onChange={e => {
-                            const next = e.target.value as ExerciseType;
-                            setConfirmExerciseType(next);
-                            const opt = EXERCISE_OPTIONS.find(o => o.id === next);
-                            if (opt) setConfirmExerciseName(opt.name);
-                          }}
-                          className="lq-input"
-                        >
-                          {EXERCISE_OPTIONS.map(opt => (
-                            <option key={opt.id} value={opt.id}>
-                              {opt.name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="lq-input flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                          <span>
+                            {EXERCISE_OPTIONS.find(o => o.id === confirmExerciseType)?.name ||
+                              workoutAnalysis.exerciseName}
+                          </span>
+                          <span className="text-[10px] uppercase tracking-wider text-[#10B981] font-semibold">
+                            Locked by AI
+                          </span>
+                        </div>
                       </div>
 
                       <div>
@@ -1626,35 +1652,29 @@ export const VisionTrainingView: React.FC = () => {
 
                       <div>
                         <label className="block text-[#94A8C7] font-medium mb-1">
-                          Duration (Minutes)
+                          Verified Duration (Minutes)
                         </label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={180}
-                          value={confirmDurationMin}
-                          onChange={e =>
-                            setConfirmDurationMin(Math.max(1, Number(e.target.value || 1)))
-                          }
-                          className="lq-input font-mono tabular-nums"
-                        />
+                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                          <span>{confirmDurationMin} min</span>
+                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#38D9F5]">
+                            AI Locked
+                          </span>
+                        </div>
                       </div>
 
                       <div>
                         <label className="block text-[#94A8C7] font-medium mb-1">
                           Repetitions{' '}
                           {workoutAnalysis.mediaKind === 'image'
-                            ? '(Estimated)'
-                            : '(AI Verified)'}
+                            ? '(Image — 0 Counted)'
+                            : '(Locked by Aither Vision)'}
                         </label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={300}
-                          value={confirmReps}
-                          onChange={e => setConfirmReps(Math.max(0, Number(e.target.value || 0)))}
-                          className="lq-input font-mono tabular-nums"
-                        />
+                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#10B981] font-bold">
+                          <span>{workoutAnalysis.repsSupported ? workoutAnalysis.estimatedReps : 0}</span>
+                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#10B981]">
+                            Read-Only
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -2043,19 +2063,19 @@ export const VisionTrainingView: React.FC = () => {
                   <div className="flex items-baseline justify-between gap-3 pt-1">
                     <span className="text-[#94A8C7] shrink-0">Verified Player XP</span>
                     <span className="font-mono font-bold text-[#10B981] tabular-nums text-right">
-                      25 + 1.5/rep + 1.5/min (cap 120)
+                      30 + 1.8/rep + 1.75/min (cap 140)
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
                     <span className="text-[#94A8C7] shrink-0">Gold Earned</span>
                     <span className="font-mono font-bold text-[#FBBF24] tabular-nums text-right">
-                      12 + 0.75/rep + 0.75/min (cap 45)
+                      14 + 0.85/rep + 0.9/min (cap 55)
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
                     <span className="text-[#94A8C7] shrink-0">Strength Growth</span>
                     <span className="font-mono font-bold text-[#E07A5F] tabular-nums text-right">
-                      Multi-Day (2/day cap)
+                      Multi-Day (3/day cap)
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
@@ -2789,51 +2809,43 @@ export const VisionTrainingView: React.FC = () => {
           </p>
 
           {!isSandboxDemo && (
-            <>
-              <div className="text-xs">
+            <div className="space-y-3 text-xs">
+              <div>
                 <label className="block text-[#94A8C7] mb-1">Verified Exercise</label>
-                <select
-                  value={confirmCameraExercise}
-                  onChange={e => setConfirmCameraExercise(e.target.value as CameraTrackableExercise)}
-                  className="lq-input"
-                >
-                  {CAMERA_EXERCISES.map(ex => (
-                    <option key={ex.id} value={ex.id}>
-                      {ex.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="lq-input flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                  <span>
+                    {CAMERA_EXERCISES.find(ex => ex.id === confirmCameraExercise)?.name ||
+                      MOTION_EXERCISE_LABELS[confirmCameraExercise]}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#10B981] font-semibold">
+                    Locked by Pose AI
+                  </span>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[#94A8C7] mb-1">
-                    {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Repetitions'}
+                    {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Verified Repetitions'}
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={300}
-                    value={repCount}
-                    onChange={e => setRepCount(Math.max(0, Number(e.target.value || 0)))}
-                    className="lq-input font-mono tabular-nums"
-                  />
+                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#10B981] font-bold">
+                    <span>{repCount}</span>
+                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#10B981]">
+                      Read-Only
+                    </span>
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-[#94A8C7] mb-1">Duration (Min)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={180}
-                    value={Math.max(1, Math.round(workoutDurationSec / 60))}
-                    onChange={e =>
-                      setWorkoutDurationSec(Math.max(1, Number(e.target.value || 1)) * 60)
-                    }
-                    className="lq-input font-mono tabular-nums"
-                  />
+                  <label className="block text-[#94A8C7] mb-1">Tracked Duration</label>
+                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                    <span>{Math.max(1, Math.round(workoutDurationSec / 60))} min</span>
+                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#38D9F5]">
+                      Timer Locked
+                    </span>
+                  </div>
                 </div>
               </div>
-            </>
+            </div>
           )}
 
           {cameraSaveError && (
@@ -2846,6 +2858,8 @@ export const VisionTrainingView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                liveSessionTokenRef.current = null;
+                motionEngineRef.current.reset();
                 setCameraReviewOpen(false);
                 setRepCount(0);
                 setHoldSeconds(0);

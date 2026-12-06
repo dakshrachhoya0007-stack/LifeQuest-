@@ -6,6 +6,8 @@ import path from 'node:path';
 import http from 'node:http';
 import express from 'express';
 import {
+  createAetherVisionProofRegistry,
+  issueLiveSessionToken,
   registerAetherVisionProofRoutes,
   signAetherVisionProof,
   verifyAetherVisionProof,
@@ -90,6 +92,21 @@ test('Master Stability 1: Brand new accounts start at 0 Strength, Floor 1 unlock
 });
 
 test('Master Stability 2: Vision proof rejects still images, demo mode, low frames, forged tokens, and cross-user proofs', async () => {
+  const sampleNow = Date.now();
+  const sampleSession = issueLiveSessionToken({
+    userId: 'user-a',
+    protocol: 'squat',
+    issuedAtMs: sampleNow - 40_000,
+  });
+  const makeRepEvents = (exercise: string, count: number) =>
+    Array.from({ length: count }, (_, idx) => ({
+      exercise: exercise as any,
+      startedAtMs: idx * 1400,
+      peakAtMs: idx * 1400 + 550,
+      completedAtMs: idx * 1400 + 1150,
+      cycleDurationMs: 1150,
+    }));
+
   // Unit checks on telemetry and signature verification
   const demoCheck = verifyLiveMotionTelemetry({
     exerciseType: 'squat',
@@ -98,6 +115,9 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
     durationSec: 30,
     trackedFrames: 40,
     isSandboxDemo: true,
+    liveSessionToken: sampleSession.liveSessionToken,
+    repEvents: makeRepEvents('squat', 15),
+    serverNowMs: sampleNow,
   });
   assert.equal(demoCheck.ok, false);
 
@@ -108,8 +128,23 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
     durationSec: 20,
     trackedFrames: 4,
     isSandboxDemo: false,
+    liveSessionToken: sampleSession.liveSessionToken,
+    repEvents: makeRepEvents('squat', 10),
+    serverNowMs: sampleNow,
   });
   assert.equal(lowFrameCheck.ok, false);
+
+  const missingTokenCheck = verifyLiveMotionTelemetry({
+    exerciseType: 'squat',
+    repCount: 10,
+    holdSeconds: 0,
+    durationSec: 20,
+    trackedFrames: 40,
+    isSandboxDemo: false,
+    repEvents: makeRepEvents('squat', 10),
+    serverNowMs: sampleNow,
+  });
+  assert.equal(missingTokenCheck.ok, false);
 
   const signed = signAetherVisionProof({
     userId: 'user-a',
@@ -153,9 +188,13 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
 
   await withLocalAuthEnv(async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-ms-vision-'));
-    const workoutSvc = createWorkoutService(tmpDir);
+    const proofRegistry = createAetherVisionProofRegistry(tmpDir);
+    let fakeNow = Date.now();
+    const workoutSvc = createWorkoutService(tmpDir, {
+      consumeVisionProofJti: proofRegistry.consumeJti,
+    });
     const srv = await startTempServer(app => {
-      registerAetherVisionProofRoutes(app);
+      registerAetherVisionProofRoutes(app, proofRegistry, { nowProvider: () => fakeNow });
       workoutSvc.registerRoutes(app);
     });
 
@@ -177,6 +216,35 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
       });
       assert.equal(noProofRes.status, 400);
 
+      // Start authoritative live camera session token on server
+      const startRes = await fetch(`${srv.baseUrl}/api/vision/live-session/start`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ protocol: 'squat' }),
+      }).then(r => r.json());
+      assert.equal(startRes.success, true);
+      assert.ok(typeof startRes.liveSessionToken === 'string');
+
+      // Ending immediately before minimum server elapsed window -> 400
+      const tooFastRes = await fetch(`${srv.baseUrl}/api/vision/verify-live-session`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          exerciseType: 'squat',
+          repCount: 15,
+          holdSeconds: 0,
+          durationSec: 30,
+          trackedFrames: 36,
+          isSandboxDemo: false,
+          liveSessionToken: startRes.liveSessionToken,
+          repEvents: makeRepEvents('squat', 15),
+        }),
+      });
+      assert.equal(tooFastRes.status, 400);
+
+      // Advance mock server clock by 32s for realistic workout session elapsed time
+      fakeNow += 32_000;
+
       // Demo live session request -> 400
       const demoProofRes = await fetch(`${srv.baseUrl}/api/vision/verify-live-session`, {
         method: 'POST',
@@ -188,6 +256,8 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
           durationSec: 25,
           trackedFrames: 30,
           isSandboxDemo: true,
+          liveSessionToken: startRes.liveSessionToken,
+          repEvents: makeRepEvents('squat', 12),
         }),
       });
       assert.equal(demoProofRes.status, 400);
@@ -204,6 +274,8 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
           trackedFrames: 36,
           isSandboxDemo: false,
           confidence: 90,
+          liveSessionToken: startRes.liveSessionToken,
+          repEvents: makeRepEvents('squat', 15),
         }),
       }).then(r => r.json());
       assert.equal(validProof.success, true);
@@ -243,6 +315,23 @@ test('Master Stability 2: Vision proof rejects still images, demo mode, low fram
         }),
       }).then(r => r.json());
       assert.equal(dup.deduplicated, true);
+
+      // Single-use jti replay with a different idempotencyKey must fail with 409
+      const jtiReplay = await fetch(`${srv.baseUrl}/api/workouts/log`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          exerciseType: 'squat',
+          exerciseName: 'Squats',
+          durationMinutes: 1,
+          repetitions: 15,
+          verifiedWithAetherVision: true,
+          visionProof: validProof.visionProof,
+          idempotencyKey: 'valid-live-replay-exploit',
+          timezone: 'UTC',
+        }),
+      });
+      assert.equal(jtiReplay.status, 409);
     } finally {
       await srv.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });

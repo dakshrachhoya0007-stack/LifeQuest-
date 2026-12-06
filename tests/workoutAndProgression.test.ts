@@ -15,6 +15,7 @@ import {
   reconcileLoadedStatsProgression,
 } from '../src/utils/levelProgression.ts';
 import { createWorkoutService } from '../server/workoutService.ts';
+import { signAetherVisionProof } from '../server/aetherVisionProof.ts';
 import { AetherMotionEngine, POSE_IDX, type PoseLandmark } from '../src/utils/aetherMotionEngine.ts';
 
 function makeSquatPose(depth: number): PoseLandmark[] {
@@ -119,10 +120,12 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
     verifiedWithAetherVision: false,
   });
 
-  // 25 + 20*1.5 + 10*1.5 = 70 XP (capped at 120), 26 Gold (capped at 45), 14 AP (capped at 25)
-  assert.equal(verified.xpAwarded, 70);
-  assert.ok(verified.xpAwarded <= 120);
-  assert.ok(verified.goldAwarded <= 45);
+  // Update 06 moderate rewards: 30 + 10*1.75 + min(70, 20*1.8) = 84 XP (cap 140), 40 Gold (cap 55), 25 AP (cap 30)
+  assert.equal(verified.xpAwarded, 84);
+  assert.equal(verified.goldAwarded, 40);
+  assert.equal(verified.aetherPointsAwarded, 25);
+  assert.ok(verified.xpAwarded <= 140);
+  assert.ok(verified.goldAwarded <= 55);
   assert.equal(unverified.xpAwarded, 0);
   assert.equal(unverified.goldAwarded, 0);
   assert.equal(unverified.aetherPointsAwarded, 0);
@@ -149,6 +152,14 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
   assert.equal(rejected.success, false);
   assert.equal(rejected.status, 400);
 
+  const pushupProof = signAetherVisionProof({
+    userId: 'hero-1',
+    source: 'live_camera',
+    exerciseType: 'pushup',
+    reps: 18,
+    durationMinutes: 8,
+  });
+
   const first = await service.logWorkoutForUser({
     userId: 'hero-1',
     exerciseType: 'pushup',
@@ -156,6 +167,7 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
     durationMinutes: 8,
     repetitions: 18,
     verifiedWithAetherVision: true,
+    visionProof: pushupProof,
     idempotencyKey: 'idem-pushup-1',
     timezone: 'UTC',
   });
@@ -163,7 +175,7 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
   assert.equal(first.success, true);
   if (!('session' in first)) throw new Error('Expected session in verified response');
   assert.equal(first.deduplicated, false);
-  assert.equal(first.session.xp_awarded, 64); // 25 + 18*1.5 + 8*1.5 = 64
+  assert.equal(first.session.xp_awarded, 76); // round(30 + 8*1.75 + 18*1.8) = 76
   assert.equal(goldCredits, first.session.gold_awarded);
   assert.equal(first.exerciseCounters.pushup.reps, 18);
 
@@ -175,6 +187,7 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
     durationMinutes: 8,
     repetitions: 18,
     verifiedWithAetherVision: true,
+    visionProof: pushupProof,
     idempotencyKey: 'idem-pushup-1',
     timezone: 'UTC',
   });

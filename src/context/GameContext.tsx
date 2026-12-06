@@ -106,6 +106,7 @@ import {
 } from '../utils/presence';
 import { normalizeNitroProfile } from '../data/nitroProfileThemes';
 import { pushCyberToast } from '../utils/cyberToastBus';
+import { computeZeroBasedRpgAttributes } from '../utils/combatDamageScaling';
 import type {
   CommunityEventPlayerState,
   FitnessPersonalRecord,
@@ -1221,9 +1222,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [waterGlasses, setWaterGlasses] = useState<number>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY_PREFIX + 'water');
-      return stored ? Number(stored) : 5;
+      return stored ? Number(stored) : 0;
     } catch {
-      return 5;
+      return 0;
     }
   });
 
@@ -1777,7 +1778,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setKingdoms(INITIAL_KINGDOMS);
     setFitnessSessions([]);
     setMeals([]);
-    setWaterGlasses(5);
+    setWaterGlasses(0);
     setAchievements(INITIAL_ACHIEVEMENTS);
     setGuilds([]);
     setChatMessages([]);
@@ -6248,70 +6249,34 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const heroDef = getHeroById(selectedHeroId);
 
   const claimedPeriodHabitsCount = habits.filter(h => isHabitClaimedForCurrentPeriod(h)).length;
-  const strengthDailyBuckets = fitnessSessions
-    .filter(s => s.verifiedWithAetherVision)
-    .reduce<Record<string, { sessions: number; reps: number }>>((acc, s) => {
-      const dayKey = String(s.timestamp || '').slice(0, 10) || 'today';
-      const cur = acc[dayKey] || { sessions: 0, reps: 0 };
-      cur.sessions += 1;
-      cur.reps += Math.max(0, Number(s.repetitions || 0));
-      acc[dayKey] = cur;
-      return acc;
-    }, {});
-  const cappedStrengthWorkouts =
-    Object.keys(strengthDailyBuckets).length > 0
-      ? Object.values(strengthDailyBuckets).reduce((sum, b) => sum + Math.min(2, b.sessions), 0)
-      : Math.min(stats.totalWorkoutsCompleted, 2);
-  const cappedStrengthReps =
-    Object.keys(strengthDailyBuckets).length > 0
-      ? Object.values(strengthDailyBuckets).reduce((sum, b) => sum + Math.min(50, b.reps), 0)
-      : Math.min(stats.totalVerifiedReps, 50);
+  const claimedMindfulnessHabitsCount = habits.filter(
+    h => h.category === 'mindfulness' && isHabitClaimedForCurrentPeriod(h)
+  ).length;
+  const claimedRecoveryHabitsCount = habits.filter(
+    h => (h.category === 'nutrition' || h.category === 'sleep') && isHabitClaimedForCurrentPeriod(h)
+  ).length;
 
-  const hasStrengthTrainingHistory = cappedStrengthWorkouts > 0 || cappedStrengthReps > 0;
-  const rpgAttributes: RpgAttributes = {
-    strength:
-      Math.floor(cappedStrengthWorkouts / 3) +
-      Math.floor(cappedStrengthReps / 60) +
-      (hasStrengthTrainingHistory ? Math.floor(stats.level / 2) : 0) +
-      (heroDef.id === 'fallen_knight' && hasStrengthTrainingHistory ? 2 : 0) +
-      attributeBonuses.strength,
-    discipline:
-      5 +
-      claimedPeriodHabitsCount * 2 +
-      stats.currentStreak * 2 +
-      quests.filter(q => q.claimed).length * 2 +
-      (reclaimHonorQuest.claimed ? 2 : 0) +
-      (heroDef.id === 'paladin' ? 1 : 0) +
-      attributeBonuses.discipline,
-    intelligence:
-      5 +
-      habits.filter(h => h.category === 'mindfulness' && isHabitClaimedForCurrentPeriod(h)).length * 2 +
-      meals.filter(m => Boolean(m.nutritionEstimate?.isImageEstimate)).length * 2 +
-      fitnessSessions.filter(f => f.verifiedWithAetherVision).length +
-      kingdoms.reduce((sum, k) => sum + (k.boss.weakness.discovered ? 1 : 0), 0) +
-      (heroDef.id === 'arcane_mage' ? 3 : 0) +
-      attributeBonuses.intelligence,
-    vitality:
-      5 +
-      meals.length * 2 +
-      Math.floor(waterGlasses / 2) +
-      habits.filter(h => (h.category === 'nutrition' || h.category === 'sleep') && isHabitClaimedForCurrentPeriod(h)).length * 2 +
-      (heroDef.id === 'ranger' ? 1 : 0) +
-      attributeBonuses.vitality,
-    agility:
-      5 +
-      fitnessSessions.filter(s => ['running', 'walking', 'cycling', 'jumping_jack', 'lunge'].includes(s.exerciseType)).length * 2 +
-      Math.floor(stats.totalWorkoutsCompleted / 2) +
-      (heroDef.id === 'shadowblade' || heroDef.id === 'ranger' ? 2 : 0) +
-      attributeBonuses.agility,
-    resilience:
-      5 +
-      stats.currentStreak * 2 +
-      stats.totalBossesDefeated * 3 +
-      Math.floor(stats.level / 2) +
-      (heroDef.id === 'paladin' || heroDef.id === 'fallen_knight' ? 2 : 0) +
-      attributeBonuses.resilience,
-  };
+  const rpgAttributes: RpgAttributes = computeZeroBasedRpgAttributes({
+    heroId: heroDef.id,
+    level: stats.level,
+    currentStreak: stats.currentStreak,
+    totalWorkoutsCompleted: stats.totalWorkoutsCompleted,
+    totalVerifiedReps: stats.totalVerifiedReps,
+    totalBossesDefeated: stats.totalBossesDefeated,
+    waterGlasses,
+    fitnessSessions,
+    meals,
+    claimedPeriodHabitsCount,
+    claimedMindfulnessHabitsCount,
+    claimedRecoveryHabitsCount,
+    claimedQuestsCount: quests.filter(q => q.claimed).length,
+    reclaimHonorClaimed: reclaimHonorQuest.claimed,
+    discoveredBossWeaknessesCount: kingdoms.reduce(
+      (sum, k) => sum + (k.id !== 'kingdom-forest' && k.boss.weakness.discovered ? 1 : 0),
+      0
+    ),
+    attributeBonuses,
+  });
 
   const selectPlayableHero = async (
     heroId: PlayableHeroId
@@ -7885,7 +7850,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setKingdoms(INITIAL_KINGDOMS);
     setFitnessSessions([]);
     setMeals([]);
-    setWaterGlasses(5);
+    setWaterGlasses(0);
     setAchievements(INITIAL_ACHIEVEMENTS);
     setGuilds([]);
     setChatMessages([]);

@@ -1,4 +1,5 @@
 import type { DungeonCombatAction } from '../types/game';
+import { computeStrengthAttackBonus } from './combatDamageScaling';
 
 export interface UnifiedCombatTurnInput {
   action: DungeonCombatAction;
@@ -101,8 +102,9 @@ export function resolveUnifiedCombatTurn(
   const adaptMult = strikeAdapted ? 0.65 : 1;
 
   // 2. Player attack damage, guard interaction & stamina flow
+  const strBonus = computeStrengthAttackBonus(strAttr);
   const basePunchDamage = Math.round(
-    26 + heroLevel * 3.5 + strAttr * 1.45 + combatLevel * 5.2
+    22 + heroLevel * 3.1 + strBonus * 1.1 + combatLevel * 4.8
   );
   const legAttackCost = 18;
   const critChance = Math.min(0.45, 0.14 + agiAttr * 0.004);

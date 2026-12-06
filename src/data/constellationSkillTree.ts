@@ -115,9 +115,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 0,
     benefitsPerLevel: [
-      'Lv.1: +4 RPG Strike Power in Shadow Dungeon encounters.',
-      'Lv.2: +8 RPG Strike Power & +3% Boss Armor Break.',
-      'Lv.3: +12 RPG Strike Power & +6% Boss Armor Break.',
+      'Lv.1: +2 RPG Strike Power in Shadow Dungeon encounters.',
+      'Lv.2: +4 RPG Strike Power & +2% Boss Armor Break.',
+      'Lv.3: +6 RPG Strike Power & +3% Boss Armor Break.',
     ],
     unlockConditionText: 'Open from the Astral Nexus · 1 Skill Point',
     masteryTitle: 'Initiate of Iron',
@@ -141,9 +141,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +6% Boss Raid Critical Strike Damage.',
-      'Lv.2: +11% Boss Raid Critical Strike Damage.',
-      'Lv.3: +16% Boss Raid Critical Strike Damage.',
+      'Lv.1: +3% Boss Raid Critical Strike Damage.',
+      'Lv.2: +5% Boss Raid Critical Strike Damage.',
+      'Lv.3: +8% Boss Raid Critical Strike Damage.',
     ],
     unlockConditionText: 'Requires Iron Foundation + 1 verified Strength activity',
     masteryTitle: 'Surge Striker',
@@ -167,9 +167,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 2,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +3% Dungeon Guard Counter Mitigation.',
-      'Lv.2: +6% Dungeon Guard Counter Mitigation.',
-      'Lv.3: +10% Dungeon Guard Counter Mitigation.',
+      'Lv.1: +2% Dungeon Guard Counter Mitigation.',
+      'Lv.2: +4% Dungeon Guard Counter Mitigation.',
+      'Lv.3: +6% Dungeon Guard Counter Mitigation.',
     ],
     unlockConditionText: 'Requires Iron Foundation · Strength Lv.2',
     masteryTitle: 'Grip Sentinel',
@@ -193,9 +193,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 3,
     minVerifiedActivities: 3,
     benefitsPerLevel: [
-      'Lv.1: +10 Base Combat Attack & Crimson Forge Aura.',
-      'Lv.2: +16 Base Combat Attack & Crimson Forge Aura.',
-      'Lv.3: +24 Base Combat Attack & +5% Quest Gold on workouts.',
+      'Lv.1: +3 Base Combat Attack & Crimson Forge Aura.',
+      'Lv.2: +6 Base Combat Attack & Crimson Forge Aura.',
+      'Lv.3: +9 Base Combat Attack & +5% Quest Gold on workouts.',
     ],
     unlockConditionText: 'Requires Power Surge · Strength Lv.3 · 3 activities',
     masteryTitle: 'Forgemaster',
@@ -219,9 +219,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 4,
     minVerifiedActivities: 4,
     benefitsPerLevel: [
-      'Lv.1: +8% Heavy Attack Stagger in Dungeons.',
-      'Lv.2: +14% Heavy Attack Stagger in Dungeons.',
-      'Lv.3: +20% Heavy Attack Stagger & Weapon Spark.',
+      'Lv.1: +4% Heavy Attack Stagger in Dungeons.',
+      'Lv.2: +8% Heavy Attack Stagger in Dungeons.',
+      'Lv.3: +12% Heavy Attack Stagger & Weapon Spark.',
     ],
     unlockConditionText: 'Requires Power Surge & Iron Grip · Strength Lv.4',
     masteryTitle: 'Vanguard Cleaver',
@@ -241,17 +241,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 560,
     y: 475,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-str-4'],
     minAttributeLevel: 5,
-    minVerifiedActivities: 6,
+    minVerifiedActivities: 5,
     benefitsPerLevel: [
-      'Lv.1: +15 Body Guard & +5% Boss Raid Damage.',
-      'Lv.2: +22 Body Guard & +9% Boss Raid Damage.',
-      'Lv.3: +30 Body Guard & +13% Boss Raid Damage.',
-      'Lv.4: +40 Body Guard & +18% Boss Raid Damage.',
+      'Lv.1: +4 Body Guard & +2% Boss Raid Damage.',
+      'Lv.2: +8 Body Guard & +4% Boss Raid Damage.',
+      'Lv.3: +12 Body Guard & +6% Boss Raid Damage.',
+      'Lv.4: +16 Body Guard & +8% Boss Raid Damage.',
     ],
-    unlockConditionText: 'Requires Forged Strength · Strength Lv.5 · 6 activities',
+    unlockConditionText: 'Requires Forged Strength · Strength Lv.5 · 5 activities',
     masteryTitle: 'Titan Bastion',
   },
   {
@@ -269,17 +269,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 615,
     y: 300,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-str-5'],
     minAttributeLevel: 6,
-    minVerifiedActivities: 8,
+    minVerifiedActivities: 6,
     benefitsPerLevel: [
-      'Lv.1: +8% Counter-Strike Crit Chance.',
-      'Lv.2: +12% Counter-Strike Crit Chance.',
-      'Lv.3: +16% Counter-Strike Crit Chance.',
-      'Lv.4: +22% Counter-Strike Crit Chance.',
+      'Lv.1: +2% Counter-Strike Crit Chance.',
+      'Lv.2: +4% Counter-Strike Crit Chance.',
+      'Lv.3: +6% Counter-Strike Crit Chance.',
+      'Lv.4: +8% Counter-Strike Crit Chance.',
     ],
-    unlockConditionText: 'Requires Momentum Cleave · Strength Lv.6 · 8 activities',
+    unlockConditionText: 'Requires Momentum Cleave · Strength Lv.6 · 6 activities',
     masteryTitle: 'Colossus Exemplar',
   },
   {
@@ -299,16 +299,16 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     maxLevel: 5,
     pointCostPerLevel: 2,
     prerequisites: ['con-str-6', 'con-str-7'],
-    minAttributeLevel: 8,
-    minVerifiedActivities: 10,
+    minAttributeLevel: 7,
+    minVerifiedActivities: 8,
     benefitsPerLevel: [
-      'Lv.1: Unlocks Crimson Forge Keystone Crest & +18 Strike Power.',
-      'Lv.2: +26 Strike Power & +10% Boss Raid Strike Bonus.',
-      'Lv.3: +34 Strike Power & +15% Boss Raid Strike Bonus.',
-      'Lv.4: +42 Strike Power & +20% Boss Raid Strike Bonus.',
-      'Lv.5: Mythic Crimson Crown Aura · +55 Strike Power & Profile Honor.',
+      'Lv.1: Unlocks Crimson Forge Keystone Crest & +6 Strike Power.',
+      'Lv.2: +9 Strike Power & +3% Boss Raid Strike Bonus.',
+      'Lv.3: +12 Strike Power & +5% Boss Raid Strike Bonus.',
+      'Lv.4: +15 Strike Power & +7% Boss Raid Strike Bonus.',
+      'Lv.5: Mythic Crimson Crown Aura · +18 Strike Power & Profile Honor.',
     ],
-    unlockConditionText: "Requires Titan's Resolve & Colossus Core · Strength Lv.8 · 10 activities",
+    unlockConditionText: "Requires Titan's Resolve & Colossus Core · Strength Lv.7 · 8 activities",
     masteryTitle: 'Sovereign of Unbreakable Force',
   },
 
@@ -334,9 +334,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 0,
     benefitsPerLevel: [
-      'Lv.1: +4% Dungeon Dodge Window & +4 Agility.',
-      'Lv.2: +8% Dungeon Dodge Window & +8 Agility.',
-      'Lv.3: +12% Dungeon Dodge Window & +12 Agility.',
+      'Lv.1: +2% Dungeon Dodge Window & +2 Agility.',
+      'Lv.2: +4% Dungeon Dodge Window & +4 Agility.',
+      'Lv.3: +6% Dungeon Dodge Window & +6 Agility.',
     ],
     unlockConditionText: 'Open from the Astral Nexus · 1 Skill Point',
     masteryTitle: 'Windrunner Initiate',
@@ -360,9 +360,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +4% Critical Strike Rate in Combat.',
-      'Lv.2: +8% Critical Strike Rate in Combat.',
-      'Lv.3: +12% Critical Strike Rate & Faster Combo Step.',
+      'Lv.1: +1% Critical Strike Rate in Combat.',
+      'Lv.2: +2% Critical Strike Rate in Combat.',
+      'Lv.3: +3% Critical Strike Rate & Crisp Combo Step.',
     ],
     unlockConditionText: 'Requires Swift Steps + 1 verified Cardio/Agility activity',
     masteryTitle: 'Reflex Scout',
@@ -386,9 +386,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 2,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +5% Evasion Counter Window.',
-      'Lv.2: +9% Evasion Counter Window.',
-      'Lv.3: +14% Evasion Counter Window.',
+      'Lv.1: +3% Evasion Counter Window.',
+      'Lv.2: +6% Evasion Counter Window.',
+      'Lv.3: +9% Evasion Counter Window.',
     ],
     unlockConditionText: 'Requires Swift Steps · Endurance Lv.2',
     masteryTitle: 'Zephyr Strider',
@@ -412,9 +412,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 3,
     minVerifiedActivities: 3,
     benefitsPerLevel: [
-      'Lv.1: +10% Stamina Recovery Rate in Side-Scroll Combat.',
-      'Lv.2: +18% Stamina Recovery Rate in Side-Scroll Combat.',
-      'Lv.3: +26% Stamina Recovery Rate & Tempest Ribbon Aura.',
+      'Lv.1: +5% Stamina Recovery Rate in Side-Scroll Combat.',
+      'Lv.2: +10% Stamina Recovery Rate in Side-Scroll Combat.',
+      'Lv.3: +14% Stamina Recovery Rate & Tempest Ribbon Aura.',
     ],
     unlockConditionText: 'Requires Reflex Awakening · Endurance Lv.3 · 3 activities',
     masteryTitle: 'Flow Weaver',
@@ -438,9 +438,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 4,
     minVerifiedActivities: 4,
     benefitsPerLevel: [
-      'Lv.1: +6% Combo Speed Multiplier.',
-      'Lv.2: +11% Combo Speed Multiplier.',
-      'Lv.3: +16% Combo Speed Multiplier.',
+      'Lv.1: +3% Combo Speed Multiplier.',
+      'Lv.2: +5% Combo Speed Multiplier.',
+      'Lv.3: +8% Combo Speed Multiplier.',
     ],
     unlockConditionText: 'Requires Reflex Awakening & Wind Step · Endurance Lv.4',
     masteryTitle: 'Kinetic Dancer',
@@ -460,17 +460,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 2040,
     y: 475,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-agi-4'],
     minAttributeLevel: 5,
-    minVerifiedActivities: 6,
+    minVerifiedActivities: 5,
     benefitsPerLevel: [
-      'Lv.1: +8% Dash Attack Damage & Azure Trail.',
-      'Lv.2: +14% Dash Attack Damage & Azure Trail.',
-      'Lv.3: +20% Dash Attack Damage & +5% Crit.',
-      'Lv.4: +28% Dash Attack Damage & +8% Crit.',
+      'Lv.1: +4% Dash Attack Damage & Azure Trail.',
+      'Lv.2: +8% Dash Attack Damage & Azure Trail.',
+      'Lv.3: +11% Dash Attack Damage & +2% Crit.',
+      'Lv.4: +14% Dash Attack Damage & +3% Crit.',
     ],
-    unlockConditionText: 'Requires Flow State · Endurance Lv.5 · 6 activities',
+    unlockConditionText: 'Requires Flow State · Endurance Lv.5 · 5 activities',
     masteryTitle: 'Storm Courier',
   },
   {
@@ -488,17 +488,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 1985,
     y: 300,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-agi-5'],
     minAttributeLevel: 6,
-    minVerifiedActivities: 8,
+    minVerifiedActivities: 6,
     benefitsPerLevel: [
-      'Lv.1: +10% Cardio Boss Raid Strike Bonus.',
-      'Lv.2: +15% Cardio Boss Raid Strike Bonus.',
-      'Lv.3: +20% Cardio Boss Raid Strike Bonus.',
-      'Lv.4: +26% Cardio Boss Raid Strike Bonus.',
+      'Lv.1: +4% Cardio Boss Raid Strike Bonus.',
+      'Lv.2: +7% Cardio Boss Raid Strike Bonus.',
+      'Lv.3: +10% Cardio Boss Raid Strike Bonus.',
+      'Lv.4: +12% Cardio Boss Raid Strike Bonus.',
     ],
-    unlockConditionText: 'Requires Kinetic Orb · Endurance Lv.6 · 8 activities',
+    unlockConditionText: 'Requires Kinetic Orb · Endurance Lv.6 · 6 activities',
     masteryTitle: 'Tempest Warden',
   },
   {
@@ -518,17 +518,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     maxLevel: 5,
     pointCostPerLevel: 2,
     prerequisites: ['con-agi-6', 'con-agi-7'],
-    minAttributeLevel: 8,
-    minVerifiedActivities: 10,
+    minAttributeLevel: 7,
+    minVerifiedActivities: 8,
     benefitsPerLevel: [
-      'Lv.1: Unlocks Tempest Astrolabe Keystone Crest & +10% Crit.',
-      'Lv.2: +14% Crit & +12% Dodge Efficiency.',
-      'Lv.3: +18% Crit & +16% Dodge Efficiency.',
-      'Lv.4: +22% Crit & +20% Dodge Efficiency.',
-      'Lv.5: Mythic Silver-Cyan Veil Aura · +28% Crit & Profile Honor.',
+      'Lv.1: Unlocks Tempest Astrolabe Keystone Crest & +2% Crit.',
+      'Lv.2: +3% Crit & +4% Dodge Efficiency.',
+      'Lv.3: +4% Crit & +6% Dodge Efficiency.',
+      'Lv.4: +5% Crit & +8% Dodge Efficiency.',
+      'Lv.5: Mythic Silver-Cyan Veil Aura · +6% Crit & Profile Honor.',
     ],
     unlockConditionText:
-      'Requires Lightning Movement & Tempest Crest · Endurance Lv.8 · 10 activities',
+      'Requires Lightning Movement & Tempest Crest · Endurance Lv.7 · 8 activities',
     masteryTitle: 'Phantom Wind Sovereign',
   },
 
@@ -554,9 +554,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 0,
     benefitsPerLevel: [
-      'Lv.1: +25 Max Hero Health in Dungeon Combat.',
-      'Lv.2: +55 Max Hero Health in Dungeon Combat.',
-      'Lv.3: +90 Max Hero Health & Verdant Spark.',
+      'Lv.1: +12 Max Hero Health in Dungeon Combat.',
+      'Lv.2: +24 Max Hero Health in Dungeon Combat.',
+      'Lv.3: +36 Max Hero Health & Verdant Spark.',
     ],
     unlockConditionText: 'Open from the Astral Nexus · 1 Skill Point',
     masteryTitle: 'Seed Keeper',
@@ -580,9 +580,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +6% Hydration & Meal Quest Gold Bonus.',
-      'Lv.2: +11% Hydration & Meal Quest Gold Bonus.',
-      'Lv.3: +16% Hydration & Meal Quest Gold Bonus.',
+      'Lv.1: +4% Hydration & Meal Quest Gold Bonus.',
+      'Lv.2: +8% Hydration & Meal Quest Gold Bonus.',
+      'Lv.3: +12% Hydration & Meal Quest Gold Bonus.',
     ],
     unlockConditionText: 'Requires Living Core + 1 verified Vitality/Recovery activity',
     masteryTitle: 'Pulse Steward',
@@ -606,9 +606,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 2,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +15% Potion/Recovery Potency.',
-      'Lv.2: +25% Potion/Recovery Potency.',
-      'Lv.3: +35% Potion/Recovery Potency.',
+      'Lv.1: +6% Potion/Recovery Potency.',
+      'Lv.2: +12% Potion/Recovery Potency.',
+      'Lv.3: +18% Potion/Recovery Potency.',
     ],
     unlockConditionText: 'Requires Living Core · Vitality Lv.2',
     masteryTitle: 'Spring Warden',
@@ -632,9 +632,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 2,
     minVerifiedActivities: 2,
     benefitsPerLevel: [
-      'Lv.1: +10% Comeback Quest XP Protection.',
-      'Lv.2: +18% Comeback Quest XP Protection.',
-      'Lv.3: +26% Comeback Quest XP Protection.',
+      'Lv.1: +6% Comeback Quest XP Protection.',
+      'Lv.2: +12% Comeback Quest XP Protection.',
+      'Lv.3: +18% Comeback Quest XP Protection.',
     ],
     unlockConditionText: 'Requires Endurance Awakening · Resilience Lv.2 · 2 activities',
     masteryTitle: 'Oak Sentinel',
@@ -658,9 +658,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 4,
     minVerifiedActivities: 4,
     benefitsPerLevel: [
-      'Lv.1: +8 Body Guard & Recovery Shield.',
-      'Lv.2: +16 Body Guard & Recovery Shield.',
-      'Lv.3: +24 Body Guard & Recovery Shield.',
+      'Lv.1: +4 Body Guard & Recovery Shield.',
+      'Lv.2: +8 Body Guard & Recovery Shield.',
+      'Lv.3: +12 Body Guard & Recovery Shield.',
     ],
     unlockConditionText: 'Requires Endurance Awakening & Spring Droplet · Vitality Lv.4',
     masteryTitle: 'Breath Weaver',
@@ -680,17 +680,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 560,
     y: 1325,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-vit-4'],
     minAttributeLevel: 5,
-    minVerifiedActivities: 6,
+    minVerifiedActivities: 5,
     benefitsPerLevel: [
-      'Lv.1: Regenerates 2 HP/sec during combat pauses.',
-      'Lv.2: Regenerates 4 HP/sec during combat pauses.',
-      'Lv.3: Regenerates 6 HP/sec & +10% Rest Bonus.',
-      'Lv.4: Regenerates 8 HP/sec & +15% Rest Bonus.',
+      'Lv.1: Regenerates 1 HP/sec during combat pauses.',
+      'Lv.2: Regenerates 2 HP/sec during combat pauses.',
+      'Lv.3: Regenerates 3 HP/sec & +6% Rest Bonus.',
+      'Lv.4: Regenerates 4 HP/sec & +10% Rest Bonus.',
     ],
-    unlockConditionText: 'Requires Resilient Body · Vitality Lv.5 · 6 activities',
+    unlockConditionText: 'Requires Resilient Body · Vitality Lv.5 · 5 activities',
     masteryTitle: 'Chalice Healer',
   },
   {
@@ -708,17 +708,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 615,
     y: 1500,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-vit-5'],
     minAttributeLevel: 5,
-    minVerifiedActivities: 6,
+    minVerifiedActivities: 5,
     benefitsPerLevel: [
-      'Lv.1: Survives 1 lethal boss hit at 10% HP per floor.',
-      'Lv.2: Survives 1 lethal boss hit at 20% HP per floor.',
-      'Lv.3: Survives 1 lethal boss hit at 30% HP per floor.',
-      'Lv.4: Phoenix Rebirth Shield · 40% HP + Brief Ward.',
+      'Lv.1: Survives 1 lethal boss hit at 8% HP per floor.',
+      'Lv.2: Survives 1 lethal boss hit at 12% HP per floor.',
+      'Lv.3: Survives 1 lethal boss hit at 16% HP per floor.',
+      'Lv.4: Phoenix Rebirth Shield · 20% HP + Brief Ward.',
     ],
-    unlockConditionText: 'Requires Breath Spiral · Resilience Lv.5 · 6 activities',
+    unlockConditionText: 'Requires Breath Spiral · Resilience Lv.5 · 5 activities',
     masteryTitle: 'Phoenix Warden',
   },
   {
@@ -738,16 +738,16 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     maxLevel: 5,
     pointCostPerLevel: 2,
     prerequisites: ['con-vit-6', 'con-vit-7'],
-    minAttributeLevel: 8,
-    minVerifiedActivities: 10,
+    minAttributeLevel: 7,
+    minVerifiedActivities: 8,
     benefitsPerLevel: [
-      'Lv.1: Unlocks Emerald Sanctuary Keystone Crest & +110 Max HP.',
-      'Lv.2: +150 Max HP & Verdant Renewal Blessing.',
-      'Lv.3: +190 Max HP & Verdant Renewal Blessing.',
-      'Lv.4: +235 Max HP & Verdant Renewal Blessing.',
-      'Lv.5: Mythic World-Tree Canopy Aura · +300 Max HP & Profile Honor.',
+      'Lv.1: Unlocks Emerald Sanctuary Keystone Crest & +35 Max HP.',
+      'Lv.2: +45 Max HP & Verdant Renewal Blessing.',
+      'Lv.3: +55 Max HP & Verdant Renewal Blessing.',
+      'Lv.4: +68 Max HP & Verdant Renewal Blessing.',
+      'Lv.5: Mythic World-Tree Canopy Aura · +80 Max HP & Profile Honor.',
     ],
-    unlockConditionText: 'Requires Recovery Mastery & Phoenix Flame · Vitality Lv.8 · 10 activities',
+    unlockConditionText: 'Requires Recovery Mastery & Phoenix Flame · Vitality Lv.7 · 8 activities',
     masteryTitle: 'Guardian of Eternal Vitality',
   },
 
@@ -773,9 +773,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 0,
     benefitsPerLevel: [
-      'Lv.1: +5% Bonus Gold from Daily Quests.',
-      'Lv.2: +10% Bonus Gold from Daily Quests.',
-      'Lv.3: +15% Bonus Gold from Daily Quests.',
+      'Lv.1: +4% Bonus Gold from Daily Quests.',
+      'Lv.2: +8% Bonus Gold from Daily Quests.',
+      'Lv.3: +12% Bonus Gold from Daily Quests.',
     ],
     unlockConditionText: 'Open from the Astral Nexus · 1 Skill Point',
     masteryTitle: 'Oath Initiate',
@@ -799,9 +799,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 1,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +6 Body Guard & Streak Honor Aura.',
-      'Lv.2: +12 Body Guard & Streak Honor Aura.',
-      'Lv.3: +18 Body Guard & +5% Habit Gold.',
+      'Lv.1: +3 Body Guard & Streak Honor Aura.',
+      'Lv.2: +6 Body Guard & Streak Honor Aura.',
+      'Lv.3: +10 Body Guard & +5% Habit Gold.',
     ],
     unlockConditionText: 'Requires First Commitment + 1 verified Discipline activity',
     masteryTitle: 'Chainbearer',
@@ -825,9 +825,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 2,
     minVerifiedActivities: 1,
     benefitsPerLevel: [
-      'Lv.1: +8% Aether Rank Points on Verified Study.',
-      'Lv.2: +15% Aether Rank Points on Verified Study.',
-      'Lv.3: +22% Aether Rank Points on Verified Study.',
+      'Lv.1: +5% Aether Rank Points on Verified Study.',
+      'Lv.2: +10% Aether Rank Points on Verified Study.',
+      'Lv.3: +15% Aether Rank Points on Verified Study.',
     ],
     unlockConditionText: 'Requires First Commitment · Focus Lv.2',
     masteryTitle: 'Prism Seeker',
@@ -851,9 +851,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 3,
     minVerifiedActivities: 3,
     benefitsPerLevel: [
-      'Lv.1: +5% Weekly Boss Contribution Bonus.',
-      'Lv.2: +10% Weekly Boss Contribution Bonus.',
-      'Lv.3: +15% Weekly Boss Contribution Bonus.',
+      'Lv.1: +4% Weekly Boss Contribution Bonus.',
+      'Lv.2: +8% Weekly Boss Contribution Bonus.',
+      'Lv.3: +12% Weekly Boss Contribution Bonus.',
     ],
     unlockConditionText: 'Requires Unbroken Will · Discipline Lv.3 · 3 activities',
     masteryTitle: 'Steward of Order',
@@ -877,9 +877,9 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     minAttributeLevel: 4,
     minVerifiedActivities: 4,
     benefitsPerLevel: [
-      'Lv.1: +8% Skill Cooldown Precision.',
-      'Lv.2: +14% Skill Cooldown Precision.',
-      'Lv.3: +20% Skill Cooldown Precision.',
+      'Lv.1: +4% Skill Cooldown Precision.',
+      'Lv.2: +8% Skill Cooldown Precision.',
+      'Lv.3: +12% Skill Cooldown Precision.',
     ],
     unlockConditionText: 'Requires Unbroken Will & Focus Awakening · Focus Lv.4',
     masteryTitle: 'Archival Scholar',
@@ -899,17 +899,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 2040,
     y: 1325,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-dis-4'],
     minAttributeLevel: 5,
-    minVerifiedActivities: 6,
+    minVerifiedActivities: 5,
     benefitsPerLevel: [
-      'Lv.1: +10% Battle Pass Mission Gold.',
-      'Lv.2: +16% Battle Pass Mission Gold.',
-      'Lv.3: +22% Battle Pass Mission Gold.',
-      'Lv.4: +30% Battle Pass Mission Gold.',
+      'Lv.1: +5% Battle Pass Mission Gold.',
+      'Lv.2: +9% Battle Pass Mission Gold.',
+      'Lv.3: +13% Battle Pass Mission Gold.',
+      'Lv.4: +18% Battle Pass Mission Gold.',
     ],
-    unlockConditionText: 'Requires Citadel Key · Discipline Lv.5 · 6 activities',
+    unlockConditionText: 'Requires Citadel Key · Discipline Lv.5 · 5 activities',
     masteryTitle: 'Grand Executioner of Goals',
   },
   {
@@ -927,17 +927,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     x: 1985,
     y: 1500,
     maxLevel: 4,
-    pointCostPerLevel: 2,
+    pointCostPerLevel: 1,
     prerequisites: ['con-dis-5'],
     minAttributeLevel: 6,
-    minVerifiedActivities: 8,
+    minVerifiedActivities: 6,
     benefitsPerLevel: [
-      'Lv.1: +10% Arcane Ability Potency in Dungeons.',
-      'Lv.2: +16% Arcane Ability Potency in Dungeons.',
-      'Lv.3: +22% Arcane Ability Potency in Dungeons.',
-      'Lv.4: +30% Arcane Ability Potency in Dungeons.',
+      'Lv.1: +4% Arcane Ability Potency in Dungeons.',
+      'Lv.2: +8% Arcane Ability Potency in Dungeons.',
+      'Lv.3: +12% Arcane Ability Potency in Dungeons.',
+      'Lv.4: +15% Arcane Ability Potency in Dungeons.',
     ],
-    unlockConditionText: 'Requires Scholar Tome · Focus Lv.6 · 8 activities',
+    unlockConditionText: 'Requires Scholar Tome · Focus Lv.6 · 6 activities',
     masteryTitle: 'Astrolabe Strategist',
   },
   {
@@ -957,17 +957,17 @@ export const CONSTELLATION_NODES: ConstellationNodeDefinition[] = [
     maxLevel: 5,
     pointCostPerLevel: 2,
     prerequisites: ['con-dis-6', 'con-dis-7'],
-    minAttributeLevel: 8,
-    minVerifiedActivities: 10,
+    minAttributeLevel: 7,
+    minVerifiedActivities: 8,
     benefitsPerLevel: [
-      'Lv.1: Unlocks Violet Sanctum Keystone Crest & +18 Guard.',
-      'Lv.2: +26 Guard & Sovereign Focus Aura.',
-      'Lv.3: +34 Guard & Sovereign Focus Aura.',
-      'Lv.4: +44 Guard & Sovereign Focus Aura.',
-      'Lv.5: Mythic Royal Violet Crown · +60 Guard & Profile Honor.',
+      'Lv.1: Unlocks Violet Sanctum Keystone Crest & +6 Guard.',
+      'Lv.2: +10 Guard & Sovereign Focus Aura.',
+      'Lv.3: +14 Guard & Sovereign Focus Aura.',
+      'Lv.4: +18 Guard & Sovereign Focus Aura.',
+      'Lv.5: Mythic Royal Violet Crown · +24 Guard & Profile Honor.',
     ],
     unlockConditionText:
-      'Requires Relentless Discipline & Cosmic Compass · Discipline Lv.8 · 10 activities',
+      'Requires Relentless Discipline & Cosmic Compass · Discipline Lv.7 · 8 activities',
     masteryTitle: 'Sovereign of Ascended Mind',
   },
 ];
@@ -1055,7 +1055,7 @@ export const computeAuthoritativeSkillPointSources = (params: {
     (sum, a) => sum + Math.max(0, a?.totalActivities || 0),
     0
   );
-  const verifiedActivities = Math.floor(totalActivities / 3);
+  const verifiedActivities = Math.min(120, Math.floor(totalActivities / 2));
   const milestonesAndQuests =
     Math.max(0, params.claimedMilestonesCount || 0) +
     Math.min(40, Math.max(0, params.verifiedExternalBonusCount || 0));
@@ -1076,6 +1076,51 @@ export const computeAuthoritativeSkillPointSources = (params: {
       milestonesAndQuests,
       milestones: milestonesAndQuests,
     },
+  };
+};
+
+export interface CappedConstellationCombatBonuses {
+  attackPowerBonus: number;
+  critChanceBonus: number;
+  defenseMitigationBonus: number;
+  maxHpBonus: number;
+  staminaRegenMultBonus: number;
+}
+
+/**
+ * Update 06:
+ * Computes strictly capped combat modifiers from unlocked Constellation nodes
+ * so Skill Tree nodes contribute meaningful tactical depth without runaway power creep.
+ */
+export const computeCappedConstellationCombatBonuses = (
+  constellation?: Pick<ConstellationProgressSummary, 'nodeLevels'> | null
+): CappedConstellationCombatBonuses => {
+  const levels = constellation?.nodeLevels || {};
+  const lv = (id: string) => Math.max(0, Math.floor(Number(levels[id] || 0)));
+
+  const rawAtkBonus =
+    Math.min(3, lv('con-str-1')) * 2 +
+    Math.min(3, lv('con-str-4')) * 3 +
+    (lv('con-str-8') > 0 ? 3 + Math.min(5, lv('con-str-8')) * 3 : 0);
+  const rawCritBonus =
+    Math.min(3, lv('con-agi-2')) * 0.01 +
+    Math.min(4, lv('con-str-7')) * 0.01 +
+    Math.min(5, lv('con-agi-8')) * 0.012;
+  const rawDefenseBonus =
+    Math.min(3, lv('con-str-3')) * 0.015 +
+    Math.min(3, lv('con-vit-5')) * 0.01 +
+    Math.min(5, lv('con-dis-8')) * 0.01;
+  const rawMaxHpBonus =
+    Math.min(3, lv('con-vit-1')) * 12 +
+    (lv('con-vit-8') > 0 ? 25 + Math.min(5, lv('con-vit-8')) * 11 : 0);
+  const rawStaminaRegen = Math.min(3, lv('con-agi-4')) * 0.045;
+
+  return {
+    attackPowerBonus: Math.min(16, rawAtkBonus),
+    critChanceBonus: Math.min(0.06, Math.round(rawCritBonus * 1000) / 1000),
+    defenseMitigationBonus: Math.min(0.06, Math.round(rawDefenseBonus * 1000) / 1000),
+    maxHpBonus: Math.min(80, rawMaxHpBonus),
+    staminaRegenMultBonus: Math.min(0.14, Math.round(rawStaminaRegen * 1000) / 1000),
   };
 };
 

@@ -24,15 +24,15 @@ export const SKILL_ATTRIBUTE_IDS: SkillAttributeId[] = [
  */
 export const SKILL_LEVEL_XP_THRESHOLDS: readonly number[] = [
   0,    // Level 1
-  100,  // Level 2
-  240,  // Level 3
-  420,  // Level 4
-  650,  // Level 5
-  940,  // Level 6
-  1300, // Level 7
-  1740, // Level 8
-  2260, // Level 9
-  2860, // Level 10 (Max)
+  80,   // Level 2
+  190,  // Level 3
+  330,  // Level 4
+  500,  // Level 5
+  720,  // Level 6
+  980,  // Level 7
+  1280, // Level 8
+  1640, // Level 9
+  2060, // Level 10 (Max)
 ];
 
 export const MAX_SKILL_ATTRIBUTE_LEVEL = SKILL_LEVEL_XP_THRESHOLDS.length; // 10
@@ -43,7 +43,7 @@ export const MAX_SKILL_ATTRIBUTE_LEVEL = SKILL_LEVEL_XP_THRESHOLDS.length; // 10
  * without granting extra attribute XP that might encourage unhealthy exertion.
  */
 export const DAILY_ATTRIBUTE_XP_CAPS: Record<SkillAttributeId, number> = {
-  strength: 36,
+  strength: 64,
   endurance: 120,
   discipline: 128,
   focus: 114,
@@ -1392,12 +1392,12 @@ export const calculateSafeVerifiedActivityXp = (
 
   switch (activityType) {
     case 'strength_workout': {
-      // Gradual multi-day Strength progression: low per-session yield, tiny streak/Vision bonus, 36/day cap
-      const durPart = Math.min(2, Math.floor(duration / 8));
-      const repPart = Math.min(2, Math.floor(reps / 20));
-      const strVisionBonus = metadata.verifiedWithAetherVision ? 2 : 0;
-      const strStreakBonus = streak >= 5 ? 1 : 0;
-      rawXp = 6 + Math.min(4, durPart + repPart) + strVisionBonus + strStreakBonus; // 6..13 XP max
+      // Update 06 balanced Strength progression: healthier per-session yield under 64/day safety cap
+      const durPart = Math.min(3, Math.floor(duration / 6));
+      const repPart = Math.min(3, Math.floor(reps / 15));
+      const strVisionBonus = metadata.verifiedWithAetherVision ? 4 : 0;
+      const strStreakBonus = streak >= 5 ? 2 : 0;
+      rawXp = 10 + Math.min(6, durPart + repPart) + strVisionBonus + strStreakBonus; // 10..22 XP max
       break;
     }
     case 'cardio_workout': {

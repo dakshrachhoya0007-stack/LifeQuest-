@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
-import { verifyAetherVisionProof } from './aetherVisionProof.ts';
+import {
+  createAetherVisionProofRegistry,
+  verifyAetherVisionProof,
+  type AetherVisionProofPayload,
+} from './aetherVisionProof.ts';
 import {
   computeWorkoutRewardMetrics,
   incrementExerciseCounterMap,
@@ -72,11 +76,13 @@ export interface WorkoutServiceDeps {
     exerciseType: string;
     repetitions: number;
     durationMinutes: number;
-  }) => { ok: boolean; error?: string };
+  }) => { ok: boolean; error?: string; payload?: AetherVisionProofPayload };
+  consumeVisionProofJti?: (jti: string, expiresAt?: number) => boolean;
 }
 
 export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps = {}) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_workouts.json');
+  const defaultProofRegistry = createAetherVisionProofRegistry(rootDir);
   let queue: Promise<void> = Promise.resolve();
 
   const withLock = async <T>(fn: () => Promise<T> | T): Promise<T> => {
@@ -149,13 +155,13 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
     let effectiveDailySessions = 0;
     let effectiveDailyReps = 0;
     for (const entry of perDay.values()) {
-      effectiveDailySessions += Math.min(2, entry.sessions);
-      effectiveDailyReps += Math.min(50, entry.reps);
+      effectiveDailySessions += Math.min(3, entry.sessions);
+      effectiveDailyReps += Math.min(75, entry.reps);
     }
 
     const verifiedStrength =
-      Math.floor(effectiveDailySessions / 3) +
-      Math.floor(effectiveDailyReps / 60);
+      Math.floor(effectiveDailySessions / 2) +
+      Math.floor(effectiveDailyReps / 40);
 
     return {
       totalWorkoutsCompleted,
@@ -215,23 +221,25 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
           'Manual exercise logging has been removed. Complete an AI-verified Aither Vision workout session to earn XP, Gold, and progression.',
       };
     }
-    if (params.visionProof !== undefined) {
-      const verifier = deps.verifyVisionProof ?? verifyAetherVisionProof;
-      const proofCheck = verifier({
-        proof: params.visionProof,
-        userId: cleanUserId,
-        exerciseType,
-        repetitions,
-        durationMinutes,
-      });
-      if (!proofCheck.ok) {
-        return {
-          success: false,
-          status: 400,
-          error: proofCheck.error || 'Aither Vision verification proof invalid.',
-        };
-      }
+    const verifier = deps.verifyVisionProof ?? verifyAetherVisionProof;
+    const proofCheck = verifier({
+      proof: params.visionProof,
+      userId: cleanUserId,
+      exerciseType,
+      repetitions,
+      durationMinutes,
+    });
+    if (!proofCheck.ok) {
+      return {
+        success: false,
+        status: 400,
+        error:
+          proofCheck.error ||
+          'A verified Aither Vision video or Live Camera motion proof is required to earn workout XP.',
+      };
     }
+
+    const consumeJti = deps.consumeVisionProofJti ?? defaultProofRegistry.consumeJti;
     const rawIdemKey = String(params.idempotencyKey || '').trim().slice(0, 120);
     const todayKey = getDateKeyInTimezone(new Date(), params.timezone);
 
@@ -245,12 +253,24 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         const todayRewardedCount = Number(u.dailyRewardCounts[todayKey] || 0);
         const metrics = computeVerifiedStrengthMetrics(u.sessions);
         return {
+          rejected: false as const,
           deduplicated: true,
           dailyCapReached: existingSession.xp_awarded === 0 && todayRewardedCount >= WORKOUT_DAILY_REWARD_CAP,
           session: existingSession,
           exerciseCounters: u.exerciseCounters,
           todayRewardedCount,
           verifiedStrength: metrics.verifiedStrength,
+        };
+      }
+
+      // Persistent single-use jti check prevents reusing one Vision proof across multiple requests
+      const proofJti = proofCheck.payload?.jti;
+      if (proofJti && !consumeJti(proofJti, proofCheck.payload?.expiresAt)) {
+        return {
+          rejected: true as const,
+          status: 409,
+          error:
+            'This Aither Vision verification proof has already been redeemed. Complete a fresh session to earn rewards.',
         };
       }
 
@@ -271,6 +291,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         const todayRewardedCount = Number(u.dailyRewardCounts[todayKey] || 0);
         const metrics = computeVerifiedStrengthMetrics(u.sessions);
         return {
+          rejected: false as const,
           deduplicated: true,
           dailyCapReached: rapidDuplicate.xp_awarded === 0 && todayRewardedCount >= WORKOUT_DAILY_REWARD_CAP,
           session: rapidDuplicate,
@@ -338,6 +359,7 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
       const metrics = computeVerifiedStrengthMetrics(u.sessions);
 
       return {
+        rejected: false as const,
         deduplicated: false,
         dailyCapReached,
         session: storedSession,
@@ -346,6 +368,14 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         verifiedStrength: metrics.verifiedStrength,
       };
     });
+
+    if (outcome.rejected) {
+      return {
+        success: false,
+        status: outcome.status,
+        error: outcome.error,
+      };
+    }
 
     let wallet: any = undefined;
     if (!outcome.deduplicated && !outcome.dailyCapReached && outcome.session.gold_awarded > 0 && deps.creditGold) {
@@ -360,7 +390,12 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
 
     return {
       success: true,
-      ...outcome,
+      deduplicated: outcome.deduplicated,
+      dailyCapReached: outcome.dailyCapReached,
+      session: outcome.session,
+      exerciseCounters: outcome.exerciseCounters,
+      todayRewardedCount: outcome.todayRewardedCount,
+      verifiedStrength: outcome.verifiedStrength,
       maxRewardedPerDay: WORKOUT_DAILY_REWARD_CAP,
       ...(wallet ? { wallet } : {}),
     };
@@ -387,35 +422,6 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         return;
       }
       const body = req.body || {};
-      if (body.verifiedWithAetherVision !== true) {
-        res.status(400).json({
-          success: false,
-          error:
-            'Manual exercise logging has been removed. Complete an AI-verified Aither Vision workout session to earn XP, Gold, and progression.',
-        });
-        return;
-      }
-      const normEx = normalizeExerciseType(body.exerciseType, body.exerciseName);
-      const normDur = Math.min(180, Math.max(1, Math.round(Number(body.durationMinutes || 15))));
-      const rawReps = Math.min(500, Math.max(0, Math.round(Number(body.repetitions || 0))));
-      const normReps = Math.min(rawReps, Math.max(15, normDur * 45));
-      const verifier = deps.verifyVisionProof ?? verifyAetherVisionProof;
-      const proofCheck = verifier({
-        proof: body.visionProof,
-        userId: auth.userId,
-        exerciseType: normEx,
-        repetitions: normReps,
-        durationMinutes: normDur,
-      });
-      if (!proofCheck.ok) {
-        res.status(400).json({
-          success: false,
-          error:
-            proofCheck.error ||
-            'A verified Aither Vision video or Live Camera motion proof is required to earn workout XP.',
-        });
-        return;
-      }
       const result = await logWorkoutForUser({
         userId: auth.userId,
         exerciseType: body.exerciseType,

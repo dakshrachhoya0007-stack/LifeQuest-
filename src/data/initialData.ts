@@ -243,8 +243,8 @@ export const INITIAL_HABITS: Habit[] = [
     playerXpReward: 11,
     goldReward: 12,
     completedToday: false,
-    streak: 4,
-    history: ['2026-11-10', '2026-11-09', '2026-11-08', '2026-11-07'],
+    streak: 0,
+    history: [],
   },
   {
     id: 'h-2',
@@ -254,10 +254,9 @@ export const INITIAL_HABITS: Habit[] = [
     iconName: 'Moon',
     playerXpReward: 15,
     goldReward: 15,
-    completedToday: true,
-    streak: 3,
-    history: ['2026-11-11', '2026-11-10', '2026-11-09'],
-    lastCompletedDate: '2026-11-11',
+    completedToday: false,
+    streak: 0,
+    history: [],
   },
   {
     id: 'h-3',
@@ -268,8 +267,8 @@ export const INITIAL_HABITS: Habit[] = [
     playerXpReward: 18,
     goldReward: 18,
     completedToday: false,
-    streak: 2,
-    history: ['2026-11-10', '2026-11-09'],
+    streak: 0,
+    history: [],
   },
   {
     id: 'h-4',
@@ -280,8 +279,8 @@ export const INITIAL_HABITS: Habit[] = [
     playerXpReward: 11,
     goldReward: 12,
     completedToday: false,
-    streak: 5,
-    history: ['2026-11-10', '2026-11-09', '2026-11-08', '2026-11-07', '2026-11-06'],
+    streak: 0,
+    history: [],
   },
   {
     id: 'h-5',
@@ -292,8 +291,8 @@ export const INITIAL_HABITS: Habit[] = [
     playerXpReward: 11,
     goldReward: 12,
     completedToday: false,
-    streak: 1,
-    history: ['2026-11-10'],
+    streak: 0,
+    history: [],
   },
   {
     id: 'h-6',
@@ -304,8 +303,8 @@ export const INITIAL_HABITS: Habit[] = [
     playerXpReward: 32,
     goldReward: 38,
     completedToday: false,
-    streak: 6,
-    history: ['2026-W45', '2026-W44'],
+    streak: 0,
+    history: [],
   },
 ];
 

@@ -1,5 +1,6 @@
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { getSupabase } from '../lib/supabase';
+import type { VerifiedRepEvent } from '../utils/aetherMotionEngine';
 import {
   AdaptiveDifficultyTier,
   AppNotification,
@@ -348,6 +349,31 @@ export const createHabitServer = (params: {
 export const archiveHabitServer = (habitId: string) =>
   callRpc<any>('rpc_archive_habit', { p_habit_id: habitId });
 
+export const startLiveMotionSessionServer = async (
+  userId?: string,
+  protocol = 'auto'
+): Promise<RpcResult<{ liveSessionToken: string; sid: string; issuedAt: number; expiresAt: number }>> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const httpRes = await fetchWithTimeout('/api/vision/live-session/start', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ protocol }),
+    });
+    const payload = await httpRes.json().catch(() => ({}));
+    if (!httpRes.ok || payload?.success === false || !payload?.liveSessionToken) {
+      return {
+        ok: false,
+        error: payload?.error || 'Could not start live motion session.',
+        data: payload,
+      };
+    }
+    return { ok: true, data: payload };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unable to start live motion session.' };
+  }
+};
+
 export const verifyLiveMotionSessionServer = async (params: {
   userId?: string;
   exerciseType: string;
@@ -357,6 +383,8 @@ export const verifyLiveMotionSessionServer = async (params: {
   trackedFrames: number;
   isSandboxDemo?: boolean;
   confidence?: number;
+  liveSessionToken?: string;
+  repEvents?: VerifiedRepEvent[];
 }): Promise<RpcResult<{ visionProof: string; expiresAt: string; verifiedReps: number }>> => {
   try {
     const headers = await getLifequestAuthHeaders(params.userId, true);
@@ -371,6 +399,8 @@ export const verifyLiveMotionSessionServer = async (params: {
         trackedFrames: params.trackedFrames,
         isSandboxDemo: Boolean(params.isSandboxDemo),
         confidence: params.confidence,
+        liveSessionToken: params.liveSessionToken,
+        repEvents: params.repEvents,
       }),
     });
     const payload = await httpRes.json().catch(() => ({}));
@@ -400,10 +430,10 @@ export const logWorkoutServer = async (params: {
   userId?: string;
   timezone?: string;
 }): Promise<RpcResult<any>> => {
-  if (params.verifiedWithAetherVision !== true) {
+  if (params.verifiedWithAetherVision !== true || !params.visionProof) {
     return {
       ok: false,
-      error: 'Unverified sessions cannot be logged. Complete an Aither Vision AI verification session.',
+      error: 'A verified Aither Vision video or live motion proof is required to log workout rewards.',
     };
   }
   const idemKey = params.idempotencyKey || createIdempotencyKey();
@@ -782,8 +812,8 @@ export const startDungeonBattleServer = async (params: {
         timezone: getUserTimezone(),
         playerStats: {
           level: params.playerLevel || 1,
-          resilience: params.resilience || 10,
-          vitality: params.vitality || 10,
+          resilience: params.resilience ?? 0,
+          vitality: params.vitality ?? 0,
         },
       }),
     });

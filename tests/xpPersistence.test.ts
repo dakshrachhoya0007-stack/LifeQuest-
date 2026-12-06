@@ -14,6 +14,7 @@ import {
   shouldAcceptServerProfileUpdate,
 } from '../src/utils/levelProgression.ts';
 import { createWorkoutService } from '../server/workoutService.ts';
+import { signAetherVisionProof } from '../server/aetherVisionProof.ts';
 import { createQuestsClaimService } from '../server/questsClaimService.ts';
 
 const ROOT = process.cwd();
@@ -188,6 +189,14 @@ test('workoutService enforces AI verification and idempotent XP/Gold persistence
       assert.equal(unverified.success, false);
       assert.equal(goldCredited, 0);
 
+      const squatProof = signAetherVisionProof({
+        userId: 'user-xp-1',
+        source: 'video',
+        exerciseType: 'squat',
+        reps: 30,
+        durationMinutes: 20,
+      });
+
       // First verified workout awards XP + Gold and writes ledger
       const first = await svc1.logWorkoutForUser({
         userId: 'user-xp-1',
@@ -196,6 +205,7 @@ test('workoutService enforces AI verification and idempotent XP/Gold persistence
         durationMinutes: 20,
         repetitions: 30,
         verifiedWithAetherVision: true,
+        visionProof: squatProof,
         idempotencyKey: 'wk-idem-001',
         timezone: 'UTC',
       });
@@ -221,12 +231,28 @@ test('workoutService enforces AI verification and idempotent XP/Gold persistence
         durationMinutes: 20,
         repetitions: 30,
         verifiedWithAetherVision: true,
+        visionProof: squatProof,
         idempotencyKey: 'wk-idem-001',
         timezone: 'UTC',
       });
       assert.equal(dup.success, true);
       assert.equal((dup as any).deduplicated, true);
       assert.equal(goldCredited, awardedGold);
+
+      // Replaying the same visionProof with a fresh idempotencyKey is rejected cleanly (409)
+      const jtiReuse = await svc2.logWorkoutForUser({
+        userId: 'user-xp-1',
+        exerciseType: 'squat',
+        exerciseName: 'Air Squats',
+        durationMinutes: 20,
+        repetitions: 30,
+        verifiedWithAetherVision: true,
+        visionProof: squatProof,
+        idempotencyKey: 'wk-idem-002',
+        timezone: 'UTC',
+      });
+      assert.equal(jtiReuse.success, false);
+      assert.equal(jtiReuse.status, 409);
 
       const reloadedState = await svc2.getWorkoutStateForUser('user-xp-1', 'UTC');
       assert.equal(reloadedState.sessions.length, 1);

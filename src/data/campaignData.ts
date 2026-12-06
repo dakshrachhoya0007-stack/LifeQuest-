@@ -91,7 +91,7 @@ export const CAMPAIGN_CHAPTERS: CampaignChapterDefinition[] = [
       requireReclaimHonor: true,
       minWorkouts: 1,
       attributeKey: 'strength',
-      minAttributeValue: 6,
+      minAttributeValue: 2,
     },
     rewards: {
       playerXp: 130,
@@ -114,12 +114,12 @@ export const CAMPAIGN_CHAPTERS: CampaignChapterDefinition[] = [
     loreDiscovery:
       'Chronicle Fragment III: The Five Guardians sealed an accord after The Great Fall—whichever survivor restores body and resolve first shall rally all five orders.',
     missionTitle: 'Rally the Guardians',
-    missionSummary: 'Nourish your strength (log 1+ meal), build Discipline to 10+, and defeat 1 Kingdom Void Boss.',
+    missionSummary: 'Nourish your strength (log 1+ meal), build Discipline to 4+, and defeat 1 Kingdom Void Boss.',
     requirements: {
       minMealsLogged: 1,
       minBossesDefeated: 1,
       attributeKey: 'discipline',
-      minAttributeValue: 10,
+      minAttributeValue: 4,
     },
     rewards: {
       playerXp: 200,
@@ -148,7 +148,7 @@ export const CAMPAIGN_CHAPTERS: CampaignChapterDefinition[] = [
       minWorkouts: 3,
       minBossesDefeated: 2,
       attributeKey: 'resilience',
-      minAttributeValue: 12,
+      minAttributeValue: 5,
     },
     rewards: {
       playerXp: 280,
@@ -176,7 +176,7 @@ export const CAMPAIGN_CHAPTERS: CampaignChapterDefinition[] = [
       minLevel: 6,
       minBossesDefeated: 3,
       attributeKey: 'intelligence',
-      minAttributeValue: 14,
+      minAttributeValue: 5,
     },
     rewards: {
       playerXp: 450,

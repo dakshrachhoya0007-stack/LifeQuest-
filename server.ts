@@ -36,6 +36,7 @@ import { createFeedbackService } from './server/feedbackService.ts';
 import { createFitnessIntelligenceService } from './server/fitnessIntelligenceService.ts';
 import { createSuperadminService } from './server/superadminService.ts';
 import {
+  createAetherVisionProofRegistry,
   registerAetherVisionProofRoutes,
   signAetherVisionProof,
   verifyAetherVisionProof,
@@ -1853,10 +1854,13 @@ async function startServer() {
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
   });
 
+  const visionProofRegistry = createAetherVisionProofRegistry(__dirname);
+
   const workoutService = createWorkoutService(__dirname, {
     creditGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
     verifyVisionProof: verifyAetherVisionProof,
+    consumeVisionProofJti: visionProofRegistry.consumeJti,
   });
 
   const dungeonService = createDungeonService(__dirname, {
@@ -1919,7 +1923,7 @@ async function startServer() {
   nutritionService.registerRoutes(app);
   dungeonService.registerRoutes(app);
   workoutService.registerRoutes(app);
-  registerAetherVisionProofRoutes(app);
+  registerAetherVisionProofRoutes(app, visionProofRegistry);
   feedbackService.registerRoutes(app);
   fitnessIntelligenceService.registerRoutes(app);
   superadminService.registerRoutes(app);

@@ -876,8 +876,8 @@ export function createDungeonService(
         1,
         Math.min(200, Math.round(Number(playerPowerStats.level || 1)))
       );
-      const resAttr = Math.max(5, Math.min(250, Math.round(Number(playerPowerStats.resilience || 10))));
-      const vitAttr = Math.max(5, Math.min(250, Math.round(Number(playerPowerStats.vitality || 10))));
+      const resAttr = Math.max(0, Math.min(250, Math.round(Number(playerPowerStats.resilience ?? 0))));
+      const vitAttr = Math.max(0, Math.min(250, Math.round(Number(playerPowerStats.vitality ?? 0))));
 
       const result = await withLock(async () => {
         const ledger = readLedger();

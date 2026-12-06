@@ -34,6 +34,7 @@ import { useGame } from '../../context/GameContext';
 import { AnimatedCounter, AnimatedProgressBar } from '../Motion/RpgMotionPrimitives';
 import { NitroAnimatedAvatarFrame } from '../Profile/NitroProfilePrimitives';
 import { NITRO_PROFILE_THEMES, normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { computeCharacterDisplayStats } from '../../utils/combatDamageScaling';
 
 interface HeroCommandStageProps {
   user: UserAccount | null;
@@ -129,17 +130,10 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
     Math.round((stats.aetherPoints / Math.max(1, stats.aetherPointsNextRank)) * 100)
   );
 
-  const rawAtk = 18 + Math.round(rpgAttributes.strength * 1.4 + rpgAttributes.agility * 0.6);
-  const rawDef = 12 + Math.round(rpgAttributes.resilience * 1.2 + rpgAttributes.discipline * 0.8);
-  const atkBuff = activeBuffs.find(b => b.effectType === 'attack');
-  const defBuff = activeBuffs.find(b => b.effectType === 'defense');
-  const critBuff = activeBuffs.find(b => b.effectType === 'crit');
-  const totalAttack = Math.round(rawAtk * (1 + (atkBuff ? atkBuff.effectValue / 100 : 0)));
-  const totalDefense = Math.round(rawDef * (1 + (defBuff ? defBuff.effectValue / 100 : 0)));
-  const critPercent = Math.min(
-    60,
-    10 + Math.round(rpgAttributes.agility * 0.25) + (critBuff ? critBuff.effectValue : 0)
-  );
+  const { totalAttack, totalDefense, critPercent } = computeCharacterDisplayStats({
+    rpgAttributes,
+    activeBuffs,
+  });
 
   const maxStatScale = Math.max(
     40,

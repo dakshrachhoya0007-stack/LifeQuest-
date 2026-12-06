@@ -17,7 +17,10 @@ import { formatDungeonHp } from '../src/utils/numberFormat.ts';
 import { createFighterFromSpec } from '../src/components/Combat/ShadowDungeon/combatSimulation.ts';
 import { createDungeonService } from '../server/dungeonService.ts';
 import { createWorkoutService } from '../server/workoutService.ts';
-import { registerAetherVisionProofRoutes } from '../server/aetherVisionProof.ts';
+import {
+  createAetherVisionProofRegistry,
+  registerAetherVisionProofRoutes,
+} from '../server/aetherVisionProof.ts';
 import { createNotificationService } from '../server/notificationService.ts';
 import {
   FEEDBACK_RECIPIENT_EMAIL,
@@ -99,7 +102,11 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
   await withLocalAuthEnv(async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-dungeon-u04-'));
     const goldCredits: Array<{ userId: string; amount: number; key?: string }> = [];
-    const workoutService = createWorkoutService(tmpDir);
+    const proofRegistry = createAetherVisionProofRegistry(tmpDir);
+    let fakeNow = Date.now();
+    const workoutService = createWorkoutService(tmpDir, {
+      consumeVisionProofJti: proofRegistry.consumeJti,
+    });
     const dungeonService = createDungeonService(tmpDir, {
       creditGold: async (userId, amount, _src, key) => {
         goldCredits.push({ userId, amount, key });
@@ -108,7 +115,7 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
     });
 
     const srv = await startTempServer(app => {
-      registerAetherVisionProofRoutes(app);
+      registerAetherVisionProofRoutes(app, proofRegistry, { nowProvider: () => fakeNow });
       workoutService.registerRoutes(app);
       dungeonService.registerRoutes(app);
     });
@@ -218,19 +225,36 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
       const blockedBody = await blockedStr.json();
       assert.equal(blockedBody.strengthLocked, true);
 
-      // Same-day farming (3 workouts in 1 day) stays capped below Floor 2 Strength requirement (10)
+      // Same-day farming (3 workouts in 1 day) stays capped below Floor 2 Strength requirement (5)
       for (let i = 0; i < 3; i++) {
+        const reps = 24 + i;
+        const startRes = await fetch(`${srv.baseUrl}/api/vision/live-session/start`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ protocol: 'squat' }),
+        }).then(r => r.json());
+        assert.equal(startRes.success, true);
+        fakeNow += 600_000;
+        const repEvents = Array.from({ length: reps }, (_, idx) => ({
+          exercise: 'squat',
+          startedAtMs: idx * 1400,
+          peakAtMs: idx * 1400 + 550,
+          completedAtMs: idx * 1400 + 1150,
+          cycleDurationMs: 1150,
+        }));
         const proofRes = await fetch(`${srv.baseUrl}/api/vision/verify-live-session`, {
           method: 'POST',
           headers,
           body: JSON.stringify({
             exerciseType: 'squat',
-            repCount: 24 + i,
+            repCount: reps,
             holdSeconds: 0,
             durationSec: 600,
             trackedFrames: 30,
             isSandboxDemo: false,
             confidence: 92,
+            liveSessionToken: startRes.liveSessionToken,
+            repEvents,
           }),
         }).then(r => r.json());
         assert.equal(proofRes.success, true);
@@ -241,7 +265,7 @@ test('Part 1: Server enforces Strength requirement, 2/day limit, boss HP reload 
             exerciseType: 'squat',
             exerciseName: 'Squats',
             durationMinutes: 10,
-            repetitions: 24 + i,
+            repetitions: reps,
             verifiedWithAetherVision: true,
             visionProof: proofRes.visionProof,
             idempotencyKey: `wk-str-${i}`,

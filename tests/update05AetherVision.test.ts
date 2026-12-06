@@ -16,6 +16,7 @@ import {
 } from '../src/data/skillTreeData.ts';
 import { computeWorkoutRewardMetrics } from '../src/utils/exerciseCounters.ts';
 import { createWorkoutService } from '../server/workoutService.ts';
+import { signAetherVisionProof } from '../server/aetherVisionProof.ts';
 
 function blankPose(): PoseLandmark[] {
   return Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.95 }));
@@ -199,8 +200,8 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
   }
   assert.equal(rapidOut.repCount, 0, 'Robotic <240ms oscillation must yield 0 reps');
 
-  // 2. Strength Skill Tree XP is substantially reduced while Cardio/Endurance & Player XP/Gold stay intact
-  assert.equal(DAILY_ATTRIBUTE_XP_CAPS.strength, 36);
+  // 2. Strength Skill Tree XP uses balanced Update 06 cap while Cardio/Endurance & rewards scale cleanly
+  assert.equal(DAILY_ATTRIBUTE_XP_CAPS.strength, 64);
   assert.equal(DAILY_ATTRIBUTE_XP_CAPS.endurance, 120);
 
   const strSession = calculateSafeVerifiedActivityXp(
@@ -208,7 +209,7 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
     { durationMinutes: 25, repetitions: 40, verifiedWithAetherVision: true, streak: 7 },
     0
   );
-  assert.ok(strSession.xpAwarded >= 6 && strSession.xpAwarded <= 13, `Expected reduced Strength XP 6..13, got ${strSession.xpAwarded}`);
+  assert.ok(strSession.xpAwarded >= 10 && strSession.xpAwarded <= 22, `Expected balanced Strength XP 10..22, got ${strSession.xpAwarded}`);
 
   const cardioSession = calculateSafeVerifiedActivityXp(
     'cardio_workout',
@@ -217,20 +218,27 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
   );
   assert.ok(cardioSession.xpAwarded >= 30, 'Non-Strength Endurance XP must remain untouched');
 
-  // Unchanged general workout Player XP & Gold
+  // Update 06 moderate general workout Player XP & Gold uplift
   const generalRewards = computeWorkoutRewardMetrics({
     durationMinutes: 10,
     repetitions: 20,
     verifiedWithAetherVision: true,
   });
-  assert.equal(generalRewards.xpAwarded, 70);
-  assert.equal(generalRewards.goldAwarded, 35);
+  assert.equal(generalRewards.xpAwarded, 84);
+  assert.equal(generalRewards.goldAwarded, 40);
 
   // 3. Server workout service: plausibility clamp, rapid-duplicate block, and 1-day Strength farming cap
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifequest-u05-'));
   const service = createWorkoutService(tmpDir);
 
-  // Try logging implausible 500 reps in 1 minute -> clamped to 45 reps
+  // Plausibility clamp: 500 reps in 1 minute clamps to 45 reps (with valid proof for 45 reps)
+  const clampedProof = signAetherVisionProof({
+    userId: 'hero-u05',
+    source: 'video',
+    exerciseType: 'squat',
+    reps: 45,
+    durationMinutes: 1,
+  });
   const clampedLog = await service.logWorkoutForUser({
     userId: 'hero-u05',
     exerciseType: 'squat',
@@ -238,6 +246,7 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
     durationMinutes: 1,
     repetitions: 500,
     verifiedWithAetherVision: true,
+    visionProof: clampedProof,
     idempotencyKey: 'u05-clamp-1',
     timezone: 'UTC',
   });
@@ -245,6 +254,13 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
   assert.equal(clampedLog.session.repetitions, 45);
 
   // Rapid accidental duplicate without idempotencyKey (identical metrics within <20s) -> deduplicated!
+  const rapidProof = signAetherVisionProof({
+    userId: 'hero-u05',
+    source: 'video',
+    exerciseType: 'squat',
+    reps: 45,
+    durationMinutes: 1,
+  });
   const rapidDup = await service.logWorkoutForUser({
     userId: 'hero-u05',
     exerciseType: 'squat',
@@ -252,20 +268,31 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
     durationMinutes: 1,
     repetitions: 45,
     verifiedWithAetherVision: true,
+    visionProof: rapidProof,
     timezone: 'UTC',
   });
   if (!('deduplicated' in rapidDup)) throw new Error('Expected deduplicated');
   assert.equal(rapidDup.deduplicated, true);
 
-  // Log 8 varied workouts all in the SAME day -> 1-day Strength must stay capped!
+  // Log 8 varied workouts all in the SAME day -> 1-day Strength must stay capped at <= 2 STR!
   for (let i = 0; i < 8; i++) {
+    const dur = 12 + i;
+    const reps = 30 + i;
+    const farmProof = signAetherVisionProof({
+      userId: 'hero-u05',
+      source: 'live_camera',
+      exerciseType: 'pushup',
+      reps,
+      durationMinutes: dur,
+    });
     await service.logWorkoutForUser({
       userId: 'hero-u05',
       exerciseType: 'pushup',
       exerciseName: 'Push-ups',
-      durationMinutes: 12 + i,
-      repetitions: 30 + i,
+      durationMinutes: dur,
+      repetitions: reps,
       verifiedWithAetherVision: true,
+      visionProof: farmProof,
       idempotencyKey: `u05-farm-${i}`,
       timezone: 'UTC',
     });
@@ -274,7 +301,7 @@ test('Update 05 — Anti-exploit rejects robotic rapid oscillation and protects 
   assert.equal(freshMetrics.verifiedStrength, 0, 'Brand new accounts must start at strictly 0 Strength');
 
   const sameDayMetrics = service.getUserWorkoutMetricsSync('hero-u05');
-  assert.equal(sameDayMetrics.verifiedStrength, 0, 'Same-day workout farming must stay capped at 0 STR (max 2 sessions / 50 reps/day)');
+  assert.equal(sameDayMetrics.verifiedStrength, 2, 'Same-day workout farming must stay capped at 2 STR (max 3 sessions / 75 reps/day)');
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });

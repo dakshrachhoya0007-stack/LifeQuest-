@@ -78,16 +78,16 @@ export function computeWorkoutRewardMetrics(params: {
   }
 
   const xpAwarded = Math.min(
-    120,
-    Math.round(25 + durationMinutes * 1.5 + Math.min(60, repetitions * 1.5))
+    140,
+    Math.round(30 + durationMinutes * 1.75 + Math.min(70, repetitions * 1.8))
   );
   const goldAwarded = Math.min(
-    45,
-    Math.round(12 + durationMinutes * 0.75 + Math.min(20, repetitions * 0.75))
+    55,
+    Math.round(14 + durationMinutes * 0.9 + Math.min(26, repetitions * 0.85))
   );
   const aetherPointsAwarded = Math.min(
-    25,
-    Math.round(8 + durationMinutes * 0.5 + Math.min(12, Math.floor(repetitions * 0.4)))
+    30,
+    Math.round(10 + durationMinutes * 0.6 + Math.min(14, Math.floor(repetitions * 0.45)))
   );
   return { xpAwarded, goldAwarded, aetherPointsAwarded };
 }
