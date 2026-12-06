@@ -1288,6 +1288,121 @@ export interface Database {
         };
         Returns: Json;
       };
+      rpc_get_skill_point_exchange_config: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_purchase_skill_points: {
+        Args: {
+          p_pack_id: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      rpc_equip_cosmetic: {
+        Args: {
+          p_slot: string;
+          p_cosmetic_id: string;
+        };
+        Returns: Json;
+      };
+      rpc_report_community_post: {
+        Args: {
+          p_post_id: string;
+          p_reason: string;
+          p_details?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_list_active_announcements: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_superadmin_get_community_overview: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_superadmin_list_community_reports: {
+        Args: { p_status?: string | null };
+        Returns: Json;
+      };
+      rpc_superadmin_resolve_community_report: {
+        Args: {
+          p_report_id: string;
+          p_action: string;
+          p_note?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_list_announcements: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      rpc_superadmin_upsert_announcement: {
+        Args: {
+          p_id?: string | null;
+          p_title?: string;
+          p_body?: string;
+          p_category?: string;
+          p_priority?: string;
+          p_status?: string;
+          p_is_pinned?: boolean;
+          p_notify_players?: boolean;
+          p_scheduled_at?: string | null;
+          p_expires_at?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_delete_announcement: {
+        Args: { p_id: string };
+        Returns: Json;
+      };
+      rpc_get_premium_prereg_public_summary: {
+        Args: { p_country_code?: string | null; p_campaign_key?: string };
+        Returns: Json;
+      };
+      rpc_get_my_premium_preregistration: {
+        Args: { p_campaign_key?: string };
+        Returns: Json;
+      };
+      rpc_pre_register_premium: {
+        Args: {
+          p_country_code: string;
+          p_detection_method?: string;
+          p_terms_accepted: boolean;
+          p_campaign_key?: string;
+        };
+        Returns: Json;
+      };
+      rpc_cancel_premium_pre_registration: {
+        Args: { p_campaign_key?: string };
+        Returns: Json;
+      };
+      rpc_superadmin_get_premium_prereg_analytics: {
+        Args: {
+          p_campaign_key?: string;
+          p_status?: string | null;
+          p_country_code?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_superadmin_upsert_premium_pricing: {
+        Args: {
+          p_country_code: string;
+          p_country_name: string;
+          p_region_group: string;
+          p_currency_code: string;
+          p_currency_symbol: string;
+          p_minor_unit_multiplier: number;
+          p_monthly_amount_minor: number;
+          p_yearly_amount_minor?: number | null;
+          p_lifetime_amount_minor?: number | null;
+          p_is_available?: boolean;
+          p_is_active?: boolean;
+          p_price_guarantee_mode?: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

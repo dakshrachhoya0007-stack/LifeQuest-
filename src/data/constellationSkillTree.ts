@@ -8,6 +8,7 @@ import type {
   ConstellationVisualState,
   PlayerAttributeProgress,
   SkillAttributeId,
+  SkillPointExchangePack,
   SkillPointTransaction,
 } from '../types/game.ts';
 
@@ -21,6 +22,12 @@ export const CONSTELLATION_MAP_WIDTH = 2600;
 export const CONSTELLATION_MAP_HEIGHT = 1800;
 export const CONSTELLATION_NEXUS_CENTER = { x: 1300, y: 900 };
 export const BASE_AWAKENING_SKILL_POINTS = 3;
+
+export const SKILL_POINT_EXCHANGE_PACKS: SkillPointExchangePack[] = [
+  { id: 'sp_1', label: 'Astral Spark', spAmount: 1, goldCost: 150, bonusTag: null },
+  { id: 'sp_3', label: 'Constellation Trio', spAmount: 3, goldCost: 420, bonusTag: 'Save 30 Gold' },
+  { id: 'sp_5', label: 'Sanctum Bundle', spAmount: 5, goldCost: 675, bonusTag: 'Save 75 Gold' },
+];
 
 export const CONSTELLATION_BRANCHES: ConstellationBranchMeta[] = [
   {
@@ -1035,17 +1042,15 @@ export const CONSTELLATION_CONNECTIONS: ConstellationConnection[] = (() => {
 })();
 
 /**
- * Computes deterministic, server-authoritative total Skill Points earned from verified progression.
- * Never awards infinite points or depends on client balances.
+ * Computes legacy Skill Points earned under the pre-rebalance progression formula
+ * for one-time grandfathering so existing accounts never lose previously earned/spent points.
  */
-export const computeAuthoritativeSkillPointSources = (params: {
+export const computeLegacySkillPointSnapshot = (params: {
   attributes: Record<SkillAttributeId, PlayerAttributeProgress>;
   claimedMilestonesCount: number;
   verifiedExternalBonusCount?: number;
-}): {
-  earnedSkillPoints: number;
-  breakdown: ConstellationProgressSummary['pointSourcesBreakdown'];
-} => {
+  spentSkillPoints?: number;
+}): number => {
   const attrValues = Object.values(params.attributes || {});
   const attributeLevels = attrValues.reduce(
     (sum, a) => sum + Math.max(0, (a?.level || 1) - 1),
@@ -1060,21 +1065,47 @@ export const computeAuthoritativeSkillPointSources = (params: {
     Math.max(0, params.claimedMilestonesCount || 0) +
     Math.min(40, Math.max(0, params.verifiedExternalBonusCount || 0));
 
+  const legacyExtra = attributeLevels + verifiedActivities + milestonesAndQuests;
+  const minNeededForSpent = Math.max(
+    0,
+    Math.floor(params.spentSkillPoints || 0) - BASE_AWAKENING_SKILL_POINTS
+  );
+  return Math.max(legacyExtra, minNeededForSpent);
+};
+
+/**
+ * Computes deterministic, server-authoritative total Skill Points.
+ * Repeatable workouts/habits/attributes earn XP, Attribute Levels (node gates), and Gold,
+ * NOT infinite Skill Points. Skill Points come from Awakening (3), one-time grandfathered
+ * legacy balance, and the Gold-backed Skill Point Exchange.
+ */
+export const computeAuthoritativeSkillPointSources = (params: {
+  attributes: Record<SkillAttributeId, PlayerAttributeProgress>;
+  claimedMilestonesCount?: number;
+  verifiedExternalBonusCount?: number;
+  legacyPreservedSkillPoints?: number;
+  purchasedSkillPoints?: number;
+}): {
+  earnedSkillPoints: number;
+  breakdown: ConstellationProgressSummary['pointSourcesBreakdown'];
+} => {
+  const legacyEarned = Math.max(0, Math.floor(params.legacyPreservedSkillPoints || 0));
+  const purchasedWithGold = Math.max(0, Math.floor(params.purchasedSkillPoints || 0));
+
   const earnedSkillPoints =
-    BASE_AWAKENING_SKILL_POINTS +
-    attributeLevels +
-    verifiedActivities +
-    milestonesAndQuests;
+    BASE_AWAKENING_SKILL_POINTS + legacyEarned + purchasedWithGold;
 
   return {
     earnedSkillPoints,
     breakdown: {
       baseAwakening: BASE_AWAKENING_SKILL_POINTS,
-      attributeLevels,
-      verifiedActivities,
-      activityMastery: verifiedActivities,
-      milestonesAndQuests,
-      milestones: milestonesAndQuests,
+      attributeLevels: 0,
+      verifiedActivities: 0,
+      activityMastery: 0,
+      milestonesAndQuests: 0,
+      milestones: 0,
+      legacyEarned,
+      purchasedWithGold,
     },
   };
 };
@@ -1206,6 +1237,8 @@ export const buildConstellationProgressSummary = (params: {
   claimedMilestonesCount?: number;
   claimedMilestoneIds?: string[];
   verifiedExternalBonusCount?: number;
+  legacyPreservedSkillPoints?: number;
+  purchasedSkillPoints?: number;
   nodeLevels: Record<string, number>;
   spentSkillPoints: number;
   recentPointTransactions?: SkillPointTransaction[];
@@ -1222,6 +1255,8 @@ export const buildConstellationProgressSummary = (params: {
     attributes: params.attributes,
     claimedMilestonesCount: milestonesCount,
     verifiedExternalBonusCount: params.verifiedExternalBonusCount,
+    legacyPreservedSkillPoints: params.legacyPreservedSkillPoints,
+    purchasedSkillPoints: params.purchasedSkillPoints,
   });
 
   const safeSpent = Math.max(0, Math.floor(params.spentSkillPoints || 0));

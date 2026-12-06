@@ -120,6 +120,7 @@ export function createLeaderboardService(rootDir: string) {
     const seasonsLedger = safeReadJson(path.join(rootDir, '.lifequest_seasons.json'));
     const identityLedger = safeReadJson(path.join(rootDir, '.lifequest_identity_ledger.json'));
     const legendsLedger = safeReadJson(path.join(rootDir, '.lifequest_legends_ledger.json'));
+    const cosmeticsLedger = safeReadJson(path.join(rootDir, '.lifequest_cosmetics.json'));
 
     const profiles: Record<string, any> = socialLedger?.profiles || {};
     const callerProfile = profiles[callerId];
@@ -300,6 +301,7 @@ export function createLeaderboardService(rootDir: string) {
           : targetProf?.legendEmblem || legendEq?.emblemIcon || null,
         identityHidden,
         levelHidden,
+        appearance: identityHidden ? null : cosmeticsLedger?.users?.[uid]?.appearance || null,
         sortTieBreaker: levelVal,
       });
     }

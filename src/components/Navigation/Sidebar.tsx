@@ -27,6 +27,7 @@ import {
   LifeBuoy,
   Dumbbell,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
@@ -74,6 +75,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     unreadNotificationsCount,
     myEffectivePresence,
     seasonState,
+    myPremiumPreReg,
+    premiumCampaign,
   } = useGame();
   const prefersReduced = useReducedMotion();
   const heroDef = getHeroById(selectedHeroId);
@@ -230,6 +233,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           label: 'Notifications',
           icon: Bell,
           badge: unreadNotificationsCount,
+        },
+        {
+          id: 'premium',
+          label: 'LIFEQUEST Premium',
+          subtitle:
+            myPremiumPreReg?.status === 'registered' ||
+            myPremiumPreReg?.status === 'converted_to_paid'
+              ? 'Pre-Registered'
+              : `Free Pre-Reg · ${
+                  premiumCampaign?.selectedPricing?.currencySymbol || '₹'
+                }${Math.round(
+                  (premiumCampaign?.selectedPricing?.monthlyAmountMinor || 15000) /
+                    (premiumCampaign?.selectedPricing?.minorUnitMultiplier || 100)
+                )}/mo`,
+          icon: Sparkles,
+          goldHighlight: true,
         },
         {
           id: 'feedback',

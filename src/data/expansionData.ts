@@ -257,6 +257,19 @@ export const COSMETICS_CATALOG: CosmeticItemDef[] = [
     patternTag: 'bronze',
   },
   {
+    id: 'frame_emerald_hearth',
+    slot: 'frame',
+    name: 'Emerald Hearth Border',
+    description: 'Verdant woodland crest border forged for Season 1 Vanguard achievers.',
+    rarity: 'Rare',
+    unlockSource: 'Seasonal Journey Tier 2',
+    unlockRule: { type: 'season', threshold: 2 },
+    primaryHex: '#10382B',
+    secondaryHex: '#0A1930',
+    accentHex: '#34D399',
+    patternTag: 'emerald_hearth',
+  },
+  {
     id: 'frame_twilight_rune',
     slot: 'frame',
     name: 'Twilight Rune Border',
@@ -361,6 +374,19 @@ export const COSMETICS_CATALOG: CosmeticItemDef[] = [
     secondaryHex: '#0A1930',
     accentHex: '#38D9F5',
     patternTag: 'keep',
+  },
+  {
+    id: 'banner_canopy_sprout',
+    slot: 'banner',
+    name: 'Canopy Sprout Crest Banner',
+    description: 'Sunlit woodland tapestry unlocked at the first milestone of Season 1.',
+    rarity: 'Common',
+    unlockSource: 'Seasonal Journey Tier 1',
+    unlockRule: { type: 'season', threshold: 1 },
+    primaryHex: '#0E2922',
+    secondaryHex: '#0A1930',
+    accentHex: '#34D399',
+    patternTag: 'canopy_sprout',
   },
   {
     id: 'banner_world_tree',
@@ -482,6 +508,14 @@ export const COSMETICS_CATALOG: CosmeticItemDef[] = [
     patternTag: 'prism',
   },
 ];
+
+export const hasVisualOverlaySupport = (item?: CosmeticItemDef | null): boolean => {
+  if (!item) return false;
+  if (item.slot === 'hairstyle') {
+    return item.patternTag === 'circlet' || item.patternTag === 'astral';
+  }
+  return true;
+};
 
 export const COSMETIC_MILESTONES: CosmeticCollectionMilestone[] = [
   {

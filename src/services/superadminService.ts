@@ -3,13 +3,17 @@ import type {
   FeedbackPriority,
   FeedbackReportRecord,
   FeedbackReportStatus,
+  PremiumPriceGuaranteeMode,
+  PremiumRegionalPricingConfig,
   SuperadminAccountStatus,
   SuperadminAnalyticsPayload,
   SuperadminAuditLogEntry,
   SuperadminOverviewPayload,
+  SuperadminPremiumAnalyticsPayload,
   SuperadminSystemHealthPayload,
   SuperadminUserRecord,
 } from '../types/game';
+import { PREMIUM_CAMPAIGN_KEY } from '../data/premiumPricingData';
 
 export interface SuperadminSessionResult {
   authorized: boolean;
@@ -658,4 +662,155 @@ export async function fetchSuperadminAuditLogs(params?: {
     return { success: false, logs: [], statusCode: 403, error: rpc.error?.message || 'Unable to load audit logs.' };
   }
   return { success: false, logs: [], statusCode: 401, error: 'Authentication required.' };
+}
+
+export async function fetchSuperadminPremiumAnalytics(params?: {
+  status?: string;
+  countryCode?: string;
+}): Promise<{
+  success: boolean;
+  data?: SuperadminPremiumAnalyticsPayload & { paymentsLaunched?: boolean };
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  if (params?.countryCode) qs.set('country', params.countryCode);
+
+  const apiRes = await fetchSuperadminApi<
+    SuperadminPremiumAnalyticsPayload & { success: boolean; paymentsLaunched?: boolean }
+  >(
+    `/api/superadmin/premium/analytics${qs.toString() ? `?${qs.toString()}` : ''}`,
+    { method: 'GET' },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return { success: true, data: apiRes.data };
+  }
+  if (apiRes.kind === 'auth_denied' || apiRes.kind === 'error') {
+    return { success: false, statusCode: apiRes.status, error: apiRes.error };
+  }
+  if (ctx.supabase && ctx.token) {
+    const sb = ctx.supabase as any;
+    const rpc = await sb.rpc('rpc_superadmin_get_premium_prereg_analytics', {
+      p_campaign_key: PREMIUM_CAMPAIGN_KEY,
+      p_status: params?.status || null,
+      p_country_code: params?.countryCode || null,
+    });
+    if (!rpc.error && rpc.data) {
+      return {
+        success: true,
+        data: rpc.data as SuperadminPremiumAnalyticsPayload,
+      };
+    }
+    return {
+      success: false,
+      statusCode: 403,
+      error: rpc.error?.message || 'Unable to load Premium Pre-Registration analytics.',
+    };
+  }
+  return { success: false, statusCode: 401, error: 'Authentication required.' };
+}
+
+export async function upsertSuperadminPremiumPricing(input: {
+  countryCode: string;
+  countryName: string;
+  regionGroup: string;
+  currencyCode: string;
+  currencySymbol: string;
+  minorUnitMultiplier: number;
+  monthlyAmountMinor: number;
+  yearlyAmountMinor?: number | null;
+  lifetimeAmountMinor?: number | null;
+  isAvailable: boolean;
+  isActive: boolean;
+  priceGuaranteeMode: PremiumPriceGuaranteeMode;
+}): Promise<{
+  success: boolean;
+  pricing?: PremiumRegionalPricingConfig;
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{
+    success: boolean;
+    pricing: PremiumRegionalPricingConfig;
+  }>(
+    '/api/superadmin/premium/pricing',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return { success: true, pricing: apiRes.data.pricing };
+  }
+  if (apiRes.kind === 'auth_denied' || apiRes.kind === 'error') {
+    return { success: false, statusCode: apiRes.status, error: apiRes.error };
+  }
+  if (ctx.supabase && ctx.token) {
+    const sb = ctx.supabase as any;
+    const rpc = await sb.rpc('rpc_superadmin_upsert_premium_pricing', {
+      p_country_code: input.countryCode,
+      p_country_name: input.countryName,
+      p_region_group: input.regionGroup,
+      p_currency_code: input.currencyCode,
+      p_currency_symbol: input.currencySymbol,
+      p_minor_unit_multiplier: input.minorUnitMultiplier,
+      p_monthly_amount_minor: input.monthlyAmountMinor,
+      p_yearly_amount_minor: input.yearlyAmountMinor ?? null,
+      p_lifetime_amount_minor: input.lifetimeAmountMinor ?? null,
+      p_is_available: input.isAvailable,
+      p_is_active: input.isActive,
+      p_price_guarantee_mode: input.priceGuaranteeMode,
+    });
+    if (!rpc.error && rpc.data?.success !== false) {
+      return { success: true, pricing: rpc.data?.pricing };
+    }
+    return {
+      success: false,
+      statusCode: 403,
+      error: rpc.data?.error || rpc.error?.message || 'Unable to update regional pricing.',
+    };
+  }
+  return { success: false, statusCode: 401, error: 'Authentication required.' };
+}
+
+export async function sendSuperadminPremiumLaunchNotice(input: {
+  title: string;
+  body: string;
+}): Promise<{
+  success: boolean;
+  targetedUsers?: number;
+  notificationsCreated?: number;
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{
+    success: boolean;
+    targetedUsers: number;
+    notificationsCreated: number;
+  }>(
+    '/api/superadmin/premium/notify-launch',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return {
+      success: true,
+      targetedUsers: apiRes.data.targetedUsers,
+      notificationsCreated: apiRes.data.notificationsCreated,
+    };
+  }
+  return {
+    success: false,
+    statusCode: apiRes.status,
+    error: apiRes.error,
+  };
 }

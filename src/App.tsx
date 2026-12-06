@@ -33,6 +33,8 @@ import { RecordsMuseumView } from './components/Museum/RecordsMuseumView';
 import { NotificationCenterView } from './components/Notifications/NotificationCenterView';
 import { FeedbackCenterView } from './components/Feedback/FeedbackCenterView';
 import { SuperadminCommandCentre } from './components/Superadmin/SuperadminCommandCentre';
+import { PremiumMembershipView } from './components/Premium/PremiumMembershipView';
+import { PremiumPreRegisterModal } from './components/Premium/PremiumPreRegisterModal';
 import {
   AetheriaAtmosphericBackdrop,
   CyberRouteProgressBar,
@@ -264,6 +266,8 @@ const MainAppContent: React.FC = () => {
         return <NotificationCenterView />;
       case 'feedback':
         return <FeedbackCenterView />;
+      case 'premium':
+        return <PremiumMembershipView />;
       case 'settings':
         return <SettingsView />;
       default:
@@ -328,6 +332,7 @@ const MainAppContent: React.FC = () => {
 
       <InteractiveTutorialOverlay />
       <GlobalLegendUnlockModal />
+      <PremiumPreRegisterModal />
       <CyberToastContainer />
     </div>
   );

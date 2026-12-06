@@ -286,7 +286,7 @@ test('Update 06 Part 2: Skill Tree XP thresholds smoothed, Tier 4 SP cost lowere
   );
   assert.ok(strGain.xpAwarded >= 18 && strGain.xpAwarded <= 22);
 
-  // 4 total verified activities -> floor(4/2) = 2 bonus SP (plus 3 base = 5 SP)
+  // Rebalanced economy: repeatable activities earn Attribute XP & levels (to unlock gates), NOT free Skill Points
   const spSummary = computeAuthoritativeSkillPointSources({
     attributes: {
       strength: computeAttributeProgress('strength', 100, 4, 20, null),
@@ -299,8 +299,8 @@ test('Update 06 Part 2: Skill Tree XP thresholds smoothed, Tier 4 SP cost lowere
     claimedMilestonesCount: 0,
     verifiedExternalBonusCount: 0,
   });
-  assert.equal(spSummary.breakdown.verifiedActivities, 2);
-  assert.equal(spSummary.earnedSkillPoints, 6); // 3 base + 1 attrLv + 2 activity SP
+  assert.equal(spSummary.breakdown.verifiedActivities, 0);
+  assert.equal(spSummary.earnedSkillPoints, 3); // 3 base awakening SP; extra SP acquired via Gold Exchange
 
   // Tier 4 nodes cost 1 SP (down from 2)
   const tier4Nodes = CONSTELLATION_NODES.filter(n => n.tier === 4);
@@ -318,7 +318,7 @@ test('Update 06 Part 2: Skill Tree XP thresholds smoothed, Tier 4 SP cost lowere
   assert.ok(capped.maxHpBonus <= 80);
   assert.ok(capped.staminaRegenMultBonus <= 0.14);
 
-  // Server constellation state aligns with eased SP accrual
+  // Server constellation state confirms repeatable activities advance Attribute XP without minting infinite SP
   await withLocalAuthEnv(async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-u06-st-'));
     const app = express();
@@ -342,8 +342,9 @@ test('Update 06 Part 2: Skill Tree XP thresholds smoothed, Tier 4 SP cost lowere
       const st = await fetch(`http://127.0.0.1:${port}/api/skill-tree/state`, {
         headers: { 'x-lifequest-user-id': 'skill-u06' },
       }).then(r => r.json());
-      assert.equal(st.state.constellation.pointSourcesBreakdown.verifiedActivities, 2);
-      assert.equal(st.state.constellation.earnedSkillPoints, 5); // 3 base + floor(4/2) = 5 SP
+      assert.equal(st.state.constellation.pointSourcesBreakdown.verifiedActivities, 0);
+      assert.equal(st.state.constellation.earnedSkillPoints, 3);
+      assert.ok(st.state.attributes.strength.xp >= 60);
     } finally {
       server.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });

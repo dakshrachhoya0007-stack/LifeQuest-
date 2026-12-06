@@ -1,9 +1,20 @@
+import fs from 'fs';
+import path from 'path';
 import type { Express, Request, Response } from 'express';
 import {
   isSupabaseAuthConfigured,
   resolveVerifiedSuperAdmin,
   type SuperAdminTokenVerifier,
 } from './authGuard.ts';
+import type {
+  AnnouncementCategory,
+  AnnouncementPriority,
+  AnnouncementStatus,
+  CommunityReportRecord,
+  OfficialAnnouncement,
+  SuperadminAuditLogEntry,
+  SuperadminCommunityOverviewPayload,
+} from '../src/types/game.ts';
 
 const ALLOWED_FEEDBACK_STATUSES = new Set([
   'Pending',
@@ -38,7 +49,43 @@ export interface SupabaseRpcResult {
   error?: string;
 }
 
+export interface SuperadminCommunityBridge {
+  getCommunityOverviewSync: () => SuperadminCommunityOverviewPayload;
+  listCommunityReportsSync: (statusFilter?: string) => CommunityReportRecord[];
+  resolveCommunityReport: (
+    reportId: string,
+    action: 'dismiss' | 'hide_post' | 'delete_post',
+    adminId: string,
+    note?: string
+  ) => Promise<{ ok: boolean; status?: string; postId?: string; error?: string }>;
+  listAnnouncementsSync: () => OfficialAnnouncement[];
+  upsertAnnouncement: (
+    input: {
+      id?: string;
+      title: string;
+      body: string;
+      category: AnnouncementCategory;
+      priority: AnnouncementPriority;
+      status: AnnouncementStatus;
+      isPinned: boolean;
+      notifyPlayers: boolean;
+      scheduledAt?: string | null;
+      expiresAt?: string | null;
+    },
+    adminId: string
+  ) => Promise<{ ok: boolean; announcement?: OfficialAnnouncement; error?: string }>;
+  deleteAnnouncement: (id: string) => Promise<{ ok: boolean; error?: string }>;
+}
+
 export interface SuperadminServiceDeps {
+  rootDir?: string;
+  feedService?: SuperadminCommunityBridge;
+  notifyAllPlayers?: (params: {
+    eventKey: string;
+    title: string;
+    body: string;
+    actionTab?: string;
+  }) => Promise<void>;
   verifyBearerUser?: SuperAdminTokenVerifier;
   callSupabaseRpc?: (
     rpcName: string,
@@ -140,6 +187,28 @@ async function defaultCallSupabaseRpc(
 
 export function createSuperadminService(deps: SuperadminServiceDeps = {}) {
   const runRpc = deps.callSupabaseRpc || defaultCallSupabaseRpc;
+  const LOCAL_AUDIT_PATH = deps.rootDir
+    ? path.join(deps.rootDir, '.lifequest_superadmin_audit.json')
+    : null;
+
+  const appendLocalAuditLog = (entry: Omit<SuperadminAuditLogEntry, 'id' | 'createdAt'>) => {
+    if (!LOCAL_AUDIT_PATH) return;
+    try {
+      let current: SuperadminAuditLogEntry[] = [];
+      if (fs.existsSync(LOCAL_AUDIT_PATH)) {
+        const parsed = JSON.parse(fs.readFileSync(LOCAL_AUDIT_PATH, 'utf8'));
+        if (Array.isArray(parsed?.logs)) current = parsed.logs;
+      }
+      current.unshift({
+        id: `sa-aud-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        createdAt: new Date().toISOString(),
+        ...entry,
+      });
+      fs.writeFileSync(LOCAL_AUDIT_PATH, JSON.stringify({ logs: current.slice(0, 400) }, null, 2), 'utf8');
+    } catch {
+      // ignore local audit write error
+    }
+  };
 
   const requireSuperadmin = async (req: Request, res: Response) => {
     const auth = await resolveVerifiedSuperAdmin(req, deps.verifyBearerUser);
@@ -466,6 +535,252 @@ export function createSuperadminService(deps: SuperadminServiceDeps = {}) {
         success: true,
         logs: Array.isArray(rpc.data.logs) ? rpc.data.logs : [],
       });
+    });
+
+    // 10. Community Management Overview
+    app.get('/api/superadmin/community/overview', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      if (deps.feedService) {
+        const overview = deps.feedService.getCommunityOverviewSync();
+        res.json({ success: true, ...overview });
+        return;
+      }
+
+      const rpc = await runRpc('rpc_superadmin_get_community_overview', auth.bearerToken, {});
+      if (!rpc.ok || !rpc.data) {
+        res.status(rpc.status >= 400 ? rpc.status : 500).json({
+          success: false,
+          error: rpc.error || 'Unable to load community overview.',
+        });
+        return;
+      }
+      res.json({ success: true, ...rpc.data });
+    });
+
+    // 11. Reported Community Content Queue
+    app.get('/api/superadmin/community/reports', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+      if (deps.feedService) {
+        const reports = deps.feedService.listCommunityReportsSync(statusFilter || undefined);
+        res.json({ success: true, reports });
+        return;
+      }
+
+      const rpc = await runRpc('rpc_superadmin_list_community_reports', auth.bearerToken, {
+        p_status: statusFilter || null,
+      });
+      if (!rpc.ok || !rpc.data) {
+        res.status(rpc.status >= 400 ? rpc.status : 500).json({
+          success: false,
+          error: rpc.error || 'Unable to load community reports.',
+        });
+        return;
+      }
+      res.json({ success: true, reports: Array.isArray(rpc.data.reports) ? rpc.data.reports : [] });
+    });
+
+    app.post('/api/superadmin/community/reports/:id/resolve', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const reportId = String(req.params.id || '').trim();
+      const action = String(req.body?.action || '').trim() as 'dismiss' | 'hide_post' | 'delete_post';
+      const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : undefined;
+
+      if (!reportId || !['dismiss', 'hide_post', 'delete_post'].includes(action)) {
+        res.status(400).json({
+          success: false,
+          error: 'reportId and valid action (dismiss, hide_post, delete_post) are required.',
+        });
+        return;
+      }
+
+      if (deps.feedService) {
+        const outcome = await deps.feedService.resolveCommunityReport(
+          reportId,
+          action,
+          auth.userId,
+          note
+        );
+        if (!outcome.ok) {
+          res.status(404).json({ success: false, error: outcome.error });
+          return;
+        }
+        appendLocalAuditLog({
+          adminId: auth.userId,
+          adminEmail: auth.email || null,
+          action: `community_report_${action}`,
+          targetTable: 'community_reports',
+          targetId: reportId,
+          details: { postId: outcome.postId, status: outcome.status, note: note || null },
+        });
+        res.json({ success: true, status: outcome.status, postId: outcome.postId });
+        return;
+      }
+
+      const rpc = await runRpc('rpc_superadmin_resolve_community_report', auth.bearerToken, {
+        p_report_id: reportId,
+        p_action: action,
+        p_note: note || null,
+      });
+      if (!rpc.ok || !rpc.data || rpc.data?.success === false) {
+        res.status(rpc.status >= 400 ? rpc.status : 400).json({
+          success: false,
+          error: rpc.data?.error || rpc.error || 'Could not resolve report.',
+        });
+        return;
+      }
+      res.json({ success: true, status: rpc.data.status });
+    });
+
+    // 12. Official Announcements CRUD
+    app.get('/api/superadmin/announcements', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      if (deps.feedService) {
+        const announcements = deps.feedService.listAnnouncementsSync();
+        res.json({ success: true, announcements });
+        return;
+      }
+
+      const rpc = await runRpc('rpc_superadmin_list_announcements', auth.bearerToken, {});
+      if (!rpc.ok || !rpc.data) {
+        res.status(rpc.status >= 400 ? rpc.status : 500).json({
+          success: false,
+          error: rpc.error || 'Unable to load announcements.',
+        });
+        return;
+      }
+      res.json({
+        success: true,
+        announcements: Array.isArray(rpc.data.announcements) ? rpc.data.announcements : [],
+      });
+    });
+
+    const handleUpsertAnnouncement = async (req: Request, res: Response, existingId?: string) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const input = {
+        id: existingId || (typeof body.id === 'string' && body.id.trim() ? body.id.trim() : undefined),
+        title: String(body.title || '').trim(),
+        body: String(body.body || '').trim(),
+        category: String(body.category || 'Official News').trim() as AnnouncementCategory,
+        priority: String(body.priority || 'normal').trim() as AnnouncementPriority,
+        status: String(body.status || 'draft').trim() as AnnouncementStatus,
+        isPinned: Boolean(body.isPinned),
+        notifyPlayers: Boolean(body.notifyPlayers),
+        scheduledAt: typeof body.scheduledAt === 'string' && body.scheduledAt.trim() ? body.scheduledAt.trim() : null,
+        expiresAt: typeof body.expiresAt === 'string' && body.expiresAt.trim() ? body.expiresAt.trim() : null,
+      };
+
+      if (deps.feedService) {
+        const out = await deps.feedService.upsertAnnouncement(input, auth.userId);
+        if (!out.ok || !out.announcement) {
+          res.status(400).json({ success: false, error: out.error || 'Invalid announcement.' });
+          return;
+        }
+        appendLocalAuditLog({
+          adminId: auth.userId,
+          adminEmail: auth.email || null,
+          action: input.id ? 'announcement_updated' : 'announcement_created',
+          targetTable: 'official_announcements',
+          targetId: out.announcement.id,
+          details: {
+            title: out.announcement.title,
+            category: out.announcement.category,
+            priority: out.announcement.priority,
+            status: out.announcement.status,
+            isPinned: out.announcement.isPinned,
+          },
+        });
+        if (out.announcement.status === 'published' && out.announcement.notifyPlayers && deps.notifyAllPlayers) {
+          await deps.notifyAllPlayers({
+            eventKey: `official_ann:${out.announcement.id}:${out.announcement.updatedAt}`,
+            title: `[${out.announcement.category}] ${out.announcement.title}`,
+            body: out.announcement.body.slice(0, 180),
+            actionTab: 'activity-feed',
+          });
+        }
+        res.json({ success: true, announcement: out.announcement });
+        return;
+      }
+
+      const rpc = await runRpc('rpc_superadmin_upsert_announcement', auth.bearerToken, {
+        p_id: input.id || null,
+        p_title: input.title,
+        p_body: input.body,
+        p_category: input.category,
+        p_priority: input.priority,
+        p_status: input.status,
+        p_is_pinned: input.isPinned,
+        p_notify_players: input.notifyPlayers,
+        p_scheduled_at: input.scheduledAt,
+        p_expires_at: input.expiresAt,
+      });
+      if (!rpc.ok || !rpc.data || rpc.data?.success === false) {
+        res.status(rpc.status >= 400 ? rpc.status : 400).json({
+          success: false,
+          error: rpc.data?.error || rpc.error || 'Could not save announcement.',
+        });
+        return;
+      }
+      res.json({ success: true, announcement: rpc.data.announcement });
+    };
+
+    app.post('/api/superadmin/announcements', (req: Request, res: Response) =>
+      handleUpsertAnnouncement(req, res)
+    );
+    app.patch('/api/superadmin/announcements/:id', (req: Request, res: Response) =>
+      handleUpsertAnnouncement(req, res, String(req.params.id || '').trim())
+    );
+
+    app.delete('/api/superadmin/announcements/:id', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const id = String(req.params.id || '').trim();
+      if (!id) {
+        res.status(400).json({ success: false, error: 'Missing announcement ID.' });
+        return;
+      }
+
+      if (deps.feedService) {
+        const out = await deps.feedService.deleteAnnouncement(id);
+        if (!out.ok) {
+          res.status(404).json({ success: false, error: out.error });
+          return;
+        }
+        appendLocalAuditLog({
+          adminId: auth.userId,
+          adminEmail: auth.email || null,
+          action: 'announcement_deleted',
+          targetTable: 'official_announcements',
+          targetId: id,
+          details: {},
+        });
+        res.json({ success: true });
+        return;
+      }
+
+      const rpc = await runRpc('rpc_superadmin_delete_announcement', auth.bearerToken, {
+        p_id: id,
+      });
+      if (!rpc.ok || !rpc.data) {
+        res.status(rpc.status >= 400 ? rpc.status : 400).json({
+          success: false,
+          error: rpc.error || 'Could not delete announcement.',
+        });
+        return;
+      }
+      res.json({ success: true });
     });
   };
 

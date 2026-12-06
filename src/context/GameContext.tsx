@@ -94,6 +94,10 @@ import {
   RivalryExerciseId,
   RivalryRewardClaimInfo,
   RivalryVerificationMode,
+  PremiumCountryDetectionMethod,
+  PremiumPlanInterval,
+  PremiumPreRegistrationRecord,
+  PremiumPublicCampaignSummary,
 } from '../types/game';
 import { estimateManualMealNutrition } from '../utils/nutritionGuidance';
 import { createEmptySkillTreeState, type VerifiedActivityMetadata } from '../data/skillTreeData';
@@ -257,6 +261,16 @@ import {
   fetchSeasonalRecapServer,
   updateSeasonalRecapVisibilityServer,
 } from '../services/aaaGamingService';
+import {
+  cancelPremiumPreRegistrationServer,
+  fetchMyPremiumPreRegistrationServer,
+  fetchPremiumCampaignSummaryServer,
+  fetchPremiumLiveCountServer,
+  initFutureRazorpayCheckoutServer,
+  submitPremiumPreRegistrationServer,
+  subscribePremiumOwnRegistrationRealtime,
+} from '../services/premiumPreregService';
+import { normalizeCountryCode } from '../data/premiumPricingData';
 import { getHeroById, mapClassToDefaultHeroId } from '../data/heroesData';
 import { CAMPAIGN_CHAPTERS, TUTORIAL_STEPS } from '../data/campaignData';
 import {
@@ -1055,9 +1069,37 @@ interface GameContextType {
   getPlayerPresence: (userId: string) => { status: PresenceStatus; lastActiveAt?: string | null; hidden?: boolean };
   queryPresencesBatch: (userIds: string[]) => Promise<void>;
   previewPublicProfileAs: (mode: 'public' | 'friend' | 'restricted') => Promise<any>;
+  // Global Premium Pre-Registration & Live Counter
+  premiumCampaign: PremiumPublicCampaignSummary | null;
+  premiumLoading: boolean;
+  myPremiumPreReg: PremiumPreRegistrationRecord | null;
+  selectedPremiumCountry: string | null;
+  showPremiumPreRegModal: boolean;
+  setShowPremiumPreRegModal: (show: boolean) => void;
+  pendingPremiumPreregIntent: boolean;
+  setPremiumCountryCode: (countryCode: string) => Promise<void>;
+  refreshPremiumCampaign: (countryOverride?: string | null) => Promise<void>;
+  requestPreRegisterFlow: (countryOverride?: string | null) => void;
+  preRegisterForPremium: (params?: {
+    countryCode?: string;
+    detectionMethod?: PremiumCountryDetectionMethod;
+    termsAccepted?: boolean;
+  }) => Promise<{
+    success: boolean;
+    duplicate?: boolean;
+    error?: string;
+    registration?: PremiumPreRegistrationRecord | null;
+  }>;
+  cancelPremiumPreRegistration: () => Promise<{ success: boolean; error?: string }>;
+  attemptFuturePremiumCheckout: (
+    planInterval: PremiumPlanInterval,
+    countryCode?: string
+  ) => Promise<{ ok: boolean; launched: boolean; error?: string }>;
 }
 
 const STORAGE_KEY_PREFIX = 'lifequest_v1_';
+const PENDING_PREMIUM_INTENT_KEY = `${STORAGE_KEY_PREFIX}pending_premium_prereg`;
+const PREMIUM_COUNTRY_OVERRIDE_KEY = `${STORAGE_KEY_PREFIX}premium_country_override`;
 
 const ROUTE_TO_TAB: Record<string, string> = {
   '/': 'dashboard',
@@ -1100,6 +1142,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
   '/seasons': 'seasons',
   '/notifications': 'notifications',
   '/feedback': 'feedback',
+  '/premium': 'premium',
   '/superadmin': 'superadmin',
   '/settings': 'settings',
 };
@@ -1353,6 +1396,25 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearAuthError = () => setAuthError(null);
   const [authCallbackError, setAuthCallbackError] = useState<string | null>(null);
   const clearAuthCallbackError = () => setAuthCallbackError(null);
+  const [premiumCampaign, setPremiumCampaign] = useState<PremiumPublicCampaignSummary | null>(null);
+  const [premiumLoading, setPremiumLoading] = useState<boolean>(false);
+  const [myPremiumPreReg, setMyPremiumPreReg] = useState<PremiumPreRegistrationRecord | null>(null);
+  const [selectedPremiumCountry, setSelectedPremiumCountryState] = useState<string | null>(() => {
+    try {
+      const saved = localStorage.getItem(PREMIUM_COUNTRY_OVERRIDE_KEY);
+      return saved ? normalizeCountryCode(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [showPremiumPreRegModal, setShowPremiumPreRegModal] = useState<boolean>(false);
+  const [pendingPremiumPreregIntent, setPendingPremiumPreregIntent] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(PENDING_PREMIUM_INTENT_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const DEFAULT_RECLAIM_HONOR: ReclaimHonorQuestState = {
     objectives: {
@@ -1850,6 +1912,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setTournaments([]);
     setSpectatorMatches([]);
     setFollowedCompetitorIds([]);
+    setMyPremiumPreReg(null);
+    setShowPremiumPreRegModal(false);
   };
 
   const applyServerProfileToStats = (prof: any) => {
@@ -2595,6 +2659,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }).then(r => {
             if (r.ok && r.data) setFitnessIntelState(r.data);
           }),
+          fetchMyPremiumPreRegistrationServer(sbUser.id).then(r => {
+            if (r.ok) setMyPremiumPreReg(r.registration);
+          }),
         ]);
         const hydratedWorkouts = Array.isArray(cloudRes.workoutSessions) ? cloudRes.workoutSessions : [];
         const hydratedHabits = Array.isArray(cloudRes.gameState?.habits) ? cloudRes.gameState!.habits : [];
@@ -2734,6 +2801,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(account);
     setIsAuthenticated(true);
     setCloudStatus('unconfigured');
+    void fetchMyPremiumPreRegistrationServer(account.id).then(r => {
+      if (r.ok) setMyPremiumPreReg(r.registration);
+    });
 
     const tz = account.timezone || getUserTimezone();
     let localSnap: any = null;
@@ -3136,6 +3206,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           setActiveTabState(routeTab || 'dashboard');
         }
+        try {
+          if (localStorage.getItem(PENDING_PREMIUM_INTENT_KEY) === 'true') {
+            setActiveTabState('premium');
+            setShowPremiumPreRegModal(true);
+            setPendingPremiumPreregIntent(false);
+            localStorage.removeItem(PENDING_PREMIUM_INTENT_KEY);
+          }
+        } catch {
+          // ignore
+        }
         // Clear callback query/hash ONLY after session persistence and profile load succeed
         clearOAuthUrlArtifacts();
         setAuthError(null);
@@ -3238,6 +3318,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const routeTab = resolveTabFromPathname(window.location.pathname);
             setActiveTabState(routeTab || 'dashboard');
           }
+          try {
+            if (localStorage.getItem(PENDING_PREMIUM_INTENT_KEY) === 'true') {
+              setActiveTabState('premium');
+              setShowPremiumPreRegModal(true);
+              setPendingPremiumPreregIntent(false);
+              localStorage.removeItem(PENDING_PREMIUM_INTENT_KEY);
+            }
+          } catch {
+            // ignore
+          }
           clearOAuthUrlArtifacts();
           setAuthError(null);
           setAuthCallbackError(null);
@@ -3298,8 +3388,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         applyServerProfileToStats(newProf);
       },
     });
+    const unsubscribePremium = subscribePremiumOwnRegistrationRealtime(user.id, () => {
+      void fetchMyPremiumPreRegistrationServer(user.id).then(r => {
+        if (r.ok) setMyPremiumPreReg(r.registration);
+      });
+      void refreshPremiumCampaign();
+    });
     return () => {
       unsubscribe();
+      unsubscribePremium();
     };
   }, [isAuthenticated, user?.id, unifiedBackendReady]);
 
@@ -6232,7 +6329,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     setShowHeroSelectModalState(true);
-    setActiveTabState('dashboard');
+    let consumedPremiumIntent = false;
+    try {
+      if (localStorage.getItem(PENDING_PREMIUM_INTENT_KEY) === 'true') {
+        consumedPremiumIntent = true;
+        setPendingPremiumPreregIntent(false);
+        localStorage.removeItem(PENDING_PREMIUM_INTENT_KEY);
+      }
+    } catch {
+      // ignore
+    }
+    setActiveTabState(consumedPremiumIntent ? 'premium' : 'dashboard');
     if (window.location.pathname !== '/') {
       window.history.replaceState(null, '', '/');
     }
@@ -7571,6 +7678,27 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   activeEvents: exists ? prev.activeEvents : [newEvt, ...prev.activeEvents].slice(0, 60),
                 };
               });
+            } else if (msg.type === 'premium_prereg:count_updated' && msg.payload) {
+              const nextTotal = Math.max(0, Number(msg.payload.totalRegistered || 0));
+              const nextMilestones = Array.isArray(msg.payload.milestones)
+                ? msg.payload.milestones
+                : null;
+              setPremiumCampaign(prev =>
+                prev
+                  ? {
+                      ...prev,
+                      totalRegistered: nextTotal,
+                      milestones:
+                        nextMilestones && nextMilestones.length > 0
+                          ? nextMilestones
+                          : prev.milestones.map(m => ({
+                              ...m,
+                              achieved: nextTotal >= m.targetCount,
+                            })),
+                      checkedAt: String(msg.payload.updatedAt || new Date().toISOString()),
+                    }
+                  : prev
+              );
             }
           } catch {
             // ignore malformed frame
@@ -10122,6 +10250,213 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { ok: false, isLiveBackend, error: res.error || 'Could not load leaderboard.' };
   };
 
+  // --- GLOBAL PREMIUM PRE-REGISTRATION & LIVE COUNTER ---
+  const refreshPremiumCampaign = async (countryOverride?: string | null) => {
+    setPremiumLoading(true);
+    const effectiveCountry =
+      countryOverride !== undefined ? countryOverride : selectedPremiumCountry;
+    const res = await fetchPremiumCampaignSummaryServer(effectiveCountry);
+    setPremiumCampaign(res.data);
+    setPremiumLoading(false);
+  };
+
+  const setPremiumCountryCode = async (countryCode: string) => {
+    const normalized = normalizeCountryCode(countryCode);
+    setSelectedPremiumCountryState(normalized);
+    try {
+      localStorage.setItem(PREMIUM_COUNTRY_OVERRIDE_KEY, normalized);
+    } catch {
+      // ignore
+    }
+    await refreshPremiumCampaign(normalized);
+  };
+
+  const requestPreRegisterFlow = (countryOverride?: string | null) => {
+    if (countryOverride) {
+      const normalized = normalizeCountryCode(countryOverride);
+      setSelectedPremiumCountryState(normalized);
+      try {
+        localStorage.setItem(PREMIUM_COUNTRY_OVERRIDE_KEY, normalized);
+      } catch {
+        // ignore
+      }
+      void refreshPremiumCampaign(normalized);
+    }
+    if (!isAuthenticated || !user) {
+      setPendingPremiumPreregIntent(true);
+      try {
+        localStorage.setItem(PENDING_PREMIUM_INTENT_KEY, 'true');
+      } catch {
+        // ignore
+      }
+      setShowAuthModal(true, 'register');
+      return;
+    }
+    setShowPremiumPreRegModal(true);
+  };
+
+  const preRegisterForPremium = async (params?: {
+    countryCode?: string;
+    detectionMethod?: PremiumCountryDetectionMethod;
+    termsAccepted?: boolean;
+  }): Promise<{
+    success: boolean;
+    duplicate?: boolean;
+    error?: string;
+    registration?: PremiumPreRegistrationRecord | null;
+  }> => {
+    if (!isAuthenticated || !user) {
+      requestPreRegisterFlow(params?.countryCode);
+      return { success: false, error: 'Please sign in or create an account to pre-register.' };
+    }
+    const countryCode = normalizeCountryCode(
+      params?.countryCode ||
+        selectedPremiumCountry ||
+        premiumCampaign?.selectedPricing?.countryCode ||
+        'GLOBAL'
+    );
+    const detectionMethod: PremiumCountryDetectionMethod =
+      params?.detectionMethod ||
+      (selectedPremiumCountry ? 'manual' : premiumCampaign?.detectionMethod || 'locale_timezone');
+
+    const res = await submitPremiumPreRegistrationServer({
+      userId: user.id,
+      username: user.username,
+      countryCode,
+      detectionMethod,
+      termsAccepted: params?.termsAccepted === true,
+    });
+
+    if (res.ok && res.registration) {
+      setMyPremiumPreReg(res.registration);
+      if (typeof res.totalRegistered === 'number') {
+        const nextTotal = res.totalRegistered;
+        setPremiumCampaign(prev =>
+          prev
+            ? {
+                ...prev,
+                totalRegistered: nextTotal,
+                milestones:
+                  res.milestones && res.milestones.length > 0
+                    ? res.milestones
+                    : prev.milestones.map(m => ({ ...m, achieved: nextTotal >= m.targetCount })),
+                checkedAt: new Date().toISOString(),
+              }
+            : prev
+        );
+      } else {
+        void refreshPremiumCampaign(countryCode);
+      }
+      sound.playVictory();
+      void refreshNotificationsState();
+      pushCyberToast({
+        title: 'Premium Pre-Registration Confirmed',
+        message: `Spot reserved for ${res.registration.countryName}. No Gold or money was charged.`,
+        rarity: 'legendary',
+        badgeText: 'Premium',
+        navigateTab: 'premium',
+      });
+      return { success: true, registration: res.registration };
+    }
+
+    if (res.duplicate && res.registration) {
+      setMyPremiumPreReg(res.registration);
+    }
+    return {
+      success: false,
+      duplicate: res.duplicate,
+      error: res.error || 'Could not complete Premium pre-registration.',
+      registration: res.registration,
+    };
+  };
+
+  const cancelPremiumPreRegistration = async (): Promise<{
+    success: boolean;
+    error?: string;
+  }> => {
+    if (!isAuthenticated || !user) {
+      return { success: false, error: 'Authentication required.' };
+    }
+    const res = await cancelPremiumPreRegistrationServer(user.id);
+    if (res.ok) {
+      setMyPremiumPreReg(res.registration || null);
+      if (typeof res.totalRegistered === 'number') {
+        const nextTotal = res.totalRegistered;
+        setPremiumCampaign(prev =>
+          prev
+            ? {
+                ...prev,
+                totalRegistered: nextTotal,
+                milestones:
+                  res.milestones && res.milestones.length > 0
+                    ? res.milestones
+                    : prev.milestones.map(m => ({ ...m, achieved: nextTotal >= m.targetCount })),
+              }
+            : prev
+        );
+      } else {
+        void refreshPremiumCampaign();
+      }
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not cancel pre-registration.' };
+  };
+
+  const attemptFuturePremiumCheckout = async (
+    planInterval: PremiumPlanInterval,
+    countryCode?: string
+  ) => {
+    return initFutureRazorpayCheckoutServer({
+      userId: user?.id,
+      planInterval,
+      countryCode:
+        countryCode ||
+        selectedPremiumCountry ||
+        premiumCampaign?.selectedPricing?.countryCode ||
+        'GLOBAL',
+    });
+  };
+
+  // Initial public Premium campaign hydration + live global counter refresh
+  useEffect(() => {
+    void refreshPremiumCampaign();
+  }, []);
+
+  useEffect(() => {
+    const shouldPoll =
+      !isAuthenticated ||
+      activeTab === 'premium' ||
+      activeTab === 'dashboard' ||
+      showPremiumPreRegModal;
+    if (!shouldPoll) return;
+
+    const timer = setInterval(() => {
+      void fetchPremiumLiveCountServer().then(res => {
+        if (res.ok && typeof res.totalRegistered === 'number') {
+          const nextTotal = res.totalRegistered;
+          setPremiumCampaign(prev =>
+            prev
+              ? {
+                  ...prev,
+                  totalRegistered: nextTotal,
+                  milestones:
+                    res.milestones && res.milestones.length > 0
+                      ? res.milestones
+                      : prev.milestones.map(m => ({
+                          ...m,
+                          achieved: nextTotal >= m.targetCount,
+                        })),
+                  checkedAt: new Date().toISOString(),
+                }
+              : prev
+          );
+        }
+      });
+    }, 15000);
+
+    return () => clearInterval(timer);
+  }, [isAuthenticated, activeTab, showPremiumPreRegModal]);
+
   return (
     <GameContext.Provider
       value={{
@@ -10462,6 +10797,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         getPlayerPresence,
         queryPresencesBatch,
         previewPublicProfileAs,
+        premiumCampaign,
+        premiumLoading,
+        myPremiumPreReg,
+        selectedPremiumCountry,
+        showPremiumPreRegModal,
+        setShowPremiumPreRegModal,
+        pendingPremiumPreregIntent,
+        setPremiumCountryCode,
+        refreshPremiumCampaign,
+        requestPreRegisterFlow,
+        preRegisterForPremium,
+        cancelPremiumPreRegistration,
+        attemptFuturePremiumCheckout,
       }}
     >
       {children}

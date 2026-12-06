@@ -4,11 +4,14 @@ import {
   ArrowLeft,
   BarChart3,
   CheckCircle2,
+  Crown,
   Database,
+  Globe2,
   Lock,
   MessageSquareText,
   RefreshCw,
   Search,
+  Send,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -19,13 +22,17 @@ import {
   fetchSuperadminAuditLogs,
   fetchSuperadminFeedback,
   fetchSuperadminOverview,
+  fetchSuperadminPremiumAnalytics,
   fetchSuperadminSystemHealth,
   fetchSuperadminUsers,
+  sendSuperadminPremiumLaunchNotice,
   updateSuperadminFeedback,
   updateSuperadminUserStatus,
+  upsertSuperadminPremiumPricing,
   verifySuperadminSession,
   type SuperadminSessionResult,
 } from '../../services/superadminService';
+import { formatCurrencyFromMinor } from '../../data/premiumPricingData';
 import {
   FEEDBACK_CATEGORY_OPTIONS,
   FEEDBACK_PRIORITY_OPTIONS,
@@ -34,10 +41,13 @@ import type {
   FeedbackPriority,
   FeedbackReportRecord,
   FeedbackReportStatus,
+  PremiumPriceGuaranteeMode,
+  PremiumRegionalPricingConfig,
   SuperadminAccountStatus,
   SuperadminAnalyticsPayload,
   SuperadminAuditLogEntry,
   SuperadminOverviewPayload,
+  SuperadminPremiumAnalyticsPayload,
   SuperadminSystemHealthPayload,
   SuperadminUserRecord,
 } from '../../types/game';
@@ -47,6 +57,7 @@ type SuperadminSection =
   | 'feedback'
   | 'users'
   | 'analytics'
+  | 'premium'
   | 'health'
   | 'audit';
 
@@ -64,6 +75,7 @@ const SECTION_NAV: Array<{
   { id: 'feedback', label: 'Feedback Management', icon: MessageSquareText },
   { id: 'users', label: 'User Management', icon: Users },
   { id: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
+  { id: 'premium', label: 'Premium Pre-Reg', icon: Crown },
   { id: 'health', label: 'System Health', icon: Activity },
   { id: 'audit', label: 'Security & Audit Logs', icon: Lock },
 ];
@@ -182,6 +194,52 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
   const [auditError, setAuditError] = useState<string | null>(null);
   const [auditActionFilter, setAuditActionFilter] = useState('');
 
+  // Premium Pre-Registration Analytics & Regional Pricing state
+  const [premiumAnalytics, setPremiumAnalytics] = useState<
+    (SuperadminPremiumAnalyticsPayload & { paymentsLaunched?: boolean }) | null
+  >(null);
+  const [premiumLoading, setPremiumLoading] = useState(false);
+  const [premiumError, setPremiumError] = useState<string | null>(null);
+  const [premStatusFilter, setPremStatusFilter] = useState('');
+  const [premCountryFilter, setPremCountryFilter] = useState('');
+  const [priceForm, setPriceForm] = useState<{
+    countryCode: string;
+    countryName: string;
+    regionGroup: string;
+    currencyCode: string;
+    currencySymbol: string;
+    minorUnitMultiplier: number;
+    monthlyAmountMinor: number;
+    yearlyAmountMinor: string;
+    lifetimeAmountMinor: string;
+    isAvailable: boolean;
+    isActive: boolean;
+    priceGuaranteeMode: PremiumPriceGuaranteeMode;
+  }>({
+    countryCode: 'IN',
+    countryName: 'India',
+    regionGroup: 'India',
+    currencyCode: 'INR',
+    currencySymbol: '₹',
+    minorUnitMultiplier: 100,
+    monthlyAmountMinor: 15000,
+    yearlyAmountMinor: '150000',
+    lifetimeAmountMinor: '399900',
+    isAvailable: true,
+    isActive: true,
+    priceGuaranteeMode: 'indicative',
+  });
+  const [priceSaving, setPriceSaving] = useState(false);
+  const [priceSaveMsg, setPriceSaveMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
+  const [launchTitle, setLaunchTitle] = useState('LIFEQUEST Premium Launch Update');
+  const [launchBody, setLaunchBody] = useState(
+    'LIFEQUEST Premium launch window is approaching. Open the Premium hub to review your regional tier.'
+  );
+  const [launchSending, setLaunchSending] = useState(false);
+  const [launchNoticeMsg, setLaunchNoticeMsg] = useState<string | null>(null);
+
   const revalidateAccess = useCallback(async () => {
     setAuthChecking(true);
     const verified = await verifySuperadminSession(true);
@@ -290,12 +348,33 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     setAuditLoading(false);
   }, [auditActionFilter]);
 
+  const loadPremiumAnalytics = useCallback(async () => {
+    setPremiumLoading(true);
+    setPremiumError(null);
+    const res = await fetchSuperadminPremiumAnalytics({
+      status: premStatusFilter || undefined,
+      countryCode: premCountryFilter || undefined,
+    });
+    if (res.success && res.data) {
+      setPremiumAnalytics(res.data);
+    } else {
+      if (res.statusCode === 401 || res.statusCode === 403) {
+        setSessionCheck(prev =>
+          prev ? { ...prev, authorized: false, statusCode: res.statusCode!, error: res.error } : null
+        );
+      }
+      setPremiumError(res.error || 'Premium analytics unavailable.');
+    }
+    setPremiumLoading(false);
+  }, [premCountryFilter, premStatusFilter]);
+
   useEffect(() => {
     if (!sessionCheck?.authorized) return;
     if (activeSection === 'overview') void loadOverview();
     else if (activeSection === 'feedback') void loadFeedback();
     else if (activeSection === 'users') void loadUsers();
     else if (activeSection === 'analytics') void loadAnalytics();
+    else if (activeSection === 'premium') void loadPremiumAnalytics();
     else if (activeSection === 'health') void loadHealth();
     else if (activeSection === 'audit') void loadAuditLogs();
   }, [
@@ -305,6 +384,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     loadFeedback,
     loadUsers,
     loadAnalytics,
+    loadPremiumAnalytics,
     loadHealth,
     loadAuditLogs,
   ]);
@@ -1745,6 +1825,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     <option value="">All Actions</option>
                     <option value="feedback.update">feedback.update</option>
                     <option value="user.account_status_update">user.account_status_update</option>
+                    <option value="premium.pricing_update">premium.pricing_update</option>
                   </select>
                   <button
                     type="button"
@@ -1814,6 +1895,584 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     </tbody>
                   </table>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* 7. PREMIUM PRE-REGISTRATION ANALYTICS & REGIONAL PRICING */}
+          {activeSection === 'premium' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF] flex items-center gap-2">
+                    <Crown className="w-5 h-5 text-[#E7B94F]" />
+                    Global Premium Pre-Registration &amp; Regional Pricing
+                  </h2>
+                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                    Real-time unique pre-registrations, country/currency breakdowns, and configurable regional pricing (₹150/month India base).
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void loadPremiumAnalytics()}
+                  disabled={premiumLoading}
+                  className="px-3.5 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${premiumLoading ? 'animate-spin' : ''}`} />
+                  Refresh Premium Stats
+                </button>
+              </div>
+
+              {premiumError && (
+                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                  {premiumError}
+                </div>
+              )}
+
+              {/* Metrics Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {[
+                  {
+                    label: 'Total Active Pre-Regs',
+                    value: premiumAnalytics?.metrics.totalActive ?? 0,
+                    tone: 'text-[#E7B94F]',
+                  },
+                  {
+                    label: 'Registered Today',
+                    value: premiumAnalytics?.metrics.registeredToday ?? 0,
+                    tone: 'text-[#38D9F5]',
+                  },
+                  {
+                    label: 'Registered This Week',
+                    value: premiumAnalytics?.metrics.registeredThisWeek ?? 0,
+                    tone: 'text-[#16A34A]',
+                  },
+                  {
+                    label: 'Cancelled',
+                    value: premiumAnalytics?.metrics.cancelledCount ?? 0,
+                    tone: 'text-[#94A8C7]',
+                  },
+                  {
+                    label: 'Converted Paid',
+                    value: premiumAnalytics?.metrics.convertedCount ?? 0,
+                    tone: 'text-[#C084FC]',
+                  },
+                ].map(card => (
+                  <div
+                    key={card.label}
+                    className="rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-4 space-y-1"
+                  >
+                    <p className="text-[11px] uppercase tracking-wider text-[#94A8C7]">
+                      {card.label}
+                    </p>
+                    <p className={`text-2xl font-['Cinzel'] font-black tabular-nums ${card.tone}`}>
+                      {card.value.toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* 14-Day Daily Growth Chart + Country & Currency Breakdowns */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <section className="lg:col-span-6 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                      14-Day Daily Pre-Registration Growth
+                    </h3>
+                    <span className="text-[11px] font-mono text-[#94A8C7]">
+                      Razorpay Checkout:{' '}
+                      <strong className="text-[#E7B94F]">
+                        {premiumAnalytics?.paymentsLaunched ? 'LIVE' : 'PRE-LAUNCH'}
+                      </strong>
+                    </span>
+                  </div>
+
+                  {(() => {
+                    const rows = premiumAnalytics?.dailyGrowth || [];
+                    const maxDaily = Math.max(1, ...rows.map(r => r.newRegistrations));
+                    return (
+                      <div className="space-y-3">
+                        <div className="h-36 flex items-end gap-1.5 pt-4 border-b border-[#1E2E58]">
+                          {rows.map(d => {
+                            const hPct = Math.max(4, Math.round((d.newRegistrations / maxDaily) * 100));
+                            return (
+                              <div
+                                key={d.day}
+                                title={`${d.day}: ${d.newRegistrations} new (${d.cumulativeRegistrations} cumulative)`}
+                                className="flex-1 flex flex-col items-center justify-end h-full group"
+                              >
+                                <span className="text-[9px] font-mono text-[#94A8C7] opacity-0 group-hover:opacity-100 mb-1 tabular-nums">
+                                  {d.newRegistrations}
+                                </span>
+                                <div
+                                  className="w-full rounded-t bg-gradient-to-t from-[#6638B8] to-[#E7B94F] transition-all"
+                                  style={{ height: `${hPct}%` }}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#647A9E]">
+                          <span>{rows[0]?.day || '—'}</span>
+                          <span>Daily New Signups</span>
+                          <span>{rows[rows.length - 1]?.day || '—'}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </section>
+
+                <section className="lg:col-span-3 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
+                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                    By Country
+                  </h3>
+                  <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                    {!premiumAnalytics || premiumAnalytics.byCountry.length === 0 ? (
+                      <p className="text-xs text-[#94A8C7]">No country registrations yet.</p>
+                    ) : (
+                      premiumAnalytics.byCountry.map(item => (
+                        <div key={item.countryCode} className="space-y-1 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#E2E8F0]">
+                              {item.countryName} ({item.countryCode})
+                            </span>
+                            <span className="font-mono font-bold text-[#E7B94F] tabular-nums">
+                              {item.count}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+
+                <section className="lg:col-span-3 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
+                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                    By Currency
+                  </h3>
+                  <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                    {!premiumAnalytics || premiumAnalytics.byCurrency.length === 0 ? (
+                      <p className="text-xs text-[#94A8C7]">No currency breakdown yet.</p>
+                    ) : (
+                      premiumAnalytics.byCurrency.map(item => (
+                        <div key={item.currencyCode} className="flex items-center justify-between text-xs">
+                          <span className="font-mono text-[#E2E8F0]">{item.currencyCode}</span>
+                          <span className="font-mono font-bold text-[#38D9F5] tabular-nums">
+                            {item.count}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              {/* Regional Pricing Management + Upsert Form */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                <section className="xl:col-span-7 rounded-xl border border-[#6638B8]/35 bg-[#090F24] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex items-center justify-between">
+                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F] flex items-center gap-1.5">
+                      <Globe2 className="w-3.5 h-3.5" />
+                      Regional Pricing Configuration
+                    </h3>
+                    <span className="text-[11px] font-mono text-[#94A8C7]">
+                      {premiumAnalytics?.pricingConfigs.length ?? 0} Regions
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto max-h-96">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7] sticky top-0 bg-[#090F24]">
+                        <tr>
+                          <th className="py-2 px-3">Country</th>
+                          <th className="py-2 px-3">Monthly</th>
+                          <th className="py-2 px-3">Mode</th>
+                          <th className="py-2 px-3">State</th>
+                          <th className="py-2 px-3 text-right">Edit</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#1E2E58]/70">
+                        {(premiumAnalytics?.pricingConfigs || []).map((cfg: PremiumRegionalPricingConfig) => (
+                          <tr key={cfg.countryCode} className="hover:bg-[#101836]">
+                            <td className="py-2 px-3 font-medium text-[#F2F7FF]">
+                              {cfg.countryName}{' '}
+                              <span className="font-mono text-[#94A8C7]">({cfg.countryCode})</span>
+                            </td>
+                            <td className="py-2 px-3 font-mono text-[#E7B94F] tabular-nums">
+                              {formatCurrencyFromMinor({
+                                amountMinor: cfg.monthlyAmountMinor,
+                                currencyCode: cfg.currencyCode,
+                                currencySymbol: cfg.currencySymbol,
+                                minorUnitMultiplier: cfg.minorUnitMultiplier,
+                              })}
+                              {' '}
+                              <span className="text-[#647A9E]">v{cfg.configVersion}</span>
+                            </td>
+                            <td className="py-2 px-3 text-[#C084FC]">
+                              {cfg.priceGuaranteeMode}
+                            </td>
+                            <td className="py-2 px-3">
+                              <span
+                                className={
+                                  cfg.isActive && cfg.isAvailable
+                                    ? 'text-[#16A34A]'
+                                    : 'text-[#DC2626]'
+                                }
+                              >
+                                {cfg.isActive && cfg.isAvailable ? 'Active' : 'Disabled'}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPriceForm({
+                                    countryCode: cfg.countryCode,
+                                    countryName: cfg.countryName,
+                                    regionGroup: cfg.regionGroup,
+                                    currencyCode: cfg.currencyCode,
+                                    currencySymbol: cfg.currencySymbol,
+                                    minorUnitMultiplier: cfg.minorUnitMultiplier,
+                                    monthlyAmountMinor: cfg.monthlyAmountMinor,
+                                    yearlyAmountMinor:
+                                      cfg.yearlyAmountMinor != null ? String(cfg.yearlyAmountMinor) : '',
+                                    lifetimeAmountMinor:
+                                      cfg.lifetimeAmountMinor != null
+                                        ? String(cfg.lifetimeAmountMinor)
+                                        : '',
+                                    isAvailable: cfg.isAvailable,
+                                    isActive: cfg.isActive,
+                                    priceGuaranteeMode: cfg.priceGuaranteeMode,
+                                  })
+                                }
+                                className="px-2.5 py-1 rounded bg-[#102440] hover:bg-[#1E3A63] text-[11px] font-semibold text-[#38D9F5] cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="xl:col-span-5 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
+                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                    Add or Update Regional Pricing
+                  </h3>
+                  <form
+                    onSubmit={async e => {
+                      e.preventDefault();
+                      setPriceSaving(true);
+                      setPriceSaveMsg(null);
+                      const res = await upsertSuperadminPremiumPricing({
+                        countryCode: priceForm.countryCode.trim().toUpperCase(),
+                        countryName: priceForm.countryName.trim(),
+                        regionGroup: priceForm.regionGroup.trim(),
+                        currencyCode: priceForm.currencyCode.trim().toUpperCase(),
+                        currencySymbol: priceForm.currencySymbol.trim(),
+                        minorUnitMultiplier: Number(priceForm.minorUnitMultiplier || 100),
+                        monthlyAmountMinor: Math.round(Number(priceForm.monthlyAmountMinor || 0)),
+                        yearlyAmountMinor: priceForm.yearlyAmountMinor.trim()
+                          ? Math.round(Number(priceForm.yearlyAmountMinor))
+                          : null,
+                        lifetimeAmountMinor: priceForm.lifetimeAmountMinor.trim()
+                          ? Math.round(Number(priceForm.lifetimeAmountMinor))
+                          : null,
+                        isAvailable: priceForm.isAvailable,
+                        isActive: priceForm.isActive,
+                        priceGuaranteeMode: priceForm.priceGuaranteeMode,
+                      });
+                      setPriceSaving(false);
+                      if (res.success) {
+                        setPriceSaveMsg({
+                          type: 'ok',
+                          text: `Saved ${priceForm.countryCode} regional pricing (v${res.pricing?.configVersion ?? '?'}).`,
+                        });
+                        await loadPremiumAnalytics();
+                      } else {
+                        setPriceSaveMsg({ type: 'err', text: res.error || 'Failed to save pricing.' });
+                      }
+                    }}
+                    className="space-y-3 text-xs"
+                  >
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="space-y-1">
+                        <span className="text-[#94A8C7] block">Country Code</span>
+                        <input
+                          value={priceForm.countryCode}
+                          onChange={e =>
+                            setPriceForm(p => ({ ...p, countryCode: e.target.value.toUpperCase() }))
+                          }
+                          placeholder="IN, US, GB..."
+                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] font-mono"
+                          required
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[#94A8C7] block">Country Name</span>
+                        <input
+                          value={priceForm.countryName}
+                          onChange={e => setPriceForm(p => ({ ...p, countryName: e.target.value }))}
+                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                          required
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[#94A8C7] block">Currency Code</span>
+                        <input
+                          value={priceForm.currencyCode}
+                          onChange={e =>
+                            setPriceForm(p => ({ ...p, currencyCode: e.target.value.toUpperCase() }))
+                          }
+                          maxLength={3}
+                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] font-mono"
+                          required
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[#94A8C7] block">Symbol &amp; Multiplier</span>
+                        <div className="flex gap-1.5">
+                          <input
+                            value={priceForm.currencySymbol}
+                            onChange={e =>
+                              setPriceForm(p => ({ ...p, currencySymbol: e.target.value }))
+                            }
+                            className="w-16 px-2 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                            required
+                          />
+                          <select
+                            value={priceForm.minorUnitMultiplier}
+                            onChange={e =>
+                              setPriceForm(p => ({
+                                ...p,
+                                minorUnitMultiplier: Number(e.target.value),
+                              }))
+                            }
+                            className="flex-1 px-2 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                          >
+                            <option value={100}>100 (paise/cents)</option>
+                            <option value={1}>1 (JPY)</option>
+                          </select>
+                        </div>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[#94A8C7] block">Monthly (Minor Units)</span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={priceForm.monthlyAmountMinor}
+                          onChange={e =>
+                            setPriceForm(p => ({
+                              ...p,
+                              monthlyAmountMinor: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] font-mono"
+                          required
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[#94A8C7] block">Price Mode</span>
+                        <select
+                          value={priceForm.priceGuaranteeMode}
+                          onChange={e =>
+                            setPriceForm(p => ({
+                              ...p,
+                              priceGuaranteeMode: e.target.value as PremiumPriceGuaranteeMode,
+                            }))
+                          }
+                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                        >
+                          <option value="indicative">indicative</option>
+                          <option value="launch_locked">launch_locked</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <p className="text-[11px] font-mono text-[#E7B94F]">
+                      Display Preview:{' '}
+                      {formatCurrencyFromMinor({
+                        amountMinor: priceForm.monthlyAmountMinor,
+                        currencyCode: priceForm.currencyCode,
+                        currencySymbol: priceForm.currencySymbol,
+                        minorUnitMultiplier: priceForm.minorUnitMultiplier,
+                      })}
+                      /month
+                    </p>
+
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={priceForm.isAvailable}
+                          onChange={e =>
+                            setPriceForm(p => ({ ...p, isAvailable: e.target.checked }))
+                          }
+                        />
+                        <span>Available</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={priceForm.isActive}
+                          onChange={e => setPriceForm(p => ({ ...p, isActive: e.target.checked }))}
+                        />
+                        <span>Active</span>
+                      </label>
+                    </div>
+
+                    {priceSaveMsg && (
+                      <p
+                        className={
+                          priceSaveMsg.type === 'ok' ? 'text-[#16A34A]' : 'text-[#FCA5A5]'
+                        }
+                      >
+                        {priceSaveMsg.text}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={priceSaving}
+                      className="w-full py-2 rounded-lg bg-gradient-to-r from-[#E7B94F] to-[#FFD978] text-[#170F29] font-bold uppercase tracking-wider cursor-pointer"
+                    >
+                      {priceSaving ? 'Saving...' : 'Save Regional Pricing'}
+                    </button>
+                  </form>
+                </section>
+              </div>
+
+              {/* Launch Readiness Notification Dispatcher + Registrations Table */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                <section className="xl:col-span-8 rounded-xl border border-[#6638B8]/35 bg-[#090F24] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                      Latest Pre-Registrations
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={premStatusFilter}
+                        onChange={e => setPremStatusFilter(e.target.value)}
+                        className="px-2 py-1 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                      >
+                        <option value="">All Statuses</option>
+                        <option value="registered">Registered</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="converted_to_paid">Converted Paid</option>
+                      </select>
+                      <input
+                        value={premCountryFilter}
+                        onChange={e => setPremCountryFilter(e.target.value.toUpperCase())}
+                        placeholder="Country (e.g. IN)"
+                        className="w-28 px-2 py-1 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto max-h-80">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7] sticky top-0 bg-[#090F24]">
+                        <tr>
+                          <th className="py-2 px-3">Player</th>
+                          <th className="py-2 px-3">Country</th>
+                          <th className="py-2 px-3">Price</th>
+                          <th className="py-2 px-3">Status</th>
+                          <th className="py-2 px-3 text-right">Registered</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#1E2E58]/70">
+                        {!premiumAnalytics || premiumAnalytics.latestRegistrations.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-8 text-center text-[#94A8C7]">
+                              No matching pre-registrations yet.
+                            </td>
+                          </tr>
+                        ) : (
+                          premiumAnalytics.latestRegistrations.map(row => (
+                            <tr key={row.id} className="hover:bg-[#101836]">
+                              <td className="py-2 px-3">
+                                <span className="font-semibold text-[#F2F7FF] block">
+                                  {row.username || row.userId.slice(0, 8)}
+                                </span>
+                                {row.email && (
+                                  <span className="text-[10px] font-mono text-[#94A8C7]">
+                                    {row.email}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-[#E2E8F0]">
+                                {row.countryName} ({row.countryCode})
+                              </td>
+                              <td className="py-2 px-3 font-mono text-[#E7B94F] tabular-nums">
+                                {formatCurrencyFromMinor({
+                                  amountMinor: row.displayedAmountMinor,
+                                  currencyCode: row.displayCurrency,
+                                  minorUnitMultiplier: row.minorUnitMultiplier,
+                                })}
+                              </td>
+                              <td className="py-2 px-3 font-mono uppercase text-[11px] text-[#38D9F5]">
+                                {row.status}
+                              </td>
+                              <td className="py-2 px-3 text-right font-mono text-[#94A8C7] whitespace-nowrap">
+                                {formatDateTime(row.registeredAt)}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="xl:col-span-4 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
+                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F] flex items-center gap-1.5">
+                    <Send className="w-3.5 h-3.5" />
+                    Notify Pre-Registered Cohort
+                  </h3>
+                  <p className="text-xs text-[#94A8C7]">
+                    Send a real in-app launch announcement to every user with an active Premium pre-registration.
+                  </p>
+                  <input
+                    value={launchTitle}
+                    onChange={e => setLaunchTitle(e.target.value)}
+                    placeholder="Notification title"
+                    className="w-full px-3 py-2 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                  />
+                  <textarea
+                    rows={3}
+                    value={launchBody}
+                    onChange={e => setLaunchBody(e.target.value)}
+                    placeholder="Announcement body"
+                    className="w-full px-3 py-2 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                  />
+                  {launchNoticeMsg && (
+                    <p className="text-xs text-[#16A34A]">{launchNoticeMsg}</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={launchSending}
+                    onClick={async () => {
+                      setLaunchSending(true);
+                      setLaunchNoticeMsg(null);
+                      const res = await sendSuperadminPremiumLaunchNotice({
+                        title: launchTitle,
+                        body: launchBody,
+                      });
+                      setLaunchSending(false);
+                      if (res.success) {
+                        setLaunchNoticeMsg(
+                          `Dispatched to ${res.notificationsCreated ?? 0} of ${res.targetedUsers ?? 0} pre-registered players.`
+                        );
+                      } else {
+                        setLaunchNoticeMsg(res.error || 'Could not dispatch launch notice.');
+                      }
+                    }}
+                    className="w-full py-2 rounded-lg bg-[#6638B8] hover:brightness-110 text-xs font-bold text-[#F2F7FF] cursor-pointer"
+                  >
+                    {launchSending ? 'Sending...' : 'Send Launch Notification'}
+                  </button>
+                </section>
               </div>
             </div>
           )}

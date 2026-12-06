@@ -8,6 +8,7 @@ import {
   RpgModalWrapper,
   RpgScrollReveal,
 } from '../Motion/RpgMotionPrimitives';
+import { formatCurrencyFromMinor } from '../../data/premiumPricingData';
 import {
   Award,
   Calendar,
@@ -109,6 +110,10 @@ export const SeasonalProgressionView: React.FC = () => {
     seasonalRecap,
     refreshSeasonalRecap,
     openPublicProfile,
+    setActiveTab,
+    premiumCampaign,
+    myPremiumPreReg,
+    requestPreRegisterFlow,
   } = useGame();
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -535,6 +540,60 @@ export const SeasonalProgressionView: React.FC = () => {
           </div>
         </div>
       </FeatureBanner>
+
+      {/* Global LIFEQUEST Premium Membership Pre-Registration Callout */}
+      <div className="rounded-2xl border border-[#F59E0B]/35 bg-gradient-to-r from-[#130D2E] via-[#0A1733] to-[#061225] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-['Cinzel'] font-bold uppercase tracking-wider">
+            <span className="text-[#FBBF24] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
+              Global LIFEQUEST Premium Pre-Registration
+            </span>
+            <span className="text-[#647A9E]">·</span>
+            <span className="text-[#C084FC] tabular-nums">
+              {(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} Pre-Registered
+            </span>
+          </div>
+          <p className="text-xs text-[#94A8C7]">
+            Seasonal Battle Pass unlocks remain active today. Reserve your Global Premium membership free (
+            {premiumCampaign?.selectedPricing
+              ? `${formatCurrencyFromMinor({
+                  amountMinor: premiumCampaign.selectedPricing.monthlyAmountMinor,
+                  currencyCode: premiumCampaign.selectedPricing.currencyCode,
+                  currencySymbol: premiumCampaign.selectedPricing.currencySymbol,
+                  minorUnitMultiplier: premiumCampaign.selectedPricing.minorUnitMultiplier,
+                })}/month`
+              : '₹150/month India base'}
+            ) for upcoming launch benefits.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('premium')}
+            className="lq-btn lq-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer"
+          >
+            View Details
+          </button>
+          {myPremiumPreReg &&
+          (myPremiumPreReg.status === 'registered' ||
+            myPremiumPreReg.status === 'converted_to_paid') ? (
+            <span className="px-3 py-2 rounded-xl bg-[#10B981]/15 border border-[#10B981]/45 text-xs font-bold text-[#10B981] whitespace-nowrap">
+              Registered
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
+              }
+              className="lq-btn lq-btn-gold px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer"
+            >
+              Pre-Register Free
+            </button>
+          )}
+        </div>
+      </div>
 
       {notice && (
         <div

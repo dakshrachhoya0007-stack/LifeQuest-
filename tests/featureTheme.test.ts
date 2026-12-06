@@ -22,7 +22,7 @@ test('GLOBAL_BRAND defines the midnight blue, electric blue, cyan, and semantic 
   assert.equal(GLOBAL_BRAND.accentAmber, '#F59E0B');
 });
 
-test('All 12 feature themes define valid hex palettes in the midnight blue / cyan / semantic system', () => {
+test('All 13 feature themes define valid hex palettes in the midnight blue / cyan / semantic system', () => {
   const expectedIds = [
     'dashboard',
     'fitness',
@@ -36,6 +36,7 @@ test('All 12 feature themes define valid hex palettes in the midnight blue / cya
     'mentor',
     'museum',
     'character',
+    'premium',
   ];
 
   assert.deepEqual(Object.keys(FEATURE_THEMES), expectedIds);
@@ -77,6 +78,7 @@ test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their 
   assert.equal(resolveFeatureThemeId({ activeTab: 'mentor' }), 'mentor');
   assert.equal(resolveFeatureThemeId({ activeTab: 'museum' }), 'museum');
   assert.equal(resolveFeatureThemeId({ activeTab: 'character' }), 'character');
+  assert.equal(resolveFeatureThemeId({ activeTab: 'premium' }), 'premium');
 
   assert.equal(resolveFeatureTheme({ activeTab: 'dashboard' }).primaryHex, '#1677FF');
   assert.equal(resolveFeatureTheme({ activeTab: 'dungeons' }).primaryHex, '#F43F5E');
@@ -84,4 +86,5 @@ test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their 
   assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#8B5CF6');
   assert.equal(resolveFeatureTheme({ activeTab: 'social' }).primaryHex, '#1677FF');
   assert.equal(resolveFeatureTheme({ activeTab: 'quests' }).primaryHex, '#00D9FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'premium' }).primaryHex, '#7C3AED');
 });

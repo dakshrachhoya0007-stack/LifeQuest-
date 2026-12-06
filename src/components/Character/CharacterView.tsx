@@ -35,7 +35,9 @@ import {
   Target,
   Palette,
   LifeBuoy,
+  CheckCircle2,
 } from 'lucide-react';
+import { formatCurrencyFromMinor } from '../../data/premiumPricingData';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { Character2DAvatar } from './Character2DAvatar';
 import { computeCharacterDisplayStats } from '../../utils/combatDamageScaling';
@@ -80,6 +82,9 @@ export const CharacterView: React.FC = () => {
     fitnessSessions,
     updateUser,
     myEffectivePresence,
+    myPremiumPreReg,
+    premiumCampaign,
+    requestPreRegisterFlow,
   } = useGame();
 
   const prefersReduced = useReducedMotion();
@@ -1043,6 +1048,81 @@ export const CharacterView: React.FC = () => {
                     })}
                   </div>
                 )}
+              </section>
+            </RpgScrollReveal>
+
+            {/* 5. LIFEQUEST PREMIUM PRE-REGISTRATION STATUS */}
+            <RpgScrollReveal>
+              <section className="lq-surface rounded-2xl p-5 sm:p-6 border border-[#F59E0B]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-['Cinzel'] font-bold uppercase tracking-wider">
+                    <span className="text-[#FBBF24] flex items-center gap-1.5">
+                      <Crown className="w-4 h-4 text-[#F59E0B]" />
+                      LIFEQUEST Premium Membership
+                    </span>
+                    <span className="text-[#647A9E]" aria-hidden="true">·</span>
+                    {myPremiumPreReg &&
+                    (myPremiumPreReg.status === 'registered' ||
+                      myPremiumPreReg.status === 'converted_to_paid') ? (
+                      <span className="text-[#10B981] inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Pre-Registered
+                      </span>
+                    ) : (
+                      <span className="text-[#C084FC]">Free Pre-Registration Open</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#94A8C7] tabular-nums">
+                    {myPremiumPreReg &&
+                    (myPremiumPreReg.status === 'registered' ||
+                      myPremiumPreReg.status === 'converted_to_paid')
+                      ? `${myPremiumPreReg.countryName} · ${formatCurrencyFromMinor({
+                          amountMinor: myPremiumPreReg.displayedAmountMinor,
+                          currencyCode: myPremiumPreReg.displayCurrency,
+                          minorUnitMultiplier: myPremiumPreReg.minorUnitMultiplier,
+                        })}/month (${
+                          myPremiumPreReg.priceGuaranteeMode === 'launch_locked'
+                            ? 'launch-locked tier'
+                            : 'indicative tier'
+                        }) · Registered ${new Date(myPremiumPreReg.registeredAt).toLocaleDateString()}`
+                      : `Reserve your spot free before launch (${
+                          premiumCampaign?.selectedPricing
+                            ? `${formatCurrencyFromMinor({
+                                amountMinor: premiumCampaign.selectedPricing.monthlyAmountMinor,
+                                currencyCode: premiumCampaign.selectedPricing.currencyCode,
+                                currencySymbol: premiumCampaign.selectedPricing.currencySymbol,
+                                minorUnitMultiplier:
+                                  premiumCampaign.selectedPricing.minorUnitMultiplier,
+                              })}/month in ${premiumCampaign.selectedPricing.countryName}`
+                            : '₹150/month India base'
+                        }).`}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('premium')}
+                    className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer"
+                  >
+                    Open Premium Hub
+                  </button>
+                  {!(
+                    myPremiumPreReg &&
+                    (myPremiumPreReg.status === 'registered' ||
+                      myPremiumPreReg.status === 'converted_to_paid')
+                  ) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
+                      }
+                      className="lq-btn lq-btn-gold px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer"
+                    >
+                      PRE-REGISTER
+                    </button>
+                  )}
+                </div>
               </section>
             </RpgScrollReveal>
           </div>

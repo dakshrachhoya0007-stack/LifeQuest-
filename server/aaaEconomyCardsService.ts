@@ -539,6 +539,40 @@ export function createAaaEconomyCardsService(
     });
   };
 
+  const spendGold = async (
+    userId: string,
+    amount: number,
+    source: string,
+    idempotencyKey?: string
+  ): Promise<{
+    ok: boolean;
+    alreadyProcessed?: boolean;
+    wallet?: PlayerWalletState;
+    error?: string;
+  }> => {
+    const cleanAmount = Math.round(Number(amount || 0));
+    if (!userId || cleanAmount <= 0) {
+      return { ok: false, error: 'Invalid Gold spend amount.' };
+    }
+    return withLock(() => {
+      const ledger = readLedger();
+      const w = ensureWallet(ledger, userId);
+      if (idempotencyKey && w.idempotencyKeys[idempotencyKey]) {
+        return { ok: true, alreadyProcessed: true, wallet: toWalletResponse(userId, w) };
+      }
+      if (w.goldBalance < cleanAmount) {
+        return {
+          ok: false,
+          wallet: toWalletResponse(userId, w),
+          error: `Insufficient Gold. Need ${cleanAmount} Gold, have ${w.goldBalance} Gold.`,
+        };
+      }
+      recordWalletDelta(w, 'gold', -cleanAmount, source, idempotencyKey);
+      writeLedger(ledger);
+      return { ok: true, alreadyProcessed: false, wallet: toWalletResponse(userId, w) };
+    });
+  };
+
   const grantCollectibleCard = async (
     userId: string,
     cardId: string,
@@ -1213,6 +1247,7 @@ export function createAaaEconomyCardsService(
   return {
     registerRoutes,
     creditGold,
+    spendGold,
     grantCollectibleCard,
     grantCardPack,
     getUniqueCardCountSync,

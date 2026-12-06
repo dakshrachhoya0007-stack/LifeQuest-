@@ -14,13 +14,16 @@ import {
 } from '../src/data/skillTreeData.ts';
 import {
   buildConstellationProgressSummary,
+  computeLegacySkillPointSnapshot,
   CONSTELLATION_NODES,
   evaluateConstellationNode,
   getConstellationNodeById,
+  SKILL_POINT_EXCHANGE_PACKS,
 } from '../src/data/constellationSkillTree.ts';
 import type {
   PlayerAttributeProgress,
   PlayerSkillTreeState,
+  PlayerWalletState,
   SkillActivityLedgerEntry,
   SkillActivityType,
   SkillAttributeId,
@@ -28,6 +31,27 @@ import type {
   SkillTreeAnalyticsPayload,
   SkillTreeDailyPoint,
 } from '../src/types/game.ts';
+
+export interface SkillTreeEconomyBridge {
+  getWalletSummarySync: (userId: string) => PlayerWalletState;
+  spendGold: (
+    userId: string,
+    amount: number,
+    source: string,
+    idempotencyKey?: string
+  ) => Promise<{
+    ok: boolean;
+    alreadyProcessed?: boolean;
+    wallet?: PlayerWalletState;
+    error?: string;
+  }>;
+  creditGold: (
+    userId: string,
+    amount: number,
+    source: string,
+    idempotencyKey?: string
+  ) => Promise<PlayerWalletState | null>;
+}
 
 interface StoredAttributeRecord {
   xp: number;
@@ -55,6 +79,9 @@ interface StoredUserSkillTree {
   dailyHistory?: Record<string, StoredDailyBucketRecord>;
   constellationNodeLevels?: Record<string, number>;
   constellationSpentPoints?: number;
+  legacyPreservedSkillPoints?: number;
+  legacySnapshotInitialized?: boolean;
+  purchasedSkillPoints?: number;
   pointTransactions?: SkillPointTransaction[];
 }
 
@@ -119,6 +146,9 @@ const createEmptyUserRecord = (): StoredUserSkillTree => {
     dailyHistory: {},
     constellationNodeLevels: {},
     constellationSpentPoints: 0,
+    legacyPreservedSkillPoints: 0,
+    legacySnapshotInitialized: true,
+    purchasedSkillPoints: 0,
     pointTransactions: [],
   };
 };
@@ -204,6 +234,8 @@ const buildPlayerStateResponse = (
   const constellation = buildConstellationProgressSummary({
     attributes,
     claimedMilestonesCount: record.claimedMilestoneIds.length,
+    legacyPreservedSkillPoints: record.legacyPreservedSkillPoints || 0,
+    purchasedSkillPoints: record.purchasedSkillPoints || 0,
     nodeLevels: record.constellationNodeLevels || {},
     spentSkillPoints: record.constellationSpentPoints || 0,
     recentPointTransactions: record.pointTransactions || [],
@@ -238,7 +270,11 @@ const resolveAuthenticatedUserId = async (
   return { userId: auth.userId };
 };
 
-export function registerSkillTreeRoutes(app: Express, rootDir: string) {
+export function registerSkillTreeRoutes(
+  app: Express,
+  rootDir: string,
+  economyBridge?: SkillTreeEconomyBridge
+) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_skill_tree_ledger.json');
   let queue: Promise<void> = Promise.resolve();
 
@@ -319,6 +355,59 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
         row.activitiesCount += 1;
         u.dailyHistory[bKey] = row;
       }
+    }
+
+    if (typeof u.purchasedSkillPoints !== 'number' || !Number.isFinite(u.purchasedSkillPoints)) {
+      u.purchasedSkillPoints = 0;
+    }
+
+    if (!u.legacySnapshotInitialized) {
+      const hasPriorProgression =
+        u.events.length > 0 ||
+        u.unlockedNodeIds.length > 0 ||
+        u.claimedMilestoneIds.length > 0 ||
+        Object.keys(u.constellationNodeLevels).length > 0 ||
+        (u.constellationSpentPoints || 0) > 0 ||
+        SKILL_ATTRIBUTE_IDS.some(
+          attrId =>
+            (u.attributes[attrId]?.xp || 0) > 0 ||
+            (u.attributes[attrId]?.totalActivities || 0) > 0
+        );
+
+      if (hasPriorProgression && typeof u.legacyPreservedSkillPoints !== 'number') {
+        const computedAttrs = {} as Record<SkillAttributeId, PlayerAttributeProgress>;
+        for (const attrId of SKILL_ATTRIBUTE_IDS) {
+          const raw = u.attributes[attrId] || { xp: 0, totalActivities: 0, lastActivityAt: null };
+          computedAttrs[attrId] = computeAttributeProgress(
+            attrId,
+            raw.xp,
+            raw.totalActivities,
+            0,
+            raw.lastActivityAt
+          );
+        }
+        const legacyAmount = computeLegacySkillPointSnapshot({
+          attributes: computedAttrs,
+          claimedMilestonesCount: u.claimedMilestoneIds.length,
+          spentSkillPoints: u.constellationSpentPoints || 0,
+        });
+        u.legacyPreservedSkillPoints = legacyAmount;
+        if (legacyAmount > 0) {
+          u.pointTransactions.unshift({
+            id: `sptx-legacy-${Date.now()}`,
+            idempotencyKey: `legacy-grandfather:${userId}`,
+            txType: 'legacy_grant',
+            nodeId: null,
+            delta: legacyAmount,
+            balanceAfter: Math.max(0, 3 + legacyAmount + (u.purchasedSkillPoints || 0) - (u.constellationSpentPoints || 0)),
+            description: `Preserved ${legacyAmount} legacy Skill Points from prior progression`,
+            createdAt: new Date().toISOString(),
+          });
+        }
+      } else if (typeof u.legacyPreservedSkillPoints !== 'number') {
+        u.legacyPreservedSkillPoints = 0;
+      }
+      u.legacySnapshotInitialized = true;
     }
 
     return u;
@@ -837,7 +926,9 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
             alreadyProcessed: true,
             action: existingTx.txType,
             nodeId: existingTx.nodeId,
-            newLevel: userRecord.constellationNodeLevels?.[existingTx.nodeId] || 1,
+            newLevel: existingTx.nodeId
+              ? userRecord.constellationNodeLevels?.[existingTx.nodeId] || 1
+              : 0,
             state: currentState,
           },
         };
@@ -932,4 +1023,158 @@ export function registerSkillTreeRoutes(app: Express, rootDir: string) {
 
     res.status(outcome.status).json(outcome.payload);
   });
+
+  app.get('/api/skill-points/exchange-config', async (_req: Request, res: Response) => {
+    res.json({
+      success: true,
+      currency: 'GOLD',
+      packs: SKILL_POINT_EXCHANGE_PACKS,
+    });
+  });
+
+  const handlePurchaseSkillPoints = async (req: Request, res: Response) => {
+    const auth = await resolveAuthenticatedUserId(req);
+    if (!auth.userId) {
+      res.status(auth.status || 401).json({ success: false, error: auth.error });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (
+      'price' in body ||
+      'gold' in body ||
+      'goldCost' in body ||
+      'spAmount' in body ||
+      'skillPoints' in body ||
+      'balance' in body ||
+      'points' in body ||
+      'amount' in body
+    ) {
+      res.status(400).json({
+        success: false,
+        error: 'Client-supplied pricing, balances, or SP amounts are rejected. Server determines exchange rates.',
+      });
+      return;
+    }
+
+    const packId = String(body.packId || '').trim();
+    const idempotencyKey = String(body.idempotencyKey || '').trim();
+    const timezone = typeof body.timezone === 'string' ? body.timezone : 'UTC';
+    const pack = SKILL_POINT_EXCHANGE_PACKS.find(p => p.id === packId);
+
+    if (!pack) {
+      res.status(404).json({ success: false, error: 'Skill Point Exchange bundle not found.' });
+      return;
+    }
+
+    if (idempotencyKey.length < 4) {
+      res.status(400).json({ success: false, error: 'A valid idempotencyKey is required.' });
+      return;
+    }
+
+    if (!economyBridge) {
+      res.status(503).json({ success: false, error: 'Gold wallet service unavailable.' });
+      return;
+    }
+
+    const todayBucket = getTodayBucket(timezone);
+
+    const outcome = await withLock(async () => {
+      const ledger = readLedger();
+      const userRecord = ensureUserRecord(ledger, auth.userId!);
+      const txs = userRecord.pointTransactions || (userRecord.pointTransactions = []);
+      const existingTx = txs.find(t => t.idempotencyKey === idempotencyKey);
+      if (existingTx) {
+        const wallet = economyBridge.getWalletSummarySync(auth.userId!);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            alreadyProcessed: true,
+            spGranted: Math.max(0, existingTx.delta),
+            goldSpent: existingTx.goldSpent || pack.goldCost,
+            pack,
+            goldBalance: wallet.goldBalance,
+            wallet,
+            state: buildPlayerStateResponse(userRecord, todayBucket),
+          },
+        };
+      }
+
+      const spendRes = await economyBridge.spendGold(
+        auth.userId!,
+        pack.goldCost,
+        `Skill Point Exchange: ${pack.label} (+${pack.spAmount} SP)`,
+        `sp_exchange:${auth.userId}:${idempotencyKey}`
+      );
+      if (!spendRes.ok) {
+        return {
+          status: 400,
+          payload: {
+            success: false,
+            error: spendRes.error || 'Insufficient Gold for Skill Point Exchange.',
+            wallet: spendRes.wallet,
+          },
+        };
+      }
+
+      try {
+        userRecord.purchasedSkillPoints = (userRecord.purchasedSkillPoints || 0) + pack.spAmount;
+        const nextState = buildPlayerStateResponse(userRecord, todayBucket);
+        const newAvail = nextState.constellation?.availableSkillPoints ?? pack.spAmount;
+
+        const tx: SkillPointTransaction = {
+          id: `sptx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          idempotencyKey,
+          txType: 'purchase',
+          nodeId: null,
+          delta: pack.spAmount,
+          balanceAfter: newAvail,
+          goldSpent: pack.goldCost,
+          description: `Exchanged ${pack.goldCost} Gold for +${pack.spAmount} Skill Points (${pack.label})`,
+          createdAt: new Date().toISOString(),
+        };
+        txs.unshift(tx);
+        if (txs.length > 200) {
+          userRecord.pointTransactions = txs.slice(0, 200);
+        }
+
+        writeLedger(ledger);
+        const refreshed = buildPlayerStateResponse(userRecord, todayBucket);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            alreadyProcessed: false,
+            spGranted: pack.spAmount,
+            goldSpent: pack.goldCost,
+            pack,
+            goldBalance: spendRes.wallet?.goldBalance ?? 0,
+            wallet: spendRes.wallet,
+            state: refreshed,
+          },
+        };
+      } catch (err: any) {
+        // Automatic Gold refund rollback if SP write fails
+        await economyBridge.creditGold(
+          auth.userId!,
+          pack.goldCost,
+          `Skill Point Exchange Rollback (${pack.label})`,
+          `sp_rollback:${auth.userId}:${idempotencyKey}`
+        );
+        return {
+          status: 500,
+          payload: {
+            success: false,
+            error: err?.message || 'Skill Point grant failed; Gold has been refunded.',
+          },
+        };
+      }
+    });
+
+    res.status(outcome.status).json(outcome.payload);
+  };
+
+  app.post('/api/skill-tree/purchase-points', handlePurchaseSkillPoints);
+  app.post('/api/economy/purchase-skill-points', handlePurchaseSkillPoints);
 }

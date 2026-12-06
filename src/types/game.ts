@@ -665,6 +665,7 @@ export interface LeaderboardEntry {
   lastActiveAt?: string | null;
   identityHidden?: boolean;
   levelHidden?: boolean;
+  appearance?: CharacterAppearance | null;
 }
 
 export type RelationshipStatus =
@@ -1453,12 +1454,37 @@ export interface ConstellationConnection {
 export interface SkillPointTransaction {
   id: string;
   idempotencyKey: string;
-  txType: 'unlock' | 'upgrade';
-  nodeId: string;
+  txType: 'unlock' | 'upgrade' | 'purchase' | 'legacy_grant';
+  nodeId: string | null;
   delta: number;
   balanceAfter: number;
+  goldSpent?: number;
   description: string;
   createdAt: string;
+}
+
+export interface SkillPointExchangePack {
+  id: string;
+  label: string;
+  spAmount: number;
+  goldCost: number;
+  bonusTag?: string | null;
+}
+
+export interface SkillPointExchangeConfig {
+  currency: 'GOLD';
+  packs: SkillPointExchangePack[];
+}
+
+export interface SkillPointPurchaseResult {
+  success: boolean;
+  alreadyProcessed?: boolean;
+  spGranted?: number;
+  goldSpent?: number;
+  pack?: SkillPointExchangePack;
+  state?: PlayerSkillTreeState;
+  goldBalance?: number;
+  error?: string;
 }
 
 export interface ConstellationBranchProgress {
@@ -1487,6 +1513,8 @@ export interface ConstellationProgressSummary {
     activityMastery: number;
     milestonesAndQuests: number;
     milestones: number;
+    legacyEarned?: number;
+    purchasedWithGold?: number;
   };
   nodeLevels: Record<string, number>;
   branchProgress: Record<ConstellationBranchId, ConstellationBranchProgress>;
@@ -2459,9 +2487,18 @@ export type FeedPostCategory =
   | 'achievement'
   | 'competition'
   | 'milestone'
-  | 'level_up';
+  | 'level_up'
+  | 'community_post';
 
-export type FeedFilter = 'all' | 'friends' | 'achievements' | 'workouts' | 'competitions';
+export type FeedFilter =
+  | 'all'
+  | 'latest'
+  | 'popular'
+  | 'announcements'
+  | 'friends'
+  | 'achievements'
+  | 'workouts'
+  | 'competitions';
 export type FeedCommentPermission = 'everyone' | 'friends' | 'nobody';
 export type FeedReactionKey = 'like' | '🔥' | '⚔️' | '🏆' | '💪';
 
@@ -2484,10 +2521,16 @@ export interface FeedPost {
   eventKey: string;
   title: string;
   summary: string;
+  imageUrl?: string | null;
   highlightValue?: string | null;
   privacyScope: 'everyone' | 'friends' | 'nobody';
   commentPermission: FeedCommentPermission;
   canComment: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  editedAt?: string | null;
+  isHidden?: boolean;
+  hiddenReason?: string | null;
   verified: boolean;
   reactions: Record<FeedReactionKey, number>;
   myReactions: FeedReactionKey[];
@@ -4094,6 +4137,166 @@ export interface SuperadminSystemHealthPayload {
   }>;
 }
 
+export type AnnouncementCategory =
+  | 'Official News'
+  | 'Game Updates'
+  | 'Events'
+  | 'Maintenance'
+  | 'Important Notices'
+  | 'Emergency Announcements';
 
+export type AnnouncementPriority = 'normal' | 'high' | 'critical' | 'emergency';
+export type AnnouncementStatus = 'draft' | 'scheduled' | 'published' | 'archived' | 'expired';
 
+export interface OfficialAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  priority: AnnouncementPriority;
+  status: AnnouncementStatus;
+  isPinned: boolean;
+  notifyPlayers: boolean;
+  scheduledAt?: string | null;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommunityReportRecord {
+  id: string;
+  postId: string;
+  reporterId: string;
+  reporterUsername?: string;
+  reason: string;
+  details?: string | null;
+  status: 'pending' | 'dismissed' | 'resolved_hidden' | 'resolved_deleted';
+  resolutionNote?: string | null;
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
+  postTitle?: string | null;
+  postSummary?: string | null;
+  postAuthorId?: string | null;
+  postAuthorUsername?: string | null;
+  postCategory?: string | null;
+  postIsHidden?: boolean;
+}
+
+export interface SuperadminCommunityOverviewPayload {
+  totalPosts: number;
+  hiddenPosts: number;
+  activeAnnouncements: number;
+  pendingReports: number;
+}
+
+export type PremiumPriceGuaranteeMode = 'indicative' | 'launch_locked';
+export type PremiumCountryDetectionMethod = 'geo_header' | 'locale_timezone' | 'manual';
+export type PremiumPreRegistrationStatus = 'registered' | 'cancelled' | 'converted_to_paid';
+export type PremiumPlanInterval = 'monthly' | 'yearly' | 'lifetime';
+
+export interface PremiumRegionalPricingConfig {
+  id?: string;
+  countryCode: string;
+  countryName: string;
+  regionGroup: string;
+  currencyCode: string;
+  currencySymbol: string;
+  minorUnitMultiplier: number;
+  monthlyAmountMinor: number;
+  yearlyAmountMinor?: number | null;
+  lifetimeAmountMinor?: number | null;
+  isAvailable: boolean;
+  isActive: boolean;
+  priceGuaranteeMode: PremiumPriceGuaranteeMode;
+  configVersion: number;
+  updatedAt?: string;
+}
+
+export interface PremiumCampaignMilestone {
+  id: string;
+  campaignKey: string;
+  targetCount: number;
+  title: string;
+  rewardSummary: string;
+  isActive?: boolean;
+  achieved: boolean;
+  sortOrder: number;
+}
+
+export interface PremiumPreRegistrationRecord {
+  id: string;
+  userId: string;
+  campaignKey: string;
+  countryCode: string;
+  countryName: string;
+  displayCurrency: string;
+  displayedAmountMinor: number;
+  minorUnitMultiplier: number;
+  pricingConfigVersion: number;
+  priceGuaranteeMode: PremiumPriceGuaranteeMode;
+  detectionMethod: PremiumCountryDetectionMethod;
+  status: PremiumPreRegistrationStatus;
+  termsAccepted: boolean;
+  termsAcceptedAt: string;
+  registeredAt: string;
+  cancelledAt?: string | null;
+  notificationSentAt?: string | null;
+}
+
+export interface PremiumPublicCampaignSummary {
+  campaignKey: string;
+  totalRegistered: number;
+  selectedPricing: PremiumRegionalPricingConfig;
+  supportedPricing: PremiumRegionalPricingConfig[];
+  milestones: PremiumCampaignMilestone[];
+  detectedCountryCode: string;
+  detectionMethod: PremiumCountryDetectionMethod;
+  paymentProvider: 'razorpay';
+  paymentsLaunched: boolean;
+  checkedAt: string;
+}
+
+export interface SuperadminPremiumRegistrationRow {
+  id: string;
+  userId: string;
+  username?: string | null;
+  email?: string | null;
+  countryCode: string;
+  countryName: string;
+  displayCurrency: string;
+  displayedAmountMinor: number;
+  minorUnitMultiplier: number;
+  pricingConfigVersion: number;
+  priceGuaranteeMode: PremiumPriceGuaranteeMode;
+  detectionMethod: PremiumCountryDetectionMethod;
+  status: PremiumPreRegistrationStatus;
+  registeredAt: string;
+  cancelledAt?: string | null;
+  notificationSentAt?: string | null;
+}
+
+export interface SuperadminPremiumAnalyticsPayload {
+  campaignKey: string;
+  metrics: {
+    totalActive: number;
+    registeredToday: number;
+    registeredThisWeek: number;
+    cancelledCount: number;
+    convertedCount: number;
+  };
+  byCountry: Array<{ countryCode: string; countryName: string; count: number }>;
+  byCurrency: Array<{ currencyCode: string; count: number }>;
+  dailyGrowth: Array<{
+    day: string;
+    newRegistrations: number;
+    cumulativeRegistrations: number;
+  }>;
+  latestRegistrations: SuperadminPremiumRegistrationRow[];
+  pricingConfigs: PremiumRegionalPricingConfig[];
+  milestones: PremiumCampaignMilestone[];
+  paymentsLaunched?: boolean;
+}
 

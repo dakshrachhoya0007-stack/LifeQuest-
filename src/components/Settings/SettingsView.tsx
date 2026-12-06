@@ -53,7 +53,9 @@ import {
   Radio,
   Sparkles,
   LifeBuoy,
+  Crown,
 } from 'lucide-react';
+import { formatCurrencyFromMinor } from '../../data/premiumPricingData';
 
 export const SettingsView: React.FC = () => {
   const {
@@ -81,6 +83,9 @@ export const SettingsView: React.FC = () => {
     updatePresencePreferences,
     previewPublicProfileAs,
     setActiveTab,
+    myPremiumPreReg,
+    premiumCampaign,
+    requestPreRegisterFlow,
   } = useGame();
   const boundHero = getHeroById(selectedHeroId);
 
@@ -993,6 +998,60 @@ export const SettingsView: React.FC = () => {
                 <RefreshCw className={`w-3.5 h-3.5 text-[#38D9F5] ${manualSyncing ? 'animate-spin' : ''}`} />
                 {manualSyncing ? 'Syncing...' : 'Sync Progress'}
               </button>
+            </div>
+          </div>
+
+          {/* LIFEQUEST Premium Pre-Registration Status */}
+          <div className="lq-card rounded-2xl p-6 space-y-3 border border-[#F59E0B]/40">
+            <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+              <Crown className="w-4 h-4 text-[#FBBF24]" />
+              LIFEQUEST PREMIUM PRE-REGISTRATION
+            </h3>
+            {myPremiumPreReg &&
+            (myPremiumPreReg.status === 'registered' ||
+              myPremiumPreReg.status === 'converted_to_paid') ? (
+              <p className="text-xs text-[#94A8C7] leading-relaxed tabular-nums">
+                Status: <strong className="text-[#10B981]">Pre-Registered</strong> ·{' '}
+                {myPremiumPreReg.countryName} (
+                {formatCurrencyFromMinor({
+                  amountMinor: myPremiumPreReg.displayedAmountMinor,
+                  currencyCode: myPremiumPreReg.displayCurrency,
+                  minorUnitMultiplier: myPremiumPreReg.minorUnitMultiplier,
+                })}
+                /month ·{' '}
+                {myPremiumPreReg.priceGuaranteeMode === 'launch_locked'
+                  ? 'launch-locked'
+                  : 'indicative'}
+                ) · Saved {new Date(myPremiumPreReg.registeredAt).toLocaleDateString()}.
+              </p>
+            ) : (
+              <p className="text-xs text-[#94A8C7] leading-relaxed">
+                Free launch pre-registration is open ({(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} players reserved). No Gold or payment is charged before launch.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('premium')}
+                className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Manage in Premium Hub
+              </button>
+              {!(
+                myPremiumPreReg &&
+                (myPremiumPreReg.status === 'registered' ||
+                  myPremiumPreReg.status === 'converted_to_paid')
+              ) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
+                  }
+                  className="rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#061225] cursor-pointer"
+                >
+                  Pre-Register Free
+                </button>
+              )}
             </div>
           </div>
 

@@ -5,6 +5,7 @@ import { FitnessCommandCenter } from './FitnessCommandCenter';
 import { PLAYER_TITLES_CATALOG } from '../../data/polish2Data';
 import { Award, Flame, Landmark, ArrowUpRight } from 'lucide-react';
 import { RpgScrollReveal } from '../Motion/RpgMotionPrimitives';
+import { PremiumCounterBanner } from '../Premium/PremiumCounterBanner';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -21,6 +22,12 @@ export const DashboardView: React.FC = () => {
     achievements,
     museumData,
     fitnessSessions,
+    premiumCampaign,
+    premiumLoading,
+    myPremiumPreReg,
+    setPremiumCountryCode,
+    refreshPremiumCampaign,
+    requestPreRegisterFlow,
   } = useGame();
 
   const equippedIdentityTitle = identityState?.equippedTitleId
@@ -135,6 +142,22 @@ export const DashboardView: React.FC = () => {
             </div>
           </button>
         </section>
+      </RpgScrollReveal>
+
+      {/* 4. GLOBAL PREMIUM PRE-REGISTRATION CAMPAIGN */}
+      <RpgScrollReveal delay={0.08}>
+        <PremiumCounterBanner
+          compact
+          campaign={premiumCampaign}
+          myRegistration={myPremiumPreReg}
+          loading={premiumLoading}
+          onSelectCountry={code => void setPremiumCountryCode(code)}
+          onPreRegisterClick={() =>
+            requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
+          }
+          onViewDetailsClick={() => setActiveTab('premium')}
+          onRefreshClick={() => void refreshPremiumCampaign()}
+        />
       </RpgScrollReveal>
     </div>
   );

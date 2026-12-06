@@ -10,7 +10,8 @@ export type FeatureThemeId =
   | 'events'
   | 'mentor'
   | 'museum'
-  | 'character';
+  | 'character'
+  | 'premium';
 
 export interface FeatureTheme {
   id: FeatureThemeId;
@@ -193,6 +194,18 @@ export const FEATURE_THEMES: Record<FeatureThemeId, FeatureTheme> = {
     secondaryTextHex: '#94A8C7',
     contrastTextHex: '#F2F7FF',
   },
+  premium: {
+    id: 'premium',
+    name: 'LIFEQUEST Premium',
+    paletteLabel: 'Royal Purple + Imperial Gold',
+    primaryHex: '#7C3AED',
+    primaryRgb: '124, 58, 237',
+    secondaryHex: '#F59E0B',
+    secondaryRgb: '245, 158, 11',
+    accentTextHex: '#C084FC',
+    secondaryTextHex: '#FBBF24',
+    contrastTextHex: '#061225',
+  },
 };
 
 export interface FeatureRoutingContext {
@@ -263,6 +276,9 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
     activeTab === 'trophies'
   ) {
     return 'character';
+  }
+  if (activeTab === 'premium') {
+    return 'premium';
   }
   return 'dashboard';
 }

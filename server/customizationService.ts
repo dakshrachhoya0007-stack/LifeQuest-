@@ -3,6 +3,7 @@ import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
 import { COSMETICS_CATALOG, COSMETIC_MILESTONES } from '../src/data/expansionData.ts';
+import { buildBattlePassTiers } from '../src/data/polish2Data.ts';
 import type {
   CharacterAppearance,
   CosmeticSlot,
@@ -161,6 +162,39 @@ export function createCustomizationService(
       }
     }
 
+    const battlePassTierIdsByNumber = new Map<number, { freeCosmeticId?: string; eliteCosmeticId?: string }>();
+    for (const ms of buildBattlePassTiers(1)) {
+      const freeCosmeticId =
+        ms.rewardRefId && COSMETICS_CATALOG.some(c => c.id === ms.rewardRefId)
+          ? ms.rewardRefId
+          : undefined;
+      const eliteCosmeticId =
+        ms.eliteCosmeticId && COSMETICS_CATALOG.some(c => c.id === ms.eliteCosmeticId)
+          ? ms.eliteCosmeticId
+          : undefined;
+      battlePassTierIdsByNumber.set(ms.tier, { freeCosmeticId, eliteCosmeticId });
+    }
+
+    const battlePassClaimedCosmetics = new Set<string>();
+    if (seasonLedger?.playerProgress) {
+      for (const p of Object.values(seasonLedger.playerProgress) as any[]) {
+        if (p?.userId !== userId) continue;
+        const claimed = Array.isArray(p.claimedIds) ? p.claimedIds : [];
+        for (const claimKey of claimed) {
+          const match = /^((milestone|elite)):s\d+_tier_(\d+)$/.exec(String(claimKey));
+          if (!match) continue;
+          const track = match[1];
+          const tierNum = Number(match[3]);
+          const mapped = battlePassTierIdsByNumber.get(tierNum);
+          if (track === 'milestone' && mapped?.freeCosmeticId) {
+            battlePassClaimedCosmetics.add(mapped.freeCosmeticId);
+          } else if (track === 'elite' && mapped?.eliteCosmeticId) {
+            battlePassClaimedCosmetics.add(mapped.eliteCosmeticId);
+          }
+        }
+      }
+    }
+
     const territoryWonCosmetics: string[] = Array.isArray(
       territoryLedger?.userCosmeticsEarned?.[userId]
     )
@@ -178,6 +212,9 @@ export function createCustomizationService(
       if (rule.type === 'starter') {
         qualifies = true;
         sourceRef = 'starter';
+      } else if (battlePassClaimedCosmetics.has(item.id)) {
+        qualifies = true;
+        sourceRef = 'season_battle_pass';
       } else if (rule.type === 'level' && level >= rule.threshold) {
         qualifies = true;
         sourceRef = `level:${rule.threshold}`;
@@ -759,6 +796,26 @@ export function createCustomizationService(
         activeLoadout: u?.loadouts?.find(l => l.id === u.activeLoadoutId) || null,
         unlockedCount: u?.unlockedIds?.length || 6,
       });
+    });
+
+    app.post('/api/cosmetics/public-batch', (req: Request, res: Response) => {
+      const rawIds = Array.isArray(req.body?.userIds) ? req.body.userIds : [];
+      const userIds = Array.from(
+        new Set<string>(rawIds.map((x: unknown) => String(x || '').trim()).filter(Boolean))
+      ).slice(0, 100);
+      const ledger = readLedger();
+      const socialLedger = safeReadJson(path.join(rootDir, '.lifequest_social_privacy_state.json'));
+      const profiles = socialLedger?.profiles || {};
+      const appearancesByUserId: Record<string, CharacterAppearance | null> = {};
+      for (const uid of userIds) {
+        const privacy = profiles[uid]?.privacySettings;
+        if (privacy?.usernameAvatar === 'nobody') {
+          appearancesByUserId[uid] = null;
+          continue;
+        }
+        appearancesByUserId[uid] = ledger.users[uid]?.appearance || null;
+      }
+      res.json({ success: true, appearancesByUserId });
     });
   };
 

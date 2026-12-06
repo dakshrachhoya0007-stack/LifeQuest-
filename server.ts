@@ -35,6 +35,7 @@ import { createWorkoutService } from './server/workoutService.ts';
 import { createFeedbackService } from './server/feedbackService.ts';
 import { createFitnessIntelligenceService } from './server/fitnessIntelligenceService.ts';
 import { createSuperadminService } from './server/superadminService.ts';
+import { createPremiumPreregService } from './server/premiumPreregService.ts';
 import {
   createAetherVisionProofRegistry,
   registerAetherVisionProofRoutes,
@@ -1520,8 +1521,7 @@ async function startServer() {
     res.status(result.status).json(result.payload);
   });
 
-  // 6. Real-Life Skill Tree Server-Authoritative Ledger Routes
-  registerSkillTreeRoutes(app, __dirname);
+  // 6. Notification & Core Economy/Ecosystem Services
 
   const notificationService = createNotificationService(__dirname);
 
@@ -1900,8 +1900,54 @@ async function startServer() {
     },
   });
 
-  const superadminService = createSuperadminService();
+  // Register Real-Life Skill Tree + Gold-backed Skill Point Exchange Routes
+  registerSkillTreeRoutes(app, __dirname, {
+    getWalletSummarySync: userId => aaaEconomyCardsService.getWalletSummarySync(userId),
+    spendGold: (userId, amount, source, key) =>
+      aaaEconomyCardsService.spendGold(userId, amount, source, key),
+    creditGold: (userId, amount, source, key) =>
+      aaaEconomyCardsService.creditGold(userId, amount, source, key),
+  });
 
+  const superadminService = createSuperadminService({
+    rootDir: __dirname,
+    feedService: activityFeedService,
+    notifyAllPlayers: async ({ eventKey, title, body, actionTab }) => {
+      for (const uid of presenceHelper.getKnownUserIds()) {
+        await notificationService.emitNotification({
+          userId: uid,
+          category: 'game_world',
+          preferenceKey: 'community',
+          eventKey,
+          type: 'official_announcement',
+          title,
+          body,
+          actionTab: actionTab || 'activity-feed',
+        });
+      }
+    },
+  });
+
+  const premiumPreregService = createPremiumPreregService({
+    rootDir: __dirname,
+    broadcastPublicCount: payload => {
+      presenceHelper.broadcastDomainEvent('premium_prereg:count_updated', payload);
+    },
+    onNotifyUser: async ({ userId, eventKey, title, body, actionTab, payload }) => {
+      return await notificationService.emitNotification({
+        userId,
+        category: 'player_progression',
+        preferenceKey: 'seasonal',
+        eventKey,
+        type: 'premium_prereg_update',
+        title,
+        body,
+        actionTab: actionTab || 'premium',
+        payload,
+        bypassPreferences: true,
+      });
+    },
+  });
   weeklyBossService.registerRoutes(app);
   rivalService.registerRoutes(app);
   communityEventsService.registerRoutes(app);
@@ -1927,6 +1973,7 @@ async function startServer() {
   feedbackService.registerRoutes(app);
   fitnessIntelligenceService.registerRoutes(app);
   superadminService.registerRoutes(app);
+  premiumPreregService.registerRoutes(app);
 
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,

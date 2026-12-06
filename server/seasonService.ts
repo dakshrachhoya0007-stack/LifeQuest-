@@ -803,10 +803,21 @@ export function createSeasonService(
         });
         p.updatedAt = new Date().toISOString();
         writeLedger(ledger);
+        const cosmeticPrefixMatch = (id?: string) =>
+          Boolean(
+            id &&
+              (id.startsWith('hair_') ||
+                id.startsWith('frame_') ||
+                id.startsWith('banner_') ||
+                id.startsWith('outfit_') ||
+                id.startsWith('aura_') ||
+                id.startsWith('color_'))
+          );
+
         return {
           status: 200,
           grants: {
-            cosmeticId: ms.rewardRefId?.startsWith('hair_') || ms.rewardRefId?.startsWith('frame_') || ms.rewardRefId?.startsWith('banner_') || ms.rewardRefId?.startsWith('outfit_') || ms.rewardRefId?.startsWith('aura_') ? ms.rewardRefId : undefined,
+            cosmeticId: cosmeticPrefixMatch(ms.rewardRefId) ? ms.rewardRefId : undefined,
             cardId: ms.rewardCardId,
             titleId: ms.rewardTitleId,
             gold: ms.rewardGold,
@@ -834,6 +845,7 @@ export function createSeasonService(
             cosmeticId: g.cosmeticId,
             sourceRef: `season_${track}:${milestoneId}`,
           });
+          (result.payload as any).unlockedCosmeticId = g.cosmeticId;
         }
         if (g.cardId && opts?.onGrantCard) {
           await opts.onGrantCard(auth.userId!, g.cardId, keyBase);
