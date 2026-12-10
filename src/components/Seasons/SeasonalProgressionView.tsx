@@ -8,7 +8,6 @@ import {
   RpgModalWrapper,
   RpgScrollReveal,
 } from '../Motion/RpgMotionPrimitives';
-import { formatCurrencyFromMinor } from '../../data/premiumPricingData';
 import {
   Award,
   Calendar,
@@ -18,7 +17,6 @@ import {
   Clock,
   Coins,
   Copy,
-  CreditCard,
   Crown,
   Eye,
   Flame,
@@ -105,8 +103,6 @@ export const SeasonalProgressionView: React.FC = () => {
     claimSeasonChallenge,
     claimSeasonMilestone,
     unlockSeasonElite,
-    initSeasonPremiumCheckout,
-    confirmSeasonPremiumCheckout,
     seasonalRecap,
     refreshSeasonalRecap,
     openPublicProfile,
@@ -121,20 +117,6 @@ export const SeasonalProgressionView: React.FC = () => {
   const [selectedTier, setSelectedTier] = useState<number>(1);
   const [showElitePreview, setShowElitePreview] = useState(false);
   const [showPremiumUnlockModal, setShowPremiumUnlockModal] = useState(false);
-  const [checkoutOrder, setCheckoutOrder] = useState<{
-    orderId: string;
-    amountInr: number;
-    currency: 'INR';
-    seasonId: string;
-    seasonName: string;
-    createdAt: string;
-  } | null>(null);
-  const [checkoutReceipt, setCheckoutReceipt] = useState<{
-    orderId: string;
-    amountInr: number;
-    currency: string;
-    paidAt: string;
-  } | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -189,36 +171,6 @@ export const SeasonalProgressionView: React.FC = () => {
       showFeedback('success', 'Premium Battle Pass unlocked free at Level 35!');
     } else {
       setCheckoutError(res.error || 'Reach Normal Battle Pass Level 35 to unlock free.');
-    }
-    setBusyId(null);
-  };
-
-  const handleStartInrCheckout = async () => {
-    setCheckoutError(null);
-    setBusyId('init-inr-checkout');
-    const res = await initSeasonPremiumCheckout();
-    if (res.success && res.alreadyUnlocked) {
-      setShowPremiumUnlockModal(false);
-      showFeedback('success', 'Premium Battle Pass is already unlocked on your account.');
-    } else if (res.success && res.order) {
-      setCheckoutOrder(res.order);
-    } else {
-      setCheckoutError(res.error || 'Could not initialize ₹250 checkout.');
-    }
-    setBusyId(null);
-  };
-
-  const handleConfirmInrCheckout = async () => {
-    if (!checkoutOrder) return;
-    setCheckoutError(null);
-    setBusyId('confirm-inr-checkout');
-    const res = await confirmSeasonPremiumCheckout(checkoutOrder.orderId, `UPI-${checkoutOrder.orderId.slice(-6)}`);
-    if (res.success) {
-      setCheckoutReceipt(res.receipt || null);
-      setCheckoutOrder(null);
-      showFeedback('success', '₹250 payment verified — Premium Battle Pass unlocked!');
-    } else {
-      setCheckoutError(res.error || 'Payment verification failed.');
     }
     setBusyId(null);
   };
@@ -529,25 +481,24 @@ export const SeasonalProgressionView: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setCheckoutError(null);
-                  setCheckoutReceipt(null);
                   setShowPremiumUnlockModal(true);
                 }}
                 className="lq-btn lq-btn-gold px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-black tracking-wider whitespace-nowrap cursor-pointer"
               >
-                Unlock Premium Pass (Lv.35 Free or ₹250)
+                Unlock Premium Track (Lv.35 Free)
               </button>
             )}
           </div>
         </div>
       </FeatureBanner>
 
-      {/* Global LIFEQUEST Premium Membership Pre-Registration Callout */}
+      {/* Single LIFEQUEST — Founding Member ₹99 Pre-Registration Callout */}
       <div className="rounded-2xl border border-[#F59E0B]/35 bg-gradient-to-r from-[#130D2E] via-[#0A1733] to-[#061225] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-['Cinzel'] font-bold uppercase tracking-wider">
             <span className="text-[#FBBF24] flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
-              Global LIFEQUEST Premium Pre-Registration
+              LIFEQUEST — Founding Member (₹99)
             </span>
             <span className="text-[#647A9E]">·</span>
             <span className="text-[#C084FC] tabular-nums">
@@ -555,16 +506,7 @@ export const SeasonalProgressionView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-[#94A8C7]">
-            Seasonal Battle Pass unlocks remain active today. Reserve your Global Premium membership free (
-            {premiumCampaign?.selectedPricing
-              ? `${formatCurrencyFromMinor({
-                  amountMinor: premiumCampaign.selectedPricing.monthlyAmountMinor,
-                  currencyCode: premiumCampaign.selectedPricing.currencyCode,
-                  currencySymbol: premiumCampaign.selectedPricing.currencySymbol,
-                  minorUnitMultiplier: premiumCampaign.selectedPricing.minorUnitMultiplier,
-                })}/month`
-              : '₹150/month India base'}
-            ) for upcoming launch benefits.
+            Seasonal Battle Pass tracks remain free through Level 35 progression. Reserve your Founding Member status (₹99, ₹0 charged today) for early access and profile recognition.
           </p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
@@ -1298,7 +1240,7 @@ export const SeasonalProgressionView: React.FC = () => {
         </div>
       </RpgModalWrapper>
 
-      {/* Dual-Path Premium Battle Pass Unlock Modal (Level 35 Free OR ₹250 Instant) */}
+      {/* Level 35 Free Premium Battle Pass Unlock Modal */}
       <RpgModalWrapper
         isOpen={showPremiumUnlockModal}
         onClose={() => setShowPremiumUnlockModal(false)}
@@ -1322,119 +1264,45 @@ export const SeasonalProgressionView: React.FC = () => {
             </button>
           </div>
 
-          {checkoutReceipt ? (
-            <div className="rounded-xl bg-[#10B981]/10 border border-[#10B981]/45 p-4 space-y-2 text-xs">
-              <div className="flex items-center gap-2 font-bold text-[#34D399]">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Premium Battle Pass Unlocked</span>
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#38D9F5] font-bold">
+                  Earned Through Gameplay
+                </span>
+                <span className="text-xs font-mono text-[#F2F7FF] tabular-nums">
+                  Tier {playerProgress.currentTier} / 35
+                </span>
               </div>
-              <p className="text-[#94A8C7]">
-                Order <span className="font-mono text-[#F2F7FF]">{checkoutReceipt.orderId}</span> confirmed for ₹
-                {checkoutReceipt.amountInr}. All Premium Pass track rewards unlocked up to your current tier are now claimable.
+              <p className="text-xs text-[#94A8C7]">
+                Reach <strong className="text-[#F2F7FF]">Normal Battle Pass Level 35</strong> through verified workouts, quests, and dungeon runs to unlock the Elite Cosmetic Track free.
               </p>
+              <AnimatedProgressBar
+                percentage={Math.min(100, Math.round((playerProgress.currentTier / 35) * 100))}
+                className="w-full h-2 rounded-full bg-[#0A1930] border border-[#1E3A63] overflow-hidden"
+                barClassName="bg-gradient-to-r from-[#1677FF] to-[#00D9FF]"
+                shimmer={false}
+              />
               <button
                 type="button"
-                onClick={() => setShowPremiumUnlockModal(false)}
-                className="lq-btn lq-btn-primary w-full py-2 text-xs font-bold mt-2 cursor-pointer"
+                disabled={playerProgress.currentTier < 35 || busyId === 'unlock-elite'}
+                onClick={() => void handleUnlockEliteFree()}
+                className="lq-btn lq-btn-primary w-full py-2.5 text-xs font-bold disabled:opacity-45 cursor-pointer"
               >
-                Return to Battle Pass
+                {busyId === 'unlock-elite'
+                  ? 'Unlocking Free...'
+                  : playerProgress.currentTier >= 35
+                  ? 'Unlock Free (Level 35 Reached)'
+                  : `${35 - playerProgress.currentTier} Tiers Remaining for Free Unlock`}
               </button>
             </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Path 1: Free Unlock at Level 35 */}
-              <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#38D9F5] font-bold">
-                    Path 1 · Earn Free
-                  </span>
-                  <span className="text-xs font-mono text-[#F2F7FF] tabular-nums">
-                    Tier {playerProgress.currentTier} / 35
-                  </span>
-                </div>
-                <p className="text-xs text-[#94A8C7]">
-                  Reach <strong className="text-[#F2F7FF]">Normal Battle Pass Level 35</strong> through verified workouts, quests, and dungeon runs to unlock Premium Track free.
-                </p>
-                <AnimatedProgressBar
-                  percentage={Math.min(100, Math.round((playerProgress.currentTier / 35) * 100))}
-                  className="w-full h-2 rounded-full bg-[#0A1930] border border-[#1E3A63] overflow-hidden"
-                  barClassName="bg-gradient-to-r from-[#1677FF] to-[#00D9FF]"
-                  shimmer={false}
-                />
-                <button
-                  type="button"
-                  disabled={playerProgress.currentTier < 35 || busyId === 'unlock-elite'}
-                  onClick={() => void handleUnlockEliteFree()}
-                  className="lq-btn lq-btn-primary w-full py-2.5 text-xs font-bold disabled:opacity-45 cursor-pointer"
-                >
-                  {busyId === 'unlock-elite'
-                    ? 'Unlocking Free...'
-                    : playerProgress.currentTier >= 35
-                    ? 'Unlock Free (Level 35 Reached)'
-                    : `${35 - playerProgress.currentTier} Tiers Remaining for Free Unlock`}
-                </button>
+
+            {checkoutError && (
+              <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 p-3 text-xs text-[#FB7185]">
+                {checkoutError}
               </div>
-
-              {/* Path 2: Instant Purchase for ₹250 */}
-              <div className="rounded-xl bg-[#102440]/85 border border-[#F59E0B]/50 p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#FBBF24] font-bold flex items-center gap-1.5">
-                    <CreditCard className="w-3.5 h-3.5" />
-                    Path 2 · Instant Access
-                  </span>
-                  <span className="font-mono font-black text-base text-[#FBBF24]">₹250</span>
-                </div>
-                <p className="text-xs text-[#94A8C7]">
-                  Unlock the Premium Track immediately for <strong className="text-[#F2F7FF]">₹250</strong> for {season.name}. Includes retroactive claims for all tiers already earned.
-                </p>
-
-                {checkoutOrder ? (
-                  <div className="rounded-xl bg-[#061225] border border-[#F59E0B]/40 p-3 space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#94A8C7]">Order ID</span>
-                      <span className="font-mono text-[#F2F7FF]">{checkoutOrder.orderId}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#94A8C7]">Amount Due</span>
-                      <span className="font-mono font-bold text-[#FBBF24]">₹{checkoutOrder.amountInr} INR</span>
-                    </div>
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setCheckoutOrder(null)}
-                        className="lq-btn lq-btn-secondary flex-1 py-2 text-xs cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === 'confirm-inr-checkout'}
-                        onClick={() => void handleConfirmInrCheckout()}
-                        className="lq-btn lq-btn-gold flex-1 py-2 text-xs font-bold cursor-pointer"
-                      >
-                        {busyId === 'confirm-inr-checkout' ? 'Verifying...' : 'Pay ₹250 & Unlock'}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busyId === 'init-inr-checkout'}
-                    onClick={() => void handleStartInrCheckout()}
-                    className="lq-btn lq-btn-gold w-full py-2.5 text-xs font-['Cinzel'] font-black tracking-wider cursor-pointer"
-                  >
-                    {busyId === 'init-inr-checkout' ? 'Creating Order...' : 'Instant Unlock · ₹250'}
-                  </button>
-                )}
-              </div>
-
-              {checkoutError && (
-                <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 p-3 text-xs text-[#FB7185]">
-                  {checkoutError}
-                </div>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </RpgModalWrapper>
     </div>

@@ -1,4 +1,6 @@
 import type {
+  CommunityTesterHubSummary,
+  CommunityTesterProgressEntry,
   FeedbackAdminNotificationItem,
   FeedbackAdminStats,
   FeedbackCategory,
@@ -10,6 +12,7 @@ import type {
   FeedbackReportStatus,
   FeedbackSubmissionType,
   PublicFeatureSuggestion,
+  VerifiedUserRole,
 } from '../types/game';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -311,36 +314,96 @@ async function checkSupabaseAdminRole(ctx: SupabaseAuthContext): Promise<boolean
   return ADMIN_DB_ROLES.has(dbRole);
 }
 
+async function checkSupabaseCommunityTesterRole(ctx: SupabaseAuthContext): Promise<boolean> {
+  if (ctx.appRole === 'community_tester' || (ctx.appRole && ADMIN_DB_ROLES.has(ctx.appRole))) {
+    return true;
+  }
+
+  const rpcRes = await ctx.sb.rpc('rpc_check_is_community_tester');
+  if (!rpcRes.error && rpcRes.data === true) {
+    return true;
+  }
+
+  const { data: prof } = await ctx.sb
+    .from('profiles')
+    .select('role')
+    .eq('id', ctx.userId)
+    .maybeSingle();
+
+  const dbRole = typeof prof?.role === 'string' ? prof.role.trim().toLowerCase() : '';
+  return dbRole === 'community_tester' || ADMIN_DB_ROLES.has(dbRole);
+}
+
 export async function fetchFeedbackSession(userId?: string): Promise<{
   authenticated: boolean;
   userId: string | null;
+  role: VerifiedUserRole;
   isAdmin: boolean;
+  isCommunityTester: boolean;
 }> {
   const ctx = await getSupabaseAuthContext();
   if (ctx) {
     const isAdmin = await checkSupabaseAdminRole(ctx).catch(() => false);
+    const isCommunityTester = isAdmin
+      ? true
+      : await checkSupabaseCommunityTesterRole(ctx).catch(() => false);
+    const role: VerifiedUserRole =
+      ctx.appRole === 'super_admin'
+        ? 'super_admin'
+        : isAdmin
+        ? 'admin'
+        : isCommunityTester
+        ? 'community_tester'
+        : 'player';
     return {
       authenticated: true,
       userId: ctx.userId,
+      role,
       isAdmin,
+      isCommunityTester,
     };
   }
 
   if (isSupabaseConfigured()) {
-    return { authenticated: false, userId: null, isAdmin: false };
+    return {
+      authenticated: false,
+      userId: null,
+      role: 'player',
+      isAdmin: false,
+      isCommunityTester: false,
+    };
   }
 
   try {
     const headers = await getLifequestAuthHeaders(userId, false);
     const res = await fetch('/api/feedback/session', { headers });
     const data = await res.json().catch(() => ({}));
+    const isAdmin = Boolean(data?.isAdmin);
+    const isCommunityTester = Boolean(data?.isCommunityTester || isAdmin);
+    const rawRole = typeof data?.role === 'string' ? data.role.trim().toLowerCase() : 'player';
+    const role: VerifiedUserRole =
+      rawRole === 'super_admin' || rawRole === 'admin' || rawRole === 'community_tester'
+        ? (rawRole as VerifiedUserRole)
+        : isAdmin
+        ? 'admin'
+        : isCommunityTester
+        ? 'community_tester'
+        : 'player';
     return {
       authenticated: Boolean(data?.authenticated),
       userId: data?.userId || null,
-      isAdmin: Boolean(data?.isAdmin),
+      role,
+      isAdmin,
+      isCommunityTester,
     };
   } catch {
-    return { authenticated: false, userId: null, isAdmin: false };
+    return {
+      authenticated: false,
+      userId: null,
+      role: 'player',
+      isAdmin: false,
+      isCommunityTester: false,
+    };
   }
 }
 
@@ -1657,5 +1720,220 @@ export async function markAdminFeedbackNotificationsRead(params: {
     return { success: true, unreadCount: Number(data.unreadCount || 0) };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Could not mark notifications read.' };
+  }
+}
+
+export async function fetchTesterHubSummary(userId?: string): Promise<{
+  success: boolean;
+  summary?: CommunityTesterHubSummary;
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getSupabaseAuthContext();
+  if (ctx) {
+    try {
+      const rpcRes = await ctx.sb.rpc('rpc_get_tester_hub_summary');
+      if (rpcRes.error || !rpcRes.data || rpcRes.data?.success === false) {
+        return {
+          success: false,
+          statusCode: rpcRes.error?.code === '42501' ? 403 : 403,
+          error:
+            rpcRes.data?.error ||
+            rpcRes.error?.message ||
+            'Community Tester or Administrator role required.',
+        };
+      }
+      const d = rpcRes.data as Record<string, any>;
+      const rawRole = typeof d.role === 'string' ? d.role.toLowerCase() : 'community_tester';
+      const role: VerifiedUserRole =
+        rawRole === 'super_admin' || rawRole === 'admin' || rawRole === 'community_tester'
+          ? (rawRole as VerifiedUserRole)
+          : 'community_tester';
+
+      const announcements = Array.isArray(d.announcements)
+        ? d.announcements.map((a: any) => ({
+            id: String(a.id),
+            title: String(a.title || ''),
+            body: String(a.body || ''),
+            focusArea: String(a.focus_area || a.focusArea || 'General Testing'),
+            versionTag: String(a.version_tag || a.versionTag || 'v1.0'),
+            isPinned: Boolean(a.is_pinned ?? a.isPinned),
+            isActive: (a.is_active ?? a.isActive) !== false,
+            createdBy: a.created_by ?? a.createdBy ?? null,
+            createdAt: String(a.created_at || a.createdAt || new Date().toISOString()),
+            updatedAt: String(a.updated_at || a.updatedAt || a.created_at || new Date().toISOString()),
+          }))
+        : [];
+
+      const progress: CommunityTesterProgressEntry[] = Array.isArray(d.progress)
+        ? d.progress.map((p: any) => ({
+            id: String(p.id),
+            userId: String(p.user_id || p.userId || ctx.userId),
+            taskKey: String(p.task_key || p.taskKey || ''),
+            taskTitle: String(p.task_title || p.taskTitle || ''),
+            status: p.status === 'in_progress' ? 'in_progress' : 'completed',
+            notes: p.notes ?? null,
+            completedAt: String(p.completed_at || p.completedAt || new Date().toISOString()),
+          }))
+        : [];
+
+      const recentSubmissions = Array.isArray(d.recentSubmissions)
+        ? d.recentSubmissions.map((r: any) => mapSubmissionRow(r, { replies: [] }))
+        : [];
+
+      return {
+        success: true,
+        summary: {
+          role,
+          canAccessTestingHub: true,
+          canAccessAdmin: Boolean(d.canAccessAdmin),
+          announcements,
+          progress,
+          recentSubmissions,
+        },
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        statusCode: 500,
+        error: err?.message || 'Unable to load Community Testing Hub.',
+      };
+    }
+  }
+
+  if (isSupabaseConfigured()) {
+    return {
+      success: false,
+      statusCode: 401,
+      error: 'Please sign in as a Community Tester or Super Admin.',
+    };
+  }
+
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const res = await fetch('/api/feedback/tester-hub', { headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.success === false) {
+      return {
+        success: false,
+        statusCode: res.status,
+        error: data?.error || 'Community Testing Hub access denied.',
+      };
+    }
+    return {
+      success: true,
+      summary: {
+        role: (data.role || 'community_tester') as VerifiedUserRole,
+        canAccessTestingHub: Boolean(data.canAccessTestingHub),
+        canAccessAdmin: Boolean(data.canAccessAdmin),
+        announcements: Array.isArray(data.announcements) ? data.announcements : [],
+        progress: Array.isArray(data.progress) ? data.progress : [],
+        recentSubmissions: Array.isArray(data.recentSubmissions) ? data.recentSubmissions : [],
+      },
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Unable to load Community Testing Hub.',
+    };
+  }
+}
+
+export async function recordTesterHubProgress(params: {
+  userId?: string;
+  taskKey: string;
+  taskTitle: string;
+  status: 'in_progress' | 'completed';
+  notes?: string | null;
+}): Promise<{
+  success: boolean;
+  entry?: CommunityTesterProgressEntry;
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getSupabaseAuthContext();
+  if (ctx) {
+    try {
+      const { data: row, error } = await ctx.sb
+        .from('community_tester_progress')
+        .upsert(
+          {
+            user_id: ctx.userId,
+            task_key: params.taskKey.trim().slice(0, 80),
+            task_title: params.taskTitle.trim().slice(0, 160),
+            status: params.status === 'in_progress' ? 'in_progress' : 'completed',
+            notes: params.notes?.trim().slice(0, 600) || null,
+            completed_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,task_key' }
+        )
+        .select('*')
+        .single();
+
+      if (error || !row) {
+        return {
+          success: false,
+          statusCode: error?.code === '42501' ? 403 : 400,
+          error: error?.message || 'Could not record testing progress.',
+        };
+      }
+
+      return {
+        success: true,
+        entry: {
+          id: String(row.id),
+          userId: String(row.user_id),
+          taskKey: String(row.task_key),
+          taskTitle: String(row.task_title),
+          status: row.status === 'in_progress' ? 'in_progress' : 'completed',
+          notes: row.notes ?? null,
+          completedAt: String(row.completed_at),
+        },
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err?.message || 'Unable to save testing progress.',
+      };
+    }
+  }
+
+  if (isSupabaseConfigured()) {
+    return {
+      success: false,
+      statusCode: 401,
+      error: 'Authentication required to record testing progress.',
+    };
+  }
+
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetch('/api/feedback/tester-hub/progress', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        taskKey: params.taskKey,
+        taskTitle: params.taskTitle,
+        status: params.status,
+        notes: params.notes ?? null,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.success === false) {
+      return {
+        success: false,
+        statusCode: res.status,
+        error: data?.error || 'Could not record testing progress.',
+      };
+    }
+    return {
+      success: true,
+      entry: data.entry,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Unable to save testing progress.',
+    };
   }
 }

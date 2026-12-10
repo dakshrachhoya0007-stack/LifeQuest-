@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Clock,
+  FlaskConical,
   Lightbulb,
   MessageSquarePlus,
   ShieldCheck,
@@ -25,8 +26,9 @@ import { FeedbackSubmitForm } from './FeedbackSubmitForm';
 import { MyFeedbackDashboard } from './MyFeedbackDashboard';
 import { CommunitySuggestionsView } from './CommunitySuggestionsView';
 import { AdminFeedbackDashboard } from './AdminFeedbackDashboard';
+import { CommunityTestingHubPanel } from './CommunityTestingHubPanel';
 
-type CenterTab = 'submit' | 'history' | 'suggestions' | 'admin';
+type CenterTab = 'submit' | 'history' | 'suggestions' | 'testing' | 'admin';
 
 export const FeedbackCenterView: React.FC = () => {
   const { user, refreshNotificationsState } = useGame();
@@ -36,8 +38,9 @@ export const FeedbackCenterView: React.FC = () => {
   const [submitInitialCategory, setSubmitInitialCategory] =
     useState<FeedbackCategory>('Bug Report');
 
-  // Server-verified admin flag (never unlocked via client flag or hardcoded key)
+  // Server-verified RBAC flags (never unlocked via client flag or user_metadata)
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isCommunityTester, setIsCommunityTester] = useState(false);
 
   // Player data
   const [myReports, setMyReports] = useState<FeedbackReportRecord[]>([]);
@@ -89,8 +92,13 @@ export const FeedbackCenterView: React.FC = () => {
     const checkSession = async () => {
       const session = await fetchFeedbackSession(user?.id);
       if (active) {
-        setIsAdmin(Boolean(session.isAdmin));
-        if (!session.isAdmin && activeTab === 'admin') {
+        const verifiedAdmin = Boolean(session.isAdmin);
+        const verifiedTester = Boolean(session.isCommunityTester || verifiedAdmin);
+        setIsAdmin(verifiedAdmin);
+        setIsCommunityTester(verifiedTester);
+        if (!verifiedAdmin && activeTab === 'admin') {
+          setActiveTab('submit');
+        } else if (!verifiedTester && activeTab === 'testing') {
           setActiveTab('submit');
         }
       }
@@ -154,6 +162,15 @@ export const FeedbackCenterView: React.FC = () => {
       icon: Lightbulb,
       badge: suggestions.length || undefined,
     },
+    ...(isCommunityTester || isAdmin
+      ? [
+          {
+            id: 'testing' as const,
+            label: 'Testing Hub',
+            icon: FlaskConical,
+          },
+        ]
+      : []),
     ...(isAdmin
       ? [
           {
@@ -297,6 +314,17 @@ export const FeedbackCenterView: React.FC = () => {
               setSubmitInitialCategory('Feature Request');
               setActiveTab('submit');
             }}
+          />
+        )}
+
+        {activeTab === 'testing' && (isCommunityTester || isAdmin) && (
+          <CommunityTestingHubPanel
+            userId={user?.id}
+            onOpenSubmit={cat => {
+              setSubmitInitialCategory(cat);
+              setActiveTab('submit');
+            }}
+            onViewMyReports={() => setActiveTab('history')}
           />
         )}
 

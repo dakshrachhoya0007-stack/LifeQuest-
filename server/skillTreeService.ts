@@ -30,6 +30,7 @@ import type {
   SkillPointTransaction,
   SkillTreeAnalyticsPayload,
   SkillTreeDailyPoint,
+  UnifiedFitnessAttributesSummary,
 } from '../src/types/game.ts';
 
 export interface SkillTreeEconomyBridge {
@@ -179,6 +180,25 @@ const buildDailySeries = (
   return points;
 };
 
+const computeConsecutiveDailyStreak = (
+  dailyHistory: Record<string, StoredDailyBucketRecord>,
+  todayBucket: string
+): number => {
+  const todayMs = Date.parse(`${todayBucket}T00:00:00Z`) || Date.now();
+  const hasDay = (offsetDays: number) => {
+    const key = new Date(todayMs - offsetDays * 86400000).toISOString().slice(0, 10);
+    return Number(dailyHistory[key]?.activitiesCount || 0) > 0;
+  };
+  let offset = hasDay(0) ? 0 : hasDay(1) ? 1 : -1;
+  if (offset < 0) return 0;
+  let streak = 0;
+  while (hasDay(offset) && streak < 3650) {
+    streak += 1;
+    offset += 1;
+  }
+  return streak;
+};
+
 const buildPlayerStateResponse = (
   record: StoredUserSkillTree,
   todayBucket: string,
@@ -221,14 +241,36 @@ const buildPlayerStateResponse = (
     };
   }
 
+  const dailySeries30d = buildDailySeries(dailyHistory, todayBucket, 30);
+  const activeDays30d = dailySeries30d.filter(d => d.activitiesCount > 0).length;
+  const currentStreakDays = computeConsecutiveDailyStreak(dailyHistory, todayBucket);
+  const consistencyScorePct = Math.min(100, Math.round((activeDays30d / 12) * 100));
+
   const analytics: SkillTreeAnalyticsPayload = {
     totalSkillXp,
     totalActivities,
     ...(typeof reconciledCount === 'number' ? { reconciledCount } : {}),
     attributeDistribution,
     dailySeries7d: buildDailySeries(dailyHistory, todayBucket, 7),
-    dailySeries30d: buildDailySeries(dailyHistory, todayBucket, 30),
+    dailySeries30d,
     lastUpdatedAt: new Date().toISOString(),
+  };
+
+  const unifiedAttributes: UnifiedFitnessAttributesSummary = {
+    strength: attributes.strength.xp,
+    endurance: attributes.endurance.xp,
+    discipline: attributes.discipline.xp,
+    consistency: consistencyScorePct,
+    agility: Math.round(attributes.endurance.xp * 0.5 + attributes.resilience.xp * 0.3),
+    intelligence: attributes.focus.xp,
+    vitality: attributes.vitality.xp,
+    resilience: attributes.resilience.xp,
+    strengthLevel: attributes.strength.level,
+    enduranceLevel: attributes.endurance.level,
+    disciplineLevel: attributes.discipline.level,
+    consistencyScorePct,
+    workoutsLogged: totalActivities,
+    currentStreakDays,
   };
 
   const constellation = buildConstellationProgressSummary({
@@ -248,6 +290,7 @@ const buildPlayerStateResponse = (
     recentEvents: record.events.slice(0, 40),
     analytics,
     constellation,
+    unifiedAttributes,
   };
 };
 
@@ -1177,4 +1220,62 @@ export function registerSkillTreeRoutes(
 
   app.post('/api/skill-tree/purchase-points', handlePurchaseSkillPoints);
   app.post('/api/economy/purchase-skill-points', handlePurchaseSkillPoints);
+
+  const awardVerifiedActivityInternal = async (params: {
+    userId: string;
+    activityType: SkillActivityType;
+    idempotencyKey: string;
+    sourceType?: string;
+    sourceId?: string;
+    metadata?: VerifiedActivityMetadata;
+    timezone?: string;
+    createdAtIso?: string;
+  }) => {
+    if (!params.userId || !VALID_ACTIVITY_TYPES.has(params.activityType) || !params.idempotencyKey) {
+      return null;
+    }
+    const tz = params.timezone && params.timezone.trim() ? params.timezone : 'UTC';
+    const bucket = params.createdAtIso
+      ? getBucketForDate(params.createdAtIso, tz)
+      : getTodayBucket(tz);
+
+    return withLock(() => {
+      const ledger = readLedger();
+      const userRecord = ensureUserRecord(ledger, params.userId);
+      const resEntry = recordVerifiedEntry(userRecord, {
+        idempotencyKey: params.idempotencyKey,
+        activityType: params.activityType,
+        sourceType: params.sourceType || 'fitness_workout',
+        sourceId: params.sourceId || params.idempotencyKey,
+        metadata: params.metadata || {},
+        bucket,
+        createdAtIso: params.createdAtIso,
+      });
+
+      if (!resEntry.duplicate) {
+        writeLedger(ledger);
+      }
+
+      const nextState = buildPlayerStateResponse(userRecord, getTodayBucket(tz));
+      return {
+        ...resEntry,
+        leveledUp: resEntry.newLevel > resEntry.previousLevel,
+        state: nextState,
+      };
+    });
+  };
+
+  const getStateForUser = async (userId: string, timezone = 'UTC') => {
+    const todayBucket = getTodayBucket(timezone);
+    return withLock(() => {
+      const ledger = readLedger();
+      const userRecord = ensureUserRecord(ledger, userId);
+      return buildPlayerStateResponse(userRecord, todayBucket);
+    });
+  };
+
+  return {
+    awardVerifiedActivityInternal,
+    getStateForUser,
+  };
 }

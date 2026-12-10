@@ -6,6 +6,12 @@ import {
   resolveVerifiedSuperAdmin,
   type SuperAdminTokenVerifier,
 } from './authGuard.ts';
+import {
+  deleteLocalTestingAnnouncement,
+  listLocalTestingAnnouncements,
+  setLocalUserRole,
+  upsertLocalTestingAnnouncement,
+} from './testingHubStore.ts';
 import type {
   AnnouncementCategory,
   AnnouncementPriority,
@@ -780,6 +786,288 @@ export function createSuperadminService(deps: SuperadminServiceDeps = {}) {
         });
         return;
       }
+      res.json({ success: true });
+    });
+
+    // 13. Super Admin 3-Tier RBAC Role Management (community_tester <-> player; never grants super_admin)
+    app.post('/api/superadmin/users/:id/role', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const targetUserId = String(req.params.id || '').trim();
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const nextRole = String(body.role || '').trim().toLowerCase();
+      const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : null;
+
+      if (!targetUserId) {
+        res.status(400).json({ success: false, error: 'Target user ID is required.' });
+        return;
+      }
+      if (nextRole !== 'community_tester' && nextRole !== 'player') {
+        res.status(400).json({
+          success: false,
+          error:
+            'Role assignment is restricted strictly to "community_tester" or "player". Admin privileges cannot be modified from UI endpoints.',
+        });
+        return;
+      }
+
+      if (isSupabaseAuthConfigured() || deps.callSupabaseRpc) {
+        if (!UUID_REGEX.test(targetUserId)) {
+          res.status(400).json({ success: false, error: 'Invalid target user UUID.' });
+          return;
+        }
+        const rpc = await runRpc('rpc_superadmin_set_user_role', auth.bearerToken, {
+          p_target_user_id: targetUserId,
+          p_role: nextRole,
+          p_reason: reason,
+        });
+        if (!rpc.ok || !rpc.data || rpc.data?.success === false) {
+          res.status(rpc.status >= 400 ? rpc.status : 400).json({
+            success: false,
+            error: rpc.data?.error || rpc.error || 'Could not update user role.',
+          });
+          return;
+        }
+        res.json({
+          success: true,
+          userId: rpc.data.userId || targetUserId,
+          role: rpc.data.role || nextRole,
+        });
+        return;
+      }
+
+      if (!deps.rootDir) {
+        res.status(503).json({ success: false, error: 'Storage root not configured.' });
+        return;
+      }
+
+      const updated = setLocalUserRole(deps.rootDir, {
+        userId: targetUserId,
+        role: nextRole as 'player' | 'community_tester',
+        updatedBy: auth.userId,
+        reason,
+      });
+      appendLocalAuditLog({
+        adminId: auth.userId,
+        adminEmail: auth.email || null,
+        action: 'user_role_updated',
+        targetTable: 'profiles',
+        targetId: targetUserId,
+        details: { newRole: nextRole, reason },
+      });
+      res.json({
+        success: true,
+        userId: updated.userId,
+        role: updated.role,
+      });
+    });
+
+    // 14. Super Admin Community Testing Hub Announcements CRUD
+    app.get('/api/superadmin/testing-announcements', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      if (isSupabaseAuthConfigured()) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const sbRes = await fetch(
+            `${supabaseUrl}/rest/v1/community_testing_announcements?order=is_pinned.desc,created_at.desc`,
+            {
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${auth.bearerToken}`,
+              },
+            }
+          );
+          const rows = await sbRes.json().catch(() => []);
+          if (!sbRes.ok) {
+            res.status(sbRes.status).json({
+              success: false,
+              error: rows?.message || 'Unable to load testing announcements.',
+            });
+            return;
+          }
+          res.json({
+            success: true,
+            announcements: Array.isArray(rows)
+              ? rows.map((r: any) => ({
+                  id: String(r.id),
+                  title: String(r.title || ''),
+                  body: String(r.body || ''),
+                  focusArea: String(r.focus_area || 'General Testing'),
+                  versionTag: String(r.version_tag || 'v1.0'),
+                  isPinned: Boolean(r.is_pinned),
+                  isActive: Boolean(r.is_active),
+                  createdBy: r.created_by ?? null,
+                  createdAt: String(r.created_at),
+                  updatedAt: String(r.updated_at || r.created_at),
+                }))
+              : [],
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase fetch failed.' });
+          return;
+        }
+      }
+
+      const announcements = deps.rootDir ? listLocalTestingAnnouncements(deps.rootDir, true) : [];
+      res.json({ success: true, announcements });
+    });
+
+    app.post('/api/superadmin/testing-announcements', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const title = String(body.title || '').trim();
+      const bodyText = String(body.body || '').trim();
+      const focusArea = String(body.focusArea || 'General Testing').trim().slice(0, 80);
+      const versionTag = String(body.versionTag || 'v1.0').trim().slice(0, 40);
+      const isPinned = Boolean(body.isPinned);
+      const isActive = body.isActive !== false;
+      const existingId = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : undefined;
+
+      if (title.length < 3 || title.length > 160 || bodyText.length < 5 || bodyText.length > 4000) {
+        res.status(400).json({
+          success: false,
+          error: 'Title (3-160 chars) and testing instructions body (5-4000 chars) are required.',
+        });
+        return;
+      }
+
+      if (isSupabaseAuthConfigured()) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const method = existingId ? 'PATCH' : 'POST';
+          const url = existingId
+            ? `${supabaseUrl}/rest/v1/community_testing_announcements?id=eq.${encodeURIComponent(existingId)}`
+            : `${supabaseUrl}/rest/v1/community_testing_announcements`;
+          const sbRes = await fetch(url, {
+            method,
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${auth.bearerToken}`,
+              'Content-Type': 'application/json',
+              Prefer: 'return=representation',
+            },
+            body: JSON.stringify({
+              title,
+              body: bodyText,
+              focus_area: focusArea,
+              version_tag: versionTag,
+              is_pinned: isPinned,
+              is_active: isActive,
+              created_by: auth.userId,
+              updated_at: new Date().toISOString(),
+            }),
+          });
+          const rows = await sbRes.json().catch(() => []);
+          if (!sbRes.ok) {
+            res.status(sbRes.status).json({
+              success: false,
+              error: rows?.message || 'Unable to save testing announcement.',
+            });
+            return;
+          }
+          const r = Array.isArray(rows) ? rows[0] : rows;
+          res.status(existingId ? 200 : 201).json({
+            success: true,
+            announcement: {
+              id: String(r.id),
+              title: String(r.title || ''),
+              body: String(r.body || ''),
+              focusArea: String(r.focus_area || focusArea),
+              versionTag: String(r.version_tag || versionTag),
+              isPinned: Boolean(r.is_pinned),
+              isActive: Boolean(r.is_active),
+              createdBy: r.created_by ?? auth.userId,
+              createdAt: String(r.created_at),
+              updatedAt: String(r.updated_at || r.created_at),
+            },
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase save failed.' });
+          return;
+        }
+      }
+
+      if (!deps.rootDir) {
+        res.status(503).json({ success: false, error: 'Storage root not configured.' });
+        return;
+      }
+
+      const saved = upsertLocalTestingAnnouncement(deps.rootDir, {
+        id: existingId,
+        title,
+        body: bodyText,
+        focusArea,
+        versionTag,
+        isPinned,
+        isActive,
+        createdBy: auth.userId,
+      });
+      appendLocalAuditLog({
+        adminId: auth.userId,
+        adminEmail: auth.email || null,
+        action: existingId ? 'testing_announcement_updated' : 'testing_announcement_created',
+        targetTable: 'community_testing_announcements',
+        targetId: saved.id,
+        details: { title: saved.title, focusArea: saved.focusArea, versionTag: saved.versionTag },
+      });
+      res.status(existingId ? 200 : 201).json({ success: true, announcement: saved });
+    });
+
+    app.delete('/api/superadmin/testing-announcements/:id', async (req: Request, res: Response) => {
+      const auth = await requireSuperadmin(req, res);
+      if (!auth) return;
+
+      const id = String(req.params.id || '').trim();
+      if (!id) {
+        res.status(400).json({ success: false, error: 'Announcement ID required.' });
+        return;
+      }
+
+      if (isSupabaseAuthConfigured()) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const sbRes = await fetch(
+            `${supabaseUrl}/rest/v1/community_testing_announcements?id=eq.${encodeURIComponent(id)}`,
+            {
+              method: 'DELETE',
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${auth.bearerToken}`,
+              },
+            }
+          );
+          if (!sbRes.ok) {
+            res.status(sbRes.status).json({ success: false, error: 'Could not delete testing announcement.' });
+            return;
+          }
+          res.json({ success: true });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase delete failed.' });
+          return;
+        }
+      }
+
+      const deleted = deps.rootDir ? deleteLocalTestingAnnouncement(deps.rootDir, id) : false;
+      if (!deleted) {
+        res.status(404).json({ success: false, error: 'Testing announcement not found.' });
+        return;
+      }
+      appendLocalAuditLog({
+        adminId: auth.userId,
+        adminEmail: auth.email || null,
+        action: 'testing_announcement_deleted',
+        targetTable: 'community_testing_announcements',
+        targetId: id,
+        details: {},
+      });
       res.json({ success: true });
     });
   };

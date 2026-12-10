@@ -565,44 +565,12 @@ export function createSeasonService(
         res.status(auth.status || 401).json({ success: false, error: auth.error });
         return;
       }
-
-      const result = await withLock(() => {
-        const ledger = readLedger();
-        const { season } = ensureActiveSeason(ledger);
-        const p = ensurePlayerProgress(ledger, season, auth.userId!);
-        if (p.eliteUnlocked) {
-          return {
-            status: 409,
-            payload: { success: false, error: 'Premium Battle Pass is already unlocked for this season.' },
-          };
-        }
-
-        if (!ledger.pendingPremiumOrders) ledger.pendingPremiumOrders = {};
-        const orderId = `bp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const order: StoredPremiumOrder = {
-          orderId,
-          userId: auth.userId!,
-          seasonId: season.id,
-          amountInr: 250,
-          status: 'pending',
-          createdAt: new Date().toISOString(),
-        };
-        ledger.pendingPremiumOrders[orderId] = order;
-        writeLedger(ledger);
-        return {
-          status: 200,
-          payload: {
-            success: true,
-            orderId: order.orderId,
-            amountInr: 250,
-            currency: 'INR',
-            seasonId: season.id,
-            seasonName: season.name,
-          },
-        };
+      res.status(410).json({
+        success: false,
+        retired: true,
+        error:
+          'Instant Battle Pass checkout has been retired. Earn the Elite Track free by reaching Battle Pass Level 35, or explore LIFEQUEST — Founding Member (₹99).',
       });
-
-      res.status(result.status).json(result.payload);
     });
 
     app.post('/api/seasons/premium-checkout/confirm', async (req: Request, res: Response) => {
@@ -611,66 +579,12 @@ export function createSeasonService(
         res.status(auth.status || 401).json({ success: false, error: auth.error });
         return;
       }
-      const orderId = String(req.body?.orderId || '').trim();
-      if (!orderId) {
-        res.status(400).json({ success: false, error: 'Missing orderId.' });
-        return;
-      }
-
-      const result = await withLock(() => {
-        const ledger = readLedger();
-        const { season } = ensureActiveSeason(ledger);
-        if (!ledger.pendingPremiumOrders || !ledger.pendingPremiumOrders[orderId]) {
-          return {
-            status: 404,
-            payload: { success: false, error: 'Checkout order not found.' },
-          };
-        }
-        const order = ledger.pendingPremiumOrders[orderId];
-        if (order.userId !== auth.userId) {
-          return {
-            status: 403,
-            payload: { success: false, error: 'Forbidden: Checkout order belongs to another account.' },
-          };
-        }
-        if (order.amountInr !== 250) {
-          return {
-            status: 400,
-            payload: { success: false, error: 'Invalid server checkout amount.' },
-          };
-        }
-
-        const p = ensurePlayerProgress(ledger, season, auth.userId!);
-        if (order.status === 'paid' && p.eliteUnlocked) {
-          return {
-            status: 200,
-            payload: {
-              success: true,
-              alreadyPaid: true,
-              receipt: p.premiumPurchaseReceipt || { orderId: order.orderId, amountInr: 250, paidAt: order.paidAt },
-              ...buildResponseForUser(ledger, season, auth.userId!, 1, 10),
-            },
-          };
-        }
-
-        const paidAt = new Date().toISOString();
-        order.status = 'paid';
-        order.paidAt = paidAt;
-        p.eliteUnlocked = true;
-        p.premiumPurchaseReceipt = { orderId: order.orderId, amountInr: 250, paidAt };
-        p.updatedAt = paidAt;
-        writeLedger(ledger);
-        return {
-          status: 200,
-          payload: {
-            success: true,
-            receipt: p.premiumPurchaseReceipt,
-            ...buildResponseForUser(ledger, season, auth.userId!, 1, 10),
-          },
-        };
+      res.status(410).json({
+        success: false,
+        retired: true,
+        error:
+          'Instant Battle Pass checkout has been retired. Earn the Elite Track free by reaching Battle Pass Level 35, or explore LIFEQUEST — Founding Member (₹99).',
       });
-
-      res.status(result.status).json(result.payload);
     });
 
     app.post('/api/seasons/unlock-elite', async (req: Request, res: Response) => {
@@ -695,7 +609,7 @@ export function createSeasonService(
             status: 400,
             payload: {
               success: false,
-              error: `Reach Normal Battle Pass Level 35 to unlock the Premium Track for free (currently Level ${p.currentTier}/35), or purchase instant access for ₹250.`,
+              error: `Reach Normal Battle Pass Level 35 to unlock the Premium Track for free (currently Level ${p.currentTier}/35).`,
             },
           };
         }

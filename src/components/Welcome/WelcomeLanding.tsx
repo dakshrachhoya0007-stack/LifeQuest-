@@ -704,7 +704,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         </RpgScrollReveal>
       </section>
 
-      {/* 7. GLOBAL PREMIUM PRE-REGISTRATION & LIVE COUNTER SECTION */}
+      {/* 7. GLOBAL FOUNDING MEMBER PRE-REGISTRATION & LIVE COUNTER SECTION */}
       <section
         id="premium"
         className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-t border-[#1E3A63] space-y-8"
@@ -712,45 +712,32 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         <RpgScrollReveal className="space-y-8">
           <div className="max-w-2xl space-y-2">
             <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#FBBF24] block">
-              06 · Global Premium Pre-Registration
+              06 · Founding Member Pre-Registration
             </span>
             <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF]">
-              RESERVE LIFEQUEST PREMIUM BEFORE LAUNCH
+              RESERVE LIFEQUEST — FOUNDING MEMBER (₹99)
             </h2>
             <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-              Pre-registration is completely free and notifies you first when regional Razorpay subscriptions open. Core LIFEQUEST fitness, quests, and Battle Pass progression remain playable today.
+              One straightforward Founding Member pass at ₹99. Pre-register free today with ₹0 charged until official launch.
             </p>
           </div>
 
           <PremiumCounterBanner
             campaign={premiumCampaign}
             loading={premiumLoading}
-            onSelectCountry={code => void setPremiumCountryCode(code)}
-            onPreRegisterClick={() =>
-              requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
-            }
+            onPreRegisterClick={() => requestPreRegisterFlow('IN')}
             onRefreshClick={() => void refreshPremiumCampaign()}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {PREMIUM_BENEFITS_CATALOG.slice(0, 4).map(item => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {PREMIUM_BENEFITS_CATALOG.map(item => (
               <div
                 key={item.id}
-                className="lq-card rounded-2xl p-5 border border-[#1E3A63] flex items-start justify-between gap-4"
+                className="lq-card rounded-2xl p-5 border border-[#2D225A] flex items-start justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-[11px] font-mono">
-                    <span
-                      className={
-                        item.availability === 'available_now'
-                          ? 'text-[#10B981]'
-                          : 'text-[#C084FC]'
-                      }
-                    >
-                      {item.availability === 'available_now'
-                        ? 'Available Now'
-                        : 'Planned for Premium Launch'}
-                    </span>
+                    <span className="text-[#FBBF24]">Founding Benefit</span>
                     <span className="text-[#647A9E]">·</span>
                     <span className="text-[#94A8C7]">{item.connectedSystem}</span>
                   </div>

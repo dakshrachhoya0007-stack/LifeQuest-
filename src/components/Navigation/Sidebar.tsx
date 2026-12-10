@@ -236,17 +236,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         },
         {
           id: 'premium',
-          label: 'LIFEQUEST Premium',
+          label: 'Founding Member',
           subtitle:
             myPremiumPreReg?.status === 'registered' ||
             myPremiumPreReg?.status === 'converted_to_paid'
-              ? 'Pre-Registered'
-              : `Free Pre-Reg · ${
-                  premiumCampaign?.selectedPricing?.currencySymbol || '₹'
-                }${Math.round(
-                  (premiumCampaign?.selectedPricing?.monthlyAmountMinor || 15000) /
-                    (premiumCampaign?.selectedPricing?.minorUnitMultiplier || 100)
-                )}/mo`,
+              ? 'Reserved · ₹99'
+              : 'Free Pre-Reg · ₹99',
           icon: Sparkles,
           goldHighlight: true,
         },

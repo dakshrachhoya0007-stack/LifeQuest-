@@ -1,5 +1,6 @@
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import type {
+  CommunityTestingAnnouncement,
   FeedbackPriority,
   FeedbackReportRecord,
   FeedbackReportStatus,
@@ -813,4 +814,222 @@ export async function sendSuperadminPremiumLaunchNotice(input: {
     statusCode: apiRes.status,
     error: apiRes.error,
   };
+}
+
+export async function updateSuperadminUserRole(params: {
+  userId: string;
+  role: 'player' | 'community_tester';
+  reason?: string;
+}): Promise<{
+  success: boolean;
+  userId?: string;
+  role?: 'player' | 'community_tester';
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{
+    success: boolean;
+    userId: string;
+    role: 'player' | 'community_tester';
+  }>(
+    `/api/superadmin/users/${encodeURIComponent(params.userId)}/role`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        role: params.role,
+        reason: params.reason?.trim() || null,
+      }),
+    },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return {
+      success: true,
+      userId: apiRes.data.userId,
+      role: apiRes.data.role,
+    };
+  }
+  if (apiRes.kind === 'auth_denied' || apiRes.kind === 'error') {
+    return { success: false, statusCode: apiRes.status, error: apiRes.error };
+  }
+  if (ctx.supabase && ctx.token) {
+    const sb = ctx.supabase as any;
+    const rpc = await sb.rpc('rpc_superadmin_set_user_role', {
+      p_target_user_id: params.userId,
+      p_role: params.role,
+      p_reason: params.reason?.trim() || null,
+    });
+    if (!rpc.error && rpc.data?.success !== false) {
+      return {
+        success: true,
+        userId: rpc.data.userId || params.userId,
+        role: rpc.data.role || params.role,
+      };
+    }
+    return {
+      success: false,
+      statusCode: 403,
+      error: rpc.data?.error || rpc.error?.message || 'Unable to assign role.',
+    };
+  }
+  return { success: false, statusCode: 401, error: 'Authentication required.' };
+}
+
+export async function fetchSuperadminTestingAnnouncements(): Promise<{
+  success: boolean;
+  announcements: CommunityTestingAnnouncement[];
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{
+    success: boolean;
+    announcements: CommunityTestingAnnouncement[];
+  }>('/api/superadmin/testing-announcements', { method: 'GET' }, ctx.token);
+  if (apiRes.kind === 'ok') {
+    return {
+      success: true,
+      announcements: Array.isArray(apiRes.data.announcements) ? apiRes.data.announcements : [],
+    };
+  }
+  if (apiRes.kind === 'auth_denied' || apiRes.kind === 'error') {
+    return { success: false, announcements: [], statusCode: apiRes.status, error: apiRes.error };
+  }
+  if (ctx.supabase && ctx.token) {
+    const sb = ctx.supabase as any;
+    const { data, error } = await sb
+      .from('community_testing_announcements')
+      .select('*')
+      .order('is_pinned', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (!error) {
+      return {
+        success: true,
+        announcements: (data || []).map((r: any) => ({
+          id: String(r.id),
+          title: String(r.title || ''),
+          body: String(r.body || ''),
+          focusArea: String(r.focus_area || 'General Testing'),
+          versionTag: String(r.version_tag || 'v1.0'),
+          isPinned: Boolean(r.is_pinned),
+          isActive: Boolean(r.is_active),
+          createdBy: r.created_by ?? null,
+          createdAt: String(r.created_at),
+          updatedAt: String(r.updated_at || r.created_at),
+        })),
+      };
+    }
+    return { success: false, announcements: [], statusCode: 403, error: error.message };
+  }
+  return { success: false, announcements: [], statusCode: 401, error: 'Authentication required.' };
+}
+
+export async function upsertSuperadminTestingAnnouncement(input: {
+  id?: string;
+  title: string;
+  body: string;
+  focusArea: string;
+  versionTag: string;
+  isPinned: boolean;
+  isActive: boolean;
+}): Promise<{
+  success: boolean;
+  announcement?: CommunityTestingAnnouncement;
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{
+    success: boolean;
+    announcement: CommunityTestingAnnouncement;
+  }>(
+    '/api/superadmin/testing-announcements',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return { success: true, announcement: apiRes.data.announcement };
+  }
+  if (apiRes.kind === 'auth_denied' || apiRes.kind === 'error') {
+    return { success: false, statusCode: apiRes.status, error: apiRes.error };
+  }
+  if (ctx.supabase && ctx.token) {
+    const sb = ctx.supabase as any;
+    const payload = {
+      title: input.title.trim(),
+      body: input.body.trim(),
+      focus_area: input.focusArea.trim() || 'General Testing',
+      version_tag: input.versionTag.trim() || 'v1.0',
+      is_pinned: Boolean(input.isPinned),
+      is_active: input.isActive !== false,
+      created_by: ctx.userId,
+      updated_at: new Date().toISOString(),
+    };
+    const res = input.id
+      ? await sb
+          .from('community_testing_announcements')
+          .update(payload)
+          .eq('id', input.id)
+          .select('*')
+          .single()
+      : await sb.from('community_testing_announcements').insert(payload).select('*').single();
+
+    if (!res.error && res.data) {
+      const r = res.data;
+      return {
+        success: true,
+        announcement: {
+          id: String(r.id),
+          title: String(r.title || ''),
+          body: String(r.body || ''),
+          focusArea: String(r.focus_area || 'General Testing'),
+          versionTag: String(r.version_tag || 'v1.0'),
+          isPinned: Boolean(r.is_pinned),
+          isActive: Boolean(r.is_active),
+          createdBy: r.created_by ?? null,
+          createdAt: String(r.created_at),
+          updatedAt: String(r.updated_at || r.created_at),
+        },
+      };
+    }
+    return {
+      success: false,
+      statusCode: 403,
+      error: res.error?.message || 'Unable to save testing announcement.',
+    };
+  }
+  return { success: false, statusCode: 401, error: 'Authentication required.' };
+}
+
+export async function deleteSuperadminTestingAnnouncement(id: string): Promise<{
+  success: boolean;
+  statusCode?: number;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean }>(
+    `/api/superadmin/testing-announcements/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return { success: true };
+  }
+  if (apiRes.kind === 'auth_denied' || apiRes.kind === 'error') {
+    return { success: false, statusCode: apiRes.status, error: apiRes.error };
+  }
+  if (ctx.supabase && ctx.token) {
+    const sb = ctx.supabase as any;
+    const { error } = await sb
+      .from('community_testing_announcements')
+      .delete()
+      .eq('id', id);
+    if (!error) return { success: true };
+    return { success: false, statusCode: 403, error: error.message };
+  }
+  return { success: false, statusCode: 401, error: 'Authentication required.' };
 }

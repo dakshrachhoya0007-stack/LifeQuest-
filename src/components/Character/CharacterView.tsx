@@ -1058,7 +1058,7 @@ export const CharacterView: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-['Cinzel'] font-bold uppercase tracking-wider">
                     <span className="text-[#FBBF24] flex items-center gap-1.5">
                       <Crown className="w-4 h-4 text-[#F59E0B]" />
-                      LIFEQUEST Premium Membership
+                      LIFEQUEST — Founding Member
                     </span>
                     <span className="text-[#647A9E]" aria-hidden="true">·</span>
                     {myPremiumPreReg &&
@@ -1066,7 +1066,7 @@ export const CharacterView: React.FC = () => {
                       myPremiumPreReg.status === 'converted_to_paid') ? (
                       <span className="text-[#10B981] inline-flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        Pre-Registered
+                        Founding Member Reserved
                       </span>
                     ) : (
                       <span className="text-[#C084FC]">Free Pre-Registration Open</span>
@@ -1080,22 +1080,8 @@ export const CharacterView: React.FC = () => {
                           amountMinor: myPremiumPreReg.displayedAmountMinor,
                           currencyCode: myPremiumPreReg.displayCurrency,
                           minorUnitMultiplier: myPremiumPreReg.minorUnitMultiplier,
-                        })}/month (${
-                          myPremiumPreReg.priceGuaranteeMode === 'launch_locked'
-                            ? 'launch-locked tier'
-                            : 'indicative tier'
-                        }) · Registered ${new Date(myPremiumPreReg.registeredAt).toLocaleDateString()}`
-                      : `Reserve your spot free before launch (${
-                          premiumCampaign?.selectedPricing
-                            ? `${formatCurrencyFromMinor({
-                                amountMinor: premiumCampaign.selectedPricing.monthlyAmountMinor,
-                                currencyCode: premiumCampaign.selectedPricing.currencyCode,
-                                currencySymbol: premiumCampaign.selectedPricing.currencySymbol,
-                                minorUnitMultiplier:
-                                  premiumCampaign.selectedPricing.minorUnitMultiplier,
-                              })}/month in ${premiumCampaign.selectedPricing.countryName}`
-                            : '₹150/month India base'
-                        }).`}
+                        })} · Registered ${new Date(myPremiumPreReg.registeredAt).toLocaleDateString()}`
+                      : 'Reserve your LIFEQUEST — Founding Member spot free before launch (₹99 · Pre-registration, ₹0 charged today).'}
                   </p>
                 </div>
 
@@ -1105,7 +1091,7 @@ export const CharacterView: React.FC = () => {
                     onClick={() => setActiveTab('premium')}
                     className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer"
                   >
-                    Open Premium Hub
+                    Open Founding Hub
                   </button>
                   {!(
                     myPremiumPreReg &&
@@ -1114,9 +1100,7 @@ export const CharacterView: React.FC = () => {
                   ) && (
                     <button
                       type="button"
-                      onClick={() =>
-                        requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
-                      }
+                      onClick={() => requestPreRegisterFlow('IN')}
                       className="lq-btn lq-btn-gold px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer"
                     >
                       PRE-REGISTER

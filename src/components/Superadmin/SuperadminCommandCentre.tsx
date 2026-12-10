@@ -6,29 +6,35 @@ import {
   CheckCircle2,
   Crown,
   Database,
-  Globe2,
+  FlaskConical,
   Lock,
   MessageSquareText,
+  Pin,
   RefreshCw,
   Search,
   Send,
   Server,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   Users,
 } from 'lucide-react';
 import {
+  deleteSuperadminTestingAnnouncement,
   fetchSuperadminAnalytics,
   fetchSuperadminAuditLogs,
   fetchSuperadminFeedback,
   fetchSuperadminOverview,
   fetchSuperadminPremiumAnalytics,
   fetchSuperadminSystemHealth,
+  fetchSuperadminTestingAnnouncements,
   fetchSuperadminUsers,
   sendSuperadminPremiumLaunchNotice,
   updateSuperadminFeedback,
+  updateSuperadminUserRole,
   updateSuperadminUserStatus,
   upsertSuperadminPremiumPricing,
+  upsertSuperadminTestingAnnouncement,
   verifySuperadminSession,
   type SuperadminSessionResult,
 } from '../../services/superadminService';
@@ -38,11 +44,11 @@ import {
   FEEDBACK_PRIORITY_OPTIONS,
 } from '../../services/feedbackService';
 import type {
+  CommunityTestingAnnouncement,
   FeedbackPriority,
   FeedbackReportRecord,
   FeedbackReportStatus,
   PremiumPriceGuaranteeMode,
-  PremiumRegionalPricingConfig,
   SuperadminAccountStatus,
   SuperadminAnalyticsPayload,
   SuperadminAuditLogEntry,
@@ -56,6 +62,7 @@ type SuperadminSection =
   | 'overview'
   | 'feedback'
   | 'users'
+  | 'testing'
   | 'analytics'
   | 'premium'
   | 'health'
@@ -74,6 +81,7 @@ const SECTION_NAV: Array<{
   { id: 'overview', label: 'Overview', icon: ShieldCheck },
   { id: 'feedback', label: 'Feedback Management', icon: MessageSquareText },
   { id: 'users', label: 'User Management', icon: Users },
+  { id: 'testing', label: 'Testing Hub Admin', icon: FlaskConical },
   { id: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'premium', label: 'Premium Pre-Reg', icon: Crown },
   { id: 'health', label: 'System Health', icon: Activity },
@@ -177,6 +185,35 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
   const [userSaveMessage, setUserSaveMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null
   );
+  const [assignedRole, setAssignedRole] = useState<'player' | 'community_tester'>('player');
+  const [roleReason, setRoleReason] = useState('');
+  const [roleSaving, setRoleSaving] = useState(false);
+  const [roleSaveMsg, setRoleSaveMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Testing Hub Announcements state
+  const [testingAnnouncements, setTestingAnnouncements] = useState<CommunityTestingAnnouncement[]>([]);
+  const [testingLoading, setTestingLoading] = useState(false);
+  const [testingError, setTestingError] = useState<string | null>(null);
+  const [testingDraft, setTestingDraft] = useState<{
+    id?: string;
+    title: string;
+    body: string;
+    focusArea: string;
+    versionTag: string;
+    isPinned: boolean;
+    isActive: boolean;
+  }>({
+    title: '',
+    body: '',
+    focusArea: "Today's Training & Attribute Sync",
+    versionTag: 'v2.0',
+    isPinned: true,
+    isActive: true,
+  });
+  const [testingSaving, setTestingSaving] = useState(false);
+  const [testingSaveMsg, setTestingSaveMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
 
   // Analytics state
   const [analytics, setAnalytics] = useState<SuperadminAnalyticsPayload | null>(null);
@@ -217,17 +254,17 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     priceGuaranteeMode: PremiumPriceGuaranteeMode;
   }>({
     countryCode: 'IN',
-    countryName: 'India',
-    regionGroup: 'India',
+    countryName: 'LIFEQUEST — Founding Member',
+    regionGroup: 'Founding Member',
     currencyCode: 'INR',
     currencySymbol: '₹',
     minorUnitMultiplier: 100,
-    monthlyAmountMinor: 15000,
-    yearlyAmountMinor: '150000',
-    lifetimeAmountMinor: '399900',
+    monthlyAmountMinor: 9900,
+    yearlyAmountMinor: '',
+    lifetimeAmountMinor: '',
     isAvailable: true,
     isActive: true,
-    priceGuaranteeMode: 'indicative',
+    priceGuaranteeMode: 'launch_locked',
   });
   const [priceSaving, setPriceSaving] = useState(false);
   const [priceSaveMsg, setPriceSaveMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
@@ -368,11 +405,29 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     setPremiumLoading(false);
   }, [premCountryFilter, premStatusFilter]);
 
+  const loadTestingAnnouncements = useCallback(async () => {
+    setTestingLoading(true);
+    setTestingError(null);
+    const res = await fetchSuperadminTestingAnnouncements();
+    if (res.success) {
+      setTestingAnnouncements(res.announcements);
+    } else {
+      if (res.statusCode === 401 || res.statusCode === 403) {
+        setSessionCheck(prev =>
+          prev ? { ...prev, authorized: false, statusCode: res.statusCode!, error: res.error } : null
+        );
+      }
+      setTestingError(res.error || 'Could not load testing announcements.');
+    }
+    setTestingLoading(false);
+  }, []);
+
   useEffect(() => {
     if (!sessionCheck?.authorized) return;
     if (activeSection === 'overview') void loadOverview();
     else if (activeSection === 'feedback') void loadFeedback();
     else if (activeSection === 'users') void loadUsers();
+    else if (activeSection === 'testing') void loadTestingAnnouncements();
     else if (activeSection === 'analytics') void loadAnalytics();
     else if (activeSection === 'premium') void loadPremiumAnalytics();
     else if (activeSection === 'health') void loadHealth();
@@ -383,6 +438,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     loadOverview,
     loadFeedback,
     loadUsers,
+    loadTestingAnnouncements,
     loadAnalytics,
     loadPremiumAnalytics,
     loadHealth,
@@ -407,6 +463,9 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     setModerationStatus(selectedUser.accountStatus);
     setModerationReason(selectedUser.moderationNote || '');
     setUserSaveMessage(null);
+    setAssignedRole(selectedUser.appRole === 'community_tester' ? 'community_tester' : 'player');
+    setRoleReason('');
+    setRoleSaveMsg(null);
   }, [selectedUser?.id]);
 
   const handleSaveFeedbackUpdate = async (e: React.FormEvent) => {
@@ -452,6 +511,31 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
       setUserSaveMessage({ type: 'err', text: res.error || 'Unable to update account status.' });
     }
     setUserSaving(false);
+  };
+
+  const handleSaveUserRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser || selectedUser.appRole === 'super_admin') return;
+    setRoleSaving(true);
+    setRoleSaveMsg(null);
+    const res = await updateSuperadminUserRole({
+      userId: selectedUser.id,
+      role: assignedRole,
+      reason: roleReason,
+    });
+    if (res.success) {
+      setUsers(prev =>
+        prev.map(u => (u.id === selectedUser.id ? { ...u, appRole: assignedRole } : u))
+      );
+      setRoleSaveMsg({
+        type: 'ok',
+        text: `Assigned role "${assignedRole}" and recorded audit log.`,
+      });
+      await loadUsers();
+    } else {
+      setRoleSaveMsg({ type: 'err', text: res.error || 'Unable to assign role.' });
+    }
+    setRoleSaving(false);
   };
 
   // Loading state during strict session revalidation
@@ -1309,6 +1393,11 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                         [super_admin]
                                       </span>
                                     )}
+                                    {u.appRole === 'community_tester' && (
+                                      <span className="ml-2 text-[10px] font-mono text-[#38D9F5]">
+                                        [community_tester]
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="text-[11px] font-mono text-[#94A8C7] truncate max-w-[180px]">
                                     {u.email || u.id}
@@ -1439,6 +1528,54 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         {userSaving ? 'Updating...' : 'Apply Audited Status'}
                       </button>
                     </form>
+
+                    {selectedUser.appRole !== 'super_admin' && (
+                      <form onSubmit={handleSaveUserRole} className="space-y-3 border-t border-[#1E2E58] pt-3">
+                        <div className="text-[10px] font-mono uppercase text-[#38D9F5]">
+                          3-Tier Community Tester Access
+                        </div>
+                        <p className="text-[11px] text-[#94A8C7] leading-relaxed">
+                          Grant or revoke <span className="font-mono text-[#F2F7FF]">community_tester</span> access for QA directives in Feedback Centre. Admin elevation is disabled here.
+                        </p>
+                        <select
+                          value={assignedRole}
+                          onChange={e =>
+                            setAssignedRole(
+                              e.target.value === 'community_tester' ? 'community_tester' : 'player'
+                            )
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                        >
+                          <option value="player">Regular Player (player)</option>
+                          <option value="community_tester">Community Tester (community_tester)</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={roleReason}
+                          onChange={e => setRoleReason(e.target.value)}
+                          placeholder="Reason for role update (audit logged)..."
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] outline-none"
+                        />
+                        {roleSaveMsg && (
+                          <div
+                            className={`p-2 rounded-lg text-xs border ${
+                              roleSaveMsg.type === 'ok'
+                                ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#86EFAC]'
+                                : 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#FCA5A5]'
+                            }`}
+                          >
+                            {roleSaveMsg.text}
+                          </div>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={roleSaving}
+                          className="w-full py-2 rounded-lg bg-[#6638B8] hover:bg-[#7A49CE] text-[#F2F7FF] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60"
+                        >
+                          {roleSaving ? 'Updating Role...' : 'Save Tester Role'}
+                        </button>
+                      </form>
+                    )}
                   </aside>
                 )}
               </div>
@@ -1906,10 +2043,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 <div>
                   <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF] flex items-center gap-2">
                     <Crown className="w-5 h-5 text-[#E7B94F]" />
-                    Global Premium Pre-Registration &amp; Regional Pricing
+                    Founding Member Pre-Registration (₹99)
                   </h2>
                   <p className="text-xs text-[#94A8C7] mt-0.5">
-                    Real-time unique pre-registrations, country/currency breakdowns, and configurable regional pricing (₹150/month India base).
+                    Live pre-registrations, historical campaign breakdowns, and single-plan Founding Member configuration (₹99 INR).
                   </p>
                 </div>
 
@@ -2068,98 +2205,45 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 </section>
               </div>
 
-              {/* Regional Pricing Management + Upsert Form */}
+              {/* Active Founding Member Plan Configuration (Preserving Historical Config History) */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                <section className="xl:col-span-7 rounded-xl border border-[#6638B8]/35 bg-[#090F24] overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex items-center justify-between">
+                <section className="xl:col-span-7 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#6638B8]/25 pb-3">
                     <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F] flex items-center gap-1.5">
-                      <Globe2 className="w-3.5 h-3.5" />
-                      Regional Pricing Configuration
+                      <Crown className="w-3.5 h-3.5" />
+                      Active Campaign Plan · LIFEQUEST — Founding Member
                     </h3>
-                    <span className="text-[11px] font-mono text-[#94A8C7]">
-                      {premiumAnalytics?.pricingConfigs.length ?? 0} Regions
-                    </span>
+                    <span className="text-[11px] font-mono text-[#16A34A]">Single Active Plan</span>
                   </div>
-                  <div className="overflow-x-auto max-h-96">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7] sticky top-0 bg-[#090F24]">
-                        <tr>
-                          <th className="py-2 px-3">Country</th>
-                          <th className="py-2 px-3">Monthly</th>
-                          <th className="py-2 px-3">Mode</th>
-                          <th className="py-2 px-3">State</th>
-                          <th className="py-2 px-3 text-right">Edit</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
-                        {(premiumAnalytics?.pricingConfigs || []).map((cfg: PremiumRegionalPricingConfig) => (
-                          <tr key={cfg.countryCode} className="hover:bg-[#101836]">
-                            <td className="py-2 px-3 font-medium text-[#F2F7FF]">
-                              {cfg.countryName}{' '}
-                              <span className="font-mono text-[#94A8C7]">({cfg.countryCode})</span>
-                            </td>
-                            <td className="py-2 px-3 font-mono text-[#E7B94F] tabular-nums">
-                              {formatCurrencyFromMinor({
-                                amountMinor: cfg.monthlyAmountMinor,
-                                currencyCode: cfg.currencyCode,
-                                currencySymbol: cfg.currencySymbol,
-                                minorUnitMultiplier: cfg.minorUnitMultiplier,
-                              })}
-                              {' '}
-                              <span className="text-[#647A9E]">v{cfg.configVersion}</span>
-                            </td>
-                            <td className="py-2 px-3 text-[#C084FC]">
-                              {cfg.priceGuaranteeMode}
-                            </td>
-                            <td className="py-2 px-3">
-                              <span
-                                className={
-                                  cfg.isActive && cfg.isAvailable
-                                    ? 'text-[#16A34A]'
-                                    : 'text-[#DC2626]'
-                                }
-                              >
-                                {cfg.isActive && cfg.isAvailable ? 'Active' : 'Disabled'}
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPriceForm({
-                                    countryCode: cfg.countryCode,
-                                    countryName: cfg.countryName,
-                                    regionGroup: cfg.regionGroup,
-                                    currencyCode: cfg.currencyCode,
-                                    currencySymbol: cfg.currencySymbol,
-                                    minorUnitMultiplier: cfg.minorUnitMultiplier,
-                                    monthlyAmountMinor: cfg.monthlyAmountMinor,
-                                    yearlyAmountMinor:
-                                      cfg.yearlyAmountMinor != null ? String(cfg.yearlyAmountMinor) : '',
-                                    lifetimeAmountMinor:
-                                      cfg.lifetimeAmountMinor != null
-                                        ? String(cfg.lifetimeAmountMinor)
-                                        : '',
-                                    isAvailable: cfg.isAvailable,
-                                    isActive: cfg.isActive,
-                                    priceGuaranteeMode: cfg.priceGuaranteeMode,
-                                  })
-                                }
-                                className="px-2.5 py-1 rounded bg-[#102440] hover:bg-[#1E3A63] text-[11px] font-semibold text-[#38D9F5] cursor-pointer"
-                              >
-                                Edit
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider text-[#94A8C7] block">Plan Name</span>
+                      <span className="font-semibold text-[#F2F7FF]">LIFEQUEST — Founding Member</span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider text-[#94A8C7] block">Price</span>
+                      <span className="font-mono font-bold text-[#E7B94F] tabular-nums">₹99 INR</span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider text-[#94A8C7] block">Historical Records</span>
+                      <span className="text-[#C4B7E0]">Preserved read-only</span>
+                    </div>
+                  </div>
+                  <div className="border-t border-[#1E2E58] pt-3 space-y-1.5 text-xs text-[#C4B7E0]">
+                    <p className="font-semibold text-[#F2F7FF]">Included Founding Member Benefits</p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 list-disc list-inside text-[#94A8C7]">
+                      <li>Exclusive founding-member status</li>
+                      <li>Early access benefits</li>
+                      <li>Special founding-member profile badge</li>
+                      <li>Priority access to selected future features</li>
+                      <li>Exclusive community recognition</li>
+                    </ul>
                   </div>
                 </section>
 
                 <section className="xl:col-span-5 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
                   <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
-                    Add or Update Regional Pricing
+                    Founding Member Campaign Config (INR)
                   </h3>
                   <form
                     onSubmit={async e => {
@@ -2167,51 +2251,35 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       setPriceSaving(true);
                       setPriceSaveMsg(null);
                       const res = await upsertSuperadminPremiumPricing({
-                        countryCode: priceForm.countryCode.trim().toUpperCase(),
-                        countryName: priceForm.countryName.trim(),
-                        regionGroup: priceForm.regionGroup.trim(),
-                        currencyCode: priceForm.currencyCode.trim().toUpperCase(),
-                        currencySymbol: priceForm.currencySymbol.trim(),
-                        minorUnitMultiplier: Number(priceForm.minorUnitMultiplier || 100),
-                        monthlyAmountMinor: Math.round(Number(priceForm.monthlyAmountMinor || 0)),
-                        yearlyAmountMinor: priceForm.yearlyAmountMinor.trim()
-                          ? Math.round(Number(priceForm.yearlyAmountMinor))
-                          : null,
-                        lifetimeAmountMinor: priceForm.lifetimeAmountMinor.trim()
-                          ? Math.round(Number(priceForm.lifetimeAmountMinor))
-                          : null,
+                        countryCode: 'IN',
+                        countryName: priceForm.countryName.trim() || 'LIFEQUEST — Founding Member',
+                        regionGroup: 'Founding Member',
+                        currencyCode: 'INR',
+                        currencySymbol: '₹',
+                        minorUnitMultiplier: 100,
+                        monthlyAmountMinor: 9900,
+                        yearlyAmountMinor: null,
+                        lifetimeAmountMinor: null,
                         isAvailable: priceForm.isAvailable,
                         isActive: priceForm.isActive,
-                        priceGuaranteeMode: priceForm.priceGuaranteeMode,
+                        priceGuaranteeMode: 'launch_locked',
                       });
                       setPriceSaving(false);
                       if (res.success) {
                         setPriceSaveMsg({
                           type: 'ok',
-                          text: `Saved ${priceForm.countryCode} regional pricing (v${res.pricing?.configVersion ?? '?'}).`,
+                          text: `Saved Founding Member ₹99 INR config (v${res.pricing?.configVersion ?? '?'}).`,
                         });
                         await loadPremiumAnalytics();
                       } else {
-                        setPriceSaveMsg({ type: 'err', text: res.error || 'Failed to save pricing.' });
+                        setPriceSaveMsg({ type: 'err', text: res.error || 'Failed to save config.' });
                       }
                     }}
                     className="space-y-3 text-xs"
                   >
                     <div className="grid grid-cols-2 gap-2.5">
-                      <label className="space-y-1">
-                        <span className="text-[#94A8C7] block">Country Code</span>
-                        <input
-                          value={priceForm.countryCode}
-                          onChange={e =>
-                            setPriceForm(p => ({ ...p, countryCode: e.target.value.toUpperCase() }))
-                          }
-                          placeholder="IN, US, GB..."
-                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] font-mono"
-                          required
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[#94A8C7] block">Country Name</span>
+                      <label className="space-y-1 col-span-2">
+                        <span className="text-[#94A8C7] block">Plan Display Name</span>
                         <input
                           value={priceForm.countryName}
                           onChange={e => setPriceForm(p => ({ ...p, countryName: e.target.value }))}
@@ -2219,88 +2287,19 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           required
                         />
                       </label>
-                      <label className="space-y-1">
-                        <span className="text-[#94A8C7] block">Currency Code</span>
-                        <input
-                          value={priceForm.currencyCode}
-                          onChange={e =>
-                            setPriceForm(p => ({ ...p, currencyCode: e.target.value.toUpperCase() }))
-                          }
-                          maxLength={3}
-                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] font-mono"
-                          required
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[#94A8C7] block">Symbol &amp; Multiplier</span>
-                        <div className="flex gap-1.5">
-                          <input
-                            value={priceForm.currencySymbol}
-                            onChange={e =>
-                              setPriceForm(p => ({ ...p, currencySymbol: e.target.value }))
-                            }
-                            className="w-16 px-2 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
-                            required
-                          />
-                          <select
-                            value={priceForm.minorUnitMultiplier}
-                            onChange={e =>
-                              setPriceForm(p => ({
-                                ...p,
-                                minorUnitMultiplier: Number(e.target.value),
-                              }))
-                            }
-                            className="flex-1 px-2 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
-                          >
-                            <option value={100}>100 (paise/cents)</option>
-                            <option value={1}>1 (JPY)</option>
-                          </select>
+                      <div>
+                        <span className="text-[#94A8C7] block mb-1">Active Price</span>
+                        <div className="px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#E7B94F] font-mono tabular-nums">
+                          ₹99 (9900 paise INR)
                         </div>
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[#94A8C7] block">Monthly (Minor Units)</span>
-                        <input
-                          type="number"
-                          min={1}
-                          value={priceForm.monthlyAmountMinor}
-                          onChange={e =>
-                            setPriceForm(p => ({
-                              ...p,
-                              monthlyAmountMinor: Number(e.target.value),
-                            }))
-                          }
-                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] font-mono"
-                          required
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[#94A8C7] block">Price Mode</span>
-                        <select
-                          value={priceForm.priceGuaranteeMode}
-                          onChange={e =>
-                            setPriceForm(p => ({
-                              ...p,
-                              priceGuaranteeMode: e.target.value as PremiumPriceGuaranteeMode,
-                            }))
-                          }
-                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
-                        >
-                          <option value="indicative">indicative</option>
-                          <option value="launch_locked">launch_locked</option>
-                        </select>
-                      </label>
+                      </div>
+                      <div>
+                        <span className="text-[#94A8C7] block mb-1">Guarantee</span>
+                        <div className="px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#C084FC] font-mono">
+                          launch_locked
+                        </div>
+                      </div>
                     </div>
-
-                    <p className="text-[11px] font-mono text-[#E7B94F]">
-                      Display Preview:{' '}
-                      {formatCurrencyFromMinor({
-                        amountMinor: priceForm.monthlyAmountMinor,
-                        currencyCode: priceForm.currencyCode,
-                        currencySymbol: priceForm.currencySymbol,
-                        minorUnitMultiplier: priceForm.minorUnitMultiplier,
-                      })}
-                      /month
-                    </p>
 
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-1.5 cursor-pointer">
@@ -2311,7 +2310,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                             setPriceForm(p => ({ ...p, isAvailable: e.target.checked }))
                           }
                         />
-                        <span>Available</span>
+                        <span>Pre-Registration Open</span>
                       </label>
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
@@ -2324,11 +2323,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     </div>
 
                     {priceSaveMsg && (
-                      <p
-                        className={
-                          priceSaveMsg.type === 'ok' ? 'text-[#16A34A]' : 'text-[#FCA5A5]'
-                        }
-                      >
+                      <p className={priceSaveMsg.type === 'ok' ? 'text-[#16A34A]' : 'text-[#FCA5A5]'}>
                         {priceSaveMsg.text}
                       </p>
                     )}
@@ -2338,7 +2333,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       disabled={priceSaving}
                       className="w-full py-2 rounded-lg bg-gradient-to-r from-[#E7B94F] to-[#FFD978] text-[#170F29] font-bold uppercase tracking-wider cursor-pointer"
                     >
-                      {priceSaving ? 'Saving...' : 'Save Regional Pricing'}
+                      {priceSaving ? 'Saving...' : 'Sync Founding Member Config'}
                     </button>
                   </form>
                 </section>
@@ -2472,6 +2467,261 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   >
                     {launchSending ? 'Sending...' : 'Send Launch Notification'}
                   </button>
+                </section>
+              </div>
+            </div>
+          )}
+
+          {/* 8. COMMUNITY TESTING HUB ADMIN */}
+          {activeSection === 'testing' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF] flex items-center gap-2">
+                    <FlaskConical className="w-5 h-5 text-[#E7B94F]" />
+                    Community Testing Hub Directives
+                  </h2>
+                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                    Publish testing instructions and focus areas visible only to verified <span className="font-mono text-[#38D9F5]">community_tester</span> accounts and administrators.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadTestingAnnouncements()}
+                  disabled={testingLoading}
+                  className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${testingLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+
+              {testingError && (
+                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                  {testingError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                <section className="xl:col-span-5 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
+                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                    {testingDraft.id ? 'Edit Testing Announcement' : 'Publish Testing Announcement'}
+                  </h3>
+                  <form
+                    onSubmit={async e => {
+                      e.preventDefault();
+                      setTestingSaving(true);
+                      setTestingSaveMsg(null);
+                      const res = await upsertSuperadminTestingAnnouncement(testingDraft);
+                      setTestingSaving(false);
+                      if (res.success) {
+                        setTestingSaveMsg({
+                          type: 'ok',
+                          text: 'Saved testing directive for Community Testers.',
+                        });
+                        setTestingDraft({
+                          title: '',
+                          body: '',
+                          focusArea: "Today's Training & Attribute Sync",
+                          versionTag: 'v2.0',
+                          isPinned: true,
+                          isActive: true,
+                        });
+                        await loadTestingAnnouncements();
+                      } else {
+                        setTestingSaveMsg({
+                          type: 'err',
+                          text: res.error || 'Could not save announcement.',
+                        });
+                      }
+                    }}
+                    className="space-y-3 text-xs"
+                  >
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                        Title
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={testingDraft.title}
+                        onChange={e => setTestingDraft(p => ({ ...p, title: e.target.value }))}
+                        placeholder="e.g., Verify Attribute XP Sync & Founding Member Flow"
+                        className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] outline-none focus:border-[#E7B94F]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                          Focus Area
+                        </label>
+                        <input
+                          type="text"
+                          value={testingDraft.focusArea}
+                          onChange={e => setTestingDraft(p => ({ ...p, focusArea: e.target.value }))}
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                          Version Tag
+                        </label>
+                        <input
+                          type="text"
+                          value={testingDraft.versionTag}
+                          onChange={e => setTestingDraft(p => ({ ...p, versionTag: e.target.value }))}
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] font-mono text-[#E7B94F]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                        Testing Instructions
+                      </label>
+                      <textarea
+                        rows={4}
+                        required
+                        value={testingDraft.body}
+                        onChange={e => setTestingDraft(p => ({ ...p, body: e.target.value }))}
+                        placeholder="Specify steps testers should verify and what edge cases to log..."
+                        className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] outline-none focus:border-[#E7B94F]"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1.5 cursor-pointer text-[#B8C4DB]">
+                        <input
+                          type="checkbox"
+                          checked={testingDraft.isPinned}
+                          onChange={e => setTestingDraft(p => ({ ...p, isPinned: e.target.checked }))}
+                        />
+                        <span>Pinned Directive</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer text-[#B8C4DB]">
+                        <input
+                          type="checkbox"
+                          checked={testingDraft.isActive}
+                          onChange={e => setTestingDraft(p => ({ ...p, isActive: e.target.checked }))}
+                        />
+                        <span>Active in Tester Hub</span>
+                      </label>
+                    </div>
+
+                    {testingSaveMsg && (
+                      <div
+                        className={`p-2 rounded-lg border ${
+                          testingSaveMsg.type === 'ok'
+                            ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#86EFAC]'
+                            : 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#FCA5A5]'
+                        }`}
+                      >
+                        {testingSaveMsg.text}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={testingSaving}
+                        className="flex-1 py-2 rounded-lg bg-gradient-to-r from-[#E7B94F] to-[#FFD978] text-[#170F29] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60"
+                      >
+                        {testingSaving ? 'Saving...' : testingDraft.id ? 'Update Directive' : 'Publish Directive'}
+                      </button>
+                      {testingDraft.id && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTestingDraft({
+                              title: '',
+                              body: '',
+                              focusArea: "Today's Training & Attribute Sync",
+                              versionTag: 'v2.0',
+                              isPinned: true,
+                              isActive: true,
+                            })
+                          }
+                          className="px-3 py-2 rounded-lg border border-[#1E2E58] text-[#94A8C7] hover:text-white cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                </section>
+
+                <section className="xl:col-span-7 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#6638B8]/25 pb-2.5">
+                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                      Published Directives ({testingAnnouncements.length})
+                    </h3>
+                  </div>
+
+                  {testingAnnouncements.length === 0 ? (
+                    <p className="text-xs text-[#94A8C7] py-8 text-center">
+                      No Community Testing Hub directives published yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {testingAnnouncements.map(ann => (
+                        <div
+                          key={ann.id}
+                          className="rounded-xl border border-[#1E2E58] bg-[#050816] p-4 space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-2 text-[11px] font-mono">
+                                <span className="text-[#E7B94F] flex items-center gap-1">
+                                  {ann.isPinned && <Pin className="w-3 h-3" />}
+                                  {ann.focusArea}
+                                </span>
+                                <span className="text-[#38D9F5]">{ann.versionTag}</span>
+                                <span className={ann.isActive ? 'text-[#16A34A]' : 'text-[#94A8C7]'}>
+                                  {ann.isActive ? 'active' : 'hidden'}
+                                </span>
+                              </div>
+                              <h4 className="text-sm font-bold text-[#F2F7FF]">{ann.title}</h4>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setTestingDraft({
+                                    id: ann.id,
+                                    title: ann.title,
+                                    body: ann.body,
+                                    focusArea: ann.focusArea,
+                                    versionTag: ann.versionTag,
+                                    isPinned: ann.isPinned,
+                                    isActive: ann.isActive,
+                                  })
+                                }
+                                className="px-2.5 py-1 rounded border border-[#1E2E58] text-[11px] text-[#38D9F5] hover:border-[#38D9F5] cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await deleteSuperadminTestingAnnouncement(ann.id);
+                                  if (res.success) {
+                                    await loadTestingAnnouncements();
+                                  }
+                                }}
+                                className="p-1.5 rounded border border-[#DC2626]/40 text-[#FCA5A5] hover:bg-[#DC2626]/15 cursor-pointer"
+                                title="Delete testing announcement"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="text-xs text-[#B8C4DB] whitespace-pre-wrap">{ann.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </section>
               </div>
             </div>

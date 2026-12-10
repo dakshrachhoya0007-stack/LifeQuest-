@@ -11,6 +11,8 @@ import {
 import {
   DEFAULT_CAMPAIGN_MILESTONES,
   DEFAULT_REGIONAL_PRICING_CONFIGS,
+  FOUNDING_MEMBER_PLAN,
+  FOUNDING_MEMBER_PRICING_CONFIG,
   PREMIUM_CAMPAIGN_KEY,
   detectCountryFromClientSignals,
   formatCurrencyFromMinor,
@@ -317,24 +319,20 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
 
       if (isSupabaseAuthConfigured() || deps.callSupabaseRpc) {
         const rpc = await runRpc('rpc_get_premium_prereg_public_summary', null, {
-          p_country_code: detected.countryCode,
+          p_country_code: 'IN',
           p_campaign_key: PREMIUM_CAMPAIGN_KEY,
         });
         if (rpc.ok && rpc.data) {
           const d = rpc.data;
-          const supported: PremiumRegionalPricingConfig[] = Array.isArray(d.supportedPricing)
-            ? d.supportedPricing
-            : DEFAULT_REGIONAL_PRICING_CONFIGS;
-          const selected =
-            d.selectedPricing || resolveRegionalPricing(detected.countryCode, supported);
+          const activeConfig = resolveRegionalPricing('IN', DEFAULT_REGIONAL_PRICING_CONFIGS);
           res.json({
             success: true,
             campaignKey: String(d.campaignKey || PREMIUM_CAMPAIGN_KEY),
             totalRegistered: Math.max(0, Number(d.totalRegistered || 0)),
-            selectedPricing: selected,
-            supportedPricing: supported,
+            selectedPricing: activeConfig,
+            supportedPricing: [activeConfig],
             milestones: Array.isArray(d.milestones) ? d.milestones : [],
-            detectedCountryCode: selected.countryCode || detected.countryCode,
+            detectedCountryCode: 'IN',
             detectionMethod: requestedMethod,
             paymentProvider: 'razorpay',
             paymentsLaunched: isPaymentsLaunched(),
@@ -353,8 +351,7 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
 
       const ledger = readLedger();
       const totalRegistered = countActiveUnique(ledger);
-      const supported = ledger.pricingConfigs.filter(c => c.isActive && c.isAvailable);
-      const selected = resolveRegionalPricing(detected.countryCode, ledger.pricingConfigs);
+      const selected = resolveRegionalPricing('IN', ledger.pricingConfigs);
       const milestones = buildMilestones(ledger, totalRegistered);
 
       res.json({
@@ -362,9 +359,9 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
         campaignKey: PREMIUM_CAMPAIGN_KEY,
         totalRegistered,
         selectedPricing: selected,
-        supportedPricing: supported,
+        supportedPricing: [selected],
         milestones,
-        detectedCountryCode: selected.countryCode || detected.countryCode,
+        detectedCountryCode: 'IN',
         detectionMethod: requestedMethod,
         paymentProvider: 'razorpay',
         paymentsLaunched: isPaymentsLaunched(),
@@ -466,11 +463,30 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
         return;
       }
 
-      const requestedCountry = normalizeCountryCode(
-        typeof req.body?.countryCode === 'string' && req.body.countryCode.trim()
-          ? req.body.countryCode
-          : detectRequestCountry(req).countryCode
-      );
+      // Reject retired multi-tier / non-Founding-Member / foreign-currency override attempts cleanly
+      const rawPlanId = typeof req.body?.planId === 'string' ? req.body.planId.trim().toLowerCase() : '';
+      if (rawPlanId && rawPlanId !== 'founding_member') {
+        res.status(400).json({
+          success: false,
+          error: 'Only the LIFEQUEST — Founding Member (₹99) plan is active.',
+        });
+        return;
+      }
+      const rawCurrency =
+        typeof req.body?.currencyCode === 'string'
+          ? req.body.currencyCode.trim().toUpperCase()
+          : typeof req.body?.displayCurrency === 'string'
+          ? req.body.displayCurrency.trim().toUpperCase()
+          : '';
+      if (rawCurrency && rawCurrency !== 'INR') {
+        res.status(400).json({
+          success: false,
+          error: 'Only INR (₹99 Founding Member) pre-registration is active.',
+        });
+        return;
+      }
+
+      const requestedCountry = 'IN';
       const detectionMethod: PremiumCountryDetectionMethod =
         req.body?.detectionMethod === 'geo_header' ||
         req.body?.detectionMethod === 'locale_timezone' ||
@@ -512,16 +528,11 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
 
           if (deps.onNotifyUser && rpc.data.registration) {
             const reg = rpc.data.registration as PremiumPreRegistrationRecord;
-            const formatted = formatCurrencyFromMinor({
-              amountMinor: reg.displayedAmountMinor,
-              currencyCode: reg.displayCurrency,
-              minorUnitMultiplier: reg.minorUnitMultiplier,
-            });
             await deps.onNotifyUser({
               userId: auth.userId,
               eventKey: `premium_prereg_${PREMIUM_CAMPAIGN_KEY}`,
-              title: 'Premium Pre-Registration Confirmed',
-              body: `You are pre-registered for LIFEQUEST Premium (${formatted}/mo indicative ${reg.countryName} tier). No payment or Gold was charged.`,
+              title: 'Founding Member Pre-Registration Confirmed',
+              body: `You are pre-registered for ${FOUNDING_MEMBER_PLAN.name} (₹${FOUNDING_MEMBER_PLAN.priceInr}). No payment or Gold was charged.`,
               actionTab: 'premium',
               payload: { registrationId: reg.id, countryCode: reg.countryCode },
             });
@@ -556,14 +567,14 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
             payload: {
               success: false,
               duplicate: true,
-              error: 'You are already pre-registered for LIFEQUEST Premium.',
+              error: 'You are already pre-registered as a LIFEQUEST Founding Member.',
               registration: existing,
               totalRegistered: countActiveUnique(ledger),
             },
           };
         }
 
-        const pricing = resolveRegionalPricing(requestedCountry, ledger.pricingConfigs);
+        const pricing = { ...FOUNDING_MEMBER_PRICING_CONFIG };
         const nowIso = new Date().toISOString();
         const record: PremiumPreRegistrationRecord & { username?: string | null; email?: string | null } = {
           id: existing?.id || `prereg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -571,13 +582,13 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
           username: typeof req.body?.username === 'string' ? req.body.username.trim().slice(0, 60) : null,
           email: auth.email || null,
           campaignKey: PREMIUM_CAMPAIGN_KEY,
-          countryCode: pricing.countryCode,
-          countryName: pricing.countryName,
-          displayCurrency: pricing.currencyCode,
-          displayedAmountMinor: pricing.monthlyAmountMinor,
-          minorUnitMultiplier: pricing.minorUnitMultiplier,
+          countryCode: 'IN',
+          countryName: FOUNDING_MEMBER_PLAN.name,
+          displayCurrency: 'INR',
+          displayedAmountMinor: FOUNDING_MEMBER_PLAN.priceMinor,
+          minorUnitMultiplier: FOUNDING_MEMBER_PLAN.minorUnitMultiplier,
           pricingConfigVersion: pricing.configVersion,
-          priceGuaranteeMode: pricing.priceGuaranteeMode,
+          priceGuaranteeMode: 'launch_locked',
           detectionMethod,
           status: 'registered',
           termsAccepted: true,
@@ -619,16 +630,11 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
 
       if (outcome.status === 201 && deps.onNotifyUser && outcome.record) {
         const reg = outcome.record;
-        const formatted = formatCurrencyFromMinor({
-          amountMinor: reg.displayedAmountMinor,
-          currencyCode: reg.displayCurrency,
-          minorUnitMultiplier: reg.minorUnitMultiplier,
-        });
         await deps.onNotifyUser({
           userId: auth.userId,
           eventKey: `premium_prereg_${PREMIUM_CAMPAIGN_KEY}`,
-          title: 'Premium Pre-Registration Confirmed',
-          body: `You are pre-registered for LIFEQUEST Premium (${formatted}/mo indicative ${reg.countryName} tier). No payment or Gold was charged.`,
+          title: 'Founding Member Pre-Registration Confirmed',
+          body: `You are pre-registered for ${FOUNDING_MEMBER_PLAN.name} (₹${FOUNDING_MEMBER_PLAN.priceInr}). No payment or Gold was charged.`,
           actionTab: 'premium',
           payload: { registrationId: reg.id, countryCode: reg.countryCode },
         });
@@ -720,6 +726,15 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
         return;
       }
 
+      const requestedInterval = String(req.body?.planInterval || 'monthly').trim().toLowerCase();
+      if (requestedInterval === 'yearly' || requestedInterval === 'lifetime') {
+        res.status(400).json({
+          success: false,
+          error: 'Only the LIFEQUEST — Founding Member (₹99 INR) plan is active.',
+        });
+        return;
+      }
+
       if (!isPaymentsLaunched()) {
         res.status(503).json({
           success: false,
@@ -743,27 +758,9 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
         return;
       }
 
-      const planInterval: PremiumPlanInterval =
-        req.body?.planInterval === 'yearly' || req.body?.planInterval === 'lifetime'
-          ? req.body.planInterval
-          : 'monthly';
-      const countryCode = normalizeCountryCode(req.body?.countryCode);
-      const ledger = readLedger();
-      const pricing = resolveRegionalPricing(countryCode, ledger.pricingConfigs);
-      const amountMinor =
-        planInterval === 'yearly'
-          ? pricing.yearlyAmountMinor
-          : planInterval === 'lifetime'
-          ? pricing.lifetimeAmountMinor
-          : pricing.monthlyAmountMinor;
-
-      if (!amountMinor || amountMinor <= 0) {
-        res.status(400).json({
-          success: false,
-          error: `The ${planInterval} plan is not configured for ${pricing.countryName}.`,
-        });
-        return;
-      }
+      const planInterval: PremiumPlanInterval = 'monthly';
+      const amountMinor = FOUNDING_MEMBER_PLAN.priceMinor;
+      const pricing = { ...FOUNDING_MEMBER_PRICING_CONFIG };
 
       // Server-side Razorpay Order creation (never trusts client price)
       const basicAuth = Buffer.from(`${rzpKeyId}:${rzpKeySecret}`).toString('base64');

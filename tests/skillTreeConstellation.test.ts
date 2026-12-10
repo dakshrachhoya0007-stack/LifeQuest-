@@ -159,18 +159,22 @@ test('Skill Tree 3.0 Living Constellation — Economy, Prerequisites, Security &
       assert.equal(noSp.status, 400);
       assert.match(noSp.data.error, /Insufficient Skill Points/i);
 
-      // Earn 3 verified activities so activityMastery (+1 SP) grants 1 SP
-      await api(h.baseUrl, 'POST', '/api/skill-tree/award-activity', uid, {
+      // Earn additional verified activities -> awards Attribute XP (SP comes from Gold Exchange / starter pool)
+      const act2 = await api(h.baseUrl, 'POST', '/api/skill-tree/award-activity', uid, {
         activityType: 'cardio_workout',
         idempotencyKey: 'workout-earn-2',
         metadata: { durationMinutes: 30 },
       });
+      assert.equal(act2.status, 200);
+      assert.ok(act2.data.xpAwarded > 0);
       const act3 = await api(h.baseUrl, 'POST', '/api/skill-tree/award-activity', uid, {
         activityType: 'habit_completion',
         idempotencyKey: 'habit-earn-3',
       });
       assert.equal(act3.status, 200);
-      assert.ok(act3.data.state.constellation.availableSkillPoints >= 1);
+      assert.ok(act3.data.xpAwarded > 0);
+      assert.equal(act3.data.state.constellation.availableSkillPoints, 0);
+      assert.ok(act3.data.state.unifiedAttributes && act3.data.state.unifiedAttributes.strength > 0);
 
       // Trying to upgrade already-maxed con-str-1 (Lv.3/3) fails cleanly
       const overMax = await api(h.baseUrl, 'POST', '/api/skill-tree/constellation/upgrade', uid, {

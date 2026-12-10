@@ -221,10 +221,24 @@ export function createLeaderboardService(rootDir: string) {
       } else if (scope === 'discipline') {
         score = Number(skillUser?.attributes?.discipline?.xp || 0);
       } else if (scope === 'consistency') {
+        const dailyHist = skillUser?.dailyHistory || {};
+        const todayKey = new Date().toISOString().slice(0, 10);
+        const todayMs = Date.parse(`${todayKey}T00:00:00Z`) || Date.now();
+        const hasSkillDay = (offset: number) => {
+          const k = new Date(todayMs - offset * 86400_000).toISOString().slice(0, 10);
+          return Number(dailyHist[k]?.activitiesCount || 0) > 0;
+        };
+        let skillStreak = 0;
+        let off = hasSkillDay(0) ? 0 : hasSkillDay(1) ? 1 : -1;
+        while (off >= 0 && hasSkillDay(off) && skillStreak < 3650) {
+          skillStreak += 1;
+          off += 1;
+        }
         score = Math.max(
           Number(targetProf?.currentStreak || 0),
           Number(identUser?.verifiedSnapshot?.longestStreak || 0),
-          Number(sbEntry?.streak || 0)
+          Number(sbEntry?.streak || 0),
+          skillStreak
         );
       } else if (scope === 'boss_battle') {
         const activeBoss = Array.isArray(bossLedger?.events)

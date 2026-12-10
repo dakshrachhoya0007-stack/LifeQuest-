@@ -1831,6 +1831,8 @@ async function startServer() {
     },
   });
 
+  let skillTreeController: ReturnType<typeof registerSkillTreeRoutes> | null = null;
+
   const fitnessIntelligenceService = createFitnessIntelligenceService(__dirname, {
     geminiModel: GEMINI_MODEL,
     getGeminiClient,
@@ -1838,6 +1840,39 @@ async function startServer() {
     extractErrorStatus,
     onRecordsUpdated: async ({ userId, records }) => {
       await recordsMuseumService.syncStructuredWorkoutPRs({ userId, records });
+    },
+    onWorkoutCompleted: async ({ userId, workout, timezone }) => {
+      if (!skillTreeController) return undefined;
+      const activityType =
+        workout.category === 'cardio' || workout.category === 'endurance'
+          ? 'cardio_workout'
+          : workout.category === 'mobility'
+          ? 'recovery_habit'
+          : 'strength_workout';
+      const durationMinutes = Math.max(
+        5,
+        Math.round((workout.durationSeconds || 0) / 60) || (workout.setsCount || 1) * 3
+      );
+      const awarded = await skillTreeController.awardVerifiedActivityInternal({
+        userId,
+        activityType,
+        idempotencyKey: `fitness_workout:${workout.id}`,
+        sourceType: 'fitness_workout',
+        sourceId: workout.id,
+        metadata: {
+          durationMinutes,
+          repetitions: workout.totalReps || 0,
+        },
+        timezone,
+        createdAtIso: workout.performedAt,
+      });
+      if (!awarded) return undefined;
+      return {
+        attributeId: awarded.attributeId,
+        xpAwarded: awarded.xpAwarded,
+        duplicate: awarded.duplicate,
+        newLevel: awarded.newLevel,
+      };
     },
   });
 
@@ -1901,7 +1936,7 @@ async function startServer() {
   });
 
   // Register Real-Life Skill Tree + Gold-backed Skill Point Exchange Routes
-  registerSkillTreeRoutes(app, __dirname, {
+  skillTreeController = registerSkillTreeRoutes(app, __dirname, {
     getWalletSummarySync: userId => aaaEconomyCardsService.getWalletSummarySync(userId),
     spendGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.spendGold(userId, amount, source, key),

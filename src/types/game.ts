@@ -1522,6 +1522,23 @@ export interface ConstellationProgressSummary {
   recentTransactions: SkillPointTransaction[];
 }
 
+export interface UnifiedFitnessAttributesSummary {
+  strength: number;
+  endurance: number;
+  discipline: number;
+  consistency: number;
+  agility: number;
+  intelligence: number;
+  vitality: number;
+  resilience: number;
+  strengthLevel: number;
+  enduranceLevel: number;
+  disciplineLevel: number;
+  consistencyScorePct: number;
+  workoutsLogged: number;
+  currentStreakDays: number;
+}
+
 export interface PlayerSkillTreeState {
   attributes: Record<SkillAttributeId, PlayerAttributeProgress>;
   unlockedNodeIds: string[];
@@ -1529,6 +1546,7 @@ export interface PlayerSkillTreeState {
   recentEvents: SkillActivityLedgerEntry[];
   analytics?: SkillTreeAnalyticsPayload;
   constellation?: ConstellationProgressSummary;
+  unifiedAttributes?: UnifiedFitnessAttributesSummary;
 }
 
 export interface SkillActivityAwardResult {
@@ -4300,3 +4318,38 @@ export interface SuperadminPremiumAnalyticsPayload {
   paymentsLaunched?: boolean;
 }
 
+// --- 3-TIER RBAC & COMMUNITY TESTING HUB ---
+
+export type VerifiedUserRole = 'super_admin' | 'admin' | 'community_tester' | 'player';
+
+export interface CommunityTestingAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  focusArea: string;
+  versionTag: string;
+  isPinned: boolean;
+  isActive: boolean;
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommunityTesterProgressEntry {
+  id: string;
+  userId: string;
+  taskKey: string;
+  taskTitle: string;
+  status: 'in_progress' | 'completed';
+  notes?: string | null;
+  completedAt: string;
+}
+
+export interface CommunityTesterHubSummary {
+  role: VerifiedUserRole;
+  canAccessTestingHub: boolean;
+  canAccessAdmin: boolean;
+  announcements: CommunityTestingAnnouncement[];
+  progress: CommunityTesterProgressEntry[];
+  recentSubmissions: FeedbackReportRecord[];
+}

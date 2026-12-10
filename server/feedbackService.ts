@@ -8,7 +8,16 @@ import {
   resolveOptionalViewerId,
   resolveVerifiedAdmin,
   resolveVerifiedCaller,
+  resolveVerifiedTesterOrAdmin,
+  resolveVerifiedUserRole,
+  type SuperAdminTokenVerifier,
 } from './authGuard.ts';
+import {
+  getLocalUserRole,
+  listLocalTesterProgress,
+  listLocalTestingAnnouncements,
+  upsertLocalTesterProgress,
+} from './testingHubStore.ts';
 import { recordSuperadminRuntimeError } from './superadminService.ts';
 import type {
   FeedbackAdminNotificationItem,
@@ -116,6 +125,7 @@ export interface FeedbackServiceDeps {
     payload?: Record<string, any>;
   }) => Promise<any>;
   sendEmail?: (payload: FeedbackEmailDispatchPayload) => Promise<FeedbackEmailDispatchResult>;
+  verifyBearerUser?: SuperAdminTokenVerifier;
 }
 
 function escapeHtml(raw: string): string {
@@ -880,25 +890,214 @@ export function createFeedbackService(rootDir: string, deps: FeedbackServiceDeps
   };
 
   const registerRoutes = (app: Express) => {
-    // 0. Session & Server-Verified Admin Capability Check (never trusts client state)
+    // 0. Session & Server-Verified 3-Tier RBAC Role Check (never trusts client state)
     app.get('/api/feedback/session', async (req: Request, res: Response) => {
-      const caller = await resolveVerifiedCaller(req).catch(() => ({
-        ok: false,
-        userId: undefined,
+      const roleCtx = await resolveVerifiedUserRole(req, {
+        customVerifier: deps.verifyBearerUser,
+        localRoleResolver: uid => getLocalUserRole(rootDir, uid),
+      }).catch(() => ({
+        authenticated: false,
+        userId: null,
+        role: 'player' as const,
+        isAdmin: false,
+        isCommunityTester: false,
       }));
       const admin = await resolveVerifiedAdmin(req).catch(() => ({
         ok: false,
         method: undefined,
       }));
+      const isAdmin = Boolean(admin.ok || roleCtx.isAdmin);
+      const isCommunityTester = Boolean(roleCtx.isCommunityTester || isAdmin);
       res.json({
         success: true,
-        authenticated: Boolean(caller.ok && caller.userId),
-        userId: caller.ok ? caller.userId : null,
-        isAdmin: Boolean(admin.ok),
+        authenticated: roleCtx.authenticated,
+        userId: roleCtx.userId,
+        role: isAdmin && roleCtx.role === 'player' ? 'admin' : roleCtx.role,
+        isAdmin,
+        isCommunityTester,
         adminMethod: admin.ok ? admin.method : undefined,
         supabaseConfigured: isSupabaseAuthConfigured(),
         emailConfigured: isFeedbackEmailEnabled(),
       });
+    });
+
+    // 0b. Community Testing Hub Summary (Strictly community_tester or super_admin; regular players get 403)
+    app.get('/api/feedback/tester-hub', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedTesterOrAdmin(req, {
+        customVerifier: deps.verifyBearerUser,
+        localRoleResolver: uid => getLocalUserRole(rootDir, uid),
+      });
+      if (!auth.ok) {
+        res.status(auth.status).json({ success: false, error: auth.error });
+        return;
+      }
+
+      if (isSupabaseAuthConfigured() && auth.bearerToken) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/rpc_get_tester_hub_summary`, {
+            method: 'POST',
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${auth.bearerToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: '{}',
+          });
+          const payload = await rpcRes.json().catch(() => ({}));
+          if (rpcRes.ok && payload?.success !== false) {
+            const announcements = Array.isArray(payload.announcements)
+              ? payload.announcements.map((a: any) => ({
+                  id: String(a.id),
+                  title: String(a.title || ''),
+                  body: String(a.body || ''),
+                  focusArea: String(a.focus_area || 'General Testing'),
+                  versionTag: String(a.version_tag || 'v1.0'),
+                  isPinned: Boolean(a.is_pinned),
+                  isActive: a.is_active !== false,
+                  createdBy: a.created_by ?? null,
+                  createdAt: String(a.created_at),
+                  updatedAt: String(a.updated_at || a.created_at),
+                }))
+              : [];
+            const progress = Array.isArray(payload.progress)
+              ? payload.progress.map((p: any) => ({
+                  id: String(p.id),
+                  userId: String(p.user_id),
+                  taskKey: String(p.task_key),
+                  taskTitle: String(p.task_title),
+                  status: p.status === 'in_progress' ? 'in_progress' : 'completed',
+                  notes: p.notes ?? null,
+                  completedAt: String(p.completed_at),
+                }))
+              : [];
+            const recentSubmissions = Array.isArray(payload.recentSubmissions)
+              ? payload.recentSubmissions.map((r: any) => mapSupabaseRestRow(r, { replies: [] }))
+              : [];
+            res.json({
+              success: true,
+              role: auth.role,
+              canAccessTestingHub: true,
+              canAccessAdmin: auth.isAdmin,
+              announcements,
+              progress,
+              recentSubmissions,
+            });
+            return;
+          }
+          res.status(rpcRes.status >= 400 ? rpcRes.status : 403).json({
+            success: false,
+            error: payload?.message || payload?.error || 'Could not load Community Testing Hub.',
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase request failed.' });
+          return;
+        }
+      }
+
+      const ledger = readLedger();
+      const recentSubmissions = ledger.reports
+        .filter(r => r.userId === auth.userId)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .slice(0, 30)
+        .map(r => sanitizeReportForPlayer(r, ledger));
+
+      res.json({
+        success: true,
+        role: auth.role,
+        canAccessTestingHub: true,
+        canAccessAdmin: auth.isAdmin,
+        announcements: listLocalTestingAnnouncements(rootDir, false),
+        progress: listLocalTesterProgress(rootDir, auth.userId!),
+        recentSubmissions,
+      });
+    });
+
+    // 0c. Record Community Tester Testing Participation Progress (Strictly community_tester or super_admin)
+    app.post('/api/feedback/tester-hub/progress', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedTesterOrAdmin(req, {
+        customVerifier: deps.verifyBearerUser,
+        localRoleResolver: uid => getLocalUserRole(rootDir, uid),
+      });
+      if (!auth.ok) {
+        res.status(auth.status).json({ success: false, error: auth.error });
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const taskKey = String(body.taskKey || '').trim().slice(0, 80);
+      const taskTitle = String(body.taskTitle || '').trim().slice(0, 160);
+      const status = body.status === 'in_progress' ? 'in_progress' : 'completed';
+      const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 600) : null;
+
+      if (taskKey.length < 3 || taskTitle.length < 3) {
+        res.status(400).json({
+          success: false,
+          error: 'taskKey and taskTitle (at least 3 characters) are required.',
+        });
+        return;
+      }
+
+      if (isSupabaseAuthConfigured() && auth.bearerToken) {
+        const { supabaseUrl, anonKey } = getSupabaseEnv();
+        try {
+          const sbRes = await fetch(
+            `${supabaseUrl}/rest/v1/community_tester_progress?on_conflict=user_id,task_key`,
+            {
+              method: 'POST',
+              headers: {
+                apikey: anonKey,
+                Authorization: `Bearer ${auth.bearerToken}`,
+                'Content-Type': 'application/json',
+                Prefer: 'resolution=merge-duplicates,return=representation',
+              },
+              body: JSON.stringify({
+                user_id: auth.userId,
+                task_key: taskKey,
+                task_title: taskTitle,
+                status,
+                notes,
+                completed_at: new Date().toISOString(),
+              }),
+            }
+          );
+          const rows = await sbRes.json().catch(() => []);
+          if (!sbRes.ok) {
+            res.status(sbRes.status).json({
+              success: false,
+              error: rows?.message || 'Could not record testing progress.',
+            });
+            return;
+          }
+          const r = Array.isArray(rows) ? rows[0] : rows;
+          res.status(201).json({
+            success: true,
+            entry: {
+              id: String(r.id),
+              userId: String(r.user_id),
+              taskKey: String(r.task_key),
+              taskTitle: String(r.task_title),
+              status: r.status === 'in_progress' ? 'in_progress' : 'completed',
+              notes: r.notes ?? null,
+              completedAt: String(r.completed_at),
+            },
+          });
+          return;
+        } catch (err: any) {
+          res.status(502).json({ success: false, error: err?.message || 'Supabase request failed.' });
+          return;
+        }
+      }
+
+      const entry = upsertLocalTesterProgress(rootDir, {
+        userId: auth.userId!,
+        taskKey,
+        taskTitle,
+        status,
+        notes,
+      });
+      res.status(201).json({ success: true, entry });
     });
 
     // 1. Submit Feedback or Bug Report (Authenticated OR optional guest if no credentials provided)

@@ -2145,10 +2145,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   localCached
               );
             })(),
-            appRole:
-              typeof (sbUser.app_metadata as Record<string, unknown> | undefined)?.role === 'string'
-                ? String((sbUser.app_metadata as Record<string, unknown>).role).trim().toLowerCase()
-                : null,
+            appRole: (() => {
+              const metaRole =
+                typeof (sbUser.app_metadata as Record<string, unknown> | undefined)?.role === 'string'
+                  ? String((sbUser.app_metadata as Record<string, unknown>).role).trim().toLowerCase()
+                  : null;
+              if (metaRole) return metaRole;
+              const dbRole =
+                typeof p?.role === 'string' ? p.role.trim().toLowerCase() : null;
+              return dbRole === 'community_tester' ? 'community_tester' : null;
+            })(),
           };
         };
 
@@ -8921,6 +8927,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.deduplicated) {
         sound.playQuestComplete();
         void refreshMuseumRecords({ page: 1 });
+        void refreshSkillTreeState();
       }
       return {
         success: true,
@@ -8960,6 +8967,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setFitnessIntelState(res.state);
       sound.playClick();
       void refreshMuseumRecords({ page: 1 });
+      void refreshSkillTreeState();
       return { success: true };
     }
     return { success: false, error: res.error || 'Could not edit workout.' };
@@ -8973,6 +8981,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setFitnessIntelState(res.state);
       sound.playClick();
       void refreshMuseumRecords({ page: 1 });
+      void refreshSkillTreeState();
       return { success: true };
     }
     return { success: false, error: res.error || 'Could not delete workout.' };
@@ -9402,7 +9411,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         order: res.order,
       };
     }
-    return { success: false, error: res.error || 'Could not initiate ₹250 checkout.' };
+    return {
+      success: false,
+      error:
+        res.error ||
+        'Paid Battle Pass checkout has been retired. Reach Level 35 to unlock free.',
+    };
   };
 
   const confirmSeasonPremiumCheckout = async (orderId: string, paymentReference?: string) => {
@@ -9419,7 +9433,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         receipt: res.receipt,
       };
     }
-    return { success: false, error: res.error || 'Could not confirm ₹250 Battle Pass payment.' };
+    return {
+      success: false,
+      error:
+        res.error ||
+        'Paid Battle Pass checkout has been retired. Reach Level 35 to unlock free.',
+    };
   };
 
   // --- EXPANSION 3.0 & AAA-15 ACTIONS ---

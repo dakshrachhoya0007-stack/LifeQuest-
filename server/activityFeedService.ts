@@ -86,7 +86,7 @@ const sanitizeCommunityImageUrl = (raw: unknown): { ok: boolean; value: string |
   }
   const str = String(raw).trim();
   if (str.length > 550_000) {
-    return { ok: false, error: 'Image attachment exceeds maximum allowed size (~400 KB).' };
+    return { ok: false, value: null, error: 'Image attachment exceeds maximum allowed size (~400 KB).' };
   }
   if (/^https?:\/\/[^\s<>'"]+$/i.test(str) || /^\/assets\/[a-zA-Z0-9_./-]+$/.test(str)) {
     return { ok: true, value: str };
@@ -96,6 +96,7 @@ const sanitizeCommunityImageUrl = (raw: unknown): { ok: boolean; value: string |
   }
   return {
     ok: false,
+    value: null,
     error: 'Image must be an https:// URL or PNG/JPEG/WEBP/GIF upload.',
   };
 };

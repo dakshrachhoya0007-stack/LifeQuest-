@@ -316,25 +316,41 @@ test('seasonService unlocks elite after 100 XP and prevents duplicate tier claim
     });
     assert.equal(freeUnlockBlocked.status, 400);
 
-    // Instant ₹250 premium checkout flow sets eliteUnlocked and issues server receipt
+    // Retired paid Battle Pass checkout endpoints must return HTTP 410 without mutating progress
     const initRes = await fetch(`${baseUrl}/api/seasons/premium-checkout/init`, {
       method: 'POST',
       headers,
     });
-    assert.equal(initRes.status, 200);
+    assert.equal(initRes.status, 410);
     const initJson = (await initRes.json()) as any;
-    assert.equal(initJson.amountInr, 250);
-    assert.ok(initJson.orderId);
+    assert.equal(initJson.retired, true);
 
     const confirmRes = await fetch(`${baseUrl}/api/seasons/premium-checkout/confirm`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ orderId: initJson.orderId }),
+      body: JSON.stringify({ orderId: 'retired-order' }),
     });
-    assert.equal(confirmRes.status, 200);
+    assert.equal(confirmRes.status, 410);
     const confirmJson = (await confirmRes.json()) as any;
-    assert.equal(confirmJson.playerProgress.eliteUnlocked, true);
-    assert.equal(confirmJson.receipt?.amountInr, 250);
+    assert.equal(confirmJson.retired, true);
+
+    // Grant seasonal XP in persisted season ledger to reach Level 35 and unlock Elite track for free
+    const tier35RequiredXp = Number(stateJson.season.milestones[34]?.requiredSeasonXp || 14500);
+    const seasonLedgerPath = path.join(tmpDir, '.lifequest_seasons.json');
+    const ledgerRaw = JSON.parse(fs.readFileSync(seasonLedgerPath, 'utf8'));
+    const progressKey = `${stateJson.season.id}:season-tester-1`;
+    assert.ok(ledgerRaw.playerProgress[progressKey], 'Expected existing player progress entry in season ledger');
+    ledgerRaw.playerProgress[progressKey].seasonXp = tier35RequiredXp;
+    ledgerRaw.playerProgress[progressKey].currentTier = 35;
+    fs.writeFileSync(seasonLedgerPath, JSON.stringify(ledgerRaw, null, 2), 'utf8');
+
+    const freeUnlockRes = await fetch(`${baseUrl}/api/seasons/unlock-elite`, {
+      method: 'POST',
+      headers,
+    });
+    assert.equal(freeUnlockRes.status, 200);
+    const unlockJson = (await freeUnlockRes.json()) as any;
+    assert.equal(unlockJson.playerProgress.eliteUnlocked, true);
 
     const elite1 = await fetch(`${baseUrl}/api/seasons/claim-milestone`, {
       method: 'POST',

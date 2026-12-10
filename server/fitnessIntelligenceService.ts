@@ -180,6 +180,11 @@ export function createFitnessIntelligenceService(
       userId: string;
       records: FitnessPersonalRecord[];
     }) => Promise<void> | void;
+    onWorkoutCompleted?: (params: {
+      userId: string;
+      workout: StructuredWorkoutEntry;
+      timezone: string;
+    }) => Promise<{ attributeId?: string; xpAwarded?: number; duplicate?: boolean; newLevel?: number } | void> | void;
   }
 ) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_fitness_intelligence.json');
@@ -712,7 +717,28 @@ export function createFitnessIntelligenceService(
       await opts.onRecordsUpdated({ userId, records: outcome.state.personalRecords });
     }
 
-    return outcome;
+    let attributeAward:
+      | { attributeId?: string; xpAwarded?: number; duplicate?: boolean; newLevel?: number }
+      | undefined;
+    if (
+      opts?.onWorkoutCompleted &&
+      !outcome.deduplicated &&
+      outcome.workout.status !== 'skipped'
+    ) {
+      const awardRes = await opts.onWorkoutCompleted({
+        userId,
+        workout: outcome.workout,
+        timezone: outcome.workout.timezone || 'UTC',
+      });
+      if (awardRes && typeof awardRes === 'object') {
+        attributeAward = awardRes;
+      }
+    }
+
+    return {
+      ...outcome,
+      ...(attributeAward ? { attributeAward } : {}),
+    };
   };
 
   const editWorkoutForUser = async (
@@ -2342,6 +2368,9 @@ export function createFitnessIntelligenceService(
         workout: outcome.workout,
         deduplicated: outcome.deduplicated,
         newlyBrokenPrs: outcome.newlyBrokenPrs,
+        ...('attributeAward' in outcome && outcome.attributeAward
+          ? { attributeAward: outcome.attributeAward }
+          : {}),
         ...outcome.state,
       });
     });

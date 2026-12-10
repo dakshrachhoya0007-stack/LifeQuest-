@@ -151,7 +151,6 @@ export const DashboardView: React.FC = () => {
           campaign={premiumCampaign}
           myRegistration={myPremiumPreReg}
           loading={premiumLoading}
-          onSelectCountry={code => void setPremiumCountryCode(code)}
           onPreRegisterClick={() =>
             requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
           }

@@ -393,7 +393,7 @@ export const unlockSeasonEliteServer = async (
 };
 
 export const initSeasonPremiumCheckoutServer = async (
-  userId: string
+  _userId: string
 ): Promise<{
   ok: boolean;
   alreadyUnlocked?: boolean;
@@ -408,32 +408,17 @@ export const initSeasonPremiumCheckoutServer = async (
   data?: PlayerSeasonStateResponse;
   error?: string;
 }> => {
-  try {
-    const headers = await getLifequestAuthHeaders(userId, true);
-    const res = await fetch('/api/seasons/premium-checkout/init', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({}),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok || parsed.data?.success === false) {
-      return { ok: false, error: parsed.data?.error || 'Could not start Battle Pass checkout.' };
-    }
-    return {
-      ok: true,
-      alreadyUnlocked: Boolean(parsed.data?.alreadyUnlocked),
-      order: parsed.data?.order,
-      data: parsed.data?.season ? (parsed.data as PlayerSeasonStateResponse) : undefined,
-    };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
+  return {
+    ok: false,
+    error:
+      'Instant Battle Pass checkout has been retired. Earn the Elite Track free by reaching Battle Pass Level 35.',
+  };
 };
 
 export const confirmSeasonPremiumCheckoutServer = async (
-  userId: string,
-  orderId: string,
-  paymentReference?: string
+  _userId: string,
+  _orderId: string,
+  _paymentReference?: string
 ): Promise<{
   ok: boolean;
   alreadyUnlocked?: boolean;
@@ -441,26 +426,11 @@ export const confirmSeasonPremiumCheckoutServer = async (
   data?: PlayerSeasonStateResponse;
   error?: string;
 }> => {
-  try {
-    const headers = await getLifequestAuthHeaders(userId, true);
-    const res = await fetch('/api/seasons/premium-checkout/confirm', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ orderId, amountInr: 250, paymentReference }),
-    });
-    const parsed = await safeJson(res);
-    if (!parsed.ok || parsed.data?.success === false || !parsed.data?.season) {
-      return { ok: false, error: parsed.data?.error || 'Could not confirm ₹250 Battle Pass payment.' };
-    }
-    return {
-      ok: true,
-      alreadyUnlocked: Boolean(parsed.data?.alreadyUnlocked),
-      receipt: parsed.data?.receipt,
-      data: parsed.data as PlayerSeasonStateResponse,
-    };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Network error.' };
-  }
+  return {
+    ok: false,
+    error:
+      'Instant Battle Pass checkout has been retired. Earn the Elite Track free by reaching Battle Pass Level 35.',
+  };
 };
 
 export const claimSeasonMilestoneServer = async (

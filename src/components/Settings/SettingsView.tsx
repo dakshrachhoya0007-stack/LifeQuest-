@@ -1001,32 +1001,28 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
 
-          {/* LIFEQUEST Premium Pre-Registration Status */}
+          {/* LIFEQUEST Founding Member Pre-Registration Status */}
           <div className="lq-card rounded-2xl p-6 space-y-3 border border-[#F59E0B]/40">
             <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
               <Crown className="w-4 h-4 text-[#FBBF24]" />
-              LIFEQUEST PREMIUM PRE-REGISTRATION
+              LIFEQUEST — FOUNDING MEMBER (₹99)
             </h3>
             {myPremiumPreReg &&
             (myPremiumPreReg.status === 'registered' ||
               myPremiumPreReg.status === 'converted_to_paid') ? (
               <p className="text-xs text-[#94A8C7] leading-relaxed tabular-nums">
-                Status: <strong className="text-[#10B981]">Pre-Registered</strong> ·{' '}
+                Status: <strong className="text-[#10B981]">Reserved</strong> ·{' '}
                 {myPremiumPreReg.countryName} (
                 {formatCurrencyFromMinor({
                   amountMinor: myPremiumPreReg.displayedAmountMinor,
                   currencyCode: myPremiumPreReg.displayCurrency,
                   minorUnitMultiplier: myPremiumPreReg.minorUnitMultiplier,
                 })}
-                /month ·{' '}
-                {myPremiumPreReg.priceGuaranteeMode === 'launch_locked'
-                  ? 'launch-locked'
-                  : 'indicative'}
                 ) · Saved {new Date(myPremiumPreReg.registeredAt).toLocaleDateString()}.
               </p>
             ) : (
               <p className="text-xs text-[#94A8C7] leading-relaxed">
-                Free launch pre-registration is open ({(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} players reserved). No Gold or payment is charged before launch.
+                Free Founding Member pre-registration is open ({(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} players reserved · ₹99 at launch, ₹0 due today).
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -1035,7 +1031,7 @@ export const SettingsView: React.FC = () => {
                 onClick={() => setActiveTab('premium')}
                 className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                Manage in Premium Hub
+                Manage in Founding Hub
               </button>
               {!(
                 myPremiumPreReg &&
@@ -1044,9 +1040,7 @@ export const SettingsView: React.FC = () => {
               ) && (
                 <button
                   type="button"
-                  onClick={() =>
-                    requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
-                  }
+                  onClick={() => requestPreRegisterFlow('IN')}
                   className="rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#061225] cursor-pointer"
                 >
                   Pre-Register Free

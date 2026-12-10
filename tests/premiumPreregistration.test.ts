@@ -63,8 +63,7 @@ async function startTempServer(configure: (app: express.Express) => void) {
   };
 }
 
-test('1-3: Regional Pricing & Country Detection resolves India ₹150/month and sensible international currencies', () => {
-  // India timezone detection
+test('1-3: Founding Member Plan resolves strictly to LIFEQUEST — Founding Member (₹99 INR)', () => {
   const inDetected = detectCountryFromClientSignals({
     timezone: 'Asia/Kolkata',
     languages: ['en-US'],
@@ -72,7 +71,7 @@ test('1-3: Regional Pricing & Country Detection resolves India ₹150/month and 
   assert.equal(inDetected.countryCode, 'IN');
   const inPricing = resolveRegionalPricing(inDetected.countryCode, DEFAULT_REGIONAL_PRICING_CONFIGS);
   assert.equal(inPricing.currencyCode, 'INR');
-  assert.equal(inPricing.monthlyAmountMinor, 15000);
+  assert.equal(inPricing.monthlyAmountMinor, 9900);
   assert.equal(
     formatCurrencyFromMinor({
       amountMinor: inPricing.monthlyAmountMinor,
@@ -80,34 +79,17 @@ test('1-3: Regional Pricing & Country Detection resolves India ₹150/month and 
       currencySymbol: inPricing.currencySymbol,
       minorUnitMultiplier: inPricing.minorUnitMultiplier,
     }),
-    '₹150'
+    '₹99'
   );
 
-  // International regions
-  const usPricing = resolveRegionalPricing('US', DEFAULT_REGIONAL_PRICING_CONFIGS);
-  assert.equal(usPricing.currencyCode, 'USD');
-  assert.equal(usPricing.monthlyAmountMinor, 499);
-
-  const gbPricing = resolveRegionalPricing('GB', DEFAULT_REGIONAL_PRICING_CONFIGS);
-  assert.equal(gbPricing.currencyCode, 'GBP');
-  assert.equal(gbPricing.monthlyAmountMinor, 399);
-
-  const euPricing = resolveRegionalPricing('AT', DEFAULT_REGIONAL_PRICING_CONFIGS);
-  assert.equal(euPricing.currencyCode, 'EUR');
-  assert.equal(euPricing.monthlyAmountMinor, 449);
-
-  const jpPricing = resolveRegionalPricing('JP', DEFAULT_REGIONAL_PRICING_CONFIGS);
-  assert.equal(jpPricing.currencyCode, 'JPY');
-  assert.equal(jpPricing.minorUnitMultiplier, 1);
-  assert.equal(jpPricing.monthlyAmountMinor, 680);
-
-  // Unknown country falls back cleanly to GLOBAL international USD tier
-  const unknownPricing = resolveRegionalPricing('ZZ', DEFAULT_REGIONAL_PRICING_CONFIGS);
-  assert.equal(unknownPricing.countryCode, 'GLOBAL');
-  assert.equal(unknownPricing.currencyCode, 'USD');
+  // Any requested country falls back strictly to the single INR ₹99 Founding Member plan
+  const fallbackPricing = resolveRegionalPricing('US', DEFAULT_REGIONAL_PRICING_CONFIGS);
+  assert.equal(fallbackPricing.countryCode, 'IN');
+  assert.equal(fallbackPricing.currencyCode, 'INR');
+  assert.equal(fallbackPricing.monthlyAmountMinor, 9900);
 });
 
-test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count without PII, server price integrity & cancel', async () => {
+test('4-8: End-to-end Founding Member Pre-Registration, foreign-currency rejection, duplicate rejection, live count without PII, server price integrity & cancel', async () => {
   await withIsolatedEnv(async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-premium-prereg-'));
     const broadcasts: Array<{ totalRegistered: number; campaignKey: string }> = [];
@@ -129,25 +111,18 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
 
     const srv = await startTempServer(app => service.registerRoutes(app));
     try {
-      // Unauthenticated user can read public campaign & Indian pricing via geo header
+      // Public campaign exposes single ₹99 INR Founding Member plan
       const pubIn = await fetch(`${srv.baseUrl}/api/premium/campaign`, {
-        headers: { 'cf-ipcountry': 'IN' },
+        headers: { 'cf-ipcountry': 'US' },
       });
       assert.equal(pubIn.status, 200);
       const pubInJson: any = await pubIn.json();
       assert.equal(pubInJson.selectedPricing.countryCode, 'IN');
-      assert.equal(pubInJson.selectedPricing.monthlyAmountMinor, 15000);
+      assert.equal(pubInJson.selectedPricing.currencyCode, 'INR');
+      assert.equal(pubInJson.selectedPricing.monthlyAmountMinor, 9900);
+      assert.equal(pubInJson.supportedPricing.length, 1);
       assert.equal(pubInJson.totalRegistered, 0);
       assert.equal(pubInJson.paymentsLaunched, false);
-
-      // Manual country switch overrides detection cleanly
-      const pubGb = await fetch(`${srv.baseUrl}/api/premium/campaign?country=GB`, {
-        headers: { 'cf-ipcountry': 'IN' },
-      });
-      const pubGbJson: any = await pubGb.json();
-      assert.equal(pubGbJson.selectedPricing.countryCode, 'GB');
-      assert.equal(pubGbJson.selectedPricing.currencyCode, 'GBP');
-      assert.equal(pubGbJson.detectionMethod, 'manual');
 
       // Unauthenticated pre-register & /me fail closed (401)
       const unauthMe = await fetch(`${srv.baseUrl}/api/premium/me`);
@@ -171,7 +146,35 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
       });
       assert.equal(noTerms.status, 400);
 
-      // Authenticated user submits pre-registration with TAMPERED client price -> server ignores client price & stores authoritative ₹150 (15000 paise)
+      // Foreign currency or retired non-founding planId MUST be rejected cleanly (400)
+      const badCurrency = await fetch(`${srv.baseUrl}/api/premium/pre-register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-lifequest-user-id': 'player-india-1',
+        },
+        body: JSON.stringify({
+          countryCode: 'US',
+          currencyCode: 'USD',
+          termsAccepted: true,
+        }),
+      });
+      assert.equal(badCurrency.status, 400);
+
+      const badPlan = await fetch(`${srv.baseUrl}/api/premium/pre-register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-lifequest-user-id': 'player-india-1',
+        },
+        body: JSON.stringify({
+          planId: 'yearly',
+          termsAccepted: true,
+        }),
+      });
+      assert.equal(badPlan.status, 400);
+
+      // Authenticated user submits pre-registration -> server enforces authoritative ₹99 (9900 paise INR)
       const regIn = await fetch(`${srv.baseUrl}/api/premium/pre-register`, {
         method: 'POST',
         headers: {
@@ -179,22 +182,22 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
           'x-lifequest-user-id': 'player-india-1',
         },
         body: JSON.stringify({
+          planId: 'founding_member',
           countryCode: 'IN',
           detectionMethod: 'geo_header',
           termsAccepted: true,
           username: 'ArjunVanguard',
-          displayedAmountMinor: 1, // tamper attempt!
-          displayCurrency: 'FREE', // tamper attempt!
+          displayedAmountMinor: 1, // tamper attempt ignored!
         }),
       });
       assert.equal(regIn.status, 201);
       const regInJson: any = await regIn.json();
       assert.equal(regInJson.success, true);
       assert.equal(regInJson.totalRegistered, 1);
-      assert.equal(regInJson.registration.displayedAmountMinor, 15000);
+      assert.equal(regInJson.registration.displayedAmountMinor, 9900);
       assert.equal(regInJson.registration.displayCurrency, 'INR');
       assert.equal(regInJson.registration.status, 'registered');
-      assert.equal(regInJson.registration.priceGuaranteeMode, 'indicative');
+      assert.equal(regInJson.registration.priceGuaranteeMode, 'launch_locked');
       assert.equal(broadcasts.length, 1);
       assert.equal(broadcasts[0].totalRegistered, 1);
       assert.equal(notifications.length, 1);
@@ -207,34 +210,34 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
           'Content-Type': 'application/json',
           'x-lifequest-user-id': 'player-india-1',
         },
-        body: JSON.stringify({ countryCode: 'US', termsAccepted: true }),
+        body: JSON.stringify({ countryCode: 'IN', termsAccepted: true }),
       });
       assert.equal(dupReg.status, 409);
       const dupJson: any = await dupReg.json();
       assert.equal(dupJson.duplicate, true);
       assert.equal(dupJson.totalRegistered, 1);
 
-      // Second unique player in US registers
-      const regUs = await fetch(`${srv.baseUrl}/api/premium/pre-register`, {
+      // Second unique player registers Founding Member
+      const regSecond = await fetch(`${srv.baseUrl}/api/premium/pre-register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-lifequest-user-id': 'player-us-2',
+          'x-lifequest-user-id': 'player-in-2',
         },
         body: JSON.stringify({
-          countryCode: 'US',
+          countryCode: 'IN',
           detectionMethod: 'locale_timezone',
           termsAccepted: true,
           username: 'ElenaRanger',
         }),
       });
-      assert.equal(regUs.status, 201);
-      const regUsJson: any = await regUs.json();
-      assert.equal(regUsJson.totalRegistered, 2);
-      assert.equal(regUsJson.registration.displayedAmountMinor, 499);
-      assert.equal(regUsJson.registration.displayCurrency, 'USD');
+      assert.equal(regSecond.status, 201);
+      const regSecondJson: any = await regSecond.json();
+      assert.equal(regSecondJson.totalRegistered, 2);
+      assert.equal(regSecondJson.registration.displayedAmountMinor, 9900);
+      assert.equal(regSecondJson.registration.displayCurrency, 'INR');
 
-      // Public /api/premium/count returns aggregate ONLY — zero PII (no userIds, usernames, or emails)
+      // Public /api/premium/count returns aggregate ONLY — zero PII
       const countRes = await fetch(`${srv.baseUrl}/api/premium/count`);
       assert.equal(countRes.status, 200);
       const countRawText = await countRes.text();
@@ -242,7 +245,7 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
       assert.ok(!countRawText.includes('ArjunVanguard'));
       const countJson = JSON.parse(countRawText);
       assert.equal(countJson.totalRegistered, 2);
-      assert.equal(countJson.milestones[0].achieved, false); // 2 < 250 target
+      assert.equal(countJson.milestones[0].achieved, false);
 
       // Authenticated /api/premium/me reflects active registration
       const myStatus = await fetch(`${srv.baseUrl}/api/premium/me`, {
@@ -251,13 +254,14 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
       const myJson: any = await myStatus.json();
       assert.equal(myJson.registered, true);
       assert.equal(myJson.registration.countryCode, 'IN');
+      assert.equal(myJson.registration.displayedAmountMinor, 9900);
 
-      // Cancel decrements live counter cleanly & re-register works cleanly without duplicating row
+      // Cancel decrements live counter cleanly
       const cancelRes = await fetch(`${srv.baseUrl}/api/premium/cancel`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-lifequest-user-id': 'player-us-2',
+          'x-lifequest-user-id': 'player-in-2',
         },
       });
       assert.equal(cancelRes.status, 200);
@@ -271,7 +275,7 @@ test('4-8: End-to-end Pre-Registration flow, duplicate rejection, live count wit
   });
 });
 
-test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post-launch, and Super Admin endpoints strictly enforce app_metadata.role === super_admin', async () => {
+test('9-12: Future Razorpay checkout rejects retired intervals, fails closed pre-launch, verifies HMAC post-launch, and Super Admin endpoints strictly enforce app_metadata.role === super_admin', async () => {
   await withIsolatedEnv(async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-premium-admin-'));
     const dispatches: Array<{ userId: string; title: string }> = [];
@@ -305,7 +309,7 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
 
     const srv = await startTempServer(app => service.registerRoutes(app));
     try {
-      // Seed one registration in India
+      // Seed one Founding Member registration
       await fetch(`${srv.baseUrl}/api/premium/pre-register`, {
         method: 'POST',
         headers: {
@@ -315,6 +319,17 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
         body: JSON.stringify({ countryCode: 'IN', termsAccepted: true, username: 'SeedHero' }),
       });
 
+      // Retired intervals (yearly / lifetime) rejected cleanly (400)
+      const retiredPlanCheckout = await fetch(`${srv.baseUrl}/api/premium/subscription/checkout/init`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-lifequest-user-id': 'player-in-seed',
+        },
+        body: JSON.stringify({ planInterval: 'yearly', countryCode: 'IN' }),
+      });
+      assert.equal(retiredPlanCheckout.status, 400);
+
       // Future Razorpay checkout MUST fail closed (503) before PREMIUM_PAYMENTS_LAUNCHED=true
       const preLaunchCheckout = await fetch(`${srv.baseUrl}/api/premium/subscription/checkout/init`, {
         method: 'POST',
@@ -322,7 +337,7 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
           'Content-Type': 'application/json',
           'x-lifequest-user-id': 'player-in-seed',
         },
-        body: JSON.stringify({ planInterval: 'monthly', countryCode: 'IN' }),
+        body: JSON.stringify({ planId: 'founding_member', countryCode: 'IN' }),
       });
       assert.equal(preLaunchCheckout.status, 503);
       const preLaunchJson: any = await preLaunchCheckout.json();
@@ -360,16 +375,16 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
         body: JSON.stringify({
           countryCode: 'IN',
           countryName: 'India',
-          regionGroup: 'India',
+          regionGroup: 'Founding Member',
           currencyCode: 'INR',
           currencySymbol: '₹',
           minorUnitMultiplier: 100,
-          monthlyAmountMinor: 100,
+          monthlyAmountMinor: 9900,
         }),
       });
       assert.equal(playerPricing.status, 403);
 
-      // Verified super_admin retrieves full country/currency/dailyGrowth analytics
+      // Verified super_admin retrieves full analytics
       const adminAnalytics = await fetch(`${srv.baseUrl}/api/superadmin/premium/analytics`, {
         headers: { Authorization: 'Bearer token-superadmin' },
       });
@@ -380,7 +395,7 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
       assert.equal(analyticsJson.byCurrency[0].currencyCode, 'INR');
       assert.equal(analyticsJson.dailyGrowth.length, 14);
 
-      // Verified super_admin updates regional pricing and increments configVersion
+      // Verified super_admin updates Founding Member config cleanly
       const adminPricingUpdate = await fetch(`${srv.baseUrl}/api/superadmin/premium/pricing`, {
         method: 'POST',
         headers: {
@@ -389,14 +404,12 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
         },
         body: JSON.stringify({
           countryCode: 'IN',
-          countryName: 'India',
-          regionGroup: 'India',
+          countryName: 'LIFEQUEST — Founding Member',
+          regionGroup: 'Founding Member',
           currencyCode: 'INR',
           currencySymbol: '₹',
           minorUnitMultiplier: 100,
-          monthlyAmountMinor: 15000,
-          yearlyAmountMinor: 149900,
-          lifetimeAmountMinor: 399900,
+          monthlyAmountMinor: 9900,
           isAvailable: true,
           isActive: true,
           priceGuaranteeMode: 'launch_locked',
@@ -404,8 +417,9 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
       });
       assert.equal(adminPricingUpdate.status, 200);
       const updatedPricingJson: any = await adminPricingUpdate.json();
-      assert.equal(updatedPricingJson.pricing.configVersion, 2);
+      assert.equal(updatedPricingJson.pricing.configVersion, 3);
       assert.equal(updatedPricingJson.pricing.priceGuaranteeMode, 'launch_locked');
+      assert.equal(updatedPricingJson.pricing.monthlyAmountMinor, 9900);
 
       // Verified super_admin sends launch readiness notification to active pre-registrants
       const notifyRes = await fetch(`${srv.baseUrl}/api/superadmin/premium/notify-launch`, {
@@ -416,20 +430,17 @@ test('9-12: Future Razorpay checkout fails closed pre-launch, verifies HMAC post
         },
         body: JSON.stringify({
           title: 'Launch Day Ready',
-          body: 'Premium checkout is opening soon.',
+          body: 'Founding Member checkout is opening soon.',
         }),
       });
       assert.equal(notifyRes.status, 200);
       const notifyJson: any = await notifyRes.json();
       assert.equal(notifyJson.targetedUsers, 1);
       assert.equal(notifyJson.notificationsCreated, 1);
-      assert.deepEqual(
-        dispatches,
-        [
-          { userId: 'player-in-seed', title: 'Premium Pre-Registration Confirmed' },
-          { userId: 'player-in-seed', title: 'Launch Day Ready' },
-        ]
-      );
+      assert.deepEqual(dispatches, [
+        { userId: 'player-in-seed', title: 'Founding Member Pre-Registration Confirmed' },
+        { userId: 'player-in-seed', title: 'Launch Day Ready' },
+      ]);
     } finally {
       await srv.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });

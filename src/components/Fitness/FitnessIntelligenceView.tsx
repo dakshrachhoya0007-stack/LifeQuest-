@@ -7,7 +7,6 @@ import {
   FITNESS_GOAL_LABELS,
   FITNESS_MUSCLE_LABELS,
   getCatalogExerciseById,
-  isExerciseAvailableForEquipment,
 } from '../../data/fitnessExerciseCatalog';
 import {
   formatDistanceForUnit,
@@ -35,35 +34,39 @@ import {
   Activity,
   AlertTriangle,
   Award,
-  BarChart3,
   Calendar,
   Camera,
-  Check,
   CheckCircle2,
-  ClipboardList,
+  ChevronDown,
+  ChevronUp,
   Dumbbell,
   Edit3,
+  Flame,
   History,
+  MessageSquare,
   Plus,
   RefreshCw,
-  ShieldAlert,
-  SkipForward,
+  Send,
+  Shield,
   SlidersHorizontal,
   Sparkles,
   Target,
   Trash2,
   TrendingUp,
+  Wind,
   X,
 } from 'lucide-react';
 
-type SubTab = 'analytics' | 'workouts' | 'planner' | 'records' | 'profile';
+type FitnessMainTab = 'today' | 'progress' | 'coach';
 
-const SUB_TABS: Array<{ id: SubTab; label: string }> = [
-  { id: 'analytics', label: 'Analytics Overview' },
-  { id: 'workouts', label: 'Workouts & Sets' },
-  { id: 'planner', label: 'Training Planner' },
-  { id: 'records', label: 'Personal Records' },
-  { id: 'profile', label: 'Fitness Profile' },
+const FITNESS_TABS: Array<{
+  id: FitnessMainTab;
+  label: string;
+  subtitle: string;
+}> = [
+  { id: 'today', label: "Today's Training", subtitle: 'Daily workout & 1-click log' },
+  { id: 'progress', label: 'My Progress', subtitle: 'Attributes, gains & history' },
+  { id: 'coach', label: 'AI Coach', subtitle: 'Personalized Gemini guidance' },
 ];
 
 const METRIC_LABELS: Record<FitnessPrMetricType, string> = {
@@ -75,13 +78,23 @@ const METRIC_LABELS: Record<FitnessPrMetricType, string> = {
   consistency_streak: 'Streak Milestone',
 };
 
+const QUICK_COACH_PROMPTS = [
+  'Explain today’s recommended exercises step by step for proper form.',
+  'Analyze my weekly strength, endurance, and consistency progress.',
+  'Give me a beginner-friendly 20-minute alternative for low-energy days.',
+  'How should I pace my recovery based on my recent workouts?',
+];
+
 export const FitnessIntelligenceView: React.FC = () => {
   const {
     user,
+    stats,
+    skillTreeState,
     fitnessIntelState,
     fitnessIntelLoading,
     fitnessTimeframe,
     refreshFitnessIntelligence,
+    refreshSkillTreeState,
     saveFitnessProfile,
     logStructuredWorkout,
     editStructuredWorkout,
@@ -89,30 +102,47 @@ export const FitnessIntelligenceView: React.FC = () => {
     fetchWorkoutAuditTrail,
     generateFitnessTrainingPlan,
     updatePlannedWorkoutSession,
+    mentorMessages,
+    mentorQuests,
+    mentorWorkoutRec,
+    mentorProgressAnalysis,
+    mentorDailyGuidance,
+    mentorLoading,
+    mentorError,
+    refreshAiMentorState,
+    sendAiMentorMessage,
+    requestMentorWorkoutRecommendation,
+    requestMentorProgressAnalysis,
+    requestMentorDailyGuidance,
+    acceptMentorQuest,
     setActiveTab,
   } = useGame();
 
-  const [subTab, setSubTab] = useState<SubTab>('analytics');
+  const [activeSubTab, setActiveSubTab] = useState<FitnessMainTab>('today');
   const [bannerMsg, setBannerMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [completingToday, setCompletingToday] = useState(false);
+  const [todayCompletedIds, setTodayCompletedIds] = useState<Record<string, boolean>>({});
+  const [generatingPlan, setGeneratingPlan] = useState(false);
   const [dailyMetricView, setDailyMetricView] = useState<'duration' | 'volume' | 'reps'>('duration');
-  const [selectedExerciseHistoryId, setSelectedExerciseHistoryId] = useState<string>('');
-  const [recordFilter, setRecordFilter] = useState<FitnessPrMetricType | 'all'>('all');
+  const [coachInput, setCoachInput] = useState('');
+  const [questFeedback, setQuestFeedback] = useState<string | null>(null);
 
   // --- Logger Modal State ---
   const [loggerOpen, setLoggerOpen] = useState(false);
   const [editingWorkout, setEditingWorkout] = useState<StructuredWorkoutEntry | null>(null);
   const [editReason, setEditReason] = useState('');
   const [exSearch, setExSearch] = useState('');
-  const [selectedExId, setSelectedExId] = useState<string>('bench_press');
+  const [selectedExId, setSelectedExId] = useState<string>('pushup');
   const [customExName, setCustomExName] = useState('');
   const [formSets, setFormSets] = useState<
     Array<{ reps: string; weight: string; restSeconds: string; rpe: string }>
   >([
-    { reps: '8', weight: '60', restSeconds: '90', rpe: '7.5' },
-    { reps: '8', weight: '60', restSeconds: '90', rpe: '8' },
-    { reps: '8', weight: '60', restSeconds: '90', rpe: '8' },
+    { reps: '10', weight: '0', restSeconds: '60', rpe: '7.5' },
+    { reps: '10', weight: '0', restSeconds: '60', rpe: '8' },
+    { reps: '10', weight: '0', restSeconds: '60', rpe: '8' },
   ]);
   const [durationMinutesInput, setDurationMinutesInput] = useState('20');
   const [durationSecondsExtra, setDurationSecondsExtra] = useState('0');
@@ -123,19 +153,10 @@ export const FitnessIntelligenceView: React.FC = () => {
   const [performedDateInput, setPerformedDateInput] = useState('');
   const [submittingWorkout, setSubmittingWorkout] = useState(false);
 
-  // --- Audit Trail Drawer/Modal State ---
+  // --- Audit Trail Modal State ---
   const [auditModalWorkout, setAuditModalWorkout] = useState<StructuredWorkoutEntry | null>(null);
   const [auditLogs, setAuditLogs] = useState<WorkoutAuditLogEntry[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
-
-  // --- Planner UI State ---
-  const [generatingPlan, setGeneratingPlan] = useState(false);
-  const [replacingSlot, setReplacingSlot] = useState<{
-    planId: string;
-    sessionId: string;
-    slotId: string;
-    currentExerciseId: string;
-  } | null>(null);
 
   // --- Fitness Profile Draft State ---
   const [profileSaving, setProfileSaving] = useState(false);
@@ -152,10 +173,22 @@ export const FitnessIntelligenceView: React.FC = () => {
   const [injuriesDraft, setInjuriesDraft] = useState<string>('');
 
   useEffect(() => {
-    if (user?.id && !fitnessIntelState && !fitnessIntelLoading) {
-      void refreshFitnessIntelligence('30d');
+    if (user?.id) {
+      if (!fitnessIntelState && !fitnessIntelLoading) {
+        void refreshFitnessIntelligence('30d');
+      }
+      if (!mentorWorkoutRec && !mentorLoading) {
+        void requestMentorWorkoutRecommendation();
+      }
+      void refreshSkillTreeState();
     }
   }, [user?.id]);
+
+  useEffect(() => {
+    if (activeSubTab === 'coach' && user?.id) {
+      void refreshAiMentorState();
+    }
+  }, [activeSubTab, user?.id]);
 
   useEffect(() => {
     if (profile) {
@@ -177,8 +210,8 @@ export const FitnessIntelligenceView: React.FC = () => {
   const analytics = fitnessIntelState?.analytics;
   const workouts = fitnessIntelState?.workouts || [];
   const personalRecords = fitnessIntelState?.personalRecords || [];
-  const prTimeline = fitnessIntelState?.prTimeline || [];
   const activePlan = fitnessIntelState?.activePlan || null;
+  const unified = skillTreeState.unifiedAttributes;
 
   const activeExMeta = useMemo(
     () => getCatalogExerciseById(selectedExId) || FITNESS_EXERCISE_CATALOG[0],
@@ -198,11 +231,200 @@ export const FitnessIntelligenceView: React.FC = () => {
 
   const showToastNotice = (type: 'success' | 'error', text: string) => {
     setBannerMsg({ type, text });
-    setTimeout(() => setBannerMsg(prev => (prev?.text === text ? null : prev)), 4800);
+    setTimeout(() => setBannerMsg(prev => (prev?.text === text ? null : prev)), 5000);
+  };
+
+  // Pick today's planned session if user has an active weekly plan
+  const todayPlanSession = useMemo(() => {
+    if (!activePlan?.sessions?.length) return null;
+    const jsDay = new Date().getDay(); // 0=Sun..6=Sat -> map to 0=Mon..6=Sun
+    const dayIdx = jsDay === 0 ? 6 : jsDay - 1;
+    return (
+      activePlan.sessions.find(s => s.dayIndex === dayIdx) ||
+      activePlan.sessions.find(s => s.sessionType === 'training' && s.status !== 'completed') ||
+      activePlan.sessions[0]
+    );
+  }, [activePlan]);
+
+  // Unified beginner-friendly exercise list for Today's Training
+  const todayExercises = useMemo(() => {
+    if (mentorWorkoutRec?.exercises?.length) {
+      return mentorWorkoutRec.exercises.map(ex => {
+        const meta = getCatalogExerciseById(ex.exerciseId);
+        return {
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.exerciseName || meta?.name || 'Recommended Exercise',
+          sets: ex.sets || 3,
+          repsLabel: ex.repsOrDuration || '10 reps',
+          restSeconds: ex.restSeconds || 60,
+          cue: ex.whyChosen,
+          howTo: meta?.description || ex.suggestedLoadNote,
+          supportsReps: meta?.supportsReps ?? true,
+          supportsWeight: meta?.supportsWeight ?? false,
+          supportsDuration: meta?.supportsDuration ?? false,
+        };
+      });
+    }
+    if (todayPlanSession?.exercises?.length) {
+      return todayPlanSession.exercises.map(ex => {
+        const meta = getCatalogExerciseById(ex.exerciseId);
+        return {
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.exerciseName,
+          sets: ex.targetSets || 3,
+          repsLabel: ex.targetReps
+            ? `${ex.targetReps} reps`
+            : ex.targetDurationSeconds
+            ? formatDurationSeconds(ex.targetDurationSeconds)
+            : '10 reps',
+          restSeconds: ex.restSeconds || 60,
+          cue: ex.progressionNote,
+          howTo: meta?.description || 'Perform each repetition slowly with steady breathing.',
+          supportsReps: meta?.supportsReps ?? true,
+          supportsWeight: meta?.supportsWeight ?? false,
+          supportsDuration: meta?.supportsDuration ?? false,
+        };
+      });
+    }
+    return [
+      {
+        exerciseId: 'squat',
+        exerciseName: 'Bodyweight Squat',
+        sets: 3,
+        repsLabel: '12 reps',
+        restSeconds: 60,
+        cue: 'Builds lower-body Strength & Endurance with zero equipment.',
+        howTo:
+          'Stand shoulder-width apart, keep your chest tall, sit back until thighs are comfortable, and drive smoothly through your heels.',
+        supportsReps: true,
+        supportsWeight: false,
+        supportsDuration: false,
+      },
+      {
+        exerciseId: 'pushup',
+        exerciseName: 'Controlled Push-up (or Knee Push-up)',
+        sets: 3,
+        repsLabel: '8-12 reps',
+        restSeconds: 60,
+        cue: 'Strengthens chest, shoulders, and core bracing.',
+        howTo:
+          'Keep a straight line from shoulders to heels (or knees for beginners), lower slowly for 2 seconds, and press back up evenly.',
+        supportsReps: true,
+        supportsWeight: false,
+        supportsDuration: false,
+      },
+      {
+        exerciseId: 'plank',
+        exerciseName: 'Forearm Plank',
+        sets: 3,
+        repsLabel: '30-45 sec hold',
+        restSeconds: 45,
+        cue: 'Trains posture, core stability, and Discipline.',
+        howTo:
+          'Rest on forearms directly beneath your shoulders, squeeze glutes and abs gently, and breathe steadily without sagging your hips.',
+        supportsReps: false,
+        supportsWeight: false,
+        supportsDuration: true,
+      },
+    ];
+  }, [mentorWorkoutRec, todayPlanSession]);
+
+  const handleCompleteSingleRecommendedExercise = async (ex: (typeof todayExercises)[number]) => {
+    if (completingToday) return;
+    setCompletingToday(true);
+    try {
+      const parsedReps = Number.parseInt(ex.repsLabel, 10);
+      const repsNum = Number.isFinite(parsedReps) && parsedReps > 0 ? parsedReps : 10;
+      const setsPayload: StructuredWorkoutSet[] = ex.supportsReps
+        ? Array.from({ length: Math.max(1, ex.sets) }, (_, i) => ({
+            setNumber: i + 1,
+            reps: repsNum,
+            weightKg: 0,
+            restSeconds: ex.restSeconds,
+            completed: true,
+          }))
+        : [];
+      const res = await logStructuredWorkout({
+        exerciseId: ex.exerciseId,
+        exerciseName: ex.exerciseName,
+        sets: setsPayload,
+        durationSeconds: ex.supportsDuration ? Math.max(60, ex.sets * 45) : Math.max(180, ex.sets * 90),
+        restSeconds: ex.restSeconds,
+        rpe: 7,
+        notes: "Completed from Today's Training",
+        status: 'completed',
+      });
+      if (res.success) {
+        setTodayCompletedIds(prev => ({ ...prev, [ex.exerciseId]: true }));
+        await refreshSkillTreeState();
+        showToastNotice(
+          'success',
+          `Logged "${ex.exerciseName}"! Your Strength, Endurance, and Progress stats have updated.`
+        );
+      } else {
+        showToastNotice('error', res.error || 'Could not log exercise right now.');
+      }
+    } finally {
+      setCompletingToday(false);
+    }
+  };
+
+  const handleCompleteFullTodayWorkout = async () => {
+    if (completingToday || todayExercises.length === 0) return;
+    setCompletingToday(true);
+    try {
+      let loggedCount = 0;
+      for (const ex of todayExercises) {
+        if (todayCompletedIds[ex.exerciseId]) continue;
+        const parsedReps = Number.parseInt(ex.repsLabel, 10);
+        const repsNum = Number.isFinite(parsedReps) && parsedReps > 0 ? parsedReps : 10;
+        const setsPayload: StructuredWorkoutSet[] = ex.supportsReps
+          ? Array.from({ length: Math.max(1, ex.sets) }, (_, i) => ({
+              setNumber: i + 1,
+              reps: repsNum,
+              weightKg: 0,
+              restSeconds: ex.restSeconds,
+              completed: true,
+            }))
+          : [];
+        const res = await logStructuredWorkout({
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.exerciseName,
+          sets: setsPayload,
+          durationSeconds: ex.supportsDuration ? Math.max(60, ex.sets * 45) : Math.max(240, ex.sets * 120),
+          restSeconds: ex.restSeconds,
+          rpe: 7.5,
+          notes: "Completed full Today's Training session",
+          status: 'completed',
+        });
+        if (res.success) {
+          loggedCount += 1;
+          setTodayCompletedIds(prev => ({ ...prev, [ex.exerciseId]: true }));
+        }
+      }
+
+      if (activePlan && todayPlanSession && todayPlanSession.status !== 'completed') {
+        await updatePlannedWorkoutSession({
+          planId: activePlan.id,
+          sessionId: todayPlanSession.id,
+          action: 'complete',
+        });
+      }
+
+      await Promise.all([refreshSkillTreeState(), refreshFitnessIntelligence(fitnessTimeframe)]);
+      showToastNotice(
+        'success',
+        loggedCount > 0
+          ? `Session complete! Logged ${loggedCount} exercise${loggedCount === 1 ? '' : 's'} and synced attributes.`
+          : 'Today’s exercises are already logged!'
+      );
+    } finally {
+      setCompletingToday(false);
+    }
   };
 
   const openNewWorkoutModal = (presetExId?: string) => {
-    const exId = presetExId || 'bench_press';
+    const exId = presetExId || 'pushup';
     const meta = getCatalogExerciseById(exId) || FITNESS_EXERCISE_CATALOG[0];
     setEditingWorkout(null);
     setEditReason('');
@@ -212,15 +434,15 @@ export const FitnessIntelligenceView: React.FC = () => {
     setFormSets(
       meta.supportsReps
         ? [
-            { reps: '10', weight: meta.supportsWeight ? '40' : '0', restSeconds: '60', rpe: '7.5' },
-            { reps: '10', weight: meta.supportsWeight ? '40' : '0', restSeconds: '60', rpe: '8' },
-            { reps: '10', weight: meta.supportsWeight ? '40' : '0', restSeconds: '60', rpe: '8' },
+            { reps: '10', weight: meta.supportsWeight ? '20' : '0', restSeconds: '60', rpe: '7.5' },
+            { reps: '10', weight: meta.supportsWeight ? '20' : '0', restSeconds: '60', rpe: '8' },
+            { reps: '10', weight: meta.supportsWeight ? '20' : '0', restSeconds: '60', rpe: '8' },
           ]
         : []
     );
-    setDurationMinutesInput(meta.id === 'plank' ? '1' : '25');
-    setDurationSecondsExtra(meta.id === 'plank' ? '0' : '0');
-    setDistanceInput(meta.supportsDistance ? '3' : '0');
+    setDurationMinutesInput(meta.id === 'plank' ? '2' : '20');
+    setDurationSecondsExtra('0');
+    setDistanceInput(meta.supportsDistance ? '2.5' : '0');
     setOverallRpe('7.5');
     setNotesInput('');
     setStatusInput('completed');
@@ -324,7 +546,7 @@ export const FitnessIntelligenceView: React.FC = () => {
           setLoggerOpen(false);
           showToastNotice(
             'success',
-            'Workout entry updated. Dependent analytics, personal records, and audit trail recalculated.'
+            'Workout updated and your analytics, personal records, and audit log have recalculated.'
           );
         } else {
           showToastNotice('error', res.error || 'Could not update workout entry.');
@@ -353,7 +575,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 .join(', ')}.`
             );
           } else {
-            showToastNotice('success', 'Structured workout saved to Analytics & Personal Records.');
+            showToastNotice('success', 'Workout saved and attribute XP synchronized.');
           }
         } else {
           showToastNotice('error', res.error || 'Could not save workout entry.');
@@ -369,11 +591,7 @@ export const FitnessIntelligenceView: React.FC = () => {
     setAuditLoading(true);
     try {
       const res = await fetchWorkoutAuditTrail(w.id);
-      if (res.ok && res.logs) {
-        setAuditLogs(res.logs);
-      } else {
-        setAuditLogs([]);
-      }
+      setAuditLogs(res.ok && res.logs ? res.logs : []);
     } finally {
       setAuditLoading(false);
     }
@@ -382,7 +600,7 @@ export const FitnessIntelligenceView: React.FC = () => {
   const handleDeleteWorkout = async (w: StructuredWorkoutEntry) => {
     const res = await deleteStructuredWorkout(w.id, 'Deleted from workout log');
     if (res.success) {
-      showToastNotice('success', `Removed "${w.exerciseName}" and recalculated analytics/PRs.`);
+      showToastNotice('success', `Removed "${w.exerciseName}" and updated analytics.`);
     } else {
       showToastNotice('error', res.error || 'Could not remove workout.');
     }
@@ -406,64 +624,38 @@ export const FitnessIntelligenceView: React.FC = () => {
         injuriesOrLimitations: injuriesDraft,
       });
       if (res.success) {
-        showToastNotice(
-          'success',
-          'Fitness Profile saved. AI Mentor, Training Planner, and display units updated.'
-        );
+        setShowPreferences(false);
+        showToastNotice('success', 'Training preferences saved! Updating today’s recommendation.');
+        void requestMentorWorkoutRecommendation();
       } else {
-        showToastNotice('error', res.error || 'Could not save fitness profile.');
+        showToastNotice('error', res.error || 'Could not save preferences.');
       }
     } finally {
       setProfileSaving(false);
     }
   };
 
-  const handleGeneratePlan = async () => {
+  const handleGenerateWeeklyPlan = async () => {
     if (generatingPlan) return;
     setGeneratingPlan(true);
     try {
       const res = await generateFitnessTrainingPlan();
       if (res.success && res.plan) {
-        showToastNotice(
-          'success',
-          res.plan.generatedBy === 'gemini_ai'
-            ? 'Personalized 7-day plan generated by Gemini AI.'
-            : 'Adaptive 7-day plan generated via deterministic sports-science rules (AI unavailable).'
-        );
+        showToastNotice('success', 'Weekly schedule updated to match your goals and equipment.');
       } else {
-        showToastNotice('error', res.error || 'Could not generate training plan.');
+        showToastNotice('error', res.error || 'Could not build weekly schedule.');
       }
     } finally {
       setGeneratingPlan(false);
     }
   };
 
-  const selectedHistory = useMemo(() => {
-    if (!analytics?.exerciseHistories || analytics.exerciseHistories.length === 0) return null;
-    return (
-      analytics.exerciseHistories.find(ex => ex.exerciseId === selectedExerciseHistoryId) ||
-      analytics.exerciseHistories[0]
-    );
-  }, [analytics?.exerciseHistories, selectedExerciseHistoryId]);
-
-  const filteredRecords = useMemo(() => {
-    if (recordFilter === 'all') return personalRecords;
-    return personalRecords.filter(r => r.metricType === recordFilter);
-  }, [personalRecords, recordFilter]);
-
-  const dailyMaxValue = useMemo(() => {
-    if (!analytics?.dailySeries) return 1;
-    return Math.max(
-      1,
-      ...analytics.dailySeries.map(d =>
-        dailyMetricView === 'volume'
-          ? d.weightedVolumeKg
-          : dailyMetricView === 'reps'
-          ? d.reps
-          : d.durationMinutes
-      )
-    );
-  }, [analytics?.dailySeries, dailyMetricView]);
+  const handleSendCoachPrompt = async (promptText?: string) => {
+    const clean = (promptText ?? coachInput).trim();
+    if (!clean || mentorLoading) return;
+    if (!promptText) setCoachInput('');
+    await sendAiMentorMessage(clean);
+  };
 
   const toggleGoal = (goal: FitnessGoalType) => {
     setGoalsDraft(prev =>
@@ -491,28 +683,100 @@ export const FitnessIntelligenceView: React.FC = () => {
     );
   };
 
+  const dailyMaxValue = useMemo(() => {
+    if (!analytics?.dailySeries) return 1;
+    return Math.max(
+      1,
+      ...analytics.dailySeries.map(d =>
+        dailyMetricView === 'volume'
+          ? d.weightedVolumeKg
+          : dailyMetricView === 'reps'
+          ? d.reps
+          : d.durationMinutes
+      )
+    );
+  }, [analytics?.dailySeries, dailyMetricView]);
+
+  const strengthXp = unified?.strength ?? skillTreeState.attributes.strength.xp ?? 0;
+  const enduranceXp = unified?.endurance ?? skillTreeState.attributes.endurance.xp ?? 0;
+  const disciplineXp = unified?.discipline ?? skillTreeState.attributes.discipline.xp ?? 0;
+  const consistencyPct =
+    unified?.consistencyScorePct ??
+    Math.min(100, Math.round(((analytics?.weeklySummary.activeDaysCount || 0) / Math.max(1, profile?.targetWeeklyFrequency || 3)) * 100));
+
+  const coreAttributeCards = [
+    {
+      id: 'strength',
+      label: 'Strength',
+      valueText: `${strengthXp} XP`,
+      levelLabel: `Lv.${unified?.strengthLevel ?? skillTreeState.attributes.strength.level ?? 1}`,
+      pct: skillTreeState.attributes.strength.progressPercent,
+      subtitle: 'Weighted lifts, bodyweight squats, push-ups & resistance training',
+      accent: 'from-[#F59E0B] to-[#D97706]',
+      textAccent: 'text-[#FBBF24]',
+      icon: Dumbbell,
+    },
+    {
+      id: 'endurance',
+      label: 'Endurance',
+      valueText: `${enduranceXp} XP`,
+      levelLabel: `Lv.${unified?.enduranceLevel ?? skillTreeState.attributes.endurance.level ?? 1}`,
+      pct: skillTreeState.attributes.endurance.progressPercent,
+      subtitle: 'Cardio pace, stamina intervals, distance & sustained conditioning',
+      accent: 'from-[#38D9F5] to-[#1677FF]',
+      textAccent: 'text-[#38D9F5]',
+      icon: Wind,
+    },
+    {
+      id: 'discipline',
+      label: 'Discipline',
+      valueText: `${disciplineXp} XP`,
+      levelLabel: `Lv.${unified?.disciplineLevel ?? skillTreeState.attributes.discipline.level ?? 1}`,
+      pct: skillTreeState.attributes.discipline.progressPercent,
+      subtitle: 'Completed daily habits, quests & structured follow-through',
+      accent: 'from-[#A855F7] to-[#7C3AED]',
+      textAccent: 'text-[#C084FC]',
+      icon: Target,
+    },
+    {
+      id: 'consistency',
+      label: 'Consistency',
+      valueText: `${consistencyPct}%`,
+      levelLabel: `${Math.max(stats.currentStreak, analytics?.currentStreakDays || 0)}d streak`,
+      pct: consistencyPct,
+      subtitle: 'Active training days over the past 30 days & unbroken streaks',
+      accent: 'from-[#10B981] to-[#059669]',
+      textAccent: 'text-[#34D399]',
+      icon: Flame,
+    },
+  ];
+
+  const weeklySessionDelta =
+    (analytics?.weeklySummary.workoutCount || 0) -
+    (analytics?.previousWeeklySummary?.workoutCount || 0);
+
   return (
-    <div className="space-y-6 pb-14 max-w-[1360px] mx-auto">
+    <div className="space-y-6 pb-14 max-w-[1320px] mx-auto">
       {/* Header Banner */}
       <FeatureBanner themeId="fitness">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-xl bg-[#070B1E] border border-[#A855F7]/50 flex items-center justify-center shrink-0">
-              <BarChart3 className="w-6 h-6 text-[#00D9FF]" />
+              <Activity className="w-6 h-6 text-[#FBBF24]" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#38D9F5] font-semibold uppercase tracking-widest">
-                <span className="font-['Cinzel']">Training Telemetry</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#FBBF24] font-semibold uppercase tracking-widest">
+                <span className="font-['Cinzel']">Fitness Intelligence</span>
                 <span className="text-[#647A9E]" aria-hidden="true">·</span>
                 <span className="text-[#94A8C7] normal-case tracking-normal font-medium font-mono tabular-nums">
-                  {analytics?.totalWorkouts || 0} logged sessions · {analytics?.currentStreakDays || 0}d streak
+                  {analytics?.totalWorkouts || workouts.length} workouts · {Math.max(stats.currentStreak, analytics?.currentStreakDays || 0)}d streak
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#F2F7FF] mt-0.5">
-                Fitness Intelligence Hub
+                Your Daily Fitness Companion
               </h1>
               <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1 leading-relaxed">
-                Structured workout telemetry, clean volume analytics, adaptive 7-day planning, and recalculated personal records.
+                Clear guidance for today, honest progress across Strength, Endurance, Discipline, and Consistency, plus on-demand AI coaching.
               </p>
             </div>
           </div>
@@ -521,38 +785,42 @@ export const FitnessIntelligenceView: React.FC = () => {
             <button
               type="button"
               onClick={() => openNewWorkoutModal()}
-              className="lq-btn lq-btn-primary min-h-[44px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-gold min-h-[44px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Log Workout</span>
+              <span>Log Custom Workout</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('vision-training')}
               className="lq-btn lq-btn-secondary min-h-[44px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Camera className="w-4 h-4 text-[#00D9FF]" />
-              <span>Aether Vision (Earn XP)</span>
+              <Camera className="w-4 h-4 text-[#C084FC]" />
+              <span>Camera Tracking</span>
             </button>
           </div>
         </div>
 
-        {/* Sub-tab Strip */}
-        <div className="mt-5 pt-4 border-t border-[#1E3A63] flex items-center gap-2 overflow-x-auto pb-1">
-          {SUB_TABS.map(tab => {
-            const active = subTab === tab.id;
+        {/* Clean 3-Tab Switcher */}
+        <div className="mt-5 pt-4 border-t border-[#A855F7]/25 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {FITNESS_TABS.map(tab => {
+            const active = activeSubTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setSubTab(tab.id)}
-                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`min-h-[54px] px-4 py-2.5 rounded-xl text-left transition-all cursor-pointer border ${
                   active
-                    ? 'bg-gradient-to-r from-[#8B5CF6]/30 via-[#1677FF]/25 to-[#00D9FF]/20 border border-[#A855F7]/65 text-[#F2F7FF]'
-                    : 'bg-[#070B1E]/60 border border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                    ? 'bg-gradient-to-r from-[#7C3AED]/30 via-[#A855F7]/20 to-[#F59E0B]/15 border-[#F59E0B]/65 text-[#F2F7FF] shadow-[0_8px_24px_-10px_rgba(245,158,11,0.45)]'
+                    : 'bg-[#070B1E]/65 border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF] hover:border-[#A855F7]/45'
                 }`}
               >
-                {tab.label}
+                <div className="text-xs sm:text-sm font-['Cinzel'] font-bold flex items-center justify-between gap-2">
+                  <span>{tab.label}</span>
+                  {active && <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />}
+                </div>
+                <p className="text-[11px] text-[#94A8C7] mt-0.5 truncate">{tab.subtitle}</p>
               </button>
             );
           })}
@@ -587,1099 +855,996 @@ export const FitnessIntelligenceView: React.FC = () => {
         </div>
       )}
 
-      {/* ==================== TAB 1: ANALYTICS OVERVIEW ==================== */}
-      {subTab === 'analytics' && (
+      {/* ==================== TAB 1: TODAY'S TRAINING ==================== */}
+      {activeSubTab === 'today' && (
         <div className="space-y-6">
-          {/* Timeframe Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 bg-[#070B1E] border border-[#1E3A63] p-1 rounded-xl">
-              {(['7d', '30d', '90d', 'all'] as FitnessTimeframeFilter[]).map(tf => (
-                <button
-                  key={tf}
-                  type="button"
-                  disabled={fitnessIntelLoading}
-                  onClick={() => void refreshFitnessIntelligence(tf)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-mono uppercase font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                    fitnessTimeframe === tf
-                      ? 'bg-[#1677FF] text-[#F2F7FF]'
-                      : 'text-[#94A8C7] hover:text-[#F2F7FF]'
-                  }`}
-                >
-                  {tf === 'all' ? 'ALL' : tf.toUpperCase()}
-                </button>
-              ))}
-            </div>
-
-            {profile && !profile.configuredByUser && (
-              <button
-                type="button"
-                onClick={() => setSubTab('profile')}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#F59E0B]/12 border border-[#F59E0B]/45 text-xs text-[#FBBF24] hover:bg-[#F59E0B]/20 cursor-pointer flex items-center gap-2"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Personalize your Fitness Profile goals &amp; equipment →</span>
-              </button>
-            )}
-          </div>
-
-          {/* Honest Brand-New User Empty State */}
-          {!analytics || analytics.isEmpty ? (
-            <div className="lq-card rounded-2xl p-8 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#070B1E] border border-[#1E3A63] flex items-center justify-center">
-                <Activity className="w-7 h-7 text-[#38D9F5]" />
-              </div>
-              <div className="max-w-lg mx-auto space-y-2">
-                <h2 className="text-lg font-['Cinzel'] font-bold text-[#F2F7FF]">
-                  No Workouts Recorded Yet
+          {/* Today's Action Card */}
+          <div className="lq-card rounded-2xl p-6 space-y-5 border border-[#A855F7]/35">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1E3A63] pb-4">
+              <div className="space-y-1">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#FBBF24] font-bold">
+                  Recommended For You Today ·{' '}
+                  {mentorWorkoutRec?.estimatedMinutes || profile?.targetSessionMinutes || 25} min
+                </span>
+                <h2 className="text-xl font-['Cinzel'] font-bold text-[#F2F7FF]">
+                  {mentorWorkoutRec?.title ||
+                    todayPlanSession?.title ||
+                    'Balanced Starter Strength & Core Session'}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#94A8C7] leading-relaxed">
-                  Fitness Intelligence never fabricates baseline charts, personal records, or training streaks. Log your first structured workout or verified Aether Vision session to populate real-time analytics.
+                <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
+                  {mentorWorkoutRec?.rationale ||
+                    todayPlanSession?.rationale ||
+                    'Designed for steady progress without joint strain. Complete the exercises below at your own pace.'}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => openNewWorkoutModal()}
-                  className="lq-btn lq-btn-primary min-h-[44px] px-5 py-2.5 text-xs cursor-pointer"
+                  disabled={mentorLoading}
+                  onClick={() => void requestMentorWorkoutRecommendation()}
+                  className="lq-btn lq-btn-secondary min-h-[42px] px-3.5 py-2 text-xs cursor-pointer disabled:opacity-50"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Log First Workout</span>
+                  <RefreshCw className={`w-3.5 h-3.5 ${mentorLoading ? 'animate-spin' : ''}`} />
+                  <span>{mentorLoading ? 'Refreshing...' : 'Refresh Plan'}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSubTab('planner')}
-                  className="lq-btn lq-btn-secondary min-h-[44px] px-5 py-2.5 text-xs cursor-pointer"
+                  disabled={completingToday}
+                  onClick={() => void handleCompleteFullTodayWorkout()}
+                  className="lq-btn lq-btn-gold min-h-[42px] px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
-                  <Calendar className="w-4 h-4 text-[#C084FC]" />
-                  <span>Build Starter Plan</span>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{completingToday ? 'Saving...' : "Complete Today's Workout"}</span>
                 </button>
               </div>
             </div>
-          ) : (
-            <>
-              {/* Weekly & Monthly KPI Strip */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div className="lq-card rounded-xl p-4 space-y-1">
-                  <p className="text-[11px] text-[#94A8C7]">Last 7 Days</p>
-                  <p className="text-2xl font-black font-mono text-[#F2F7FF] tabular-nums">
-                    {analytics.weeklySummary.workoutCount}
-                  </p>
-                  <p className="text-[11px] text-[#38D9F5] tabular-nums">
-                    {analytics.weeklySummary.activeDaysCount} active days
-                  </p>
-                </div>
-                <div className="lq-card rounded-xl p-4 space-y-1">
-                  <p className="text-[11px] text-[#94A8C7]">7d Active Time</p>
-                  <p className="text-2xl font-black font-mono text-[#F2F7FF] tabular-nums">
-                    {analytics.weeklySummary.totalDurationMinutes}m
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7] tabular-nums">
-                    Goal {analytics.goalCompletion.weeklyDurationTargetMinutes}m
-                  </p>
-                </div>
-                <div className="lq-card rounded-xl p-4 space-y-1">
-                  <p className="text-[11px] text-[#94A8C7]">30d Workouts</p>
-                  <p className="text-2xl font-black font-mono text-[#F2F7FF] tabular-nums">
-                    {analytics.monthlySummary.workoutCount}
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7] tabular-nums">
-                    {analytics.monthlySummary.totalDurationMinutes} min total
-                  </p>
-                </div>
-                <div className="lq-card rounded-xl p-4 space-y-1">
-                  <p className="text-[11px] text-[#94A8C7]">30d Weighted Vol</p>
-                  <p className="text-2xl font-black font-mono text-[#C084FC] tabular-nums">
-                    {analytics.monthlySummary.totalWeightedVolumeKg > 0
-                      ? formatWeightForUnit(analytics.monthlySummary.totalWeightedVolumeKg, weightUnit)
-                      : '—'}
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7] tabular-nums">
-                    {analytics.monthlySummary.totalReps} total reps
-                  </p>
-                </div>
-                <div className="lq-card rounded-xl p-4 space-y-1">
-                  <p className="text-[11px] text-[#94A8C7]">30d Distance</p>
-                  <p className="text-2xl font-black font-mono text-[#38D9F5] tabular-nums">
-                    {analytics.monthlySummary.totalDistanceKm > 0
-                      ? formatDistanceForUnit(analytics.monthlySummary.totalDistanceKm, distanceUnit)
-                      : '—'}
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7]">Cardio &amp; endurance</p>
-                </div>
-                <div className="lq-card rounded-xl p-4 space-y-1">
-                  <p className="text-[11px] text-[#94A8C7]">Streak</p>
-                  <p className="text-2xl font-black font-mono text-[#FBBF24] tabular-nums">
-                    {analytics.currentStreakDays}d
-                  </p>
-                  <p className="text-[11px] text-[#94A8C7] tabular-nums">
-                    Best {analytics.longestStreakDays}d
-                  </p>
-                </div>
+
+            {/* Warmup & Form Reminder */}
+            <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] px-4 py-3 text-xs text-[#94A8C7] flex items-start gap-2.5">
+              <Shield className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="text-[#F2F7FF] font-semibold">Quick Beginner Warm-up (3 minutes)</p>
+                <p>
+                  {mentorWorkoutRec?.warmup?.length
+                    ? mentorWorkoutRec.warmup.join(' · ')
+                    : 'Roll shoulders backward 10 times, march in place for 60 seconds, and take 3 slow deep breaths before your first set.'}
+                </p>
               </div>
+            </div>
 
-              {/* Goal Progress + Smart Insights */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-5 lq-card rounded-2xl p-5 space-y-4">
-                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                    <Target className="w-4 h-4 text-[#10B981]" />
-                    <span>Weekly Goal Completion</span>
-                  </h2>
-                  <div className="space-y-3.5 text-xs">
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between">
-                        <span className="text-[#94A8C7]">Session Frequency</span>
-                        <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
-                          {analytics.goalCompletion.weeklyFrequencyActual} /{' '}
-                          {analytics.goalCompletion.weeklyFrequencyTarget} sessions (
-                          {analytics.goalCompletion.weeklyFrequencyPercent}%)
-                        </span>
-                      </div>
-                      <div className="h-2.5 rounded-full bg-[#061225] overflow-hidden border border-[#1E3A63]">
-                        <div
-                          className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#00D9FF] transition-all"
-                          style={{ width: `${analytics.goalCompletion.weeklyFrequencyPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between">
-                        <span className="text-[#94A8C7]">Active Training Duration</span>
-                        <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
-                          {analytics.goalCompletion.weeklyDurationActualMinutes} /{' '}
-                          {analytics.goalCompletion.weeklyDurationTargetMinutes} min (
-                          {analytics.goalCompletion.weeklyDurationPercent}%)
-                        </span>
-                      </div>
-                      <div className="h-2.5 rounded-full bg-[#061225] overflow-hidden border border-[#1E3A63]">
-                        <div
-                          className="h-full bg-gradient-to-r from-[#10B981] to-[#38D9F5] transition-all"
-                          style={{ width: `${analytics.goalCompletion.weeklyDurationPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-7 lq-card rounded-2xl p-5 space-y-3">
-                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#FBBF24]" />
-                    <span>Smart Fitness Insights</span>
-                  </h2>
-                  <div className="divide-y divide-[#1E3A63]">
-                    {analytics.insights.map(ins => (
-                      <div key={ins.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#F2F7FF]">{ins.title}</span>
-                          {ins.deltaLabel && (
-                            <span
-                              className={`text-[11px] font-mono font-bold tabular-nums ${
-                                ins.trendDirection === 'up'
-                                  ? 'text-[#34D399]'
-                                  : ins.trendDirection === 'down'
-                                  ? 'text-[#FB7185]'
-                                  : 'text-[#38D9F5]'
-                              }`}
-                            >
-                              {ins.deltaLabel}
-                            </span>
-                          )}
+            {/* Step-by-Step Exercises */}
+            <div className="space-y-3">
+              {todayExercises.map((ex, idx) => {
+                const done = Boolean(todayCompletedIds[ex.exerciseId]);
+                return (
+                  <div
+                    key={`${ex.exerciseId}-${idx}`}
+                    className={`rounded-xl p-4 border transition-colors ${
+                      done
+                        ? 'bg-[#10B981]/10 border-[#10B981]/45'
+                        : 'bg-[#061225]/90 border-[#1E3A63]'
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#FBBF24]">
+                            0{idx + 1}
+                          </span>
+                          <h3 className="text-sm sm:text-base font-bold text-[#F2F7FF]">
+                            {ex.exerciseName}
+                          </h3>
+                          <span className="font-mono text-xs text-[#38D9F5] tabular-nums">
+                            {ex.sets} sets × {ex.repsLabel} · Rest {ex.restSeconds}s
+                          </span>
                         </div>
-                        <p className="text-xs text-[#94A8C7] leading-relaxed">{ins.message}</p>
-                        <p className="text-[10px] font-mono text-[#647A9E]">
-                          Window: {ins.comparisonPeriod}
-                        </p>
+                        <p className="text-xs text-[#E2E8F0] leading-relaxed">{ex.howTo}</p>
+                        <p className="text-[11px] text-[#94A8C7]">Why it helps: {ex.cue}</p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
 
-              {/* Daily Training Bar Chart */}
-              {analytics.dailySeries.length > 0 && (
-                <div className="lq-card rounded-2xl p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                        Daily Training Output ({analytics.timeframeSummary.label})
-                      </h2>
-                      <p className="text-[11px] text-[#94A8C7]">
-                        Segmented cleanly by selected metric · Timezone {analytics.timezone}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 bg-[#061225] p-1 rounded-xl border border-[#1E3A63]">
-                      {(
-                        [
-                          { id: 'duration', label: 'Minutes' },
-                          { id: 'volume', label: `Volume (${weightUnit})` },
-                          { id: 'reps', label: 'Reps' },
-                        ] as const
-                      ).map(m => (
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
-                          key={m.id}
                           type="button"
-                          onClick={() => setDailyMetricView(m.id)}
-                          className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                            dailyMetricView === m.id
-                              ? 'bg-[#8B5CF6] text-[#F2F7FF]'
-                              : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                          onClick={() => openNewWorkoutModal(ex.exerciseId)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#1E3A63] text-xs text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+                        >
+                          Customize
+                        </button>
+                        <button
+                          type="button"
+                          disabled={completingToday || done}
+                          onClick={() => void handleCompleteSingleRecommendedExercise(ex)}
+                          className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
+                            done
+                              ? 'bg-[#10B981]/20 border border-[#10B981]/50 text-[#34D399] cursor-default'
+                              : 'lq-btn lq-btn-primary'
                           }`}
                         >
-                          {m.label}
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{done ? 'Logged' : 'Mark Done'}</span>
                         </button>
-                      ))}
+                      </div>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div className="w-full overflow-x-auto">
-                    <svg
-                      viewBox={`0 0 ${Math.max(560, analytics.dailySeries.length * 18)} 150`}
-                      className="w-full h-40 min-w-[460px]"
-                      role="img"
-                      aria-label="Daily training bar chart"
-                    >
-                      {analytics.dailySeries.map((pt, i) => {
-                        const rawVal =
-                          dailyMetricView === 'volume'
-                            ? pt.weightedVolumeKg
-                            : dailyMetricView === 'reps'
-                            ? pt.reps
-                            : pt.durationMinutes;
-                        const barH = Math.round((rawVal / dailyMaxValue) * 105);
-                        const colW = Math.max(
-                          6,
-                          Math.floor(Math.max(560, analytics.dailySeries.length * 18) / analytics.dailySeries.length) - 4
-                        );
-                        const x =
-                          i *
-                          (Math.max(560, analytics.dailySeries.length * 18) /
-                            analytics.dailySeries.length);
-                        return (
-                          <g key={pt.dateKey}>
-                            <rect
-                              x={x + 2}
-                              y={120 - barH}
-                              width={colW}
-                              height={Math.max(barH, rawVal > 0 ? 4 : 2)}
-                              rx={3}
-                              fill={rawVal > 0 ? '#00D9FF' : '#1E3A63'}
-                              opacity={rawVal > 0 ? 0.9 : 0.45}
-                            >
-                              <title>
-                                {pt.dateKey}: {pt.workoutCount} workouts · {pt.durationMinutes} min ·{' '}
-                                {pt.weightedVolumeKg} kg vol · {pt.reps} reps
-                              </title>
-                            </rect>
-                            {(i === 0 ||
-                              i === analytics.dailySeries.length - 1 ||
-                              i % Math.max(1, Math.floor(analytics.dailySeries.length / 6)) === 0) && (
-                              <text
-                                x={x + colW / 2}
-                                y={140}
-                                textAnchor="middle"
-                                fontSize="9"
-                                fill="#94A8C7"
-                              >
-                                {pt.label}
-                              </text>
-                            )}
-                          </g>
-                        );
-                      })}
-                    </svg>
-                  </div>
-                </div>
-              )}
+            {/* Cooldown + Weekly Schedule Action */}
+            <div className="pt-2 border-t border-[#1E3A63] flex flex-wrap items-center justify-between gap-3 text-xs text-[#94A8C7]">
+              <span>
+                {mentorWorkoutRec?.cooldown?.length
+                  ? `Cooldown: ${mentorWorkoutRec.cooldown.join(' · ')}`
+                  : 'Cooldown: Take 2 minutes to stretch calves, chest, and breathe slowly.'}
+              </span>
+              <button
+                type="button"
+                disabled={generatingPlan}
+                onClick={() => void handleGenerateWeeklyPlan()}
+                className="text-[#C084FC] hover:text-[#F2F7FF] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{generatingPlan ? 'Updating Weekly Plan...' : 'Build 7-Day Weekly Plan'}</span>
+              </button>
+            </div>
+          </div>
 
-              {/* Segregated Strength vs Endurance Progressions */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="lq-card rounded-2xl p-5 space-y-3">
-                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                    Strength &amp; Bodyweight Trend
-                  </h2>
-                  {analytics.strengthProgression.length === 0 ? (
-                    <p className="text-xs text-[#94A8C7] py-4">
-                      No strength or bodyweight sessions in this timeframe.
-                    </p>
-                  ) : (
-                    <div className="space-y-2 text-xs">
-                      {analytics.strengthProgression.slice(-6).map(row => (
-                        <div
-                          key={row.dateKey}
-                          className="flex items-center justify-between border-b border-[#1E3A63]/70 pb-1.5"
-                        >
-                          <span className="font-mono text-[#94A8C7]">{row.dateKey}</span>
-                          <span className="font-mono font-semibold text-[#F2F7FF] tabular-nums">
-                            {row.volumeKg > 0
-                              ? `${formatWeightForUnit(row.volumeKg, weightUnit)} vol · top ${formatWeightForUnit(row.maxWeightKg, weightUnit)}`
-                              : `${row.reps} bodyweight reps`}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="lq-card rounded-2xl p-5 space-y-3">
-                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                    Cardio &amp; Endurance Trend
-                  </h2>
-                  {analytics.enduranceProgression.length === 0 ? (
-                    <p className="text-xs text-[#94A8C7] py-4">
-                      No cardio or endurance sessions in this timeframe.
-                    </p>
-                  ) : (
-                    <div className="space-y-2 text-xs">
-                      {analytics.enduranceProgression.slice(-6).map(row => (
-                        <div
-                          key={row.dateKey}
-                          className="flex items-center justify-between border-b border-[#1E3A63]/70 pb-1.5"
-                        >
-                          <span className="font-mono text-[#94A8C7]">{row.dateKey}</span>
-                          <span className="font-mono font-semibold text-[#38D9F5] tabular-nums">
-                            {row.durationMinutes} min
-                            {row.distanceKm > 0
-                              ? ` · ${formatDistanceForUnit(row.distanceKm, distanceUnit)}`
-                              : ''}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+          {/* Collapsible Training Preferences */}
+          <div className="lq-card rounded-2xl overflow-hidden border border-[#1E3A63]">
+            <button
+              type="button"
+              onClick={() => setShowPreferences(s => !s)}
+              className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#10183A]/50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <SlidersHorizontal className="w-4 h-4 text-[#FBBF24]" />
+                <div>
+                  <p className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
+                    Training Preferences &amp; Equipment
+                  </p>
+                  <p className="text-[11px] text-[#94A8C7] capitalize">
+                    {expDraft} level · {freqDraft} days/week · {durDraft} min/session ·{' '}
+                    {equipDraft.map(e => FITNESS_EQUIPMENT_LABELS[e]).slice(0, 2).join(', ')}
+                  </p>
                 </div>
               </div>
+              {showPreferences ? (
+                <ChevronUp className="w-4 h-4 text-[#94A8C7]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-[#94A8C7]" />
+              )}
+            </button>
 
-              {/* Muscle Distribution & 12-Week Consistency Heatmap */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-5 lq-card rounded-2xl p-5 space-y-3">
-                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                    Muscle-Group Distribution
-                  </h2>
-                  {analytics.muscleDistribution.length === 0 ? (
-                    <p className="text-xs text-[#94A8C7]">No muscle groups recorded yet.</p>
-                  ) : (
-                    <div className="space-y-2.5 text-xs">
-                      {analytics.muscleDistribution.slice(0, 7).map(m => (
-                        <div key={m.muscle} className="space-y-1">
-                          <div className="flex justify-between">
-                            <span className="text-[#F2F7FF] font-medium">{m.label}</span>
-                            <span className="font-mono text-[#94A8C7] tabular-nums">
-                              {m.sessionCount} sessions · {m.totalSets} sets ({m.sharePercent}%)
-                            </span>
-                          </div>
-                          <div className="h-2 rounded-full bg-[#061225] overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-[#A855F7] to-[#38D9F5]"
-                              style={{ width: `${m.sharePercent}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+            {showPreferences && (
+              <form
+                onSubmit={handleSaveProfile}
+                className="px-5 pb-6 pt-4 border-t border-[#1E3A63] space-y-5"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <label className="space-y-1.5">
+                    <span className="text-[#94A8C7] font-semibold">Experience Level</span>
+                    <select
+                      value={expDraft}
+                      onChange={e => setExpDraft(e.target.value as ExperienceLevel)}
+                      className="lq-input w-full px-3 py-2.5"
+                    >
+                      <option value="beginner">Beginner (0–6 months)</option>
+                      <option value="intermediate">Intermediate (6–24 months)</option>
+                      <option value="experienced">Experienced (2+ years)</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1.5">
+                    <span className="text-[#94A8C7] font-semibold">Workouts / Week</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={7}
+                      value={freqDraft}
+                      onChange={e =>
+                        setFreqDraft(Math.min(7, Math.max(1, Number(e.target.value || 1))))
+                      }
+                      className="lq-input w-full px-3 py-2.5 font-mono"
+                    />
+                  </label>
+
+                  <label className="space-y-1.5">
+                    <span className="text-[#94A8C7] font-semibold">Minutes / Session</span>
+                    <input
+                      type="number"
+                      min={10}
+                      max={180}
+                      value={durDraft}
+                      onChange={e =>
+                        setDurDraft(Math.min(180, Math.max(10, Number(e.target.value || 10))))
+                      }
+                      className="lq-input w-full px-3 py-2.5 font-mono"
+                    />
+                  </label>
                 </div>
 
-                <div className="lg:col-span-7 lq-card rounded-2xl p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                      12-Week Consistency Calendar
-                    </h2>
-                    <span className="text-[11px] text-[#94A8C7] font-mono">84 days</span>
-                  </div>
-                  <div className="grid grid-cols-12 gap-1.5">
-                    {analytics.consistencyCalendar.map(day => {
-                      const bg =
-                        day.intensityLevel === 3
-                          ? 'bg-[#00D9FF] border-[#38D9F5]'
-                          : day.intensityLevel === 2
-                          ? 'bg-[#1677FF]/80 border-[#1677FF]'
-                          : day.intensityLevel === 1
-                          ? 'bg-[#8B5CF6]/55 border-[#8B5CF6]/70'
-                          : 'bg-[#061225] border-[#1E3A63]/60';
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <label className="space-y-1.5">
+                    <span className="text-[#94A8C7] font-semibold">Weight Unit</span>
+                    <select
+                      value={weightUnitDraft}
+                      onChange={e => setWeightUnitDraft(e.target.value as 'kg' | 'lbs')}
+                      className="lq-input w-full px-3 py-2.5"
+                    >
+                      <option value="kg">Kilograms (kg)</option>
+                      <option value="lbs">Pounds (lbs)</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1.5">
+                    <span className="text-[#94A8C7] font-semibold">Distance Unit</span>
+                    <select
+                      value={distUnitDraft}
+                      onChange={e => setDistUnitDraft(e.target.value as 'km' | 'mi')}
+                      className="lq-input w-full px-3 py-2.5"
+                    >
+                      <option value="km">Kilometers (km)</option>
+                      <option value="mi">Miles (mi)</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1.5">
+                    <span className="text-[#94A8C7] font-semibold">Recovery Pace</span>
+                    <select
+                      value={recPrefDraft}
+                      onChange={e => setRecPrefDraft(e.target.value as FitnessRecoveryPreference)}
+                      className="lq-input w-full px-3 py-2.5"
+                    >
+                      <option value="gentle">Gentle (extra rest days)</option>
+                      <option value="balanced">Balanced (steady build)</option>
+                      <option value="high_readiness">High Readiness (higher volume)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-[#94A8C7]">Your Primary Goals</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(FITNESS_GOAL_LABELS) as FitnessGoalType[]).map(g => {
+                      const active = goalsDraft.includes(g);
                       return (
-                        <div
-                          key={day.dateKey}
-                          title={`${day.dateKey}: ${day.workoutCount} workouts (${day.durationMinutes} min)`}
-                          className={`aspect-square rounded border ${bg}`}
-                        />
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => toggleGoal(g)}
+                          className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                            active
+                              ? 'bg-[#8B5CF6]/25 border-[#A855F7] text-[#F2F7FF]'
+                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
+                          }`}
+                        >
+                          {FITNESS_GOAL_LABELS[g]}
+                        </button>
                       );
                     })}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-[#647A9E] pt-1">
-                    <span>{analytics.consistencyCalendar[0]?.dateKey}</span>
-                    <span>
-                      Current {analytics.currentStreakDays}d · Longest {analytics.longestStreakDays}d
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-[#94A8C7]">Preferred Training Types</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(FITNESS_CATEGORY_LABELS) as FitnessExerciseCategory[]).map(c => {
+                      const active = catsDraft.includes(c);
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => toggleCategory(c)}
+                          className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                            active
+                              ? 'bg-[#1677FF]/25 border-[#38D9F5] text-[#F2F7FF]'
+                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
+                          }`}
+                        >
+                          {FITNESS_CATEGORY_LABELS[c]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-[#94A8C7]">Available Equipment</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(FITNESS_EQUIPMENT_LABELS) as FitnessEquipmentTag[]).map(eq => {
+                      const active = equipDraft.includes(eq);
+                      return (
+                        <button
+                          key={eq}
+                          type="button"
+                          onClick={() => toggleEquipment(eq)}
+                          className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                            active
+                              ? 'bg-[#10B981]/20 border-[#10B981] text-[#34D399]'
+                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
+                          }`}
+                        >
+                          {FITNESS_EQUIPMENT_LABELS[eq]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="block space-y-1.5 text-xs">
+                  <span className="text-[#94A8C7] font-semibold">
+                    Injuries or Limitations (Optional)
+                  </span>
+                  <input
+                    type="text"
+                    value={injuriesDraft}
+                    onChange={e => setInjuriesDraft(e.target.value)}
+                    placeholder="e.g., Sensitive knees—prefer low-impact squats"
+                    className="lq-input w-full px-3 py-2.5"
+                  />
+                </label>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="lq-btn lq-btn-gold min-h-[42px] px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {profileSaving ? 'Saving...' : 'Save Preferences & Refresh Plan'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== TAB 2: MY PROGRESS ==================== */}
+      {activeSubTab === 'progress' && (
+        <div className="space-y-6">
+          {/* Core 4 Unified Fitness Attributes */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {coreAttributeCards.map(card => {
+              const Icon = card.icon;
+              return (
+                <div key={card.id} className="lq-card rounded-2xl p-5 space-y-3 border border-[#1E3A63]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] flex items-center gap-2">
+                      <Icon className={`w-4 h-4 ${card.textAccent}`} />
+                      {card.label}
                     </span>
-                    <span>
-                      {analytics.consistencyCalendar[analytics.consistencyCalendar.length - 1]?.dateKey}
+                    <span className={`font-mono text-xs font-bold ${card.textAccent}`}>
+                      {card.levelLabel}
                     </span>
                   </div>
+                  <p className={`text-2xl font-black font-mono tabular-nums ${card.textAccent}`}>
+                    {card.valueText}
+                  </p>
+                  <div className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden">
+                    <div
+                      className={`h-full bg-gradient-to-r ${card.accent} transition-all`}
+                      style={{ width: `${Math.max(4, Math.min(100, card.pct))}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#94A8C7] leading-snug">{card.subtitle}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Secondary RPG Attributes Strip synced with Skill Tree */}
+          <div className="lq-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-[#1E3A63]">
+            <div>
+              <p className="text-xs font-['Cinzel'] font-bold text-[#F2F7FF]">
+                Additional Skill Tree Attributes &amp; Player XP
+              </p>
+              <p className="text-[11px] text-[#94A8C7]">
+                Player Level {stats.level} ({stats.playerXP.toLocaleString()} /{' '}
+                {stats.playerXPNextLevel.toLocaleString()} XP) · Synced across Skill Tree &amp; Profile
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-5 font-mono text-xs tabular-nums">
+              <div>
+                <span className="text-[#94A8C7] block text-[10px]">AGILITY</span>
+                <span className="text-[#F2F7FF] font-bold">{unified?.agility ?? 0} XP</span>
+              </div>
+              <div>
+                <span className="text-[#94A8C7] block text-[10px]">FOCUS / INT</span>
+                <span className="text-[#F2F7FF] font-bold">
+                  {unified?.intelligence ?? skillTreeState.attributes.focus.xp} XP
+                </span>
+              </div>
+              <div>
+                <span className="text-[#94A8C7] block text-[10px]">VITALITY</span>
+                <span className="text-[#F2F7FF] font-bold">
+                  {unified?.vitality ?? skillTreeState.attributes.vitality.xp} XP
+                </span>
+              </div>
+              <div>
+                <span className="text-[#94A8C7] block text-[10px]">RESILIENCE</span>
+                <span className="text-[#F2F7FF] font-bold">
+                  {unified?.resilience ?? skillTreeState.attributes.resilience.xp} XP
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('skill-tree')}
+                className="text-xs font-sans font-semibold text-[#C084FC] hover:text-[#F2F7FF] cursor-pointer"
+              >
+                Open Skill Tree →
+              </button>
+            </div>
+          </div>
+
+          {/* Weekly vs Monthly Summary + Timeframe Selector */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-5 lq-card rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-[#34D399]" />
+                  <span>Weekly &amp; Monthly Gains</span>
+                </h2>
+                <div className="flex items-center gap-1 bg-[#061225] border border-[#1E3A63] p-1 rounded-lg">
+                  {(['7d', '30d', '90d'] as FitnessTimeframeFilter[]).map(tf => (
+                    <button
+                      key={tf}
+                      type="button"
+                      disabled={fitnessIntelLoading}
+                      onClick={() => void refreshFitnessIntelligence(tf)}
+                      className={`px-2 py-1 rounded text-[10px] font-mono uppercase font-bold cursor-pointer ${
+                        fitnessTimeframe === tf
+                          ? 'bg-[#7C3AED] text-[#F2F7FF]'
+                          : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                      }`}
+                    >
+                      {tf}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Exercise Performance History Selector */}
-              {analytics.exerciseHistories.length > 0 && selectedHistory && (
-                <div className="lq-card rounded-2xl p-5 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                        Exercise Progression Inspector
-                      </h2>
-                      <p className="text-[11px] text-[#94A8C7]">
-                        {selectedHistory.sessionCount} sessions ·{' '}
-                        {selectedHistory.trendDeltaLabel || 'Baseline session logged'}
-                      </p>
-                    </div>
-                    <select
-                      aria-label="Select exercise history"
-                      value={selectedHistory.exerciseId}
-                      onChange={e => setSelectedExerciseHistoryId(e.target.value)}
-                      className="lq-input px-3 py-2 text-xs min-w-[220px]"
-                    >
-                      {analytics.exerciseHistories.map(ex => (
-                        <option key={ex.exerciseId} value={ex.exerciseId}>
-                          {ex.exerciseName} ({ex.sessionCount})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#1E3A63] text-[#647A9E] text-[11px]">
-                          <th className="py-2 pr-4">Date</th>
-                          <th className="py-2 pr-4">Top Load</th>
-                          <th className="py-2 pr-4">Reps</th>
-                          <th className="py-2 pr-4">Volume</th>
-                          <th className="py-2 pr-4">Duration</th>
-                          <th className="py-2">Distance</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#1E3A63]/50 font-mono tabular-nums">
-                        {selectedHistory.historyPoints
-                          .slice()
-                          .reverse()
-                          .slice(0, 8)
-                          .map(pt => (
-                            <tr key={pt.workoutId} className="text-[#F2F7FF]">
-                              <td className="py-2 pr-4 text-[#94A8C7]">{pt.dateKey}</td>
-                              <td className="py-2 pr-4">
-                                {pt.maxWeightKg > 0 ? formatWeightForUnit(pt.maxWeightKg, weightUnit) : '—'}
-                              </td>
-                              <td className="py-2 pr-4">{pt.totalReps > 0 ? pt.totalReps : '—'}</td>
-                              <td className="py-2 pr-4">
-                                {pt.volumeKg > 0 ? formatWeightForUnit(pt.volumeKg, weightUnit) : '—'}
-                              </td>
-                              <td className="py-2 pr-4">
-                                {pt.durationSeconds > 0 ? formatDurationSeconds(pt.durationSeconds) : '—'}
-                              </td>
-                              <td className="py-2">
-                                {pt.distanceKm > 0
-                                  ? formatDistanceForUnit(pt.distanceKm, distanceUnit)
-                                  : '—'}
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] p-3.5 space-y-1">
+                  <span className="text-[#94A8C7]">This Week</span>
+                  <p className="text-xl font-black font-mono text-[#F2F7FF] tabular-nums">
+                    {analytics?.weeklySummary.workoutCount || 0} sessions
+                  </p>
+                  <p
+                    className={`text-[11px] font-mono tabular-nums ${
+                      weeklySessionDelta >= 0 ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                    }`}
+                  >
+                    {weeklySessionDelta >= 0 ? `+${weeklySessionDelta}` : weeklySessionDelta} vs
+                    prior week
+                  </p>
                 </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+                <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] p-3.5 space-y-1">
+                  <span className="text-[#94A8C7]">Last 30 Days</span>
+                  <p className="text-xl font-black font-mono text-[#F2F7FF] tabular-nums">
+                    {analytics?.monthlySummary.workoutCount || 0} sessions
+                  </p>
+                  <p className="text-[11px] font-mono text-[#38D9F5] tabular-nums">
+                    {analytics?.monthlySummary.totalDurationMinutes || 0} min ·{' '}
+                    {analytics?.monthlySummary.totalReps || 0} reps
+                  </p>
+                </div>
+              </div>
 
-      {/* ==================== TAB 2: WORKOUTS & SETS ==================== */}
-      {subTab === 'workouts' && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF]">
-                Structured Workout Log ({workouts.length})
-              </h2>
-              <p className="text-xs text-[#94A8C7]">
-                Every edit records an immutable audit snapshot and automatically recalculates your analytics and Personal Records.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => openNewWorkoutModal()}
-              className="lq-btn lq-btn-primary min-h-[44px] px-4 py-2 text-xs cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Log New Session</span>
-            </button>
-          </div>
-
-          {workouts.length === 0 ? (
-            <div className="lq-card rounded-2xl p-8 text-center space-y-3">
-              <ClipboardList className="w-8 h-8 text-[#38D9F5] mx-auto" />
-              <p className="text-sm font-bold text-[#F2F7FF]">No structured workouts logged yet</p>
-              <p className="text-xs text-[#94A8C7]">
-                Track weighted lifts, bodyweight sets, cardio distances, or mobility durations cleanly.
-              </p>
-            </div>
-          ) : (
-            <div className="lq-card rounded-2xl divide-y divide-[#1E3A63]">
-              {workouts.map(w => (
-                <div
-                  key={w.id}
-                  className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-[#F2F7FF]">{w.exerciseName}</span>
-                      <span className="text-[11px] text-[#38D9F5] font-medium">
-                        · {FITNESS_CATEGORY_LABELS[w.category]}
+              {/* Weekly Goal Progress */}
+              {analytics && (
+                <div className="space-y-2.5 pt-1 text-xs">
+                  <div className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-[#94A8C7]">Weekly Session Goal</span>
+                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                        {analytics.goalCompletion.weeklyFrequencyActual} /{' '}
+                        {analytics.goalCompletion.weeklyFrequencyTarget} (
+                        {analytics.goalCompletion.weeklyFrequencyPercent}%)
                       </span>
-                      {w.source === 'aether_vision_sync' && (
-                        <span className="text-[11px] text-[#10B981]">· Aether Vision Verified</span>
-                      )}
-                      {w.editCount > 0 && (
-                        <span className="text-[11px] text-[#FBBF24] font-mono">
-                          · Edited {w.editCount}x
-                        </span>
-                      )}
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[#94A8C7] tabular-nums">
-                      <span>{new Date(w.performedAt).toLocaleString()}</span>
-                      {w.setsCount > 0 && <span>{w.setsCount} sets</span>}
-                      {w.totalReps > 0 && <span>{w.totalReps} reps</span>}
-                      {w.maxWeightKg > 0 && (
-                        <span className="text-[#C084FC]">
-                          Top {formatWeightForUnit(w.maxWeightKg, weightUnit)}
-                        </span>
-                      )}
-                      {w.volumeApplicable && w.volumeKg > 0 && (
-                        <span className="text-[#38D9F5]">
-                          Vol {formatWeightForUnit(w.volumeKg, weightUnit)}
-                        </span>
-                      )}
-                      {w.durationSeconds > 0 && (
-                        <span>{formatDurationSeconds(w.durationSeconds)}</span>
-                      )}
-                      {w.distanceKm > 0 && (
-                        <span>{formatDistanceForUnit(w.distanceKm, distanceUnit)}</span>
-                      )}
-                      {w.rpe && <span>RPE {w.rpe}</span>}
+                    <div className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#F59E0B]"
+                        style={{ width: `${analytics.goalCompletion.weeklyFrequencyPercent}%` }}
+                      />
                     </div>
-
-                    {w.notes && <p className="text-xs text-[#94A8C7] italic">{w.notes}</p>}
                   </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openEditWorkoutModal(w)}
-                      className="lq-btn lq-btn-secondary min-h-[40px] px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleOpenAuditTrail(w)}
-                      className="lq-btn lq-btn-secondary min-h-[40px] px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      <History className="w-3.5 h-3.5 text-[#38D9F5]" />
-                      <span>Audit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteWorkout(w)}
-                      className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#F43F5E]/35 text-[#FB7185] hover:bg-[#F43F5E]/15 text-xs cursor-pointer"
-                      aria-label={`Delete ${w.exerciseName}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-[#94A8C7]">Weekly Active Time</span>
+                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                        {analytics.goalCompletion.weeklyDurationActualMinutes} /{' '}
+                        {analytics.goalCompletion.weeklyDurationTargetMinutes} min
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#10B981] to-[#38D9F5]"
+                        style={{ width: `${analytics.goalCompletion.weeklyDurationPercent}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ==================== TAB 3: INTELLIGENT TRAINING PLANNER ==================== */}
-      {subTab === 'planner' && (
-        <div className="space-y-5">
-          <div className="lq-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF]">
-                {activePlan ? activePlan.title : 'Adaptive 7-Day Training Planner'}
-              </h2>
-              <p className="text-xs text-[#94A8C7] max-w-2xl leading-relaxed">
-                {activePlan
-                  ? activePlan.rationale
-                  : 'Builds a realistic weekly routine from your experience level, equipment, weekly cadence, and muscle balance.'}
-              </p>
-              {activePlan && (
-                <p className="text-[11px] font-mono text-[#38D9F5]">
-                  Source:{' '}
-                  {activePlan.generatedBy === 'gemini_ai'
-                    ? 'Gemini AI Personalized Coach'
-                    : 'Rule-Based Deterministic Sports Engine'}
-                  {activePlan.aiNotice ? ` · ${activePlan.aiNotice}` : ''}
-                </p>
               )}
             </div>
-            <button
-              type="button"
-              disabled={generatingPlan}
-              onClick={() => void handleGeneratePlan()}
-              className="lq-btn lq-btn-gold min-h-[44px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-4 h-4 ${generatingPlan ? 'animate-spin' : ''}`} />
-              <span>{generatingPlan ? 'Building Plan...' : activePlan ? 'Regenerate Plan' : 'Generate 7-Day Plan'}</span>
-            </button>
-          </div>
 
-          <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] px-4 py-3 text-xs text-[#94A8C7] flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" />
-            <span>
-              {activePlan?.safetyDisclaimer ||
-                'Train with controlled form and stop immediately if you feel sharp pain, dizziness, or joint discomfort. Never train through pain.'}
-            </span>
-          </div>
-
-          {!activePlan ? (
-            <div className="lq-card rounded-2xl p-8 text-center space-y-3">
-              <Calendar className="w-8 h-8 text-[#C084FC] mx-auto" />
-              <p className="text-sm font-bold text-[#F2F7FF]">No active weekly training plan yet</p>
-              <p className="text-xs text-[#94A8C7] max-w-md mx-auto">
-                Click &ldquo;Generate 7-Day Plan&rdquo; above to create an equipment-matched weekly split with rest days and swap options.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {activePlan.sessions.map(session => (
-                <div
-                  key={session.id}
-                  className={`lq-card rounded-2xl p-5 space-y-3 border ${
-                    session.status === 'completed'
-                      ? 'border-[#10B981]/50'
-                      : session.status === 'accepted'
-                      ? 'border-[#38D9F5]/50'
-                      : 'border-[#1E3A63]'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-mono text-[#38D9F5] uppercase">
-                        {session.dayLabel} · {session.dateKey} ·{' '}
-                        {session.sessionType === 'rest'
-                          ? 'Rest Day'
-                          : session.sessionType === 'active_recovery'
-                          ? 'Active Recovery'
-                          : `${session.estimatedMinutes} min`}
-                      </p>
-                      <h3 className="text-sm font-bold text-[#F2F7FF] mt-0.5">{session.title}</h3>
-                    </div>
-                    <span
-                      className={`text-[11px] font-mono uppercase font-bold ${
-                        session.status === 'completed'
-                          ? 'text-[#34D399]'
-                          : session.status === 'accepted'
-                          ? 'text-[#38D9F5]'
-                          : session.status === 'skipped'
-                          ? 'text-[#647A9E]'
-                          : 'text-[#FBBF24]'
+            {/* Daily Training Visualization */}
+            <div className="lg:col-span-7 lq-card rounded-2xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
+                    Training Activity Over Time
+                  </h2>
+                  <p className="text-[11px] text-[#94A8C7]">
+                    Simple visual timeline of your logged workouts
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 bg-[#061225] p-1 rounded-lg border border-[#1E3A63]">
+                  {(
+                    [
+                      { id: 'duration', label: 'Minutes' },
+                      { id: 'volume', label: `Load (${weightUnit})` },
+                      { id: 'reps', label: 'Reps' },
+                    ] as const
+                  ).map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setDailyMetricView(m.id)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                        dailyMetricView === m.id
+                          ? 'bg-[#7C3AED] text-[#F2F7FF]'
+                          : 'text-[#94A8C7] hover:text-[#F2F7FF]'
                       }`}
                     >
-                      {session.status}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-[#94A8C7]">{session.rationale}</p>
-
-                  {session.exercises.length > 0 && (
-                    <div className="divide-y divide-[#1E3A63]/70 border-t border-b border-[#1E3A63]/70">
-                      {session.exercises.map(ex => (
-                        <div key={ex.slotId} className="py-2.5 flex items-start justify-between gap-3 text-xs">
-                          <div className="space-y-0.5 min-w-0">
-                            <p className="font-semibold text-[#F2F7FF]">{ex.exerciseName}</p>
-                            <p className="font-mono text-[11px] text-[#94A8C7] tabular-nums">
-                              {ex.targetSets} sets
-                              {ex.targetReps ? ` · ${ex.targetReps} reps` : ''}
-                              {ex.targetDurationSeconds
-                                ? ` · ${formatDurationSeconds(ex.targetDurationSeconds)}`
-                                : ''}{' '}
-                              · Rest {ex.restSeconds}s
-                            </p>
-                            <p className="text-[11px] text-[#647A9E]">{ex.progressionNote}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReplacingSlot({
-                                planId: activePlan.id,
-                                sessionId: session.id,
-                                slotId: ex.slotId,
-                                currentExerciseId: ex.exerciseId,
-                              })
-                            }
-                            className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#1E3A63] text-[11px] text-[#38D9F5] hover:bg-[#102440] shrink-0 cursor-pointer"
-                          >
-                            Replace
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Interactive Session Controls */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {session.status !== 'completed' && session.sessionType !== 'rest' && (
-                      <>
-                        {session.status !== 'accepted' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updatePlannedWorkoutSession({
-                                planId: activePlan.id,
-                                sessionId: session.id,
-                                action: 'accept',
-                              })
-                            }
-                            className="lq-btn lq-btn-secondary min-h-[38px] px-3 py-1.5 text-[11px] cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5 text-[#38D9F5]" />
-                            <span>Accept</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await updatePlannedWorkoutSession({
-                              planId: activePlan.id,
-                              sessionId: session.id,
-                              action: 'complete',
-                            });
-                            if (session.exercises[0]) {
-                              openNewWorkoutModal(session.exercises[0].exerciseId);
-                            }
-                          }}
-                          className="lq-btn lq-btn-primary min-h-[38px] px-3 py-1.5 text-[11px] cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Complete &amp; Log</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void updatePlannedWorkoutSession({
-                              planId: activePlan.id,
-                              sessionId: session.id,
-                              action: 'skip',
-                            })
-                          }
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#1E3A63] text-[11px] text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer flex items-center gap-1"
-                        >
-                          <SkipForward className="w-3.5 h-3.5" />
-                          <span>Skip</span>
-                        </button>
-                      </>
-                    )}
-                    <select
-                      aria-label={`Move ${session.dayLabel} session`}
-                      value={session.dayIndex}
-                      onChange={e =>
-                        void updatePlannedWorkoutSession({
-                          planId: activePlan.id,
-                          sessionId: session.id,
-                          action: 'reschedule',
-                          newDayIndex: Number(e.target.value),
-                        })
-                      }
-                      className="lq-input px-2.5 py-1.5 text-[11px] ml-auto"
-                    >
-                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, idx) => (
-                        <option key={d} value={idx}>
-                          Day: {d}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      {m.label}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+              </div>
 
-      {/* ==================== TAB 4: PERSONAL RECORDS ENGINE ==================== */}
-      {subTab === 'records' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                'all',
-                'max_weight',
-                'best_volume',
-                'max_reps',
-                'longest_duration',
-                'longest_distance',
-                'consistency_streak',
-              ] as const
-            ).map(metric => (
-              <button
-                key={metric}
-                type="button"
-                onClick={() => setRecordFilter(metric)}
-                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                  recordFilter === metric
-                    ? 'bg-[#F59E0B] text-[#061225] font-bold'
-                    : 'bg-[#070B1E] border border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
-                }`}
-              >
-                {metric === 'all' ? `All (${personalRecords.length})` : METRIC_LABELS[metric]}
-              </button>
-            ))}
+              {!analytics || analytics.isEmpty ? (
+                <div className="py-10 text-center space-y-3">
+                  <Activity className="w-7 h-7 text-[#C084FC] mx-auto" />
+                  <p className="text-xs text-[#94A8C7] max-w-md mx-auto">
+                    Complete your first workout from Today&apos;s Training or Log Custom Workout to see your real timeline chart.
+                  </p>
+                </div>
+              ) : (
+                <div className="w-full overflow-x-auto">
+                  <svg
+                    viewBox={`0 0 ${Math.max(520, analytics.dailySeries.length * 18)} 145`}
+                    className="w-full h-36 min-w-[420px]"
+                    role="img"
+                    aria-label="Training activity chart"
+                  >
+                    {analytics.dailySeries.map((pt, i) => {
+                      const rawVal =
+                        dailyMetricView === 'volume'
+                          ? pt.weightedVolumeKg
+                          : dailyMetricView === 'reps'
+                          ? pt.reps
+                          : pt.durationMinutes;
+                      const barH = Math.round((rawVal / dailyMaxValue) * 100);
+                      const colW = Math.max(
+                        6,
+                        Math.floor(
+                          Math.max(520, analytics.dailySeries.length * 18) /
+                            analytics.dailySeries.length
+                        ) - 4
+                      );
+                      const x =
+                        i *
+                        (Math.max(520, analytics.dailySeries.length * 18) /
+                          analytics.dailySeries.length);
+                      return (
+                        <g key={pt.dateKey}>
+                          <rect
+                            x={x + 2}
+                            y={116 - barH}
+                            width={colW}
+                            height={Math.max(barH, rawVal > 0 ? 4 : 2)}
+                            rx={3}
+                            fill={rawVal > 0 ? '#FBBF24' : '#1E3A63'}
+                            opacity={rawVal > 0 ? 0.92 : 0.45}
+                          >
+                            <title>
+                              {pt.dateKey}: {pt.workoutCount} workouts · {pt.durationMinutes} min ·{' '}
+                              {pt.reps} reps
+                            </title>
+                          </rect>
+                          {(i === 0 ||
+                            i === analytics.dailySeries.length - 1 ||
+                            i % Math.max(1, Math.floor(analytics.dailySeries.length / 5)) === 0) && (
+                            <text
+                              x={x + colW / 2}
+                              y={136}
+                              textAnchor="middle"
+                              fontSize="9"
+                              fill="#94A8C7"
+                            >
+                              {pt.label}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              )}
+            </div>
           </div>
 
-          {filteredRecords.length === 0 ? (
-            <div className="lq-card rounded-2xl p-8 text-center space-y-2">
-              <Award className="w-8 h-8 text-[#FBBF24] mx-auto" />
-              <p className="text-sm font-bold text-[#F2F7FF]">No personal records in this category yet</p>
+          {/* Personal Records Highlights */}
+          <div className="lq-card rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#FBBF24]" />
+                <span>Personal Records ({personalRecords.length})</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveTab('museum')}
+                className="text-xs font-semibold text-[#FBBF24] hover:underline cursor-pointer"
+              >
+                Records Museum →
+              </button>
+            </div>
+            {personalRecords.length === 0 ? (
               <p className="text-xs text-[#94A8C7]">
-                Personal records are derived strictly from verified active workout telemetry without cross-metric mixing.
+                Your best lifts, rep counts, durations, and streaks will automatically appear here as you log workouts.
               </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredRecords.map(pr => (
-                <div key={pr.recordKey} className="lq-card-gold rounded-2xl p-5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] font-mono uppercase">
-                    <span className="text-[#FBBF24] font-bold">{METRIC_LABELS[pr.metricType]}</span>
-                    <span className="text-[#94A8C7]">
-                      {new Date(pr.achievedAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <p className="text-sm font-bold text-[#F2F7FF]">{pr.exerciseName}</p>
-                  <p className="text-2xl font-black font-mono text-[#FBBF24] tabular-nums">
-                    {pr.displayValue}
-                  </p>
-                  {pr.previousValue !== null && pr.previousValue > 0 && (
-                    <p className="text-[11px] text-[#34D399] font-mono tabular-nums">
-                      Prior best: {pr.previousValue} {pr.unit}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {prTimeline.length > 0 && (
-            <div className="lq-card rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#38D9F5]" />
-                <span>Personal Record Breakthrough Timeline</span>
-              </h3>
-              <div className="divide-y divide-[#1E3A63] text-xs">
-                {prTimeline.slice(0, 12).map(ev => (
-                  <div key={ev.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-[#F2F7FF]">{ev.exerciseName}</span>
-                      <span className="text-[#94A8C7]"> · {METRIC_LABELS[ev.metricType]}</span>
-                    </div>
-                    <div className="font-mono tabular-nums flex items-center gap-3">
-                      <span className="text-[#FBBF24] font-bold">{ev.displayValue}</span>
-                      <span className="text-[#647A9E] text-[11px]">
-                        {new Date(ev.achievedAt).toLocaleDateString()}
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {personalRecords.slice(0, 6).map(pr => (
+                  <div
+                    key={pr.recordKey}
+                    className="rounded-xl bg-[#070B1E] border border-[#F59E0B]/30 p-3.5 space-y-1"
+                  >
+                    <div className="flex items-center justify-between text-[10px] font-mono uppercase">
+                      <span className="text-[#FBBF24] font-bold">
+                        {METRIC_LABELS[pr.metricType]}
                       </span>
+                      <span className="text-[#94A8C7]">
+                        {new Date(pr.achievedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-xs font-bold text-[#F2F7FF]">{pr.exerciseName}</p>
+                    <p className="text-lg font-black font-mono text-[#FBBF24] tabular-nums">
+                      {pr.displayValue}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Workout History + Edit / Audit / Delete */}
+          <div className="lq-card rounded-2xl overflow-hidden border border-[#1E3A63]">
+            <div className="px-5 py-4 border-b border-[#1E3A63] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
+                  Workout History ({workouts.length})
+                </h2>
+                <p className="text-[11px] text-[#94A8C7]">
+                  Edit any workout to recalculate records &amp; preserve an immutable audit trail.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openNewWorkoutModal()}
+                className="lq-btn lq-btn-primary min-h-[38px] px-3.5 py-1.5 text-xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Entry</span>
+              </button>
+            </div>
+
+            {workouts.length === 0 ? (
+              <p className="p-6 text-xs text-[#94A8C7] text-center">
+                No workouts logged yet. Complete a session in Today&apos;s Training to begin!
+              </p>
+            ) : (
+              <div className="divide-y divide-[#1E3A63]">
+                {workouts.slice(0, 20).map(w => (
+                  <div
+                    key={w.id}
+                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-[#F2F7FF]">{w.exerciseName}</span>
+                        <span className="text-[11px] text-[#C084FC]">
+                          · {FITNESS_CATEGORY_LABELS[w.category]}
+                        </span>
+                        {w.editCount > 0 && (
+                          <span className="text-[11px] font-mono text-[#FBBF24]">
+                            · Edited {w.editCount}x
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[#94A8C7] tabular-nums">
+                        <span>{new Date(w.performedAt).toLocaleString()}</span>
+                        {w.setsCount > 0 && <span>{w.setsCount} sets</span>}
+                        {w.totalReps > 0 && <span>{w.totalReps} reps</span>}
+                        {w.maxWeightKg > 0 && (
+                          <span className="text-[#FBBF24]">
+                            {formatWeightForUnit(w.maxWeightKg, weightUnit)}
+                          </span>
+                        )}
+                        {w.durationSeconds > 0 && (
+                          <span>{formatDurationSeconds(w.durationSeconds)}</span>
+                        )}
+                        {w.distanceKm > 0 && (
+                          <span>{formatDistanceForUnit(w.distanceKm, distanceUnit)}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditWorkoutModal(w)}
+                        className="lq-btn lq-btn-secondary min-h-[36px] px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenAuditTrail(w)}
+                        className="lq-btn lq-btn-secondary min-h-[36px] px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        <History className="w-3.5 h-3.5 text-[#38D9F5]" />
+                        <span>Audit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteWorkout(w)}
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#F43F5E]/35 text-[#FB7185] hover:bg-[#F43F5E]/15 text-xs cursor-pointer"
+                        aria-label={`Delete ${w.exerciseName}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
-      {/* ==================== TAB 5: INTELLIGENT FITNESS PROFILE ==================== */}
-      {subTab === 'profile' && (
-        <form onSubmit={handleSaveProfile} className="lq-card rounded-2xl p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1E3A63] pb-4">
-            <div>
-              <h2 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF]">
-                Intelligent Fitness Profile
+      {/* ==================== TAB 3: AI COACH ==================== */}
+      {activeSubTab === 'coach' && (
+        <div className="space-y-6">
+          {/* Quick Insight Generators */}
+          <div className="lq-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#A855F7]/35">
+            <div className="space-y-1">
+              <h2 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#FBBF24]" />
+                <span>Master Eldric · Personal AI Coach</span>
               </h2>
-              <p className="text-xs text-[#94A8C7] mt-0.5">
-                LIFEQUEST adapts analytics units, Training Planner workouts, and AI Mentor coaching to these verified preferences.
+              <p className="text-xs text-[#94A8C7]">
+                Grounded strictly in your {workouts.length} logged workouts, {expDraft} profile level, and recovery preferences.
               </p>
             </div>
-            <button
-              type="submit"
-              disabled={profileSaving}
-              className="lq-btn lq-btn-primary min-h-[44px] px-5 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={mentorLoading}
+                onClick={() => void requestMentorDailyGuidance()}
+                className="lq-btn lq-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs cursor-pointer disabled:opacity-50"
+              >
+                Daily Check-in
+              </button>
+              <button
+                type="button"
+                disabled={mentorLoading}
+                onClick={() => void requestMentorProgressAnalysis()}
+                className="lq-btn lq-btn-gold min-h-[40px] px-3.5 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                Analyze My Progress
+              </button>
+            </div>
+          </div>
+
+          {mentorError && (
+            <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#FB7185] flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">{mentorError}</p>
+                <p className="text-[11px] text-[#94A8C7] mt-0.5">
+                  AI chat responses require a configured server Gemini API key. Workout logging, progress tracking, and deterministic guidance continue working normally.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {(mentorDailyGuidance || mentorProgressAnalysis) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {mentorDailyGuidance && (
+                <div className="lq-card rounded-2xl p-5 space-y-2 border border-[#1E3A63]">
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-[#38D9F5] font-bold uppercase">Daily Check-in</span>
+                    <span
+                      className={
+                        mentorDailyGuidance.aiMeta.aiAvailable ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                      }
+                    >
+                      {mentorDailyGuidance.aiMeta.aiAvailable ? 'Gemini AI' : 'Smart Summary'}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-[#F2F7FF]">
+                    {mentorDailyGuidance.guidanceTitle}
+                  </h3>
+                  <p className="text-xs text-[#94A8C7] leading-relaxed">
+                    {mentorDailyGuidance.message}
+                  </p>
+                  <p className="text-xs text-[#34D399]">
+                    Next Step: {mentorDailyGuidance.recommendedAction}
+                  </p>
+                  <p className="text-xs text-[#FBBF24]">
+                    Light Alternative: {mentorDailyGuidance.alternativeOption}
+                  </p>
+                </div>
+              )}
+
+              {mentorProgressAnalysis && (
+                <div className="lq-card rounded-2xl p-5 space-y-2 border border-[#1E3A63]">
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-[#C084FC] font-bold uppercase">Progress Insights</span>
+                    <span
+                      className={
+                        mentorProgressAnalysis.aiMeta.aiAvailable
+                          ? 'text-[#34D399]'
+                          : 'text-[#FBBF24]'
+                      }
+                    >
+                      {mentorProgressAnalysis.aiMeta.aiAvailable ? 'Gemini AI' : 'Smart Summary'}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-[#F2F7FF]">
+                    {mentorProgressAnalysis.headline}
+                  </h3>
+                  <p className="text-xs text-[#94A8C7] leading-relaxed">
+                    {mentorProgressAnalysis.summary}
+                  </p>
+                  {mentorProgressAnalysis.nextStepRecommendations.length > 0 && (
+                    <ul className="list-disc pl-4 text-xs text-[#38D9F5] space-y-1">
+                      {mentorProgressAnalysis.nextStepRecommendations.map((s, idx) => (
+                        <li key={idx}>{s}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {questFeedback && (
+            <div className="rounded-xl bg-[#10B981]/12 border border-[#10B981]/45 px-4 py-3 text-xs text-[#34D399] flex items-center justify-between">
+              <span>{questFeedback}</span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('quests')}
+                className="font-semibold text-[#FBBF24] hover:underline cursor-pointer"
+              >
+                Open Quests →
+              </button>
+            </div>
+          )}
+
+          {/* Interactive Chat Area */}
+          <div className="lq-card rounded-2xl overflow-hidden border border-[#1E3A63] flex flex-col">
+            <div className="px-5 py-3.5 border-b border-[#1E3A63] bg-[#061225] flex items-center justify-between text-xs">
+              <span className="font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#C084FC]" />
+                Coaching Conversation ({mentorMessages.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('mentor')}
+                className="text-[#94A8C7] hover:text-[#FBBF24] cursor-pointer"
+              >
+                Full Mentor Sanctuary →
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[420px] overflow-y-auto">
+              {mentorMessages.length === 0 ? (
+                <div className="py-6 text-center space-y-4">
+                  <p className="text-sm font-semibold text-[#F2F7FF]">
+                    Ask anything about workouts, exercise form, recovery, or weekly planning.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto">
+                    {QUICK_COACH_PROMPTS.map(prompt => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        disabled={mentorLoading}
+                        onClick={() => void handleSendCoachPrompt(prompt)}
+                        className="text-left p-3 rounded-xl bg-[#070B1E] hover:bg-[#102440] border border-[#1E3A63] hover:border-[#F59E0B]/55 text-xs text-[#F2F7FF] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                mentorMessages.map(msg => (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                  >
+                    <div
+                      className={`max-w-[88%] rounded-2xl px-4 py-3 text-xs sm:text-sm space-y-2 ${
+                        msg.role === 'user'
+                          ? 'bg-[#7C3AED]/25 border border-[#A855F7]/50 text-[#F2F7FF]'
+                          : 'bg-[#061225] border border-[#1E3A63] text-[#E2E8F0]'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                      {msg.role === 'mentor' && msg.recommendedQuest && (() => {
+                        const syncedQuest =
+                          mentorQuests.find(q => q.id === msg.recommendedQuest?.id) ||
+                          msg.recommendedQuest;
+                        return (
+                          <div className="pt-2 border-t border-white/10 space-y-1.5 text-xs">
+                            <p className="font-bold text-[#FBBF24]">
+                              Suggested Quest: {syncedQuest.title}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={syncedQuest.accepted}
+                              onClick={async () => {
+                                const res = await acceptMentorQuest(syncedQuest.id);
+                                if (res.success) {
+                                  setQuestFeedback('Quest added to your Quest Board!');
+                                }
+                              }}
+                              className="lq-btn lq-btn-primary px-3 py-1.5 text-[11px] cursor-pointer disabled:opacity-50"
+                            >
+                              {syncedQuest.accepted ? 'Added to Quests' : 'Accept Quest'}
+                            </button>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                ))
+              )}
+              {mentorLoading && (
+                <p className="text-xs font-mono text-[#C084FC]">Thinking through your training data...</p>
+              )}
+            </div>
+
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                void handleSendCoachPrompt();
+              }}
+              className="p-4 border-t border-[#1E3A63] bg-[#061225] flex items-center gap-2.5"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{profileSaving ? 'Saving...' : 'Save Fitness Profile'}</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <label className="space-y-1.5 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Experience Level</span>
-              <select
-                value={expDraft}
-                onChange={e => setExpDraft(e.target.value as ExperienceLevel)}
-                className="lq-input w-full px-3 py-2.5"
-              >
-                <option value="beginner">Beginner (0–6 months)</option>
-                <option value="intermediate">Intermediate (6–24 months)</option>
-                <option value="experienced">Experienced (2+ years)</option>
-              </select>
-            </label>
-
-            <label className="space-y-1.5 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Target Workouts / Week</span>
               <input
-                type="number"
-                min={1}
-                max={7}
-                value={freqDraft}
-                onChange={e => setFreqDraft(Math.min(7, Math.max(1, Number(e.target.value || 1))))}
-                className="lq-input w-full px-3 py-2.5 font-mono"
+                type="text"
+                value={coachInput}
+                onChange={e => setCoachInput(e.target.value)}
+                placeholder="Ask your AI Coach a question..."
+                className="lq-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm"
               />
-            </label>
-
-            <label className="space-y-1.5 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Target Session Duration (min)</span>
-              <input
-                type="number"
-                min={10}
-                max={180}
-                value={durDraft}
-                onChange={e => setDurDraft(Math.min(180, Math.max(10, Number(e.target.value || 10))))}
-                className="lq-input w-full px-3 py-2.5 font-mono"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <label className="space-y-1.5 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Weight Display Unit</span>
-              <select
-                value={weightUnitDraft}
-                onChange={e => setWeightUnitDraft(e.target.value as 'kg' | 'lbs')}
-                className="lq-input w-full px-3 py-2.5"
+              <button
+                type="submit"
+                disabled={mentorLoading || !coachInput.trim()}
+                className="lq-btn lq-btn-gold min-h-[42px] px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
               >
-                <option value="kg">Kilograms (kg)</option>
-                <option value="lbs">Pounds (lbs)</option>
-              </select>
-            </label>
-
-            <label className="space-y-1.5 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Distance Display Unit</span>
-              <select
-                value={distUnitDraft}
-                onChange={e => setDistUnitDraft(e.target.value as 'km' | 'mi')}
-                className="lq-input w-full px-3 py-2.5"
-              >
-                <option value="km">Kilometers (km)</option>
-                <option value="mi">Miles (mi)</option>
-              </select>
-            </label>
-
-            <label className="space-y-1.5 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Recovery Preference</span>
-              <select
-                value={recPrefDraft}
-                onChange={e => setRecPrefDraft(e.target.value as FitnessRecoveryPreference)}
-                className="lq-input w-full px-3 py-2.5"
-              >
-                <option value="gentle">Gentle (extra recovery spacing)</option>
-                <option value="balanced">Balanced (standard progression)</option>
-                <option value="high_readiness">High Readiness (higher frequency)</option>
-              </select>
-            </label>
+                <Send className="w-4 h-4" />
+                <span>Send</span>
+              </button>
+            </form>
           </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#94A8C7]">Training Goals (Multi-select)</p>
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(FITNESS_GOAL_LABELS) as FitnessGoalType[]).map(g => {
-                const active = goalsDraft.includes(g);
-                return (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => toggleGoal(g)}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border ${
-                      active
-                        ? 'bg-[#8B5CF6]/25 border-[#A855F7] text-[#F2F7FF]'
-                        : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
-                    }`}
-                  >
-                    {FITNESS_GOAL_LABELS[g]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#94A8C7]">Preferred Exercise Modalities</p>
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(FITNESS_CATEGORY_LABELS) as FitnessExerciseCategory[]).map(c => {
-                const active = catsDraft.includes(c);
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => toggleCategory(c)}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border ${
-                      active
-                        ? 'bg-[#1677FF]/25 border-[#38D9F5] text-[#F2F7FF]'
-                        : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
-                    }`}
-                  >
-                    {FITNESS_CATEGORY_LABELS[c]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#94A8C7]">Available Equipment</p>
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(FITNESS_EQUIPMENT_LABELS) as FitnessEquipmentTag[]).map(eq => {
-                const active = equipDraft.includes(eq);
-                return (
-                  <button
-                    key={eq}
-                    type="button"
-                    onClick={() => toggleEquipment(eq)}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border ${
-                      active
-                        ? 'bg-[#10B981]/20 border-[#10B981] text-[#34D399]'
-                        : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
-                    }`}
-                  >
-                    {FITNESS_EQUIPMENT_LABELS[eq]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <label className="block space-y-1.5 text-xs">
-            <span className="text-[#94A8C7] font-semibold">
-              Injuries, Soreness, or Movement Limitations (Optional)
-            </span>
-            <textarea
-              rows={2}
-              value={injuriesDraft}
-              onChange={e => setInjuriesDraft(e.target.value)}
-              placeholder="e.g., Avoid heavy overhead presses due to left shoulder sensitivity"
-              className="lq-input w-full px-3 py-2.5"
-            />
-          </label>
-        </form>
+        </div>
       )}
 
       {/* ==================== MODAL: LOG OR EDIT WORKOUT ==================== */}
@@ -1695,10 +1860,10 @@ export const FitnessIntelligenceView: React.FC = () => {
           <div className="flex items-start justify-between gap-3 border-b border-[#1E3A63] pb-3">
             <div>
               <h3 className="text-lg font-['Cinzel'] font-bold text-[#F2F7FF]">
-                {editingWorkout ? 'Edit Structured Workout' : 'Log Structured Workout'}
+                {editingWorkout ? 'Edit Workout Entry' : 'Log Custom Workout'}
               </h3>
               <p className="text-[11px] text-[#94A8C7]">
-                Tracks analytics, sets, weights, and personal records. (XP &amp; Gold remain earned strictly through Aether Vision.)
+                Automatically updates your Strength, Endurance, Personal Records, and Skill Tree attributes.
               </p>
             </div>
             <button
@@ -1713,12 +1878,12 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Filter Exercise Catalog</span>
+              <span className="text-[#94A8C7] font-semibold">Search Exercise</span>
               <input
                 type="text"
                 value={exSearch}
                 onChange={e => setExSearch(e.target.value)}
-                placeholder="Search bench, squat, plank, running..."
+                placeholder="Search push-up, squat, plank, running..."
                 className="lq-input w-full px-3 py-2"
               />
             </label>
@@ -1734,8 +1899,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                     setFormSets(
                       meta.supportsReps
                         ? [
-                            { reps: '10', weight: meta.supportsWeight ? '40' : '0', restSeconds: '60', rpe: '7.5' },
-                            { reps: '10', weight: meta.supportsWeight ? '40' : '0', restSeconds: '60', rpe: '8' },
+                            { reps: '10', weight: meta.supportsWeight ? '20' : '0', restSeconds: '60', rpe: '7.5' },
+                            { reps: '10', weight: meta.supportsWeight ? '20' : '0', restSeconds: '60', rpe: '8' },
                           ]
                         : []
                     );
@@ -1764,7 +1929,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Performed Date &amp; Time</span>
+              <span className="text-[#94A8C7] font-semibold">Date &amp; Time</span>
               <input
                 type="datetime-local"
                 value={performedDateInput}
@@ -1774,13 +1939,6 @@ export const FitnessIntelligenceView: React.FC = () => {
             </label>
           </div>
 
-          {!activeExMeta.supportsWeight && activeExMeta.supportsReps && (
-            <p className="text-[11px] text-[#38D9F5] bg-[#070B1E] border border-[#1E3A63] rounded-lg px-3 py-2">
-              Bodyweight exercise — tracked by sets &amp; reps without fabricated weight volume.
-            </p>
-          )}
-
-          {/* Set Rows for Strength / Bodyweight */}
           {activeExMeta.supportsReps && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1795,7 +1953,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                       prev[prev.length - 1] || { reps: '10', weight: '0', restSeconds: '60', rpe: '8' },
                     ])
                   }
-                  className="text-xs font-bold text-[#38D9F5] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#FBBF24] hover:underline cursor-pointer"
                 >
                   + Add Set
                 </button>
@@ -1870,7 +2028,6 @@ export const FitnessIntelligenceView: React.FC = () => {
             </div>
           )}
 
-          {/* Duration & Distance */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <label className="space-y-1">
               <span className="text-[#94A8C7] font-semibold">Duration (min)</span>
@@ -1883,7 +2040,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Extra Seconds</span>
+              <span className="text-[#94A8C7] font-semibold">Extra Sec</span>
               <input
                 type="number"
                 min={0}
@@ -1907,7 +2064,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               </label>
             )}
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Session RPE (1-10)</span>
+              <span className="text-[#94A8C7] font-semibold">Effort (1-10)</span>
               <input
                 type="number"
                 min={1}
@@ -1922,7 +2079,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Completion Status</span>
+              <span className="text-[#94A8C7] font-semibold">Status</span>
               <select
                 value={statusInput}
                 onChange={e => setStatusInput(e.target.value as StructuredWorkoutStatus)}
@@ -1934,12 +2091,12 @@ export const FitnessIntelligenceView: React.FC = () => {
               </select>
             </label>
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Session Notes</span>
+              <span className="text-[#94A8C7] font-semibold">Notes</span>
               <input
                 type="text"
                 value={notesInput}
                 onChange={e => setNotesInput(e.target.value)}
-                placeholder="Form cues, energy level, equipment notes..."
+                placeholder="How did the session feel?"
                 className="lq-input w-full px-3 py-2"
               />
             </label>
@@ -1947,14 +2104,12 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           {editingWorkout && (
             <label className="block space-y-1 text-xs">
-              <span className="text-[#FBBF24] font-semibold">
-                Reason for Edit (Recorded in Immutable Audit Trail)
-              </span>
+              <span className="text-[#FBBF24] font-semibold">Reason for Edit</span>
               <input
                 type="text"
                 value={editReason}
                 onChange={e => setEditReason(e.target.value)}
-                placeholder="e.g., Corrected weight typo from 500 to 80 kg"
+                placeholder="e.g., Adjusted reps or weight"
                 className="lq-input w-full px-3 py-2"
               />
             </label>
@@ -1971,14 +2126,14 @@ export const FitnessIntelligenceView: React.FC = () => {
             <button
               type="submit"
               disabled={submittingWorkout}
-              className="lq-btn lq-btn-primary min-h-[42px] px-5 py-2 text-xs cursor-pointer disabled:opacity-50"
+              className="lq-btn lq-btn-gold min-h-[42px] px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               <Dumbbell className="w-4 h-4" />
               <span>
                 {submittingWorkout
                   ? 'Saving...'
                   : editingWorkout
-                  ? 'Save Edit & Recalculate'
+                  ? 'Save Changes'
                   : 'Save Workout'}
               </span>
             </button>
@@ -1997,10 +2152,10 @@ export const FitnessIntelligenceView: React.FC = () => {
             <div className="flex items-start justify-between gap-3 border-b border-[#1E3A63] pb-3">
               <div>
                 <h3 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF]">
-                  Immutable Audit Trail · {auditModalWorkout.exerciseName}
+                  Workout Audit Log · {auditModalWorkout.exerciseName}
                 </h3>
                 <p className="text-[11px] font-mono text-[#94A8C7]">
-                  Workout ID: {auditModalWorkout.id}
+                  ID: {auditModalWorkout.id}
                 </p>
               </div>
               <button
@@ -2037,61 +2192,6 @@ export const FitnessIntelligenceView: React.FC = () => {
                 ))}
               </div>
             )}
-          </div>
-        )}
-      </RpgModalWrapper>
-
-      {/* ==================== MODAL: REPLACE PLANNED EXERCISE ==================== */}
-      <RpgModalWrapper
-        isOpen={Boolean(replacingSlot)}
-        onClose={() => setReplacingSlot(null)}
-        panelClassName="w-full max-w-md"
-      >
-        {replacingSlot && (
-          <div className="lq-card rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF]">
-                Swap Exercise
-              </h3>
-              <button
-                type="button"
-                onClick={() => setReplacingSlot(null)}
-                className="p-1.5 text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[#94A8C7]">
-              Filtered to exercises compatible with your configured equipment.
-            </p>
-            <div className="space-y-1.5 max-h-72 overflow-y-auto divide-y divide-[#1E3A63]/50">
-              {FITNESS_EXERCISE_CATALOG.filter(
-                ex =>
-                  ex.id !== replacingSlot.currentExerciseId &&
-                  isExerciseAvailableForEquipment(ex, equipDraft)
-              ).map(ex => (
-                <button
-                  key={ex.id}
-                  type="button"
-                  onClick={async () => {
-                    await updatePlannedWorkoutSession({
-                      planId: replacingSlot.planId,
-                      sessionId: replacingSlot.sessionId,
-                      action: 'replace_exercise',
-                      slotId: replacingSlot.slotId,
-                      newExerciseId: ex.id,
-                    });
-                    setReplacingSlot(null);
-                  }}
-                  className="w-full text-left py-2.5 px-2 hover:bg-[#102440] rounded-lg flex items-center justify-between text-xs cursor-pointer"
-                >
-                  <span className="font-semibold text-[#F2F7FF]">{ex.name}</span>
-                  <span className="text-[11px] text-[#38D9F5]">
-                    {FITNESS_CATEGORY_LABELS[ex.category]}
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
         )}
       </RpgModalWrapper>
