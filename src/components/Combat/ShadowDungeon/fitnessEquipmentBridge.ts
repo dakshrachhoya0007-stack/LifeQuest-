@@ -57,8 +57,8 @@ export function buildPlayerCombatProfile(params: {
     : undefined;
 
   const rimHex = colorCosmetic?.accentHex || hero.accentHex || weapon.accentHex;
-  const eyeHex = weapon.accentHex || hero.secondaryHex || '#00D9FF';
-  const auraHex = auraCosmetic?.accentHex || hero.secondaryHex || '#A855F7';
+  const eyeHex = weapon.accentHex || hero.secondaryHex || '#00E5FF';
+  const auraHex = auraCosmetic?.accentHex || hero.secondaryHex || '#FF3CAC';
 
   const constellationBonuses = computeCappedConstellationCombatBonuses(
     params.skillTreeState?.constellation

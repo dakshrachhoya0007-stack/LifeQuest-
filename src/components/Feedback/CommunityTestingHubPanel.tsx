@@ -137,21 +137,21 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
 
   if (loading && !summary) {
     return (
-      <div className="rounded-2xl border border-[#6638B8]/40 bg-[#130D24]/92 p-8 text-center space-y-3">
-        <RefreshCw className="w-5 h-5 text-[#E7B94F] animate-spin mx-auto" />
-        <p className="text-xs text-[#C4B7E0]">Verifying Community Tester clearance and loading testing directives...</p>
+      <div className="lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-8 text-center space-y-3">
+        <RefreshCw className="w-5 h-5 text-[#00E5FF] animate-spin mx-auto" />
+        <p className="text-xs text-[#A3AFBF]">Verifying Community Tester clearance and loading testing directives...</p>
       </div>
     );
   }
 
   if (error && !summary) {
     return (
-      <div className="rounded-2xl border border-[#DC2626]/45 bg-[#1C0F1E]/90 p-6 space-y-3">
-        <div className="flex items-center gap-2.5 text-[#FCA5A5]">
+      <div className="rounded-2xl border border-[#FF5263]/45 bg-[#FF5263]/10 p-6 space-y-3">
+        <div className="flex items-center gap-2.5 text-[#FF5263]">
           <ShieldAlert className="w-5 h-5 shrink-0" />
-          <h2 className="font-['Cinzel'] text-base font-bold">Community Testing Hub Restricted</h2>
+          <h2 className="font-['Space_Grotesk'] text-base font-bold">Community Testing Hub Restricted</h2>
         </div>
-        <p className="text-xs text-[#E2D4EC]">{error}</p>
+        <p className="text-xs text-[#F5F7FA]">{error}</p>
       </div>
     );
   }
@@ -167,17 +167,17 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
   return (
     <div className="space-y-6">
       {/* Banner & Quick Actions */}
-      <section className="rounded-2xl border border-[#E7B94F]/40 bg-gradient-to-br from-[#23133B]/95 via-[#150E27]/95 to-[#0E0A1B]/98 p-5 sm:p-6 space-y-5">
+      <section className="lq-card rounded-2xl border border-[#1C2935] bg-gradient-to-br from-[#0B1018] via-[#111A24] to-[#050609] p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[11px] font-['Cinzel'] font-bold uppercase tracking-[0.18em] text-[#FFD978]">
+            <div className="flex items-center gap-2 text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.18em] text-[#00E5FF]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Verified Community Tester Hub · Role: {summary?.role || 'community_tester'}</span>
             </div>
-            <h2 className="font-['Cinzel'] text-xl font-black text-[#F7F3FF]">
+            <h2 className="font-['Space_Grotesk'] text-xl font-black text-[#F5F7FA]">
               QA Directives &amp; Early Feature Verification
             </h2>
-            <p className="text-xs text-[#C4B7E0] max-w-2xl">
+            <p className="text-xs text-[#A3AFBF] max-w-2xl">
               Review active test builds published by LIFEQUEST leadership, log verification checkpoints, and send direct bug reports or feature feedback.
             </p>
           </div>
@@ -186,24 +186,24 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
             <button
               type="button"
               onClick={() => onOpenSubmit('Bug Report')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#E7B94F] to-[#FFD978] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#170F29] hover:brightness-105 cursor-pointer"
+              className="lq-btn lq-btn-primary text-[#050609] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider cursor-pointer"
             >
-              <Bug className="w-3.5 h-3.5" />
+              <Bug className="w-3.5 h-3.5 text-[#050609]" />
               Report Bug
             </button>
             <button
               type="button"
               onClick={() => onOpenSubmit('Feature Request')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#6638B8]/60 bg-[#24143D]/80 px-4 py-2 text-xs font-bold text-[#E8DEFF] hover:border-[#E7B94F]/60 cursor-pointer"
+              className="lq-btn lq-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#F5F7FA] hover:border-[#00E5FF]/60 cursor-pointer"
             >
-              <Lightbulb className="w-3.5 h-3.5 text-[#E7B94F]" />
+              <Lightbulb className="w-3.5 h-3.5 text-[#FFB547]" />
               Suggest Feature
             </button>
             <button
               type="button"
               onClick={() => void loadHub()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#492D7A] bg-[#0E0A1B] px-3 py-2 text-xs font-semibold text-[#B9ABD4] hover:text-white cursor-pointer"
+              className="lq-btn lq-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -212,18 +212,18 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
         </div>
 
         {/* Tester Checklist Completion Meter */}
-        <div className="border-t border-[#6638B8]/30 pt-4 space-y-2">
+        <div className="border-t border-[#1C2935] pt-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#E8DEFF]">
+            <span className="font-semibold text-[#F5F7FA]">
               Testing Participation Progress
             </span>
-            <span className="font-mono font-bold text-[#FFD978] tabular-nums">
+            <span className="font-mono font-bold text-[#00E5FF] tabular-nums">
               {completedCount} / {DEFAULT_TESTER_CHECKLIST.length} Completed ({progressPct}%)
             </span>
           </div>
-          <div className="h-2 rounded-full bg-[#090612] border border-[#3C2566]/70 overflow-hidden">
+          <div className="h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#6638B8] to-[#E7B94F] transition-all duration-300"
+              className="h-full bg-gradient-to-r from-[#00E5FF] to-[#A3FF12] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -231,25 +231,25 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
       </section>
 
       {error && (
-        <div className="rounded-xl border border-[#DC2626]/45 bg-[#DC2626]/10 px-4 py-3 text-xs text-[#FCA5A5]">
+        <div className="rounded-xl border border-[#FF5263]/45 bg-[#FF5263]/10 px-4 py-3 text-xs text-[#FF5263]">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Testing Announcements Feed */}
-        <section className="lg:col-span-5 rounded-2xl border border-[#6638B8]/40 bg-[#130D24]/92 p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#6638B8]/30 pb-3">
-            <h3 className="font-['Cinzel'] text-sm font-bold uppercase tracking-wider text-[#FFD978]">
+        <section className="lg:col-span-5 lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#1C2935] pb-3">
+            <h3 className="font-['Space_Grotesk'] text-sm font-bold uppercase tracking-wider text-[#00E5FF]">
               Testing Focus &amp; Announcements
             </h3>
-            <span className="font-mono text-xs text-[#9A8BB8] tabular-nums">
+            <span className="font-mono text-xs text-[#687586] tabular-nums">
               {summary?.announcements.length || 0} active
             </span>
           </div>
 
           {!summary || summary.announcements.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#9A8BB8]">
+            <div className="py-8 text-center text-xs text-[#687586]">
               No testing focus announcements are published right now. Complete the QA verification checklist on the right and report any findings.
             </div>
           ) : (
@@ -257,19 +257,19 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
               {summary.announcements.map(ann => (
                 <article
                   key={ann.id}
-                  className="rounded-xl border border-[#3C2566]/80 bg-[#0E0A1B]/90 p-4 space-y-2"
+                  className="rounded-xl border border-[#1C2935] bg-[#050609] p-4 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                    <span className="text-[#E7B94F] font-semibold flex items-center gap-1">
+                    <span className="text-[#00E5FF] font-semibold flex items-center gap-1">
                       {ann.isPinned && <Pin className="w-3 h-3" />}
                       {ann.focusArea}
                     </span>
-                    <span className="text-[#9A8BB8] tabular-nums">
+                    <span className="text-[#687586] tabular-nums">
                       {ann.versionTag} · {formatShortDate(ann.createdAt)}
                     </span>
                   </div>
-                  <h4 className="text-sm font-bold text-[#F7F3FF]">{ann.title}</h4>
-                  <p className="text-xs text-[#C4B7E0] whitespace-pre-wrap leading-relaxed">
+                  <h4 className="text-sm font-bold text-[#F5F7FA]">{ann.title}</h4>
+                  <p className="text-xs text-[#A3AFBF] whitespace-pre-wrap leading-relaxed">
                     {ann.body}
                   </p>
                 </article>
@@ -279,13 +279,13 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
         </section>
 
         {/* Interactive QA Checklist */}
-        <section className="lg:col-span-7 rounded-2xl border border-[#6638B8]/40 bg-[#130D24]/92 p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#6638B8]/30 pb-3">
-            <h3 className="font-['Cinzel'] text-sm font-bold uppercase tracking-wider text-[#FFD978] flex items-center gap-2">
+        <section className="lg:col-span-7 lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#1C2935] pb-3">
+            <h3 className="font-['Space_Grotesk'] text-sm font-bold uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
               <ClipboardCheck className="w-4 h-4" />
               QA Verification Checklist
             </h3>
-            <span className="text-[11px] text-[#9A8BB8]">Saved per account in database</span>
+            <span className="text-[11px] text-[#687586]">Saved per account in database</span>
           </div>
 
           <div className="space-y-3">
@@ -298,16 +298,16 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
                   key={task.taskKey}
                   className={`rounded-xl border p-4 space-y-3 transition ${
                     isDone
-                      ? 'border-[#35D69A]/45 bg-[#102320]/45'
-                      : 'border-[#3C2566]/80 bg-[#0E0A1B]/85'
+                      ? 'border-[#A3FF12]/45 bg-[#A3FF12]/10'
+                      : 'border-[#1C2935] bg-[#050609]'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-0.5">
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-[#B89CFF]">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-[#00E5FF]">
                         {task.area}
                       </div>
-                      <div className="text-xs sm:text-sm font-semibold text-[#F7F3FF]">
+                      <div className="text-xs sm:text-sm font-semibold text-[#F5F7FA]">
                         {task.taskTitle}
                       </div>
                     </div>
@@ -325,8 +325,8 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
                         }
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                           isDone
-                            ? 'bg-[#35D69A]/20 border border-[#35D69A]/50 text-[#6EE7B7] hover:bg-[#35D69A]/30'
-                            : 'bg-[#6638B8]/40 border border-[#6638B8]/70 text-[#F7F3FF] hover:border-[#E7B94F]/70'
+                            ? 'bg-[#A3FF12]/20 border border-[#A3FF12]/50 text-[#A3FF12] hover:bg-[#A3FF12]/30'
+                            : 'bg-[#111A24] border border-[#1C2935] text-[#F5F7FA] hover:border-[#00E5FF]/70'
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
                         setNoteDrafts(prev => ({ ...prev, [task.taskKey]: e.target.value }))
                       }
                       placeholder="Optional QA observation or device note..."
-                      className="flex-1 rounded-lg border border-[#3C2566] bg-[#080512] px-3 py-1.5 text-xs text-white placeholder-[#6D5F8A] focus:border-[#E7B94F] focus:outline-none"
+                      className="flex-1 rounded-lg border border-[#1C2935] bg-[#0B1018] px-3 py-1.5 text-xs text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -359,7 +359,7 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
                           isDone ? 'completed' : 'in_progress'
                         )
                       }
-                      className="rounded-lg border border-[#492D7A] bg-[#1A1230] px-3 py-1.5 text-[11px] font-semibold text-[#D6B8FF] hover:border-[#E7B94F]/60 cursor-pointer shrink-0"
+                      className="rounded-lg border border-[#1C2935] bg-[#111A24] px-3 py-1.5 text-[11px] font-semibold text-[#A3AFBF] hover:border-[#00E5FF]/60 hover:text-[#F5F7FA] cursor-pointer shrink-0"
                     >
                       Save Note
                     </button>
@@ -372,29 +372,29 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
       </div>
 
       {/* Tester Ticket Status Summary */}
-      <section className="rounded-2xl border border-[#6638B8]/40 bg-[#130D24]/92 p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-[#6638B8]/30 pb-3">
-          <h3 className="font-['Cinzel'] text-sm font-bold uppercase tracking-wider text-[#FFD978] flex items-center gap-2">
+      <section className="lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#1C2935] pb-3">
+          <h3 className="font-['Space_Grotesk'] text-sm font-bold uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
             <Clock className="w-4 h-4" />
             My Recent QA Submissions ({summary?.recentSubmissions.length || 0})
           </h3>
           <button
             type="button"
             onClick={onViewMyReports}
-            className="text-xs font-semibold text-[#E7B94F] hover:underline cursor-pointer"
+            className="text-xs font-semibold text-[#00E5FF] hover:underline cursor-pointer"
           >
             Open Full Ticket History →
           </button>
         </div>
 
         {!summary || summary.recentSubmissions.length === 0 ? (
-          <p className="text-xs text-[#9A8BB8] py-4 text-center">
+          <p className="text-xs text-[#687586] py-4 text-center">
             No bug reports or suggestions submitted by your tester account yet.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#3C2566] text-[10px] font-mono uppercase text-[#9A8BB8]">
+              <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                 <tr>
                   <th className="py-2 pr-4">Ticket</th>
                   <th className="py-2 pr-4">Category</th>
@@ -403,20 +403,20 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
                   <th className="py-2 text-right">Submitted</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2B1B4B]">
+              <tbody className="divide-y divide-[#1C2935]">
                 {summary.recentSubmissions.slice(0, 8).map(sub => (
-                  <tr key={sub.id} className="hover:bg-[#1B1232]">
-                    <td className="py-2.5 pr-4 font-mono tabular-nums text-[#E7B94F] whitespace-nowrap">
+                  <tr key={sub.id} className="hover:bg-[#111A24]">
+                    <td className="py-2.5 pr-4 font-mono tabular-nums text-[#00E5FF] whitespace-nowrap">
                       {sub.ticketNumber}
                     </td>
-                    <td className="py-2.5 pr-4 text-[#C4B7E0] whitespace-nowrap">{sub.category}</td>
-                    <td className="py-2.5 pr-4 font-semibold text-[#F7F3FF] max-w-[280px] truncate">
+                    <td className="py-2.5 pr-4 text-[#A3AFBF] whitespace-nowrap">{sub.category}</td>
+                    <td className="py-2.5 pr-4 font-semibold text-[#F5F7FA] max-w-[280px] truncate">
                       {sub.title}
                     </td>
-                    <td className="py-2.5 pr-4 font-mono text-[#6EE7B7] whitespace-nowrap">
+                    <td className="py-2.5 pr-4 font-mono text-[#A3FF12] whitespace-nowrap">
                       {sub.status}
                     </td>
-                    <td className="py-2.5 text-right font-mono tabular-nums text-[#9A8BB8] whitespace-nowrap">
+                    <td className="py-2.5 text-right font-mono tabular-nums text-[#687586] whitespace-nowrap">
                       {formatShortDate(sub.createdAt)}
                     </td>
                   </tr>

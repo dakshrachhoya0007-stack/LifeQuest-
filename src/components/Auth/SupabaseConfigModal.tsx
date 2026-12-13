@@ -187,29 +187,29 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
         role="dialog"
         aria-modal="true"
         aria-labelledby="supabase-config-title"
-        className="relative w-full lq-card-gold p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+        className="relative w-full lq-card p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close Supabase configuration modal"
-          className="absolute top-4 right-4 p-2 text-[#94A8C7] hover:text-[#F2F7FF] rounded-lg hover:bg-[#102440] transition-colors"
+          className="absolute top-4 right-4 p-2 text-[#A3AFBF] hover:text-[#F5F7FA] rounded-lg hover:bg-[#111A24] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-[#1677FF]/25 border border-[#00D9FF]/45 flex items-center justify-center text-[#38D9F5]">
+          <div className="w-10 h-10 rounded-xl bg-[#00E5FF]/15 border border-[#00E5FF]/45 flex items-center justify-center text-[#00E5FF]">
             <Database className="w-5 h-5" />
           </div>
           <div>
             <h2
               id="supabase-config-title"
-              className="text-xl font-bold font-['Cinzel'] text-[#F2F7FF]"
+              className="text-xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]"
             >
               Supabase Cloud Persistence
             </h2>
-            <p className="text-xs text-[#94A8C7]">
+            <p className="text-xs text-[#A3AFBF]">
               Connect your PostgreSQL &amp; Supabase Auth database for cross-device progression
             </p>
           </div>
@@ -232,20 +232,20 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
 
         {activeTab === 'credentials' ? (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-[#050609] border border-[#1C2935] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 {isSupabaseConfigured() ? (
-                  <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
+                  <CheckCircle2 className="w-5 h-5 text-[#A3FF12] shrink-0" />
                 ) : (
-                  <AlertCircle className="w-5 h-5 text-[#FBBF24] shrink-0" />
+                  <AlertCircle className="w-5 h-5 text-[#FFB547] shrink-0" />
                 )}
                 <div>
-                  <div className="text-xs font-bold text-[#F2F7FF]">
+                  <div className="text-xs font-bold text-[#F5F7FA]">
                     {isSupabaseConfigured()
                       ? 'Supabase Credentials Configured'
                       : 'Credentials Needed'}
                   </div>
-                  <div className="text-[11px] text-[#94A8C7]">
+                  <div className="text-[11px] text-[#A3AFBF]">
                     Source:{' '}
                     {currentConfig.source === 'env'
                       ? 'Environment Variables (.env)'
@@ -273,14 +273,14 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
               <div
                 className={`p-3 rounded-xl border text-xs flex items-start gap-2.5 ${
                   testResult.success
-                    ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#F2F7FF]'
-                    : 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F2F7FF]'
+                    ? 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#F5F7FA]'
+                    : 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#F5F7FA]'
                 }`}
               >
                 {testResult.success ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0 mt-0.5" />
                 ) : (
-                  <AlertCircle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-[#FF5263] shrink-0 mt-0.5" />
                 )}
                 <div className="leading-relaxed">{testResult.message}</div>
               </div>
@@ -288,7 +288,7 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
 
             <form onSubmit={handleSave} className="space-y-3 pt-2">
               <div>
-                <label className="block text-xs font-medium text-[#94A8C7] mb-1">
+                <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
                   Supabase Project URL (VITE_SUPABASE_URL)
                 </label>
                 <input
@@ -301,7 +301,7 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#94A8C7] mb-1">
+                <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
                   Supabase Anon Public Key (VITE_SUPABASE_ANON_KEY)
                 </label>
                 <input
@@ -317,7 +317,7 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
                 <button
                   type="submit"
                   disabled={testing}
-                  className="lq-btn lq-btn-gold flex-1 py-2.5 text-xs"
+                  className="lq-btn lq-btn-primary flex-1 py-2.5 text-xs"
                 >
                   {testing ? (
                     <>
@@ -344,11 +344,11 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
               </div>
             </form>
 
-            <div className="text-[11px] text-[#94A8C7] bg-[#061225] border border-[#1E3A63] rounded-xl p-3">
-              <span className="font-semibold text-[#38D9F5]">Tip:</span> You can also add
+            <div className="text-[11px] text-[#A3AFBF] bg-[#050609] border border-[#1C2935] rounded-xl p-3">
+              <span className="font-semibold text-[#00E5FF]">Tip:</span> You can also add
               credentials directly to your{' '}
-              <code className="text-[#38D9F5] font-mono">.env</code> file:
-              <pre className="mt-1.5 p-2 bg-[#0A1930] rounded border border-[#1E3A63] font-mono text-[10px] text-[#94A8C7] overflow-x-auto">
+              <code className="text-[#00E5FF] font-mono">.env</code> file:
+              <pre className="mt-1.5 p-2 bg-[#0B1018] rounded border border-[#1C2935] font-mono text-[10px] text-[#A3AFBF] overflow-x-auto">
                 VITE_SUPABASE_URL=&quot;https://your-project.supabase.co&quot;{'\n'}
                 VITE_SUPABASE_ANON_KEY=&quot;your-anon-key&quot;
               </pre>
@@ -356,14 +356,14 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="text-xs text-[#94A8C7] leading-relaxed">
+            <div className="text-xs text-[#A3AFBF] leading-relaxed">
               Run this SQL script in your Supabase project&apos;s{' '}
-              <span className="text-[#38D9F5] font-semibold">SQL Editor</span> to automatically
+              <span className="text-[#00E5FF] font-semibold">SQL Editor</span> to automatically
               provision the required tables, Row Level Security policies, and user triggers:
             </div>
 
             <div className="relative">
-              <div className="p-3 bg-[#061225] rounded-xl border border-[#1E3A63] font-mono text-[10px] text-[#94A8C7] max-h-60 overflow-y-auto whitespace-pre">
+              <div className="p-3 bg-[#050609] rounded-xl border border-[#1C2935] font-mono text-[10px] text-[#A3AFBF] max-h-60 overflow-y-auto whitespace-pre">
                 {`-- LIFEQUEST CLOUD SCHEMA TABLES
 1. profiles (id, username, avatar_url, updated_at)
 2. game_states (id, user_id, game_data JSONB, updated_at)
@@ -382,28 +382,28 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
               >
                 {copiedSql ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Check className="w-3.5 h-3.5 text-[#A3FF12]" />
                     <span>Copied SQL!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#38D9F5]" />
+                    <Copy className="w-3.5 h-3.5 text-[#00E5FF]" />
                     <span>Copy Full Migration SQL</span>
                   </>
                 )}
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-[#94A8C7]">
+            <div className="flex items-center justify-between text-xs text-[#A3AFBF]">
               <span>
                 SQL file saved locally at{' '}
-                <code className="text-[#38D9F5] font-mono">/supabase/schema.sql</code>
+                <code className="text-[#00E5FF] font-mono">/supabase/schema.sql</code>
               </span>
               <a
                 href="https://supabase.com/dashboard"
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#38D9F5] hover:text-[#F2F7FF] flex items-center gap-1 font-semibold"
+                className="text-[#00E5FF] hover:text-[#F5F7FA] flex items-center gap-1 font-semibold"
               >
                 <span>Open Supabase Dashboard</span>
                 <ExternalLink className="w-3 h-3" />

@@ -81,13 +81,13 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
   return (
     <div className="space-y-5">
       {/* Header & Submit CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#6638B8]/40 bg-gradient-to-r from-[#24143D]/85 via-[#18102E]/90 to-[#140E26]/95 p-5">
+      <div className="lq-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#1C2935] bg-gradient-to-r from-[#0B1018] via-[#111A24] to-[#050609] p-5">
         <div className="space-y-1 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#FFD978]">
-            <Lightbulb className="w-4 h-4 text-[#E7B94F]" />
+          <div className="flex items-center gap-2 text-xs font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
+            <Lightbulb className="w-4 h-4 text-[#00E5FF]" />
             <span>Approved Feature Proposals</span>
           </div>
-          <p className="text-xs text-[#C4B7E0] leading-relaxed">
+          <p className="text-xs text-[#A3AFBF] leading-relaxed">
             Upvote feature ideas approved by the LIFEQUEST team to shape upcoming progression, dungeon, and training updates.
           </p>
         </div>
@@ -95,9 +95,9 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
         <button
           type="button"
           onClick={onProposeIdea}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#E7B94F] to-[#FFD978] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#170F29] shadow-lg shadow-[#E7B94F]/20 hover:brightness-105 transition cursor-pointer shrink-0"
+          className="lq-btn lq-btn-primary text-[#050609] inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider cursor-pointer shrink-0"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-3.5 h-3.5 text-[#050609]" />
           Submit Feature Idea
         </button>
       </div>
@@ -105,20 +105,20 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-3.5 h-3.5 text-[#8E7FB0] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[#687586] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search approved feature suggestions..."
-            className="w-full rounded-xl border border-[#492D7A] bg-[#0E0A1B] pl-9 pr-3.5 py-2 text-xs text-white placeholder-[#6D5F8A] focus:border-[#E7B94F] focus:outline-none"
+            className="w-full rounded-xl border border-[#1C2935] bg-[#050609] pl-9 pr-3.5 py-2 text-xs text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
           />
         </div>
         <select
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value)}
           aria-label="Filter suggestions by status"
-          className="rounded-xl border border-[#492D7A] bg-[#0E0A1B] px-3 py-2 text-xs text-white focus:border-[#E7B94F] focus:outline-none"
+          className="rounded-xl border border-[#1C2935] bg-[#050609] px-3 py-2 text-xs text-[#F5F7FA] focus:border-[#00E5FF] focus:outline-none"
         >
           <option value="">All Statuses</option>
           {FEEDBACK_STATUS_OPTIONS.map(st => (
@@ -130,38 +130,38 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#F05B70]/45 bg-[#5A1424]/35 px-4 py-3 text-xs text-[#FF99A7]">
+        <div className="rounded-xl border border-[#FF5263]/45 bg-[#FF5263]/12 px-4 py-3 text-xs text-[#FF5263]">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-[#6638B8]/35 bg-[#140E26]/80 p-10 text-center text-xs text-[#9A8BB8]">
+        <div className="lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-10 text-center text-xs text-[#687586]">
           Loading approved community suggestions...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#6638B8]/35 bg-[#140E26]/80 p-10 text-center space-y-3">
-          <Sparkles className="mx-auto h-9 w-9 text-[#E7B94F]/80" />
-          <div className="font-['Cinzel'] text-base font-bold text-[#F6F1FF]">
+        <div className="lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-10 text-center space-y-3">
+          <Sparkles className="mx-auto h-9 w-9 text-[#00E5FF]/80" />
+          <div className="font-['Space_Grotesk'] text-base font-bold text-[#F5F7FA]">
             {suggestions.length === 0
               ? 'No Approved Community Suggestions Yet'
               : 'No Matching Feature Suggestions'}
           </div>
-          <p className="text-xs text-[#9A8BB8] max-w-md mx-auto">
+          <p className="text-xs text-[#A3AFBF] max-w-md mx-auto">
             {suggestions.length === 0
               ? 'Feature Requests appear here once reviewed and approved by an administrator.'
               : 'Try clearing your search or status filter.'}
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[#492D7A]/40 rounded-2xl border border-[#6638B8]/40 bg-[#140E26]/92 overflow-hidden">
+        <div className="lq-card divide-y divide-[#1C2935] rounded-2xl border border-[#1C2935] bg-[#0B1018] overflow-hidden">
           {filtered.map(item => {
             const st = STATUS_STYLE_MAP[item.status] || STATUS_STYLE_MAP.Submitted;
             const voted = item.viewerHasVoted;
             return (
               <div
                 key={item.id}
-                className="flex flex-col sm:flex-row sm:items-center gap-4 p-5 hover:bg-[#1A1131]/65 transition"
+                className="flex flex-col sm:flex-row sm:items-center gap-4 p-5 hover:bg-[#111A24] transition"
               >
                 {/* Upvote Control */}
                 <button
@@ -170,14 +170,14 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
                   onClick={() => void handleToggleVote(item.id)}
                   className={`flex sm:flex-col items-center justify-center gap-1.5 sm:gap-0.5 rounded-xl border px-3.5 py-2 sm:w-16 shrink-0 transition cursor-pointer disabled:opacity-50 ${
                     voted
-                      ? 'border-[#E7B94F]/80 bg-gradient-to-b from-[#E7B94F]/25 to-[#6638B8]/30 text-[#FFD978] shadow-[0_0_20px_-6px_rgba(231,185,79,0.5)]'
-                      : 'border-[#492D7A]/60 bg-[#0E0A1B] text-[#C4B7E0] hover:border-[#A875FF]'
+                      ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]'
+                      : 'border-[#1C2935] bg-[#050609] text-[#A3AFBF] hover:border-[#00E5FF]'
                   }`}
                   aria-pressed={voted}
                   title={voted ? 'Remove upvote' : 'Upvote feature request'}
                 >
                   <ArrowBigUp
-                    className={`w-5 h-5 ${voted ? 'fill-[#FFD978] text-[#FFD978]' : ''}`}
+                    className={`w-5 h-5 ${voted ? 'fill-[#00E5FF] text-[#00E5FF]' : ''}`}
                   />
                   <span className="font-mono text-xs font-black tabular-nums">
                     {item.voteCount}
@@ -188,13 +188,13 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="font-mono font-bold text-[#FFD978] tabular-nums">
+                      <span className="font-mono font-bold text-[#00E5FF] tabular-nums">
                         {item.ticketNumber}
                       </span>
-                      <span className="text-[#6D5F8A]" aria-hidden="true">·</span>
-                      <span className="text-[#C4B7E0]">Proposed by {item.authorName}</span>
-                      <span className="text-[#6D5F8A]" aria-hidden="true">·</span>
-                      <span className="font-mono text-[#8E7FB0]">
+                      <span className="text-[#687586]" aria-hidden="true">·</span>
+                      <span className="text-[#A3AFBF]">Proposed by {item.authorName}</span>
+                      <span className="text-[#687586]" aria-hidden="true">·</span>
+                      <span className="font-mono text-[#687586]">
                         {formatFeedbackTimestamp(item.createdAt).split(',')[0]}
                       </span>
                     </div>
@@ -207,10 +207,10 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
                     </span>
                   </div>
 
-                  <h3 className="text-sm sm:text-base font-bold text-[#F6F1FF]">
+                  <h3 className="text-sm sm:text-base font-bold text-[#F5F7FA]">
                     {item.title}
                   </h3>
-                  <p className="text-xs text-[#C4B7E0] leading-relaxed whitespace-pre-wrap">
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed whitespace-pre-wrap">
                     {item.description}
                   </p>
                 </div>

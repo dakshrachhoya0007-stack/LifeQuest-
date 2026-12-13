@@ -137,7 +137,7 @@ export const LegendTitleBadge: React.FC<LegendTitleBadgeProps> = ({
   return (
     <span
       title={`Worldwide One-of-One Exclusive Title: [${title}]`}
-      className={`inline-flex items-center rounded border font-['Cinzel'] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 ${meta.badgeBg} ${meta.badgeBorder} ${meta.badgeText} ${meta.glowShadow} ${sizeClasses} ${className}`}
+      className={`inline-flex items-center rounded border font-['Space_Grotesk'] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 ${meta.badgeBg} ${meta.badgeBorder} ${meta.badgeText} ${meta.glowShadow} ${sizeClasses} ${className}`}
     >
       <LegendEmblemIcon iconName={emblemIcon} className={`${iconSize} shrink-0`} />
       <span>[{title}]</span>

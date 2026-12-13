@@ -7,22 +7,23 @@ import {
   resolveFeatureThemeId,
 } from '../src/theme/featureTheme.ts';
 
-test('GLOBAL_BRAND defines the midnight blue, electric blue, cyan, and semantic tokens', () => {
-  assert.equal(GLOBAL_BRAND.bgBase, '#061225');
-  assert.equal(GLOBAL_BRAND.bgSecondary, '#0A1930');
-  assert.equal(GLOBAL_BRAND.bgSurface, '#102440');
-  assert.equal(GLOBAL_BRAND.bgDeepNavy, '#1E3A63');
-  assert.equal(GLOBAL_BRAND.brandPrimary, '#1677FF');
-  assert.equal(GLOBAL_BRAND.brandBright, '#00D9FF');
-  assert.equal(GLOBAL_BRAND.brandSecondary, '#00D9FF');
-  assert.equal(GLOBAL_BRAND.brandGold, '#F59E0B');
-  assert.equal(GLOBAL_BRAND.brandGoldGlow, '#FBBF24');
-  assert.equal(GLOBAL_BRAND.accentEmerald, '#10B981');
-  assert.equal(GLOBAL_BRAND.accentRuby, '#F43F5E');
-  assert.equal(GLOBAL_BRAND.accentAmber, '#F59E0B');
+test('GLOBAL_BRAND defines the Black Neon surface, primary neon, and semantic tokens', () => {
+  assert.equal(GLOBAL_BRAND.bgBase, '#050609');
+  assert.equal(GLOBAL_BRAND.bgSecondary, '#0B1018');
+  assert.equal(GLOBAL_BRAND.bgSurface, '#111A24');
+  assert.equal(GLOBAL_BRAND.bgInteractive, '#15202B');
+  assert.equal(GLOBAL_BRAND.borderSubtle, '#1C2935');
+  assert.equal(GLOBAL_BRAND.brandPrimary, '#00E5FF');
+  assert.equal(GLOBAL_BRAND.brandBright, '#00E5FF');
+  assert.equal(GLOBAL_BRAND.brandSecondary, '#A3FF12');
+  assert.equal(GLOBAL_BRAND.brandGold, '#FFB547');
+  assert.equal(GLOBAL_BRAND.accentEmerald, '#A3FF12');
+  assert.equal(GLOBAL_BRAND.accentMagenta, '#FF3CAC');
+  assert.equal(GLOBAL_BRAND.accentRuby, '#FF5263');
+  assert.equal(GLOBAL_BRAND.accentAmber, '#FFB547');
 });
 
-test('All 13 feature themes define valid hex palettes in the midnight blue / cyan / semantic system', () => {
+test('All 13 feature themes define valid hex palettes in the Black Neon system', () => {
   const expectedIds = [
     'dashboard',
     'fitness',
@@ -47,7 +48,7 @@ test('All 13 feature themes define valid hex palettes in the midnight blue / cya
   }
 });
 
-test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their assigned color identities', () => {
+test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their Black Neon identities', () => {
   assert.equal(resolveFeatureThemeId({ activeTab: 'dashboard' }), 'dashboard');
   assert.equal(resolveFeatureThemeId({ activeTab: 'vision-training' }), 'dashboard');
   assert.equal(resolveFeatureThemeId({ activeTab: 'fitness' }), 'dashboard');
@@ -80,11 +81,11 @@ test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their 
   assert.equal(resolveFeatureThemeId({ activeTab: 'character' }), 'character');
   assert.equal(resolveFeatureThemeId({ activeTab: 'premium' }), 'premium');
 
-  assert.equal(resolveFeatureTheme({ activeTab: 'dashboard' }).primaryHex, '#1677FF');
-  assert.equal(resolveFeatureTheme({ activeTab: 'dungeons' }).primaryHex, '#F43F5E');
-  assert.equal(resolveFeatureTheme({ activeTab: 'nutrition' }).primaryHex, '#10B981');
-  assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#8B5CF6');
-  assert.equal(resolveFeatureTheme({ activeTab: 'social' }).primaryHex, '#1677FF');
-  assert.equal(resolveFeatureTheme({ activeTab: 'quests' }).primaryHex, '#00D9FF');
-  assert.equal(resolveFeatureTheme({ activeTab: 'premium' }).primaryHex, '#7C3AED');
+  assert.equal(resolveFeatureTheme({ activeTab: 'dashboard' }).primaryHex, '#00E5FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'dungeons' }).primaryHex, '#FF5263');
+  assert.equal(resolveFeatureTheme({ activeTab: 'nutrition' }).primaryHex, '#A3FF12');
+  assert.equal(resolveFeatureTheme({ activeTab: 'skill-tree' }).primaryHex, '#00E5FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'social' }).primaryHex, '#00E5FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'quests' }).primaryHex, '#00E5FF');
+  assert.equal(resolveFeatureTheme({ activeTab: 'premium' }).primaryHex, '#FF3CAC');
 });

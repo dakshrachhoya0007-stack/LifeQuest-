@@ -76,10 +76,10 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
     : null;
 
   const dims = SIZE_MAP[size];
-  const frameColor = nitroFrame?.accentHex || frameItem?.accentHex || '#1677FF';
-  const frameSecondary = frameItem?.primaryHex || '#0A1930';
-  const auraColor = nitroFrame?.accentHex || auraItem?.primaryHex || '#00D9FF';
-  const colorAccent = colorItem?.accentHex || outfitItem?.accentHex || '#38D9F5';
+  const frameColor = nitroFrame?.accentHex || frameItem?.accentHex || '#00E5FF';
+  const frameSecondary = frameItem?.primaryHex || '#0B1018';
+  const auraColor = nitroFrame?.accentHex || auraItem?.primaryHex || '#00E5FF';
+  const colorAccent = colorItem?.accentHex || outfitItem?.accentHex || '#00E5FF';
 
   return (
     <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
@@ -102,7 +102,7 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
       {showBannerBackdrop && bannerItem && (
         <div
           aria-hidden="true"
-          className="absolute -inset-3 rounded-3xl opacity-85 border border-[#F2F7FF]/10"
+          className="absolute -inset-3 rounded-3xl opacity-85 border border-[#F5F7FA]/10"
           style={{
             background: `radial-gradient(circle at 30% 20%, ${bannerItem.accentHex}30, transparent 58%), linear-gradient(135deg, ${bannerItem.primaryHex}, ${bannerItem.secondaryHex})`,
           }}
@@ -140,7 +140,7 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
       )}
 
       <div
-        className={`relative overflow-hidden ${dims.box} ${dims.radius} bg-[#061225] shadow-xl`}
+        className={`relative overflow-hidden ${dims.box} ${dims.radius} bg-[#050609] shadow-xl`}
         style={{
           border: `2px solid ${frameColor}`,
           boxShadow: `0 0 0 1px ${frameSecondary}, 0 10px 25px -8px ${auraItem ? `${auraColor}55` : 'rgba(2,8,20,0.85)'}`,

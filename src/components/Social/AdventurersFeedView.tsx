@@ -49,6 +49,7 @@ export const AdventurersFeedView: React.FC = () => {
   const [commentPerm, setCommentPerm] = useState<FeedCommentPermission>('everyone');
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showShareForm, setShowShareForm] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -82,6 +83,7 @@ export const AdventurersFeedView: React.FC = () => {
     if (res.success) {
       setNoteTitle('');
       setNoteSummary('');
+      setShowShareForm(false);
       flash('success', 'Verified workout update shared to the Adventurer Feed.');
     } else {
       flash('error', res.error || 'Could not share workout note.');
@@ -106,15 +108,19 @@ export const AdventurersFeedView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Filter Toolbar */}
-      <div className="lq-surface rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-['Cinzel'] font-bold text-lg text-[#F2F7FF] flex items-center gap-2">
-            <Flame className="w-5 h-5 text-[#00D9FF]" />
-            Adventurer’s Activity Feed
+      <div className="lq-surface rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] flex items-center gap-2">
+            <Flame className="w-5 h-5 text-[#00E5FF]" />
+            Activity Feed
           </h2>
-          <p className="text-xs text-[#94A8C7] mt-0.5">
-            Live stream of verified workouts, personal bests, achievements, level-ups, and Rivals results—respecting privacy &amp; blocks.
-          </p>
+          <button
+            type="button"
+            onClick={() => setShowShareForm(v => !v)}
+            className="lq-btn lq-btn-secondary py-1.5 px-3 text-xs font-semibold cursor-pointer whitespace-nowrap"
+          >
+            {showShareForm ? 'Close' : '+ Share Milestone'}
+          </button>
         </div>
 
         <FeatureTabBar
@@ -130,30 +136,31 @@ export const AdventurersFeedView: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 text-xs border ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/15 border-[#F43F5E]/45 text-[#FB7185]'
+              ? 'bg-[#A3FF12]/15 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/15 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
         </div>
       )}
 
-      {/* Share Verified Workout Reflection */}
+      {/* Share Verified Workout Reflection (Collapsible) */}
+      {showShareForm && (
       <form
         onSubmit={handleShareNote}
         className="lq-surface rounded-2xl p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-['Cinzel'] font-bold text-sm text-[#38D9F5]">
-            Share Verified Training Milestone
+          <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#00E5FF]">
+            Share Verified Milestone
           </h3>
-          <span className="text-[11px] text-[#94A8C7]">
-            Requires a logged fitness session—prevents duplicate or unverified posts
+          <span className="text-[11px] text-[#687586]">
+            Requires a logged session
           </span>
         </div>
 
         {fitnessSessions.length === 0 ? (
-          <p className="text-xs text-[#94A8C7]">
+          <p className="text-xs text-[#A3AFBF]">
             Log a workout in Vision Training first to unlock sharing training reflections with companions.
           </p>
         ) : (
@@ -207,16 +214,17 @@ export const AdventurersFeedView: React.FC = () => {
           </div>
         )}
       </form>
+      )}
 
       {/* Posts List */}
       {feedLoading && posts.length === 0 ? (
-        <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#94A8C7]">
+        <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#A3AFBF]">
           Loading Adventurer’s Activity Feed...
         </div>
       ) : posts.length === 0 ? (
         <div className="lq-surface rounded-2xl p-10 text-center space-y-2">
-          <p className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">No Activity Posts Yet</p>
-          <p className="text-xs text-[#94A8C7]">
+          <p className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">No Activity Posts Yet</p>
+          <p className="text-xs text-[#A3AFBF]">
             Real verified workouts, personal records, level-ups, and achievements from you and your companions will appear here automatically.
           </p>
         </div>
@@ -240,7 +248,7 @@ export const AdventurersFeedView: React.FC = () => {
                         src={getRpgAvatarForClass(post.authorClass)}
                         alt={post.authorUsername}
                         referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-xl object-cover object-top border border-[#1677FF]/60"
+                        className="w-10 h-10 rounded-xl object-cover object-top border border-[#1C2935]"
                       />
                     </button>
                     <div>
@@ -248,20 +256,20 @@ export const AdventurersFeedView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openPublicProfile(post.authorId)}
-                          className="font-bold text-[#F2F7FF] hover:text-[#00D9FF] transition-colors cursor-pointer"
+                          className="font-bold text-[#F5F7FA] hover:text-[#00E5FF] transition-colors cursor-pointer"
                         >
                           {post.authorUsername}
                         </button>
-                        <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                        <span className="text-[#38D9F5] capitalize">{post.category.replace('_', ' ')}</span>
-                        <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                        <span className="text-[#647A9E] tabular-nums">
+                        <span className="text-[#687586]" aria-hidden="true">·</span>
+                        <span className="text-[#00E5FF] capitalize">{post.category.replace('_', ' ')}</span>
+                        <span className="text-[#687586]" aria-hidden="true">·</span>
+                        <span className="text-[#687586] tabular-nums">
                           {new Date(post.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] mt-0.5 flex items-center gap-1.5">
+                      <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] mt-0.5 flex items-center gap-1.5">
                         {post.verified && (
-                          <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0" />
                         )}
                         {post.title}
                       </h3>
@@ -289,7 +297,7 @@ export const AdventurersFeedView: React.FC = () => {
                         type="button"
                         onClick={() => void deleteFeedPost(post.id)}
                         aria-label="Delete post"
-                        className="p-1.5 rounded-lg bg-[#061225] hover:bg-[#F43F5E]/15 text-[#FB7185] border border-[#1E3A63] hover:border-[#F43F5E]/45 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg bg-[#050609] hover:bg-[#FF5263]/15 text-[#FF5263] border border-[#1C2935] hover:border-[#FF5263]/45 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -297,17 +305,17 @@ export const AdventurersFeedView: React.FC = () => {
                   )}
                 </div>
 
-                <p className="text-xs sm:text-sm text-[#94A8C7] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#A3AFBF] leading-relaxed">
                   {post.summary}
                   {post.highlightValue ? (
-                    <span className="ml-2 font-mono font-bold text-[#38D9F5] tabular-nums">
+                    <span className="ml-2 font-mono font-bold text-[#00E5FF] tabular-nums">
                       ({post.highlightValue})
                     </span>
                   ) : null}
                 </p>
 
                 {/* Reactions Bar */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#1E3A63]">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#1C2935]">
                   {REACTION_BUTTONS.map(rb => {
                     const count = post.reactions[rb.key] || 0;
                     const active = post.myReactions.includes(rb.key);
@@ -318,8 +326,8 @@ export const AdventurersFeedView: React.FC = () => {
                         onClick={() => void reactToFeedPost(post.id, rb.key)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1 tabular-nums cursor-pointer ${
                           active
-                            ? 'bg-gradient-to-r from-[#1677FF] to-[#0099FF] border-[#00D9FF]/60 text-[#F2F7FF] shadow-[0_4px_12px_rgba(22,119,255,0.3)]'
-                            : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF] hover:border-[#00D9FF]'
+                            ? 'bg-[#00E5FF] border-[#00E5FF] text-[#050609]'
+                            : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA] hover:border-[#00E5FF]'
                         }`}
                       >
                         <span>{rb.label}</span>
@@ -332,11 +340,11 @@ export const AdventurersFeedView: React.FC = () => {
                 {/* Comments Thread */}
                 <div className="space-y-2.5 pt-1">
                   {post.comments.length > 0 && (
-                    <div className="space-y-1.5 rounded-xl bg-[#061225] border border-[#1E3A63] p-3">
+                    <div className="space-y-1.5 rounded-xl bg-[#050609] border border-[#1C2935] p-3">
                       {post.comments.map(c => (
                         <div key={c.id} className="text-xs">
-                          <span className="font-semibold text-[#F2F7FF]">{c.authorUsername}: </span>
-                          <span className="text-[#94A8C7]">{c.body}</span>
+                          <span className="font-semibold text-[#F5F7FA]">{c.authorUsername}: </span>
+                          <span className="text-[#A3AFBF]">{c.body}</span>
                         </div>
                       ))}
                     </div>
@@ -360,12 +368,12 @@ export const AdventurersFeedView: React.FC = () => {
                         onClick={() => void handleCommentSubmit(post.id)}
                         className="lq-btn lq-btn-secondary py-1.5 px-3 rounded-lg text-xs flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <Send className="w-3 h-3 text-[#00D9FF]" />
+                        <Send className="w-3 h-3 text-[#00E5FF]" />
                         Reply
                       </button>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-[#647A9E] flex items-center gap-1">
+                    <p className="text-[11px] text-[#687586] flex items-center gap-1">
                       <Shield className="w-3 h-3" />
                       Comments restricted by author privacy settings.
                     </p>

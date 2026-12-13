@@ -3677,7 +3677,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           particleCount: 95,
           spread: 75,
           origin: { y: 0.55 },
-          colors: ['#FFD978', '#A855F7', '#00D9FF', '#35D69A'],
+          colors: ['#FFB547', '#FF3CAC', '#00E5FF', '#A3FF12'],
         });
         pushCyberToast({
           title:
@@ -4001,7 +4001,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 50,
         spread: 60,
         origin: { y: 0.7 },
-        colors: ['#FFD978', '#A855F7', '#00D9FF'],
+        colors: ['#FFB547', '#FF3CAC', '#00E5FF'],
       });
       pushCyberToast({
         title: q.title,
@@ -4078,7 +4078,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       particleCount: 70,
       spread: 65,
       origin: { y: 0.6 },
-      colors: ['#FFD978', '#00D9FF', '#38D9F5'],
+      colors: ['#FFB547', '#00E5FF', '#A3FF12'],
     });
 
     return { success: true };
@@ -4686,7 +4686,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 110,
         spread: 85,
         origin: { y: 0.5 },
-        colors: ['#FFD978', '#35D69A', '#00D9FF', '#38D9F5'],
+        colors: ['#FFB547', '#A3FF12', '#00E5FF', '#F5F7FA'],
       });
 
       const vic = await completeBossVictoryServer(kingdomId);
@@ -4943,7 +4943,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 120,
         spread: 90,
         origin: { y: 0.5 },
-        colors: ['#FFD978', '#A855F7', '#00D9FF'],
+        colors: ['#FFB547', '#FF3CAC', '#00E5FF'],
       });
       setAchievements(achList =>
         achList.map(a => {
@@ -5066,7 +5066,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 110,
         spread: 85,
         origin: { y: 0.5 },
-        colors: ['#FFD978', '#00D9FF', '#38D9F5'],
+        colors: ['#FFB547', '#00E5FF', '#A3FF12'],
       });
       const xpGain = Number(d.rewards?.xp ?? 0);
       const goldGain = Number(d.rewards?.gold ?? 0);
@@ -5231,7 +5231,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 60,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#A855F7', '#1677FF', '#00D9FF', '#FFD978'],
+        colors: ['#FF3CAC', '#00E5FF', '#A3FF12', '#FFB547'],
       });
       pushCyberToast({
         title: a.name,
@@ -6353,7 +6353,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       particleCount: 90,
       spread: 70,
       origin: { y: 0.5 },
-      colors: ['#FFD978', '#00D9FF', '#38D9F5'],
+      colors: ['#FFB547', '#00E5FF', '#A3FF12'],
     });
     return { success: true };
   };
@@ -6542,7 +6542,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     sound.playVictory();
-    confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#38D9F5'] });
+    confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
 
     setReclaimHonorQuest(prev => ({
       ...prev,
@@ -6658,7 +6658,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     sound.playVictory();
-    confetti({ particleCount: 80, spread: 75, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#38D9F5'] });
+    confetti({ particleCount: 80, spread: 75, origin: { y: 0.6 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
 
     const nextIdx = CAMPAIGN_CHAPTERS.findIndex(c => c.id === ch.id) + 1;
     const nextChapterId = CAMPAIGN_CHAPTERS[nextIdx]?.id || ch.id;
@@ -7033,7 +7033,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: q.isSpecialChallenge ? 95 : 55,
         spread: 70,
         origin: { y: 0.65 },
-        colors: ['#FFD978', '#A855F7', '#00D9FF', '#35D69A'],
+        colors: ['#FFB547', '#FF3CAC', '#00E5FF', '#A3FF12'],
       });
       pushCyberToast({
         title: q.title,
@@ -7453,7 +7453,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         particleCount: 160,
         spread: 110,
         origin: { y: 0.5 },
-        colors: ['#00D9FF', '#1677FF', '#FFFFFF', '#38BDF8', '#34D399'],
+        colors: ['#00E5FF', '#FF3CAC', '#F5F7FA', '#A3FF12', '#FFB547'],
       });
 
       return { success: true, goldAwarded: entry.rewardGold };
@@ -8154,7 +8154,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           particleCount: 45,
           spread: 60,
           origin: { y: 0.65 },
-          colors: ['#FFD978', '#00D9FF', '#35D69A'],
+          colors: ['#FFB547', '#00E5FF', '#A3FF12'],
         });
         void archiveSkillNodeMuseumServer(uid, nodeId).then(() => refreshMuseumRecords());
         return { success: true };
@@ -8192,7 +8192,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               particleCount: 80,
               spread: 80,
               origin: { y: 0.6 },
-              colors: ['#D6A84B', '#8B5CF6', '#FB7185', '#34D399', '#38BDF8'],
+              colors: ['#FFB547', '#FF3CAC', '#FF5263', '#A3FF12', '#00E5FF'],
             });
           } else if (res.branchActivated) {
             sound.playConstellationBranchComplete();
@@ -8200,7 +8200,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               particleCount: 55,
               spread: 65,
               origin: { y: 0.64 },
-              colors: ['#D6A84B', '#8B5CF6', '#FBBF24'],
+              colors: ['#FFB547', '#FF3CAC', '#00E5FF'],
             });
           } else {
             sound.playConstellationUnlock();
@@ -8302,7 +8302,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           particleCount: 90,
           spread: 75,
           origin: { y: 0.55 },
-          colors: ['#FFD978', '#00D9FF', '#38D9F5'],
+          colors: ['#FFB547', '#00E5FF', '#A3FF12'],
         });
       }
       return reconcileLoadedStatsProgression({
@@ -9164,7 +9164,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.state) {
       setIdentityState(res.state);
       sound.playVictory();
-      confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#38D9F5'] });
+      confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
       void refreshNotificationsState();
       return { success: true };
     }
@@ -9371,7 +9371,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
         sound.playVictory();
-        confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#35D69A'] });
+        confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
         void refreshMarketplaceState();
         void refreshIdentityState();
         void refreshCosmeticsState();
@@ -9393,7 +9393,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.data) {
       setSeasonState(res.data);
       sound.playVictory();
-      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#38D9F5'] });
+      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
       return { success: true };
     }
     return { success: false, error: res.error || 'Could not unlock Premium Battle Pass.' };
@@ -9426,7 +9426,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.data) {
       setSeasonState(res.data);
       sound.playVictory();
-      confetti({ particleCount: 100, spread: 80, origin: { y: 0.55 }, colors: ['#FFD978', '#00D9FF', '#35D69A'] });
+      confetti({ particleCount: 100, spread: 80, origin: { y: 0.55 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
       return {
         success: true,
         alreadyUnlocked: res.alreadyUnlocked,
@@ -10061,7 +10061,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.state) {
       setPrestigeState(res.state);
       sound.playVictory();
-      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, colors: ['#FFD978', '#00D9FF', '#38D9F5'] });
+      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, colors: ['#FFB547', '#00E5FF', '#A3FF12'] });
       void refreshIdentityState();
       void refreshCosmeticsState();
       return { success: true };

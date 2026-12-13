@@ -28,7 +28,7 @@ export function buildCastleCourtyard3d(
 
   const flagstoneTex = track(createCastleStoneTextures(6, 6));
   const wallStoneTex = track(createCastleStoneTextures(3, 2));
-  const bannerTex = track(createClothWeaveTexture('#0A1930', '#061225', '#F59E0B'));
+  const bannerTex = track(createClothWeaveTexture('#0B1018', '#050609', '#00E5FF'));
 
   const floorMat = track(
     new THREE.MeshStandardMaterial({
@@ -94,7 +94,7 @@ export function buildCastleCourtyard3d(
     new THREE.CircleGeometry(36, 36),
     track(
       new THREE.MeshStandardMaterial({
-        color: 0x090910,
+        color: 0x050609,
         roughness: 0.96,
         metalness: 0.04,
       })
@@ -386,9 +386,9 @@ export function buildCastleCourtyard3d(
     }
   });
 
-  // Fine concentric floor inlays catch the Royal Purple & Gold light around the hero.
+  // Fine concentric floor inlays catch the Neon Cyan & Amber light around the hero.
   const inlayMat = track(new THREE.MeshStandardMaterial({
-    color: 0xd6a84b, emissive: 0x8b5cf6, emissiveIntensity: 0.55, metalness: 0.8, roughness: 0.28,
+    color: 0x111a24, emissive: 0x00e5ff, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.28,
     transparent: true, opacity: 0.72
   }));
   [1.82, 2.08, 3.05].forEach((radius, idx) => {

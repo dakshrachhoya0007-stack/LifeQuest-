@@ -59,16 +59,16 @@ export const KeybindSettingsModal: React.FC<KeybindSettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040712]/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#050609]/85 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Combat Controls & Audio Settings"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-purple-400/35 bg-[#0A1326] p-5 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+      <div className="w-full max-w-lg rounded-2xl border border-[#1C2935] bg-[#111A24] p-5 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#1C2935] pb-3">
           <div className="flex items-center gap-2">
-            <Keyboard className="h-5 w-5 text-purple-300" />
-            <h3 className="font-['Cinzel'] text-lg font-black tracking-wide text-white">
+            <Keyboard className="h-5 w-5 text-[#00E5FF]" />
+            <h3 className="font-['Space_Grotesk'] text-lg font-black tracking-wide text-[#F5F7FA]">
               Shadow Combat Controls
             </h3>
           </div>
@@ -78,7 +78,7 @@ export const KeybindSettingsModal: React.FC<KeybindSettingsModalProps> = ({
               setListeningKey(null);
               onClose();
             }}
-            className="rounded-lg border border-white/10 p-1.5 text-slate-400 transition hover:border-white/25 hover:text-white cursor-pointer"
+            className="rounded-lg border border-[#1C2935] p-1.5 text-[#A3AFBF] transition hover:border-[#00E5FF]/40 hover:text-[#F5F7FA] cursor-pointer"
             aria-label="Close controls modal"
           >
             <X className="h-4 w-4" />
@@ -92,19 +92,19 @@ export const KeybindSettingsModal: React.FC<KeybindSettingsModalProps> = ({
             return (
               <div
                 key={actionKey}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#061020] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#1C2935] bg-[#0B1018] px-3.5 py-2.5"
               >
                 <div>
-                  <div className="text-xs font-bold text-white">{meta.label}</div>
-                  <div className="text-[11px] text-slate-400">{meta.hint}</div>
+                  <div className="text-xs font-bold text-[#F5F7FA]">{meta.label}</div>
+                  <div className="text-[11px] text-[#A3AFBF]">{meta.hint}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setListeningKey(isListening ? null : actionKey)}
                   className={`min-w-[96px] rounded-lg border px-3 py-1.5 font-mono text-xs font-bold transition cursor-pointer ${
                     isListening
-                      ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                      : 'border-purple-400/35 bg-purple-500/15 text-purple-200 hover:border-purple-300'
+                      ? 'border-[#FFB547] bg-[#FFB547]/20 text-[#FFB547]'
+                      : 'border-[#00E5FF]/35 bg-[#00E5FF]/15 text-[#00E5FF] hover:border-[#00E5FF]'
                   }`}
                 >
                   {isListening ? 'Press key...' : formatKeyCodeLabel(bindings[actionKey])}
@@ -119,17 +119,17 @@ export const KeybindSettingsModal: React.FC<KeybindSettingsModalProps> = ({
           <button
             type="button"
             onClick={onToggleSound}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#061020] px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/40 cursor-pointer"
+            className="flex items-center justify-between rounded-xl border border-[#1C2935] bg-[#0B1018] px-3.5 py-2.5 text-xs font-semibold text-[#F5F7FA] transition hover:border-[#00E5FF]/40 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
               {soundEnabled ? (
-                <Volume2 className="h-4 w-4 text-emerald-300" />
+                <Volume2 className="h-4 w-4 text-[#A3FF12]" />
               ) : (
-                <VolumeX className="h-4 w-4 text-rose-300" />
+                <VolumeX className="h-4 w-4 text-[#FF5263]" />
               )}
               Combat SFX
             </span>
-            <span className={soundEnabled ? 'text-emerald-300' : 'text-rose-300'}>
+            <span className={soundEnabled ? 'text-[#A3FF12]' : 'text-[#FF5263]'}>
               {soundEnabled ? 'ON' : 'MUTED'}
             </span>
           </button>
@@ -137,23 +137,23 @@ export const KeybindSettingsModal: React.FC<KeybindSettingsModalProps> = ({
           <button
             type="button"
             onClick={onToggleTouchControls}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#061020] px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/40 cursor-pointer"
+            className="flex items-center justify-between rounded-xl border border-[#1C2935] bg-[#0B1018] px-3.5 py-2.5 text-xs font-semibold text-[#F5F7FA] transition hover:border-[#00E5FF]/40 cursor-pointer"
           >
             <span>On-Screen Touch Pad</span>
-            <span className={showTouchControls ? 'text-cyan-300' : 'text-slate-400'}>
+            <span className={showTouchControls ? 'text-[#00E5FF]' : 'text-[#A3AFBF]'}>
               {showTouchControls ? 'VISIBLE' : 'AUTO'}
             </span>
           </button>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+        <div className="mt-4 flex items-center justify-between border-t border-[#1C2935] pt-3">
           <button
             type="button"
             onClick={() => {
               setListeningKey(null);
               onChangeBindings({ ...DEFAULT_KEY_BINDINGS });
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-white/30 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1C2935] px-3 py-1.5 text-xs font-semibold text-[#A3AFBF] transition hover:border-[#00E5FF]/40 hover:text-[#F5F7FA] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Defaults
@@ -165,7 +165,7 @@ export const KeybindSettingsModal: React.FC<KeybindSettingsModalProps> = ({
               setListeningKey(null);
               onClose();
             }}
-            className="rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-md transition hover:brightness-110 cursor-pointer"
+            className="rounded-lg bg-[#00E5FF] px-4 py-1.5 text-xs font-bold text-[#050609] shadow-md transition hover:brightness-110 cursor-pointer"
           >
             Done
           </button>

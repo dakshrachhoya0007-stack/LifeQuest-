@@ -1,106 +1,126 @@
 @import "tailwindcss";
 
 @theme {
-  --font-cinzel: 'Cinzel', serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-cinzel: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 
-  --color-bg-primary: #061225;
-  --color-bg-secondary: #0A1930;
-  --color-bg-elevated: #102440;
-  --color-navy-border: #1E3A63;
-  --color-electric-blue: #1677FF;
-  --color-cyan-glow: #00D9FF;
-  --color-gold-antique: #F59E0B;
-  --color-gold-soft: #FBBF24;
-  --color-text-primary: #F2F7FF;
-  --color-text-secondary: #94A8C7;
-  --color-text-muted: #647A9E;
-  --color-success: #10B981;
-  --color-danger: #F43F5E;
+  --color-bg-primary: #050609;
+  --color-bg-secondary: #0B1018;
+  --color-bg-elevated: #111A24;
+  --color-surface-secondary: #15202B;
+  --color-border-subtle: #1C2935;
+
+  --color-neon-cyan: #00E5FF;
+  --color-neon-lime: #A3FF12;
+  --color-neon-magenta: #FF3CAC;
+  --color-neon-amber: #FFB547;
+
+  --color-success: #A3FF12;
+  --color-info: #00E5FF;
+  --color-warning: #FFB547;
+  --color-danger: #FF5263;
+
+  --color-text-primary: #F5F7FA;
+  --color-text-secondary: #A3AFBF;
+  --color-text-muted: #687586;
 }
 
 /* ==========================================================================
-   FITNESSFIGHT — MIDNIGHT NAVY, ELECTRIC BLUE & CYAN DESIGN SYSTEM TOKENS
+   LIFEQUEST — BLACK NEON / FUTURE PERFORMANCE DESIGN SYSTEM
+   75% Dark Surfaces · 15% Neutral Text/UI · 10% Restrained Neon Accents
    ========================================================================== */
 :root {
-  --bg-primary: #061225;
-  --bg-secondary: #0A1930;
-  --bg-elevated: #102440;
-  --bg-card: #0A1930;
+  --bg-primary: #050609;
+  --bg-secondary: #0B1018;
+  --bg-elevated: #111A24;
+  --bg-card: #111A24;
+  --bg-surface-hover: #15202B;
+  --border-subtle: #1C2935;
 
-  --navy-deep: #1E3A63;
-  --electric-blue: #1677FF;
-  --cyan-accent: #00D9FF;
-  --cyan-soft: #38D9F5;
-  --gold-antique: #F59E0B;
-  --gold-soft: #FBBF24;
+  --neon-cyan: #00E5FF;
+  --neon-lime: #A3FF12;
+  --neon-magenta: #FF3CAC;
+  --neon-amber: #FFB547;
 
-  --text-primary: #F2F7FF;
-  --text-secondary: #94A8C7;
-  --text-muted: #647A9E;
+  --semantic-success: #A3FF12;
+  --semantic-info: #00E5FF;
+  --semantic-warning: #FFB547;
+  --semantic-danger: #FF5263;
 
-  --semantic-success: #10B981;
-  --semantic-danger: #F43F5E;
+  /* Compatibility aliases mapped strictly to Black Neon tokens */
+  --navy-deep: #1C2935;
+  --electric-blue: #00E5FF;
+  --cyan-accent: #00E5FF;
+  --cyan-soft: #00E5FF;
+  --gold-antique: #FFB547;
+  --gold-soft: #FFB547;
+  --accent-violet: #FF3CAC;
+  --accent-amethyst: #FF3CAC;
+  --accent-gold-glow: #FFB547;
+  --accent-cyan: #00E5FF;
+  --accent-emerald: #A3FF12;
+  --accent-ruby: #FF5263;
+  --accent-ice: #A3AFBF;
+  --accent-amber: #FFB547;
 
-  /* Compatibility aliases consumed by feature themes */
-  --accent-violet: #1677FF;
-  --accent-amethyst: #00D9FF;
-  --accent-blue: #1677FF;
-  --accent-gold: #F59E0B;
-  --accent-gold-glow: #FBBF24;
-  --accent-cyan: #00D9FF;
-  --accent-emerald: #10B981;
-  --accent-ruby: #F43F5E;
-  --accent-ice: #94A8C7;
-  --accent-amber: #F59E0B;
+  --text-primary: #F5F7FA;
+  --text-secondary: #A3AFBF;
+  --text-muted: #687586;
 
-  /* Motion & Layout Tokens */
+  /* Motion & Elevation Tokens */
   --lq-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --lq-duration-fast: 150ms;
-  --lq-duration-base: 220ms;
-  --lq-duration-slow: 420ms;
+  --lq-duration-fast: 140ms;
+  --lq-duration-base: 200ms;
+  --lq-duration-slow: 360ms;
 
   --lq-radius-sm: 0.5rem;
   --lq-radius-md: 0.75rem;
   --lq-radius-lg: 1rem;
   --lq-radius-xl: 1.25rem;
 
-  --lq-border-subtle: rgba(30, 58, 99, 0.75);
-  --lq-border-active: rgba(0, 217, 255, 0.52);
-  --lq-border-gold: rgba(245, 158, 11, 0.45);
-  --lq-shadow-surface: 0 12px 30px -14px rgba(2, 8, 20, 0.85);
-  --lq-shadow-elevated: 0 18px 42px -14px rgba(2, 8, 20, 0.92), inset 0 1px 0 rgba(242, 247, 255, 0.06);
-  --lq-shadow-gold: 0 16px 38px -14px rgba(2, 8, 20, 0.9), 0 0 24px -12px rgba(245, 158, 11, 0.34);
+  --lq-border-subtle: #1C2935;
+  --lq-border-active: rgba(0, 229, 255, 0.52);
+  --lq-border-highlight: rgba(255, 60, 172, 0.45);
+  --lq-shadow-surface: 0 12px 32px -18px rgba(0, 0, 0, 0.88);
+  --lq-shadow-elevated: 0 20px 48px -20px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(245, 247, 250, 0.04);
+  --lq-shadow-neon: 0 16px 38px -18px rgba(0, 0, 0, 0.92), 0 0 22px -14px rgba(0, 229, 255, 0.24);
 }
 
 html,
 body {
-  background-color: #061225;
-  color: #F2F7FF;
+  background-color: #050609;
+  color: #F5F7FA;
   font-family: var(--font-sans);
   line-height: 1.55;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, .font-display {
+  font-family: var(--font-display);
   text-wrap: balance;
 }
 
-/* Custom Midnight Navy Scrollbars */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Black Neon Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #061225;
+  background: #050609;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E3A63;
+  background: #1C2935;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00D9FF;
+  background: #00E5FF;
 }
 
 /* Focus Accessibility */
@@ -109,7 +129,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #00D9FF;
+  outline: 2px solid #00E5FF;
   outline-offset: 2px;
 }
 
@@ -117,19 +137,19 @@ textarea:focus-visible {
    SURFACE & COMPONENT PRIMITIVES
    ========================================================================== */
 .lq-surface {
-  background-color: #0A1930;
-  border: 1px solid rgba(30, 58, 99, 0.78);
+  background-color: #111A24;
+  border: 1px solid #1C2935;
   box-shadow: var(--lq-shadow-surface);
   transition: border-color var(--lq-duration-base) var(--lq-ease),
-              box-shadow var(--lq-duration-base) var(--lq-ease),
+              background-color var(--lq-duration-base) var(--lq-ease),
               transform var(--lq-duration-base) var(--lq-ease);
 }
 
 .lq-surface-elevated,
 .lq-card,
 .ff-glass-card {
-  background: linear-gradient(165deg, #102440 0%, #0A1930 100%);
-  border: 1px solid rgba(22, 119, 255, 0.28);
+  background: linear-gradient(180deg, #15202B 0%, #111A24 100%);
+  border: 1px solid #1C2935;
   box-shadow: var(--lq-shadow-elevated);
   transition: border-color var(--lq-duration-base) var(--lq-ease),
               box-shadow var(--lq-duration-base) var(--lq-ease),
@@ -139,9 +159,9 @@ textarea:focus-visible {
 .lq-surface-gold,
 .lq-card-gold,
 .ff-gold-card {
-  background: linear-gradient(165deg, #102440 0%, #0A1930 100%);
-  border: 1px solid rgba(245, 158, 11, 0.48);
-  box-shadow: var(--lq-shadow-gold), inset 0 1px 0 rgba(251, 191, 36, 0.14);
+  background: linear-gradient(180deg, #15202B 0%, #111A24 100%);
+  border: 1px solid rgba(255, 60, 172, 0.38);
+  box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.92), 0 0 24px -16px rgba(255, 60, 172, 0.25), inset 0 1px 0 rgba(245, 247, 250, 0.05);
   transition: border-color var(--lq-duration-base) var(--lq-ease),
               box-shadow var(--lq-duration-base) var(--lq-ease),
               transform var(--lq-duration-base) var(--lq-ease);
@@ -153,18 +173,14 @@ textarea:focus-visible {
               transform 180ms var(--lq-ease);
 }
 .lq-card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 217, 255, 0.55);
-  box-shadow: 0 18px 40px -14px rgba(2, 8, 20, 0.92), 0 0 22px -10px rgba(0, 217, 255, 0.35);
-}
-
-.lq-border-shimmer {
-  position: relative;
+  transform: translateY(-1px);
+  border-color: rgba(0, 229, 255, 0.45);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.94), 0 0 18px -12px rgba(0, 229, 255, 0.22);
 }
 
 /* Interactive Buttons */
 .lq-btn {
-  transition: transform 160ms var(--lq-ease),
+  transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               border-color 180ms var(--lq-ease),
               background-color 180ms var(--lq-ease),
@@ -177,76 +193,107 @@ textarea:focus-visible {
 .lq-btn-primary,
 .lq-btn-arcane,
 .ff-btn-primary {
-  background: linear-gradient(135deg, #1677FF 0%, #0099FF 100%);
-  color: #F2F7FF;
-  border: 1px solid rgba(0, 217, 255, 0.42);
-  box-shadow: 0 6px 20px -6px rgba(22, 119, 255, 0.58), inset 0 1px 0 rgba(242, 247, 255, 0.22);
-  transition: transform 160ms var(--lq-ease),
+  background-color: #00E5FF;
+  color: #050609;
+  border: 1px solid rgba(0, 229, 255, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(0, 229, 255, 0.55);
+  transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               border-color 180ms var(--lq-ease),
+              background-color 180ms var(--lq-ease),
               filter 180ms var(--lq-ease);
 }
 .lq-btn-primary:hover:not(:disabled),
 .lq-btn-arcane:hover:not(:disabled),
 .ff-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  border-color: rgba(0, 217, 255, 0.78);
-  box-shadow: 0 8px 24px -6px rgba(22, 119, 255, 0.72), 0 0 18px -6px rgba(0, 217, 255, 0.45);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px -8px rgba(0, 229, 255, 0.72);
 }
 .lq-btn-primary:active:not(:disabled),
 .lq-btn-arcane:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+/* Currency & Claim Accent Button (Neon Amber) */
 .lq-btn-gold {
-  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
-  color: #061225;
-  border: 1px solid rgba(254, 243, 199, 0.45);
-  box-shadow: 0 6px 20px -6px rgba(245, 158, 11, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 160ms var(--lq-ease),
+  background-color: #FFB547;
+  color: #050609;
+  border: 1px solid rgba(255, 181, 71, 0.75);
+  box-shadow: 0 8px 22px -10px rgba(255, 181, 71, 0.45);
+  transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               filter 180ms var(--lq-ease);
 }
 .lq-btn-gold:hover:not(:disabled) {
-  filter: brightness(1.07);
-  box-shadow: 0 8px 24px -4px rgba(245, 158, 11, 0.62);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px -8px rgba(255, 181, 71, 0.62);
 }
 .lq-btn-gold:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+/* Completed Fitness / Action Button (Electric Lime) */
+.lq-btn-lime {
+  background-color: #A3FF12;
+  color: #050609;
+  border: 1px solid rgba(163, 255, 18, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(163, 255, 18, 0.48);
+  transition: transform 140ms var(--lq-ease),
+              box-shadow 180ms var(--lq-ease),
+              filter 180ms var(--lq-ease);
+}
+.lq-btn-lime:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px -8px rgba(163, 255, 18, 0.65);
+}
+
+/* Rare / Special Reward Highlight Button (Neon Magenta) */
+.lq-btn-magenta {
+  background-color: #FF3CAC;
+  color: #050609;
+  border: 1px solid rgba(255, 60, 172, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(255, 60, 172, 0.45);
+  transition: transform 140ms var(--lq-ease),
+              box-shadow 180ms var(--lq-ease),
+              filter 180ms var(--lq-ease);
+}
+.lq-btn-magenta:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 26px -8px rgba(255, 60, 172, 0.62);
+}
+
 .lq-btn-secondary,
 .ff-btn-secondary {
-  background-color: #0A1930;
-  color: #F2F7FF;
-  border: 1px solid #1E3A63;
-  transition: transform 160ms var(--lq-ease),
+  background-color: #111A24;
+  color: #F5F7FA;
+  border: 1px solid #1C2935;
+  transition: transform 140ms var(--lq-ease),
               background-color 180ms var(--lq-ease),
               border-color 180ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease);
 }
 .lq-btn-secondary:hover:not(:disabled),
 .ff-btn-secondary:hover:not(:disabled) {
-  background-color: #102440;
-  border-color: #00D9FF;
-  box-shadow: 0 6px 18px -8px rgba(0, 217, 255, 0.35);
+  background-color: #15202B;
+  border-color: rgba(0, 229, 255, 0.55);
+  box-shadow: 0 8px 20px -12px rgba(0, 229, 255, 0.28);
 }
 
 /* Inputs & Controls */
 .lq-input {
-  background-color: #061225;
-  color: #F2F7FF;
-  border: 1px solid #1E3A63;
+  background-color: #0B1018;
+  color: #F5F7FA;
+  border: 1px solid #1C2935;
   border-radius: 0.75rem;
-  transition: border-color 160ms var(--lq-ease), box-shadow 160ms var(--lq-ease);
+  transition: border-color 150ms var(--lq-ease), box-shadow 150ms var(--lq-ease);
 }
 .lq-input::placeholder {
-  color: #647A9E;
+  color: #687586;
 }
 .lq-input:focus {
   outline: none;
-  border-color: #00D9FF;
-  box-shadow: 0 0 0 3px rgba(0, 217, 255, 0.2);
+  border-color: #00E5FF;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.18);
 }
 
 /* Shimmer Progress & Skeleton */
@@ -268,7 +315,7 @@ textarea:focus-visible {
   position: absolute;
   inset: 0;
   width: 50%;
-  background: linear-gradient(90deg, transparent, rgba(242, 247, 255, 0.24), transparent);
+  background: linear-gradient(90deg, transparent, rgba(245, 247, 250, 0.24), transparent);
   animation: lqProgressSweep 2.8s var(--lq-ease) infinite;
 }
 
@@ -282,17 +329,17 @@ textarea:focus-visible {
 }
 
 .lq-skeleton {
-  background: linear-gradient(120deg, #0A1930 25%, #102440 50%, #0A1930 75%);
+  background: linear-gradient(120deg, #111A24 25%, #15202B 50%, #111A24 75%);
   animation: lqSkeletonPulse 1.8s ease-in-out infinite;
 }
 
-/* Ambient Atmospheric Drift */
+/* Subtle Atmospheric Drift */
 @keyframes lqAuroraDrift {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(24px, -14px, 0) scale(1.04);
+    transform: translate3d(18px, -10px, 0) scale(1.02);
   }
 }
 
@@ -301,29 +348,29 @@ textarea:focus-visible {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(-20px, 16px, 0) scale(1.03);
+    transform: translate3d(-16px, 12px, 0) scale(1.02);
   }
 }
 
 .lq-aurora-drift {
-  animation: lqAuroraDrift 18s ease-in-out infinite;
+  animation: lqAuroraDrift 22s ease-in-out infinite;
   will-change: transform;
 }
 
 .lq-aurora-drift-slow {
-  animation: lqAuroraDriftSlow 24s ease-in-out infinite;
+  animation: lqAuroraDriftSlow 28s ease-in-out infinite;
   will-change: transform;
 }
 
-/* Legacy Hero & Emblem Keyframes */
+/* Restrained Futuristic Telemetry Keyframes */
 @keyframes ascendantRunePulse {
   0%, 100% {
-    opacity: 0.8;
+    opacity: 0.88;
     transform: scale(1);
   }
   50% {
     opacity: 1;
-    transform: scale(1.025);
+    transform: scale(1.02);
   }
 }
 
@@ -333,8 +380,8 @@ textarea:focus-visible {
     opacity: 0.78;
   }
   50% {
-    transform: rotate(180deg) scale(1.035);
-    opacity: 1;
+    transform: rotate(180deg) scale(1.025);
+    opacity: 0.95;
   }
   100% {
     transform: rotate(360deg) scale(1);
@@ -348,7 +395,7 @@ textarea:focus-visible {
     opacity: 0.84;
   }
   50% {
-    transform: translateY(-2px) scale(1.03);
+    transform: translateY(-2px) scale(1.02);
     opacity: 1;
   }
 }
@@ -359,25 +406,25 @@ textarea:focus-visible {
     transform: scale(1);
   }
   50% {
-    filter: brightness(1.1);
-    transform: scale(1.03);
+    filter: brightness(1.08);
+    transform: scale(1.02);
   }
 }
 
 .animate-ascendant-pulse {
-  animation: ascendantRunePulse 2.8s ease-in-out infinite;
+  animation: ascendantRunePulse 3s ease-in-out infinite;
 }
 
 .animate-divine-halo {
-  animation: divineHaloSpin 16s linear infinite;
+  animation: divineHaloSpin 20s linear infinite;
 }
 
 .animate-celestial-drift {
-  animation: celestialNebulaDrift 3.6s ease-in-out infinite;
+  animation: celestialNebulaDrift 4s ease-in-out infinite;
 }
 
 .animate-eternal-shift {
-  animation: eternalCosmicShift 4.5s ease-in-out infinite;
+  animation: eternalCosmicShift 5s ease-in-out infinite;
 }
 
 @keyframes heroIdleBreathe {
@@ -385,7 +432,7 @@ textarea:focus-visible {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(0, -4px, 0) scale(1.01);
+    transform: translate3d(0, -3px, 0) scale(1.008);
   }
 }
 
@@ -399,27 +446,18 @@ textarea:focus-visible {
 }
 
 .animate-hero-breathe {
-  animation: heroIdleBreathe 6.5s ease-in-out infinite;
+  animation: heroIdleBreathe 7s ease-in-out infinite;
   will-change: transform;
 }
 
 .animate-runic-ring {
-  animation: runicRingRotate 48s linear infinite;
+  animation: runicRingRotate 54s linear infinite;
   will-change: transform;
 }
 
 /* ==========================================================================
-   DISCORD NITRO + CYBERPUNK GAMING ANIMATION & GLOW LAYER
+   COMPATIBILITY UTILITY CLASSES (BLACK NEON SURFACE DISCIPLINE)
    ========================================================================== */
-:root {
-  --cyber-purple: #A855F7;
-  --cyber-violet: #8B5CF6;
-  --cyber-blue: #1677FF;
-  --cyber-cyan: #00D9FF;
-  --cyber-pink: #EC4899;
-  --cyber-gold: #FBBF24;
-}
-
 @keyframes cyberPlasmaSpin {
   from {
     transform: rotate(0deg);
@@ -431,43 +469,34 @@ textarea:focus-visible {
 
 @keyframes nitroBannerShift {
   0%, 100% {
-    transform: translate3d(-4%, -2%, 0) scale(1.05);
-    opacity: 0.72;
+    transform: translate3d(-3%, -2%, 0) scale(1.03);
+    opacity: 0.75;
   }
   50% {
-    transform: translate3d(4%, 3%, 0) scale(1.12);
-    opacity: 0.96;
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+    opacity: 0.92;
   }
 }
 
 @keyframes cyberPulseGlow {
   0%, 100% {
-    opacity: 0.55;
+    opacity: 0.72;
     transform: scale(1);
   }
   50% {
-    opacity: 0.95;
-    transform: scale(1.03);
-  }
-}
-
-@keyframes cyberGridPan {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 32px, 0);
+    opacity: 1;
+    transform: scale(1.02);
   }
 }
 
 @keyframes cyberXpSparkPulse {
   0%, 100% {
-    opacity: 0.7;
+    opacity: 0.75;
     transform: scale(1);
   }
   50% {
     opacity: 1;
-    transform: scale(1.25);
+    transform: scale(1.2);
   }
 }
 
@@ -482,45 +511,42 @@ textarea:focus-visible {
 
 .cyber-grid-backdrop {
   background-image:
-    linear-gradient(to right, rgba(168, 85, 247, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 217, 255, 0.08) 1px, transparent 1px);
-  background-size: 42px 42px;
+    linear-gradient(to right, rgba(28, 41, 53, 0.42) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 41, 53, 0.42) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 .cyber-card-hover {
   position: relative;
-  transition: transform 200ms var(--lq-ease),
-              border-color 200ms var(--lq-ease),
-              box-shadow 220ms var(--lq-ease);
+  transition: transform 180ms var(--lq-ease),
+              border-color 180ms var(--lq-ease),
+              box-shadow 200ms var(--lq-ease);
 }
 
 .cyber-card-hover:hover {
-  transform: translateY(-3px);
-  border-color: rgba(168, 85, 247, 0.58);
-  box-shadow:
-    0 18px 42px -14px rgba(4, 6, 22, 0.95),
-    0 0 26px -10px rgba(168, 85, 247, 0.42),
-    0 0 18px -10px rgba(0, 217, 255, 0.35);
+  transform: translateY(-2px);
+  border-color: rgba(0, 229, 255, 0.48);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.94), 0 0 20px -12px rgba(0, 229, 255, 0.25);
 }
 
 .cyber-btn {
   position: relative;
   overflow: hidden;
-  transition: transform 150ms var(--lq-ease),
-              box-shadow 200ms var(--lq-ease),
-              border-color 200ms var(--lq-ease),
-              filter 200ms var(--lq-ease);
+  transition: transform 140ms var(--lq-ease),
+              box-shadow 180ms var(--lq-ease),
+              border-color 180ms var(--lq-ease),
+              filter 180ms var(--lq-ease);
 }
 
 .cyber-btn::after {
   content: '';
   position: absolute;
   inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(245, 247, 250, 0.16), transparent);
   transform: translateX(-160%) skewX(-18deg);
   pointer-events: none;
-  transition: transform 520ms var(--lq-ease);
+  transition: transform 480ms var(--lq-ease);
 }
 
 .cyber-btn:hover:not(:disabled)::after {
@@ -528,30 +554,30 @@ textarea:focus-visible {
 }
 
 .cyber-btn:hover:not(:disabled) {
-  box-shadow: 0 0 22px -6px rgba(168, 85, 247, 0.55), 0 0 16px -6px rgba(0, 217, 255, 0.48);
+  box-shadow: 0 8px 22px -10px rgba(0, 229, 255, 0.45);
 }
 
 .cyber-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .nitro-plasma-ring {
-  animation: cyberPlasmaSpin 6s linear infinite;
+  animation: cyberPlasmaSpin 8s linear infinite;
   will-change: transform;
 }
 
 .nitro-plasma-ring-slow {
-  animation: cyberPlasmaSpin 14s linear infinite;
+  animation: cyberPlasmaSpin 16s linear infinite;
   will-change: transform;
 }
 
 .nitro-banner-aura {
-  animation: nitroBannerShift 12s ease-in-out infinite;
+  animation: nitroBannerShift 14s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .nitro-rarity-pulse {
-  animation: cyberPulseGlow 3.2s ease-in-out infinite;
+  animation: cyberPulseGlow 3.6s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
@@ -566,12 +592,12 @@ textarea:focus-visible {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 38%;
+  width: 36%;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(168, 85, 247, 0.14) 35%,
-    rgba(0, 217, 255, 0.18) 65%,
+    rgba(0, 229, 255, 0.10) 35%,
+    rgba(255, 60, 172, 0.10) 65%,
     transparent 100%
   );
   transform: translateX(-160%) skewX(-18deg);
@@ -580,11 +606,11 @@ textarea:focus-visible {
 }
 
 .nitro-holo-card:hover::before {
-  animation: nitroHoloSweep 0.9s var(--lq-ease) forwards;
+  animation: nitroHoloSweep 0.85s var(--lq-ease) forwards;
 }
 
 .cyber-xp-spark {
-  animation: cyberXpSparkPulse 1.8s ease-in-out infinite;
+  animation: cyberXpSparkPulse 2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -614,4 +640,3 @@ textarea:focus-visible {
     display: none;
   }
 }
-

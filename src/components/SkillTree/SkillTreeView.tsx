@@ -415,42 +415,39 @@ export const SkillTreeView: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-12">
-      {/* AAA Royal Purple & Antique Gold Constellation Command Banner */}
+      {/* Black Neon Skill Matrix Command Banner */}
       <FeatureBanner themeId="skill-tree">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#0D0A1A] border border-[#D6A84B]/55 flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(139,92,246,0.3)]">
+            <div className="w-14 h-14 rounded-2xl bg-[#0B1018] border border-[#00E5FF]/40 flex items-center justify-center shrink-0">
               <GoldenWorldTreeEmblem className="w-11 h-11" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#BDB7DC]">
-                <span className="font-['Cinzel'] font-bold uppercase tracking-widest text-[#D6A84B]">
-                  The Living Constellation
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#A3AFBF]">
+                <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
+                  The Living Matrix
                 </span>
-                <span className="text-[#5C5482]" aria-hidden="true">·</span>
-                <span className="tabular-nums font-mono text-[#F8F7FC]">
-                  {constellation.unlockedNodeCount} / {constellation.totalNodeCount} Stars
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="tabular-nums font-mono text-[#F5F7FA]">
+                  {constellation.unlockedNodeCount} / {constellation.totalNodeCount} Nodes
                 </span>
-                <span className="text-[#5C5482]" aria-hidden="true">·</span>
+                <span className="text-[#687586]" aria-hidden="true">·</span>
                 <span className="tabular-nums font-mono">
                   {constellation.totalRanksEarned} / {constellation.totalPossibleRanks} Ranks
                 </span>
-                <span className="text-[#5C5482]" aria-hidden="true">·</span>
-                <span className="tabular-nums text-[#34D399] font-semibold">
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="tabular-nums text-[#A3FF12] font-semibold">
                   {totalConstellationAvailable} Ready
                 </span>
-                <span className="text-[#5C5482]" aria-hidden="true">·</span>
+                <span className="text-[#687586]" aria-hidden="true">·</span>
                 <span className="tabular-nums font-mono">
                   <AnimatedCounter value={totalXpDisplay} /> Attribute XP
                 </span>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-black font-['Cinzel'] tracking-wide text-[#F8F7FC] mt-1">
-                CELESTIAL SKILL CONSTELLATION
+              <h1 className="text-xl sm:text-2xl font-black font-['Space_Grotesk'] tracking-wide text-[#F5F7FA] mt-1">
+                NEURAL SKILL CONSTELLATION
               </h1>
-              <p className="text-xs sm:text-sm text-[#B7B1D6] max-w-2xl mt-1 leading-relaxed">
-                Explore four living star constellations across Strength, Agility, Vitality, and Discipline. Earn Skill Points strictly through verified workouts, habits, milestones, and focus study.
-              </p>
             </div>
           </div>
 
@@ -460,23 +457,23 @@ export const SkillTreeView: React.FC = () => {
               type="button"
               onClick={() => setShowSourcesDrawer(v => !v)}
               aria-expanded={showSourcesDrawer}
-              className="px-4 py-2.5 rounded-xl bg-[#0D0A1A]/95 border border-[#D6A84B]/55 hover:border-[#FBBF24] transition-colors flex items-center justify-between gap-3 cursor-pointer text-left shadow-[0_0_24px_rgba(214,168,75,0.18)]"
+              className="px-4 py-2.5 rounded-xl bg-[#0B1018]/95 border border-[#FFB547]/45 hover:border-[#FFB547] transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
             >
               <div>
-                <div className="text-[10px] font-['Cinzel'] uppercase tracking-widest text-[#D6A84B] font-bold">
+                <div className="text-[10px] font-['Space_Grotesk'] uppercase tracking-widest text-[#FFB547] font-bold">
                   Skill Points
                 </div>
-                <div className="font-mono text-lg font-black text-[#F8F7FC] tabular-nums leading-tight">
+                <div className="font-mono text-lg font-black text-[#F5F7FA] tabular-nums leading-tight">
                   {constellation.availableSkillPoints}{' '}
-                  <span className="text-xs font-normal text-[#A6A0C4]">
+                  <span className="text-xs font-normal text-[#A3AFBF]">
                     SP · {constellation.earnedSkillPoints} Earned
                   </span>
                 </div>
               </div>
               {showSourcesDrawer ? (
-                <ChevronUp className="w-4 h-4 text-[#D6A84B] shrink-0" />
+                <ChevronUp className="w-4 h-4 text-[#FFB547] shrink-0" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-[#D6A84B] shrink-0" />
+                <ChevronDown className="w-4 h-4 text-[#FFB547] shrink-0" />
               )}
             </button>
 
@@ -484,7 +481,7 @@ export const SkillTreeView: React.FC = () => {
               <div
                 role="tablist"
                 aria-label="Skill Tree View Mode"
-                className="flex items-center p-1 rounded-xl bg-[#0D0A1A] border border-[#2C2545]"
+                className="flex items-center p-1 rounded-xl bg-[#0B1018] border border-[#1C2935]"
               >
                 <button
                   type="button"
@@ -493,8 +490,8 @@ export const SkillTreeView: React.FC = () => {
                   onClick={() => setViewMode('constellation')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     viewMode === 'constellation'
-                      ? 'bg-[#6D28D9] text-white'
-                      : 'text-[#BDB7DC] hover:text-white'
+                      ? 'bg-[#00E5FF] text-[#050609] font-bold'
+                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                   }`}
                 >
                   <Stars className="w-3.5 h-3.5" />
@@ -507,8 +504,8 @@ export const SkillTreeView: React.FC = () => {
                   onClick={() => setViewMode('ledger')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     viewMode === 'ledger'
-                      ? 'bg-[#6D28D9] text-white'
-                      : 'text-[#BDB7DC] hover:text-white'
+                      ? 'bg-[#00E5FF] text-[#050609] font-bold'
+                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                   }`}
                 >
                   <BarChart3 className="w-3.5 h-3.5" />
@@ -523,7 +520,7 @@ export const SkillTreeView: React.FC = () => {
                 className="lq-btn lq-btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 text-[#34D399] ${reconciling ? 'animate-spin' : ''}`}
+                  className={`w-3.5 h-3.5 text-[#A3FF12] ${reconciling ? 'animate-spin' : ''}`}
                 />
                 {reconciling ? 'Syncing...' : 'Sync History'}
               </button>
@@ -536,14 +533,14 @@ export const SkillTreeView: React.FC = () => {
                 }}
                 className="lq-btn lq-btn-secondary px-3 py-2 text-xs whitespace-nowrap shrink-0"
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
+                <BookOpen className="w-3.5 h-3.5 text-[#00E5FF]" />
                 Log Study
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('vision-training')}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6D28D9] via-[#8B5CF6] to-[#D6A84B] text-white text-xs font-['Cinzel'] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition-all whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-[#00E5FF] text-[#050609] text-xs font-['Space_Grotesk'] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#33ECFF] transition-colors whitespace-nowrap shrink-0"
               >
                 <Compass className="w-3.5 h-3.5" />
                 Verify Training
@@ -554,33 +551,33 @@ export const SkillTreeView: React.FC = () => {
 
         {/* Expandable Skill Point Sources & Recent Ledger */}
         {showSourcesDrawer && (
-          <div className="mt-4 pt-4 border-t border-[#2D2448] grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="mt-4 pt-4 border-t border-[#1C2935] grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-6 space-y-2">
-              <div className="text-[11px] font-['Cinzel'] font-bold uppercase tracking-wider text-[#D6A84B]">
+              <div className="text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                 Skill Point Sources (Server-Verified)
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
-                <div className="p-2.5 rounded-xl bg-[#0D0A1A] border border-[#2C2545]">
-                  <div className="text-[10px] text-[#9D96BD] uppercase">Awakening</div>
-                  <div className="text-sm font-bold text-[#F8F7FC] mt-0.5">
+                <div className="p-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935]">
+                  <div className="text-[10px] text-[#687586] uppercase">Awakening</div>
+                  <div className="text-sm font-bold text-[#F5F7FA] mt-0.5">
                     +{constellation.pointSourcesBreakdown.baseAwakening} SP
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#0D0A1A] border border-[#2C2545]">
-                  <div className="text-[10px] text-[#9D96BD] uppercase">Attr Levels</div>
-                  <div className="text-sm font-bold text-[#38BDF8] mt-0.5">
+                <div className="p-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935]">
+                  <div className="text-[10px] text-[#687586] uppercase">Attr Levels</div>
+                  <div className="text-sm font-bold text-[#00E5FF] mt-0.5">
                     +{constellation.pointSourcesBreakdown.attributeLevels} SP
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#0D0A1A] border border-[#2C2545]">
-                  <div className="text-[10px] text-[#9D96BD] uppercase">Verified Reps</div>
-                  <div className="text-sm font-bold text-[#34D399] mt-0.5">
+                <div className="p-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935]">
+                  <div className="text-[10px] text-[#687586] uppercase">Verified Reps</div>
+                  <div className="text-sm font-bold text-[#A3FF12] mt-0.5">
                     +{constellation.pointSourcesBreakdown.activityMastery} SP
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#0D0A1A] border border-[#2C2545]">
-                  <div className="text-[10px] text-[#9D96BD] uppercase">Milestones</div>
-                  <div className="text-sm font-bold text-[#D6A84B] mt-0.5">
+                <div className="p-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935]">
+                  <div className="text-[10px] text-[#687586] uppercase">Milestones</div>
+                  <div className="text-sm font-bold text-[#FFB547] mt-0.5">
                     +{constellation.pointSourcesBreakdown.milestones} SP
                   </div>
                 </div>
@@ -588,25 +585,25 @@ export const SkillTreeView: React.FC = () => {
             </div>
 
             <div className="lg:col-span-6 space-y-2">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-['Cinzel'] font-bold uppercase tracking-wider text-[#D6A84B]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                 <span>Recent Skill Point Ledger</span>
-                <span className="font-mono text-[#A6A0C4] tabular-nums">
+                <span className="font-mono text-[#A3AFBF] tabular-nums">
                   {constellation.spentSkillPoints} SP Invested
                 </span>
               </div>
               {constellation.recentTransactions.length === 0 ? (
-                <div className="p-3 rounded-xl bg-[#0D0A1A] border border-[#2C2545] text-xs text-[#9D96BD]">
-                  No skill points spent yet. Select any golden glowing star on the constellation map to awaken it.
+                <div className="p-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-xs text-[#687586]">
+                  No skill points spent yet. Select any ready node on the constellation map to activate it.
                 </div>
               ) : (
-                <div className="max-h-28 overflow-y-auto divide-y divide-[#241E3B] rounded-xl bg-[#0D0A1A] border border-[#2C2545] px-3">
+                <div className="max-h-28 overflow-y-auto divide-y divide-[#1C2935] rounded-xl bg-[#0B1018] border border-[#1C2935] px-3">
                   {constellation.recentTransactions.slice(0, 6).map(tx => (
                     <div
                       key={tx.id}
                       className="py-2 flex items-center justify-between gap-3 text-xs"
                     >
-                      <span className="text-[#E6E2F6] truncate">{tx.description}</span>
-                      <span className="font-mono tabular-nums text-[#D6A84B] shrink-0">
+                      <span className="text-[#F5F7FA] truncate">{tx.description}</span>
+                      <span className="font-mono tabular-nums text-[#FFB547] shrink-0">
                         {tx.delta > 0 ? `+${tx.delta}` : tx.delta} SP · Bal {tx.balanceAfter}
                       </span>
                     </div>
@@ -618,12 +615,12 @@ export const SkillTreeView: React.FC = () => {
         )}
 
         {reconcileNotice && (
-          <div className="mt-4 pt-3 border-t border-[#2D2448] text-xs text-[#34D399] flex items-center justify-between gap-2">
+          <div className="mt-4 pt-3 border-t border-[#1C2935] text-xs text-[#A3FF12] flex items-center justify-between gap-2">
             <span>{reconcileNotice}</span>
             <button
               type="button"
               onClick={() => setReconcileNotice(null)}
-              className="text-[#34D399]/75 hover:text-white cursor-pointer"
+              className="text-[#A3FF12]/75 hover:text-[#F5F7FA] cursor-pointer"
               aria-label="Dismiss sync notice"
             >
               <X className="w-3.5 h-3.5" />
@@ -634,20 +631,20 @@ export const SkillTreeView: React.FC = () => {
 
       {/* Live Verified XP Award Toast / Celebration Banner */}
       {lastSkillAwardBanner && !lastSkillAwardBanner.duplicate && (
-        <div className="rounded-xl bg-[#131024] border border-[#8B5CF6]/55 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="rounded-xl bg-[#15202B] border border-[#00E5FF]/45 px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Sparkles className="w-4 h-4 text-[#D6A84B] shrink-0" />
-            <p className="text-xs sm:text-sm text-[#F8F7FC]">
-              <strong className="font-['Cinzel'] text-[#D6A84B] uppercase tracking-wider">
+            <Sparkles className="w-4 h-4 text-[#00E5FF] shrink-0" />
+            <p className="text-xs sm:text-sm text-[#F5F7FA]">
+              <strong className="font-['Space_Grotesk'] text-[#00E5FF] uppercase tracking-wider">
                 +{lastSkillAwardBanner.xpAwarded} {lastSkillAwardBanner.attributeId} XP
               </strong>
               {lastSkillAwardBanner.leveledUp && (
-                <span className="ml-2 text-[#34D399] font-semibold">
+                <span className="ml-2 text-[#A3FF12] font-semibold">
                   · Level Up! Now Level {lastSkillAwardBanner.newLevel} (+1 Skill Point)
                 </span>
               )}
               {lastSkillAwardBanner.safetyCapped && (
-                <span className="ml-2 text-[#A6A0C4] text-xs">
+                <span className="ml-2 text-[#A3AFBF] text-xs">
                   · Healthy daily safety cap applied
                 </span>
               )}
@@ -657,7 +654,7 @@ export const SkillTreeView: React.FC = () => {
             type="button"
             onClick={dismissSkillAwardBanner}
             aria-label="Dismiss notification"
-            className="p-1 rounded-lg text-[#A6A0C4] hover:text-white cursor-pointer"
+            className="p-1 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -665,14 +662,14 @@ export const SkillTreeView: React.FC = () => {
       )}
 
       {constellationBanner && (
-        <div className="rounded-xl bg-gradient-to-r from-[#1A132F] via-[#131024] to-[#1A1510] border border-[#D6A84B]/65 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_8px_32px_rgba(214,168,75,0.2)]">
+        <div className="rounded-xl bg-[#111A24] border border-[#FF3CAC]/55 px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Crown className="w-5 h-5 text-[#D6A84B] shrink-0" />
+            <Crown className="w-5 h-5 text-[#FF3CAC] shrink-0" />
             <div className="min-w-0">
-              <div className="font-['Cinzel'] font-bold text-xs sm:text-sm text-[#FDE68A] truncate">
+              <div className="font-['Space_Grotesk'] font-bold text-xs sm:text-sm text-[#F5F7FA] truncate">
                 {constellationBanner.title}
               </div>
-              <div className="text-xs text-[#D5CFF0] truncate">
+              <div className="text-xs text-[#A3AFBF] truncate">
                 {constellationBanner.detail}
               </div>
             </div>
@@ -681,7 +678,7 @@ export const SkillTreeView: React.FC = () => {
             type="button"
             onClick={() => setConstellationBanner(null)}
             aria-label="Dismiss celebration"
-            className="p-1 rounded-lg text-[#A6A0C4] hover:text-white cursor-pointer"
+            className="p-1 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -702,8 +699,8 @@ export const SkillTreeView: React.FC = () => {
                   onClick={() => handleFocusBranchFrontier(branch.id)}
                   className={`relative overflow-hidden text-left p-3.5 rounded-2xl border transition-all cursor-pointer group ${
                     isSelectedBranch
-                      ? 'bg-[#151226] border-[#D6A84B]/70 shadow-[0_0_24px_rgba(139,92,246,0.25)]'
-                      : 'bg-[#0F0D1B] border-[#251F3E] hover:border-[#8B5CF6]/60'
+                      ? 'bg-[#15202B] border-[#00E5FF]/70'
+                      : 'bg-[#111A24] border-[#1C2935] hover:border-[#00E5FF]/50'
                   }`}
                 >
                   <img
@@ -715,19 +712,19 @@ export const SkillTreeView: React.FC = () => {
                   />
                   <div className="relative z-10 flex items-center justify-between gap-2">
                     <span
-                      className="text-[10px] font-['Cinzel'] font-bold uppercase tracking-widest"
+                      className="text-[10px] font-['Space_Grotesk'] font-bold uppercase tracking-widest"
                       style={{ color: branch.primaryHex }}
                     >
                       {branch.name}
                     </span>
-                    <span className="font-mono text-xs font-bold text-[#F8F7FC] tabular-nums">
+                    <span className="font-mono text-xs font-bold text-[#F5F7FA] tabular-nums">
                       {bp.unlockedCount}/{bp.totalCount}
                     </span>
                   </div>
-                  <div className="relative z-10 font-['Cinzel'] font-bold text-sm text-[#F8F7FC] mt-0.5 truncate">
+                  <div className="relative z-10 font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] mt-0.5 truncate">
                     {branch.regionTitle}
                   </div>
-                  <div className="relative z-10 w-full h-1.5 rounded-full bg-[#19152D] overflow-hidden mt-2.5">
+                  <div className="relative z-10 w-full h-1.5 rounded-full bg-[#0B1018] overflow-hidden mt-2.5">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
@@ -736,11 +733,11 @@ export const SkillTreeView: React.FC = () => {
                       }}
                     />
                   </div>
-                  <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-[#A6A0C4] mt-1.5 tabular-nums">
+                  <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-[#A3AFBF] mt-1.5 tabular-nums">
                     <span>
                       {bp.earnedRanks}/{bp.maxRanks} Ranks
                     </span>
-                    <span style={{ color: bp.milestoneUnlocked ? '#D6A84B' : '#A6A0C4' }}>
+                    <span style={{ color: bp.milestoneUnlocked ? '#A3FF12' : '#A3AFBF' }}>
                       {bp.milestoneUnlocked ? 'Keystone Complete' : `${bp.completionPercent}%`}
                     </span>
                   </div>
@@ -814,19 +811,19 @@ export const SkillTreeView: React.FC = () => {
         <div className="space-y-6">
           {/* Synchronized Skill Tree Analytics (Daily Activity + 6-Attribute Balance) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-7 rounded-2xl bg-[#100D1D] border border-[#282144] shadow-[0_14px_34px_-14px_rgba(3,10,24,0.85)] p-5 space-y-4">
+            <div className="lg:col-span-7 rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-['Cinzel'] font-bold text-sm uppercase tracking-wider text-[#F8F7FC] flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4 text-[#34D399]" />
+                  <h2 className="font-['Space_Grotesk'] font-bold text-sm uppercase tracking-wider text-[#F5F7FA] flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-[#A3FF12]" />
                     Verified Attribute XP History
                   </h2>
-                  <p className="text-[11px] text-[#A6A0C4] mt-0.5 tabular-nums">
+                  <p className="text-[11px] text-[#A3AFBF] mt-0.5 tabular-nums">
                     1:1 Ledger Output · {totalXpDisplay.toLocaleString()} Total XP across{' '}
                     {totalActivitiesDisplay} verified activities
                   </p>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-[#090812] rounded-lg border border-[#282144]">
+                <div className="flex items-center gap-1 p-1 bg-[#0B1018] rounded-lg border border-[#1C2935]">
                   {(['7d', '30d'] as const).map(win => (
                     <button
                       key={win}
@@ -834,8 +831,8 @@ export const SkillTreeView: React.FC = () => {
                       onClick={() => setChartWindow(win)}
                       className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold uppercase transition-colors cursor-pointer ${
                         chartWindow === win
-                          ? 'bg-[#6D28D9] text-white'
-                          : 'text-[#A6A0C4] hover:text-white'
+                          ? 'bg-[#00E5FF] text-[#050609] font-bold'
+                          : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                       }`}
                     >
                       {win}
@@ -845,7 +842,7 @@ export const SkillTreeView: React.FC = () => {
               </div>
 
               {dailySeries.length === 0 ? (
-                <div className="h-36 flex items-center justify-center text-xs text-[#A6A0C4]">
+                <div className="h-36 flex items-center justify-center text-xs text-[#A3AFBF]">
                   Complete workouts, habits, hydration, or verified study to plot daily progression.
                 </div>
               ) : (
@@ -868,8 +865,8 @@ export const SkillTreeView: React.FC = () => {
                               <div
                                 className={`w-full rounded-t transition-all ${
                                   pt.totalXp > 0
-                                    ? 'bg-gradient-to-t from-[#6D28D9] via-[#8B5CF6] to-[#D6A84B] group-hover:brightness-110'
-                                    : 'bg-[#19152D]'
+                                    ? 'bg-gradient-to-t from-[#00E5FF] to-[#A3FF12] group-hover:brightness-110'
+                                    : 'bg-[#15202B]'
                                 }`}
                                 style={{ height: `${pt.totalXp > 0 ? heightPct : 3}%` }}
                               />
@@ -877,7 +874,7 @@ export const SkillTreeView: React.FC = () => {
                           );
                         })}
                       </div>
-                      <div className="flex items-center justify-between text-[10px] font-mono text-[#A6A0C4] tabular-nums">
+                      <div className="flex items-center justify-between text-[10px] font-mono text-[#A3AFBF] tabular-nums">
                         <span>{dailySeries[0]?.date.slice(5)}</span>
                         <span>
                           Period Total:{' '}
@@ -893,12 +890,12 @@ export const SkillTreeView: React.FC = () => {
             </div>
 
             {/* 6-Attribute SVG Balance Radar */}
-            <div className="lg:col-span-5 rounded-2xl bg-[#100D1D] border border-[#282144] shadow-[0_14px_34px_-14px_rgba(3,10,24,0.85)] p-5 flex flex-col justify-between gap-3">
+            <div className="lg:col-span-5 rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 flex flex-col justify-between gap-3">
               <div>
-                <h2 className="font-['Cinzel'] font-bold text-sm uppercase tracking-wider text-[#F8F7FC]">
-                  Virtue Balance Radar
+                <h2 className="font-['Space_Grotesk'] font-bold text-sm uppercase tracking-wider text-[#F5F7FA]">
+                  Attribute Balance Radar
                 </h2>
-                <p className="text-[11px] text-[#A6A0C4] mt-0.5">
+                <p className="text-[11px] text-[#A3AFBF] mt-0.5">
                   Proportional attribute levels (1–10 scale) synchronized directly from verified state.
                 </p>
               </div>
@@ -944,7 +941,7 @@ export const SkillTreeView: React.FC = () => {
                             })
                             .join(' ')}
                           fill="none"
-                          stroke="rgba(139, 92, 246, 0.35)"
+                          stroke="rgba(0, 229, 255, 0.25)"
                           strokeWidth="1"
                         />
                       ))}
@@ -957,15 +954,15 @@ export const SkillTreeView: React.FC = () => {
                             y1={cy}
                             x2={pt.x}
                             y2={pt.y}
-                            stroke="rgba(166, 160, 196, 0.22)"
+                            stroke="rgba(163, 175, 191, 0.2)"
                             strokeWidth="1"
                           />
                         );
                       })}
                       <polygon
                         points={polygonPoints}
-                        fill="rgba(139, 92, 246, 0.32)"
-                        stroke="#D6A84B"
+                        fill="rgba(0, 229, 255, 0.2)"
+                        stroke="#00E5FF"
                         strokeWidth="1.8"
                       />
                     </svg>
@@ -986,7 +983,7 @@ export const SkillTreeView: React.FC = () => {
                         <span className="font-semibold truncate" style={{ color: attr.accentHex }}>
                           {attr.name}
                         </span>
-                        <span className="font-mono text-[#F8F7FC]">
+                        <span className="font-mono text-[#F5F7FA]">
                           Lv.{prog.level} · {prog.xp} XP ({share}%)
                         </span>
                       </div>
@@ -1020,27 +1017,27 @@ export const SkillTreeView: React.FC = () => {
                   onClick={() => handleSelectAttribute(attr.id)}
                   className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#19142F] border-[#D6A84B]/70 shadow-[0_0_20px_rgba(139,92,246,0.25)]'
-                      : 'bg-[#100D1D] border-[#282144] hover:border-[#8B5CF6]/60'
+                      ? 'bg-[#15202B] border-[#00E5FF]/70'
+                      : 'bg-[#111A24] border-[#1C2935] hover:border-[#00E5FF]/45'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span
-                      className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#090812] border border-[#282144]"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0B1018] border border-[#1C2935]"
                       style={{ color: attr.accentHex }}
                     >
                       <Icon className="w-4 h-4" />
                     </span>
-                    <span className="font-mono text-xs font-bold text-[#F8F7FC] tabular-nums">
+                    <span className="font-mono text-xs font-bold text-[#F5F7FA] tabular-nums">
                       Lv.{prog.level}/10
                     </span>
                   </div>
 
-                  <div className="font-['Cinzel'] font-bold text-xs sm:text-sm text-[#F8F7FC] truncate">
+                  <div className="font-['Space_Grotesk'] font-bold text-xs sm:text-sm text-[#F5F7FA] truncate">
                     {attr.name}
                   </div>
 
-                  <div className="w-full h-1.5 rounded-full bg-[#090812] overflow-hidden mt-2 mb-1.5">
+                  <div className="w-full h-1.5 rounded-full bg-[#0B1018] overflow-hidden mt-2 mb-1.5">
                     <div
                       className="h-full transition-all duration-500"
                       style={{
@@ -1050,8 +1047,8 @@ export const SkillTreeView: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-[#A6A0C4] tabular-nums">
-                    <span>{unlockedInAttr}/9 Seals</span>
+                  <div className="flex items-center justify-between text-[10px] text-[#A3AFBF] tabular-nums">
+                    <span>{unlockedInAttr}/9 Nodes</span>
                     <span>{prog.xp} XP</span>
                   </div>
                 </button>
@@ -1063,12 +1060,12 @@ export const SkillTreeView: React.FC = () => {
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <div className="xl:col-span-8 space-y-5">
               {/* Active Attribute Header */}
-              <div className="rounded-2xl bg-[#100D1D] border border-[#282144] p-5">
+              <div className="rounded-2xl bg-[#111A24] border border-[#1C2935] p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-xs text-[#A6A0C4]">
+                    <div className="flex items-center gap-2 text-xs text-[#A3AFBF]">
                       <span
-                        className="font-['Cinzel'] font-bold uppercase tracking-wider"
+                        className="font-['Space_Grotesk'] font-bold uppercase tracking-wider"
                         style={{ color: activeAttrDef.accentHex }}
                       >
                         {activeAttrDef.name} Mastery
@@ -1078,20 +1075,20 @@ export const SkillTreeView: React.FC = () => {
                         {activeAttrProgress.totalActivities} Verified Activities
                       </span>
                     </div>
-                    <h2 className="text-lg sm:text-xl font-['Cinzel'] font-bold text-[#F8F7FC] mt-0.5">
+                    <h2 className="text-lg sm:text-xl font-['Space_Grotesk'] font-bold text-[#F5F7FA] mt-0.5">
                       {activeAttrDef.subtitle}
                     </h2>
-                    <p className="text-xs text-[#A6A0C4] mt-1 max-w-2xl">
+                    <p className="text-xs text-[#A3AFBF] mt-1 max-w-2xl">
                       {activeAttrDef.description}
                     </p>
                   </div>
 
                   <div className="sm:text-right shrink-0">
-                    <div className="font-mono text-2xl font-black text-[#F8F7FC] tabular-nums">
+                    <div className="font-mono text-2xl font-black text-[#F5F7FA] tabular-nums">
                       Level {activeAttrProgress.level}{' '}
-                      <span className="text-sm font-normal text-[#7B7499]">/ 10</span>
+                      <span className="text-sm font-normal text-[#687586]">/ 10</span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#D6A84B] tabular-nums">
+                    <div className="text-[11px] font-mono text-[#FFB547] tabular-nums">
                       {activeAttrProgress.level >= MAX_SKILL_ATTRIBUTE_LEVEL
                         ? `${activeAttrProgress.xp} XP · Max Level Reached`
                         : `${activeAttrProgress.xpIntoCurrentLevel} / ${activeAttrProgress.xpForNextLevel} XP to Lv.${
@@ -1104,11 +1101,11 @@ export const SkillTreeView: React.FC = () => {
                 <div className="mt-4">
                   <AnimatedProgressBar
                     percentage={activeAttrProgress.progressPercent}
-                    className="w-full h-2.5 rounded-full bg-[#090812] border border-[#282144] overflow-hidden"
-                    barClassName="bg-[#8B5CF6]"
+                    className="w-full h-2.5 rounded-full bg-[#0B1018] border border-[#1C2935] overflow-hidden"
+                    barClassName="bg-[#00E5FF]"
                     barStyle={{ backgroundColor: activeAttrDef.accentHex }}
                   />
-                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-[#A6A0C4] tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-[#A3AFBF] tabular-nums">
                     <span>Verified Sources: {activeAttrDef.verifiedSources.join(' · ')}</span>
                     <span>
                       Daily Healthy Cap: {activeAttrProgress.dailyXpEarned} / {dailyCap} XP
@@ -1118,13 +1115,13 @@ export const SkillTreeView: React.FC = () => {
               </div>
 
               {/* Attribute Milestones Track (Awards Bonus Skill Points) */}
-              <div className="rounded-2xl bg-[#100D1D] border border-[#282144] p-5 space-y-4">
+              <div className="rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-['Cinzel'] font-bold text-sm uppercase tracking-wider text-[#F8F7FC] flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#D6A84B]" />
+                  <h3 className="font-['Space_Grotesk'] font-bold text-sm uppercase tracking-wider text-[#F5F7FA] flex items-center gap-2">
+                    <Award className="w-4 h-4 text-[#FFB547]" />
                     {activeAttrDef.name} Milestones (+1 SP Each)
                   </h3>
-                  <span className="text-[11px] text-[#A6A0C4]">
+                  <span className="text-[11px] text-[#A3AFBF]">
                     Earned strictly through verified attribute mastery
                   </span>
                 </div>
@@ -1142,49 +1139,49 @@ export const SkillTreeView: React.FC = () => {
                         key={ms.id}
                         className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 ${
                           isClaimed
-                            ? 'bg-[#34D399]/10 border-[#34D399]/45'
+                            ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40'
                             : canClaim
-                            ? 'bg-[#19142F] border-[#D6A84B]/70 shadow-[0_0_16px_rgba(214,168,75,0.2)]'
-                            : 'bg-[#090812] border-[#282144]'
+                            ? 'bg-[#15202B] border-[#FFB547]/65'
+                            : 'bg-[#0B1018] border-[#1C2935]'
                         }`}
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                            <span className="text-[#34D399] font-bold">
+                            <span className="text-[#A3FF12] font-bold">
                               Lv.{ms.requiredLevel}
                               {ms.requiredNodesUnlocked
-                                ? ` · ${ms.requiredNodesUnlocked} Seals`
+                                ? ` · ${ms.requiredNodesUnlocked} Nodes`
                                 : ''}
                             </span>
-                            <span className="text-[#D6A84B]">{ms.honorSeal}</span>
+                            <span className="text-[#FFB547]">{ms.honorSeal}</span>
                           </div>
-                          <h4 className="font-['Cinzel'] font-bold text-sm text-[#F8F7FC] mt-1">
+                          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] mt-1">
                             {ms.title}
                           </h4>
-                          <p className="text-xs text-[#A6A0C4] mt-0.5">{ms.description}</p>
+                          <p className="text-xs text-[#A3AFBF] mt-0.5">{ms.description}</p>
                         </div>
 
                         <div>
                           {isClaimed ? (
-                            <div className="text-[11px] font-semibold text-[#34D399] flex items-center gap-1.5">
+                            <div className="text-[11px] font-semibold text-[#A3FF12] flex items-center gap-1.5">
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              Seal Claimed (+1 SP)
+                              Milestone Claimed (+1 SP)
                             </div>
                           ) : canClaim ? (
                             <button
                               type="button"
                               disabled={isMutating}
                               onClick={() => void handleClaimMilestone(ms.id, ms.title)}
-                              className="lq-btn lq-btn-gold w-full py-1.5 px-3 font-['Cinzel'] font-bold text-xs tracking-wider uppercase"
+                              className="w-full py-1.5 px-3 rounded-xl bg-[#FFB547] hover:bg-[#FFC46B] text-[#050609] font-['Space_Grotesk'] font-bold text-xs tracking-wider uppercase cursor-pointer transition-colors"
                             >
-                              Claim Seal (+1 SP)
+                              Claim Milestone (+1 SP)
                             </button>
                           ) : (
-                            <div className="text-[11px] text-[#7B7499] flex items-center gap-1.5">
+                            <div className="text-[11px] text-[#687586] flex items-center gap-1.5">
                               <Lock className="w-3 h-3" />
                               Locked · Reach Lv.{ms.requiredLevel}
                               {ms.requiredNodesUnlocked
-                                ? ` & ${ms.requiredNodesUnlocked} seals`
+                                ? ` & ${ms.requiredNodesUnlocked} nodes`
                                 : ''}
                             </div>
                           )}
@@ -1195,13 +1192,13 @@ export const SkillTreeView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Legacy Attribute Virtues Seals */}
-              <div className="rounded-2xl bg-[#100D1D] border border-[#282144] p-5 space-y-4">
+              {/* Legacy Attribute Nodes */}
+              <div className="rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-['Cinzel'] font-bold text-sm uppercase tracking-wider text-[#F8F7FC]">
-                    {activeAttrDef.name} Virtue Seals
+                  <h3 className="font-['Space_Grotesk'] font-bold text-sm uppercase tracking-wider text-[#F5F7FA]">
+                    {activeAttrDef.name} Mastery Nodes
                   </h3>
-                  <span className="text-xs font-mono text-[#A6A0C4] tabular-nums">
+                  <span className="text-xs font-mono text-[#A3AFBF] tabular-nums">
                     {attrUnlockedCount} / {activeAttrDef.nodes.length} Active
                   </span>
                 </div>
@@ -1223,20 +1220,20 @@ export const SkillTreeView: React.FC = () => {
                         }}
                         className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                           ev.status === 'unlocked'
-                            ? 'bg-[#34D399]/10 border-[#34D399]/45 text-[#F8F7FC]'
+                            ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40 text-[#F5F7FA]'
                             : ev.status === 'available'
-                            ? 'bg-[#19142F] border-[#D6A84B]/65 text-[#F8F7FC]'
-                            : 'bg-[#090812] border-[#282144] text-[#A6A0C4]'
-                        } ${isSelected ? 'ring-2 ring-[#8B5CF6]' : ''}`}
+                            ? 'bg-[#15202B] border-[#00E5FF]/60 text-[#F5F7FA]'
+                            : 'bg-[#0B1018] border-[#1C2935] text-[#A3AFBF]'
+                        } ${isSelected ? 'ring-2 ring-[#00E5FF]' : ''}`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-mono uppercase">
                           <span>Tier {node.tier}</span>
                           <span>{ev.status}</span>
                         </div>
-                        <div className="font-['Cinzel'] font-bold text-xs mt-1 truncate text-[#F8F7FC]">
+                        <div className="font-['Space_Grotesk'] font-bold text-xs mt-1 truncate text-[#F5F7FA]">
                           {node.name}
                         </div>
-                        <div className="text-[11px] text-[#A6A0C4] truncate mt-0.5">
+                        <div className="text-[11px] text-[#A3AFBF] truncate mt-0.5">
                           {node.tagline}
                         </div>
                       </button>
@@ -1246,25 +1243,25 @@ export const SkillTreeView: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: Virtue Seal Inspector + Recent Verified Ledger */}
+            {/* Right Column: Node Inspector + Recent Verified Ledger */}
             <div className="xl:col-span-4 space-y-5">
-              <div className="rounded-2xl bg-[#100D1D] border border-[#282144] p-5 space-y-4">
+              <div className="rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 space-y-4">
                 <div>
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#D6A84B]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#00E5FF]">
                     {selectedLegacyNode.branchName} · Tier {selectedLegacyNode.tier}
                   </div>
-                  <h3 className="font-['Cinzel'] font-bold text-lg text-[#F8F7FC] mt-0.5">
+                  <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] mt-0.5">
                     {selectedLegacyNode.name}
                   </h3>
-                  <p className="text-xs text-[#A6A0C4] mt-1">{selectedLegacyNode.description}</p>
+                  <p className="text-xs text-[#A3AFBF] mt-1">{selectedLegacyNode.description}</p>
                 </div>
 
-                <ul className="space-y-1.5 text-xs text-[#D5CFF0]">
+                <ul className="space-y-1.5 text-xs text-[#A3AFBF]">
                   <li className="flex items-center gap-2">
                     {activeAttrProgress.level >= selectedLegacyNode.requirements.minAttributeLevel ? (
-                      <Check className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[#A3FF12] shrink-0" />
                     ) : (
-                      <Lock className="w-3.5 h-3.5 text-[#7B7499] shrink-0" />
+                      <Lock className="w-3.5 h-3.5 text-[#687586] shrink-0" />
                     )}
                     <span className="tabular-nums">
                       {activeAttrDef.name} Lv.{selectedLegacyNode.requirements.minAttributeLevel}{' '}
@@ -1277,9 +1274,9 @@ export const SkillTreeView: React.FC = () => {
                     return (
                       <li key={pid} className="flex items-center gap-2">
                         {met ? (
-                          <Check className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                          <Check className="w-3.5 h-3.5 text-[#A3FF12] shrink-0" />
                         ) : (
-                          <Lock className="w-3.5 h-3.5 text-[#7B7499] shrink-0" />
+                          <Lock className="w-3.5 h-3.5 text-[#687586] shrink-0" />
                         )}
                         <span>Prerequisite: {prereq?.name || pid}</span>
                       </li>
@@ -1292,8 +1289,8 @@ export const SkillTreeView: React.FC = () => {
                     role="status"
                     className={`p-3 rounded-xl border text-xs ${
                       legacyFeedback.type === 'success'
-                        ? 'bg-[#34D399]/10 border-[#34D399]/45 text-[#34D399]'
-                        : 'bg-[#FB7185]/10 border-[#FB7185]/45 text-[#FB7185]'
+                        ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40 text-[#A3FF12]'
+                        : 'bg-[#FF5263]/10 border-[#FF5263]/40 text-[#FF5263]'
                     }`}
                   >
                     {legacyFeedback.message}
@@ -1301,9 +1298,9 @@ export const SkillTreeView: React.FC = () => {
                 )}
 
                 {selectedLegacyEval.status === 'unlocked' ? (
-                  <div className="p-3 rounded-xl bg-[#090812] border border-[#34D399]/45 text-xs text-[#34D399] flex items-center gap-2 font-semibold">
-                    <Shield className="w-4 h-4 shrink-0 text-[#D6A84B]" />
-                    Seal Active: {selectedLegacyNode.masteryTitle}
+                  <div className="p-3 rounded-xl bg-[#0B1018] border border-[#A3FF12]/40 text-xs text-[#A3FF12] flex items-center gap-2 font-semibold">
+                    <Shield className="w-4 h-4 shrink-0 text-[#A3FF12]" />
+                    Node Active: {selectedLegacyNode.masteryTitle}
                   </div>
                 ) : selectedLegacyEval.status === 'available' ? (
                   <button
@@ -1316,15 +1313,15 @@ export const SkillTreeView: React.FC = () => {
                         selectedLegacyNode.masteryTitle
                       )
                     }
-                    className="lq-btn lq-btn-gold w-full py-2.5 px-4 font-['Cinzel'] font-black text-xs tracking-wider uppercase"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#00E5FF] hover:bg-[#33ECFF] text-[#050609] font-['Space_Grotesk'] font-black text-xs tracking-wider uppercase cursor-pointer transition-colors"
                   >
-                    {isMutating ? 'Verifying Mastery...' : `Attune "${selectedLegacyNode.name}"`}
+                    {isMutating ? 'Verifying Mastery...' : `Activate "${selectedLegacyNode.name}"`}
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#090812] border border-[#282144] text-[#7B7499] font-['Cinzel'] font-bold text-xs tracking-wider uppercase cursor-not-allowed"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#687586] font-['Space_Grotesk'] font-bold text-xs tracking-wider uppercase cursor-not-allowed"
                   >
                     Locked · Meet Requirements Above
                   </button>
@@ -1332,29 +1329,29 @@ export const SkillTreeView: React.FC = () => {
               </div>
 
               {/* Recent Verified Skill XP Ledger */}
-              <div className="rounded-2xl bg-[#100D1D] border border-[#282144] p-5 space-y-3">
-                <h4 className="font-['Cinzel'] font-bold text-xs uppercase tracking-widest text-[#D6A84B]">
+              <div className="rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 space-y-3">
+                <h4 className="font-['Space_Grotesk'] font-bold text-xs uppercase tracking-widest text-[#00E5FF]">
                   Recent Verified Attribute XP
                 </h4>
                 {skillTreeState.recentEvents.length === 0 ? (
-                  <div className="text-xs text-[#A6A0C4] py-4 text-center space-y-2">
+                  <div className="text-xs text-[#A3AFBF] py-4 text-center space-y-2">
                     <p>No skill XP events recorded yet.</p>
-                    <p className="text-[11px] text-[#7B7499]">
+                    <p className="text-[11px] text-[#687586]">
                       Complete a workout, daily habit, meal log, hydration goal, or verified study session to advance your Skill Constellation.
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#241E3B] max-h-72 overflow-y-auto pr-1">
+                  <div className="divide-y divide-[#1C2935] max-h-72 overflow-y-auto pr-1">
                     {skillTreeState.recentEvents.slice(0, 12).map(evt => (
                       <div
                         key={evt.id}
                         className="py-2.5 flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-[#F8F7FC] capitalize truncate">
+                          <div className="font-semibold text-[#F5F7FA] capitalize truncate">
                             {evt.attributeId} · {evt.activityType.replace(/_/g, ' ')}
                           </div>
-                          <div className="text-[10px] text-[#7B7499] truncate">
+                          <div className="text-[10px] text-[#687586] truncate">
                             {new Date(evt.createdAt).toLocaleString([], {
                               month: 'short',
                               day: 'numeric',
@@ -1364,7 +1361,7 @@ export const SkillTreeView: React.FC = () => {
                             {evt.safetyCapped ? ' · Daily Cap Reached' : ''}
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-[#34D399] shrink-0 tabular-nums">
+                        <span className="font-mono font-bold text-[#A3FF12] shrink-0 tabular-nums">
                           +{evt.xpAwarded} XP
                         </span>
                       </div>
@@ -1384,19 +1381,19 @@ export const SkillTreeView: React.FC = () => {
         panelClassName="w-full max-w-md"
       >
         <div
-          className="w-full rounded-2xl bg-[#100D1D] border border-[#8B5CF6]/65 p-6 shadow-[0_24px_60px_rgba(3,3,10,0.92)] space-y-4"
+          className="w-full rounded-2xl bg-[#111A24] border border-[#1C2935] p-6 shadow-2xl space-y-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="verified-study-title"
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] font-['Cinzel'] font-bold uppercase tracking-widest text-[#D6A84B]">
+              <span className="text-[10px] font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
                 Discipline &amp; Focus Training
               </span>
               <h3
                 id="verified-study-title"
-                className="font-['Cinzel'] font-bold text-lg text-[#F8F7FC]"
+                className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA]"
               >
                 Log Verified Study Session
               </h3>
@@ -1405,7 +1402,7 @@ export const SkillTreeView: React.FC = () => {
               type="button"
               onClick={() => setShowStudyModal(false)}
               aria-label="Close modal"
-              className="p-1.5 rounded-lg text-[#A6A0C4] hover:text-white cursor-pointer"
+              className="p-1.5 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1413,7 +1410,7 @@ export const SkillTreeView: React.FC = () => {
 
           <form onSubmit={handleSubmitStudySession} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-medium text-[#BDB7DC] mb-1">
+              <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
                 Subject or Skill Studied
               </label>
               <input
@@ -1427,7 +1424,7 @@ export const SkillTreeView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#BDB7DC] mb-1">
+              <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
                 Focused Duration (Minutes · 10–240)
               </label>
               <input
@@ -1442,7 +1439,7 @@ export const SkillTreeView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#BDB7DC] mb-1">
+              <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
                 Key Takeaway / Verification Reflection (min 12 chars)
               </label>
               <textarea
@@ -1459,8 +1456,8 @@ export const SkillTreeView: React.FC = () => {
               <div
                 className={`p-3 rounded-xl border text-xs ${
                   studyStatusMsg.type === 'success'
-                    ? 'bg-[#34D399]/10 border-[#34D399]/45 text-[#34D399]'
-                    : 'bg-[#FB7185]/10 border-[#FB7185]/45 text-[#FB7185]'
+                    ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40 text-[#A3FF12]'
+                    : 'bg-[#FF5263]/10 border-[#FF5263]/40 text-[#FF5263]'
                 }`}
               >
                 {studyStatusMsg.message}
@@ -1478,7 +1475,7 @@ export const SkillTreeView: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmittingStudy}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#D6A84B] text-white font-['Cinzel'] font-bold text-xs tracking-wider uppercase cursor-pointer hover:brightness-110"
+                className="px-4 py-2 rounded-xl bg-[#00E5FF] hover:bg-[#33ECFF] text-[#050609] font-['Space_Grotesk'] font-bold text-xs tracking-wider uppercase cursor-pointer transition-colors"
               >
                 {isSubmittingStudy ? 'Verifying...' : 'Verify & Award Focus XP'}
               </button>

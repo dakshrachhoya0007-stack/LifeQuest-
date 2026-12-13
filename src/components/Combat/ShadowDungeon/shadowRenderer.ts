@@ -30,76 +30,76 @@ function getBiomePalette(artworkKey: string, tierNumber: number): BiomePalette {
   switch (artworkKey) {
     case 'mountain_titan':
       return {
-        skyTop: '#0F0916',
-        skyBottom: '#261423',
-        farSilhouettes: '#180D1B',
-        pillarColor: '#1E1122',
-        floorTop: '#1B1120',
-        floorBottom: '#0B060E',
-        torchHex: '#F97316',
-        fogHex: 'rgba(249, 115, 22, 0.14)',
-        accentHex: '#FB923C',
+        skyTop: '#050609',
+        skyBottom: '#15202B',
+        farSilhouettes: '#0B1018',
+        pillarColor: '#111A24',
+        floorTop: '#111A24',
+        floorBottom: '#050609',
+        torchHex: '#FFB547',
+        fogHex: 'rgba(255, 181, 71, 0.12)',
+        accentHex: '#FFB547',
       };
     case 'abyssal_hydra':
       return {
-        skyTop: '#050E1E',
-        skyBottom: '#0D223D',
-        farSilhouettes: '#08182E',
-        pillarColor: '#0E2440',
-        floorTop: '#0B1D34',
-        floorBottom: '#040B16',
-        torchHex: '#00D9FF',
-        fogHex: 'rgba(0, 217, 255, 0.12)',
-        accentHex: '#38D9F5',
+        skyTop: '#050609',
+        skyBottom: '#111A24',
+        farSilhouettes: '#0B1018',
+        pillarColor: '#111A24',
+        floorTop: '#15202B',
+        floorBottom: '#050609',
+        torchHex: '#00E5FF',
+        fogHex: 'rgba(0, 229, 255, 0.12)',
+        accentHex: '#00E5FF',
       };
     case 'dune_sovereign':
       return {
-        skyTop: '#140E0C',
-        skyBottom: '#2B1D14',
-        farSilhouettes: '#1E140E',
-        pillarColor: '#251912',
-        floorTop: '#241810',
-        floorBottom: '#0E0906',
-        torchHex: '#FBBF24',
-        fogHex: 'rgba(245, 158, 11, 0.13)',
-        accentHex: '#F59E0B',
+        skyTop: '#050609',
+        skyBottom: '#15202B',
+        farSilhouettes: '#0B1018',
+        pillarColor: '#111A24',
+        floorTop: '#15202B',
+        floorBottom: '#050609',
+        torchHex: '#FFB547',
+        fogHex: 'rgba(255, 181, 71, 0.12)',
+        accentHex: '#FFB547',
       };
     case 'void_sovereign':
       return {
-        skyTop: '#090617',
-        skyBottom: '#1F113B',
-        farSilhouettes: '#140B29',
-        pillarColor: '#1A0F35',
-        floorTop: '#160D2D',
-        floorBottom: '#070412',
-        torchHex: '#E879F9',
-        fogHex: 'rgba(168, 85, 247, 0.18)',
-        accentHex: '#C084FC',
+        skyTop: '#050609',
+        skyBottom: '#15202B',
+        farSilhouettes: '#0B1018',
+        pillarColor: '#111A24',
+        floorTop: '#111A24',
+        floorBottom: '#050609',
+        torchHex: '#FF3CAC',
+        fogHex: 'rgba(255, 60, 172, 0.14)',
+        accentHex: '#FF3CAC',
       };
     case 'void_stalker':
     default:
       return tierNumber >= 6
         ? {
-            skyTop: '#0B0718',
-            skyBottom: '#23133D',
-            farSilhouettes: '#150C2B',
-            pillarColor: '#1A1034',
-            floorTop: '#160D2A',
-            floorBottom: '#070410',
-            torchHex: '#A855F7',
-            fogHex: 'rgba(139, 92, 246, 0.15)',
-            accentHex: '#A855F7',
+            skyTop: '#050609',
+            skyBottom: '#15202B',
+            farSilhouettes: '#0B1018',
+            pillarColor: '#111A24',
+            floorTop: '#111A24',
+            floorBottom: '#050609',
+            torchHex: '#FF3CAC',
+            fogHex: 'rgba(255, 60, 172, 0.13)',
+            accentHex: '#FF3CAC',
           }
         : {
-            skyTop: '#070917',
-            skyBottom: '#151B35',
-            farSilhouettes: '#0D1326',
-            pillarColor: '#131A32',
-            floorTop: '#12192E',
-            floorBottom: '#060913',
-            torchHex: '#8B5CF6',
-            fogHex: 'rgba(139, 92, 246, 0.14)',
-            accentHex: '#A78BFA',
+            skyTop: '#050609',
+            skyBottom: '#111A24',
+            farSilhouettes: '#0B1018',
+            pillarColor: '#111A24',
+            floorTop: '#15202B',
+            floorBottom: '#050609',
+            torchHex: '#00E5FF',
+            fogHex: 'rgba(0, 229, 255, 0.12)',
+            accentHex: '#00E5FF',
           };
   }
 }
@@ -576,7 +576,7 @@ export function drawShadowFighter(
   const pose = getPoseAngles(fighter.animState, fighter.animTime, attackProgress);
 
   const isGhost = Boolean(ghostColor);
-  const bodyFill = ghostColor || (fighter.hitFlashTimer > 0 ? '#FFFFFF' : '#05040A');
+  const bodyFill = ghostColor || (fighter.hitFlashTimer > 0 ? '#FFFFFF' : '#050609');
   const rim = ghostColor || (fighter.hitFlashTimer > 0 ? '#FFFFFF' : fighter.rimHex);
   const eyes = fighter.hitFlashTimer > 0 ? '#FFFFFF' : fighter.eyeHex;
 
@@ -600,7 +600,7 @@ export function drawShadowFighter(
   // Boss Phase 2 / Phase 3 Aura & Mini-Boss Halo
   if (((fighter.isBoss && fighter.phase >= 2) || fighter.isMiniBoss) && !isGhost) {
     const isPhase3 = fighter.isBoss && fighter.phase === 3;
-    const auraColor = isPhase3 ? '#F43F5E' : fighter.eyeHex;
+    const auraColor = isPhase3 ? '#FF5263' : fighter.eyeHex;
     const pulse = (isPhase3 ? 0.42 : 0.28) + Math.sin(fighter.animTime * (isPhase3 ? 11 : 7)) * 0.12;
     const radius = isPhase3 ? 92 : fighter.isBoss ? 78 : 58;
     const aura = ctx.createRadialGradient(0, -56, 8, 0, -56, radius);
@@ -618,7 +618,7 @@ export function drawShadowFighter(
   // Punishable Vulnerability Window Highlight (after Parry or Heavy/Special Recovery)
   if (!fighter.isPlayer && fighter.vulnerabilityTimer > 0 && !isGhost) {
     ctx.save();
-    ctx.strokeStyle = '#FBBF24';
+    ctx.strokeStyle = '#FFB547';
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -805,8 +805,8 @@ export function drawShadowFighter(
   // Shield Visual when blocking or Defensive Guardian
   if (fighter.animState === 'block' && !isGhost) {
     ctx.save();
-    ctx.strokeStyle = fighter.isPlayer ? '#38D9F5' : '#38BDF8';
-    ctx.fillStyle = fighter.isPlayer ? 'rgba(56, 217, 245, 0.16)' : 'rgba(56, 189, 248, 0.18)';
+    ctx.strokeStyle = '#00E5FF';
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
     ctx.lineWidth = 2.4;
     ctx.shadowColor = ctx.strokeStyle;
     ctx.shadowBlur = 14;
@@ -820,7 +820,7 @@ export function drawShadowFighter(
   // Hyper-armor / Poise shimmer during braced heavy/boss swings
   if (fighter.hyperArmor && !isGhost && fighter.animState !== 'death') {
     ctx.save();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 181, 71, 0.55)';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.ellipse(0, -48, 28, 48, 0, 0, Math.PI * 2);
@@ -833,7 +833,7 @@ export function drawShadowFighter(
     const pending = fighter.pendingEnemyAttack;
     const isUnblockable = Boolean(pending?.isUnblockable);
     const isDelayed = Boolean(pending?.isDelayedFeint);
-    const warnColor = isUnblockable ? '#F43F5E' : isDelayed ? '#FB7185' : pending?.breaksGuard ? '#FBBF24' : fighter.eyeHex;
+    const warnColor = isUnblockable ? '#FF5263' : isDelayed ? '#FF3CAC' : pending?.breaksGuard ? '#FFB547' : fighter.eyeHex;
     const reach = (pending?.reachPx || 100) * 0.92;
     ctx.save();
     ctx.strokeStyle = warnColor;
@@ -847,7 +847,7 @@ export function drawShadowFighter(
 
     // Forward danger zone slash preview
     ctx.setLineDash([]);
-    ctx.fillStyle = isUnblockable ? 'rgba(244, 63, 94, 0.16)' : 'rgba(251, 191, 36, 0.12)';
+    ctx.fillStyle = isUnblockable ? 'rgba(255, 82, 99, 0.16)' : 'rgba(255, 181, 71, 0.12)';
     ctx.beginPath();
     ctx.moveTo(8, -50);
     ctx.arc(8, -50, reach, -0.45, 0.45);
@@ -1042,13 +1042,13 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
       const barH = enemy.isBoss ? 6 : 5;
       const bx = enemy.x - barW / 2;
       const by = enemy.y - 118 * enemy.scale;
-      ctx.fillStyle = 'rgba(6, 10, 20, 0.88)';
+      ctx.fillStyle = 'rgba(5, 6, 9, 0.88)';
       ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 5);
       ctx.fillStyle = enemy.rimHex;
       ctx.fillRect(bx, by, Math.max(0, (enemy.hp / Math.max(1, enemy.maxHp)) * barW), barH);
       // Poise meter bar directly under HP
       const poiseRatio = Math.max(0, Math.min(1, enemy.poiseHealth / Math.max(1, enemy.maxPoise)));
-      ctx.fillStyle = enemy.hyperArmor ? '#FBBF24' : '#94A3B8';
+      ctx.fillStyle = enemy.hyperArmor ? '#FFB547' : '#A3AFBF';
       ctx.fillRect(bx, by + barH + 1, poiseRatio * barW, 2.2);
     }
   }
@@ -1214,7 +1214,7 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
 
   // 12. Room Transition Fade Overlay
   if (roomTransitionAlpha > 0.01) {
-    ctx.fillStyle = `rgba(5, 4, 12, ${Math.min(0.94, roomTransitionAlpha)})`;
+    ctx.fillStyle = `rgba(5, 6, 9, ${Math.min(0.94, roomTransitionAlpha)})`;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
   }
 

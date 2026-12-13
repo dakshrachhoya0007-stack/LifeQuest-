@@ -106,9 +106,9 @@ export function createScarredSteelTextures(
  * Heavy woven medieval fabric / tattered cape texture.
  */
 export function createClothWeaveTexture(
-  primaryHex = '#0A1930',
-  shadowHex = '#061225',
-  trimHex = '#F59E0B'
+  primaryHex = '#0B1018',
+  shadowHex = '#050609',
+  trimHex = '#00E5FF'
 ): ProceduralTextureSet {
   const size = 256;
   const [canvas, ctx] = makeCanvas(size, size);
@@ -182,7 +182,7 @@ export function createLeatherTexture(baseHex = '#141420', grainHex = '#090910'):
 /**
  * Arcane embroidered tunic & rune trim texture.
  */
-export function createArcaneClothTexture(baseHex = '#0A1930', accentHex = '#1677FF'): ProceduralTextureSet {
+export function createArcaneClothTexture(baseHex = '#0B1018', accentHex = '#00E5FF'): ProceduralTextureSet {
   const size = 256;
   const [canvas, ctx] = makeCanvas(size, size);
   ctx.fillStyle = baseHex;
@@ -205,8 +205,8 @@ export function createArcaneClothTexture(baseHex = '#0A1930', accentHex = '#1677
   }
   ctx.globalAlpha = 1;
 
-  // Gold embroidered lower hem rune trim
-  ctx.fillStyle = '#F59E0B';
+  // Neon Amber embroidered lower hem trim
+  ctx.fillStyle = '#FFB547';
   ctx.fillRect(0, size - 26, size, 4);
   ctx.fillRect(0, size - 12, size, 2);
 

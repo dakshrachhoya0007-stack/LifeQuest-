@@ -99,7 +99,7 @@ export const NitroAnimatedBanner: React.FC<NitroAnimatedBannerProps> = ({
       {/* Subtle Darkening Scrim for Legibility */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#070B1E] via-[#070B1E]/25 to-transparent"
+        className="absolute inset-0 bg-gradient-to-t from-[#0B1018] via-[#0B1018]/25 to-transparent"
       />
 
       {/* Legendary / Epic Floating Neon Sparks */}
@@ -125,7 +125,7 @@ export const NitroAnimatedBanner: React.FC<NitroAnimatedBannerProps> = ({
 
       {/* Optional Animated GIF/WebP Pill Indicator */}
       {showCustomImg && safeCustomBanner && isAnimatedImageUrl(safeCustomBanner) && (
-        <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md bg-[#050816]/80 border border-[#00D9FF]/50 text-[9px] font-mono font-bold uppercase tracking-wider text-[#38D9F5] backdrop-blur-sm">
+        <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md bg-[#050609]/80 border border-[#00E5FF]/50 text-[9px] font-mono font-bold uppercase tracking-wider text-[#00E5FF] backdrop-blur-sm">
           ANIMATED
         </span>
       )}
@@ -210,7 +210,7 @@ export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> =
         />
 
         <div
-          className={`relative w-full h-full ${dims.innerRadius} overflow-hidden bg-[#050816] border border-white/10`}
+          className={`relative w-full h-full ${dims.innerRadius} overflow-hidden bg-[#050609] border border-white/10`}
         >
           <img
             src={activeSrc}
@@ -225,7 +225,7 @@ export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> =
           />
           {isAnimated && size !== 'xs' && (
             <span
-              className="absolute bottom-1 left-1 px-1 py-0.2 rounded bg-[#050816]/85 border border-[#00D9FF]/50 text-[8px] font-mono font-bold text-[#38D9F5] leading-tight"
+              className="absolute bottom-1 left-1 px-1 py-0.2 rounded bg-[#050609]/85 border border-[#00E5FF]/50 text-[8px] font-mono font-bold text-[#00E5FF] leading-tight"
               title="Animated GIF/WebP Avatar"
             >
               GIF
@@ -238,7 +238,7 @@ export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> =
         <PresenceBadge
           status={presenceStatus}
           size={dims.badge}
-          className="absolute -bottom-0.5 -right-0.5 z-20 ring-2 ring-[#050816]"
+          className="absolute -bottom-0.5 -right-0.5 z-20 ring-2 ring-[#050609]"
         />
       )}
     </div>
@@ -391,38 +391,38 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
       onClose={onClose}
       panelClassName="w-full max-w-4xl"
     >
-      <div className="rounded-3xl border border-[#A855F7]/50 bg-[#070B1E]/98 shadow-[0_24px_70px_-14px_rgba(168,85,247,0.48)] overflow-hidden">
+      <div className="rounded-3xl border border-[#1C2935] bg-[#0B1018]/98 shadow-[0_24px_70px_-14px_rgba(0,229,255,0.18)] overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[#1E3A63] bg-gradient-to-r from-[#160D33]/90 via-[#091532]/90 to-[#070B1E]/95 flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[#1C2935] bg-[#111A24] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#A855F7]/30 to-[#00D9FF]/25 border border-[#A855F7]/60 flex items-center justify-center text-[#E879F9]">
+            <div className="w-10 h-10 rounded-xl bg-[#00E5FF]/15 border border-[#00E5FF]/50 flex items-center justify-center text-[#00E5FF]">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-['Cinzel'] font-black text-lg text-[#F2F7FF] tracking-wide">
-                Nitro Profile &amp; Cyber Frame Studio
+              <h2 className="font-['Space_Grotesk'] font-black text-lg text-[#F5F7FA] tracking-wide">
+                Profile &amp; Frame Studio
               </h2>
-              <p className="text-xs text-[#94A8C7]">
-                Customize animated GIF/WebP avatars, plasma rings, banners, and Cyberpunk themes
+              <p className="text-xs text-[#A3AFBF]">
+                Customize animated GIF/WebP avatars, plasma rings, banners, and themes
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Nitro profile studio"
-            className="p-2 rounded-xl text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-white/5 transition-colors cursor-pointer"
+            aria-label="Close profile studio"
+            className="p-2 rounded-xl text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/5 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[82vh] overflow-y-auto">
-          {/* LEFT: Live Nitro Preview Card */}
+          {/* LEFT: Live Preview Card */}
           <div className="lg:col-span-5 flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#38D9F5] font-bold">
-                Live Nitro Preview
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#00E5FF] font-bold">
+                Live Preview
               </span>
               <span
                 className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border"
@@ -473,20 +473,20 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                         : 'epic'
                     }
                   />
-                  <span className="px-2.5 py-1 rounded-lg bg-[#050816]/90 border border-[#FBBF24]/50 text-[#FFD978] font-mono font-bold text-xs inline-flex items-center gap-1">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#050609]/90 border border-[#FFB547]/50 text-[#FFB547] font-mono font-bold text-xs inline-flex items-center gap-1">
                     <Crown className="w-3.5 h-3.5" />
                     LVL {level}
                   </span>
                 </div>
 
                 <div className="mt-3">
-                  <h3 className="font-['Cinzel'] font-black text-base text-[#F2F7FF] truncate">
+                  <h3 className="font-['Space_Grotesk'] font-black text-base text-[#F5F7FA] truncate">
                     {heroName}
                   </h3>
                   <p className="text-xs font-medium mt-0.5" style={{ color: activeTheme.accentHex }}>
                     {heroTitle}
                   </p>
-                  <p className="text-[11px] text-[#94A8C7] mt-2 leading-relaxed">
+                  <p className="text-[11px] text-[#A3AFBF] mt-2 leading-relaxed">
                     {activeTheme.name} · {NITRO_AVATAR_FRAMES[draft.frameId].name}
                   </p>
                 </div>
@@ -501,26 +501,26 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                 setBannerUrlInput('');
                 setErrorMsg(null);
               }}
-              className="w-full py-2 rounded-xl border border-[#1E3A63] bg-[#061225]/80 hover:border-[#00D9FF]/50 text-xs font-semibold text-[#94A8C7] hover:text-[#F2F7FF] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full py-2 rounded-xl border border-[#1C2935] bg-[#050609]/80 hover:border-[#00E5FF]/50 text-xs font-semibold text-[#A3AFBF] hover:text-[#F5F7FA] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reset to Default Cyber Night
+              Reset to Default
             </button>
           </div>
 
           {/* RIGHT: Customization Controls */}
           <div className="lg:col-span-7 space-y-5">
             {errorMsg && (
-              <div className="p-3 rounded-xl border border-[#F43F5E]/60 bg-[#F43F5E]/10 text-xs text-[#FDA4AF]">
+              <div className="p-3 rounded-xl border border-[#FF5263]/60 bg-[#FF5263]/10 text-xs text-[#FF5263]">
                 {errorMsg}
               </div>
             )}
 
             {/* 1. Profile Theme */}
             <div>
-              <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] mb-2.5 flex items-center gap-1.5">
-                <Palette className="w-4 h-4 text-[#A855F7]" />
-                Nitro Profile Theme
+              <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#F5F7FA] mb-2.5 flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-[#FF3CAC]" />
+                Profile Theme
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {(Object.keys(NITRO_PROFILE_THEMES) as NitroProfileThemeId[]).map(tid => {
@@ -533,8 +533,8 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       onClick={() => setDraft(prev => ({ ...prev, themeId: tid }))}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         selected
-                          ? 'border-[#00D9FF] bg-[#0B1736] shadow-[0_0_18px_rgba(0,217,255,0.28)]'
-                          : 'border-[#1E3A63] bg-[#061225]/70 hover:border-[#A855F7]/50'
+                          ? 'border-[#00E5FF] bg-[#111A24] shadow-[0_0_16px_rgba(0,229,255,0.22)]'
+                          : 'border-[#1C2935] bg-[#050609]/70 hover:border-[#00E5FF]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
@@ -542,10 +542,10 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                           className="w-5 h-5 rounded-full border border-white/25 shrink-0"
                           style={{ background: t.borderGradient }}
                         />
-                        {selected && <Check className="w-3.5 h-3.5 text-[#00D9FF]" />}
+                        {selected && <Check className="w-3.5 h-3.5 text-[#00E5FF]" />}
                       </div>
-                      <p className="text-xs font-bold text-[#F2F7FF] mt-1.5 truncate">{t.name}</p>
-                      <p className="text-[10px] text-[#94A8C7] truncate">{t.rarity}</p>
+                      <p className="text-xs font-bold text-[#F5F7FA] mt-1.5 truncate">{t.name}</p>
+                      <p className="text-[10px] text-[#A3AFBF] truncate">{t.rarity}</p>
                     </button>
                   );
                 })}
@@ -554,8 +554,8 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
 
             {/* 2. Animated Avatar Frame */}
             <div>
-              <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] mb-2.5 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+              <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#F5F7FA] mb-2.5 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#00E5FF]" />
                 Animated Avatar Frame
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -569,8 +569,8 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       onClick={() => setDraft(prev => ({ ...prev, frameId: fid }))}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         selected
-                          ? 'border-[#A855F7] bg-[#140E33] shadow-[0_0_18px_rgba(168,85,247,0.3)]'
-                          : 'border-[#1E3A63] bg-[#061225]/70 hover:border-[#00D9FF]/50'
+                          ? 'border-[#00E5FF] bg-[#15202B] shadow-[0_0_16px_rgba(0,229,255,0.22)]'
+                          : 'border-[#1C2935] bg-[#050609]/70 hover:border-[#00E5FF]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -578,12 +578,12 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                           className="w-5 h-5 rounded-full p-[2px]"
                           style={{ background: f.ringGradient }}
                         >
-                          <span className="block w-full h-full rounded-full bg-[#061225]" />
+                          <span className="block w-full h-full rounded-full bg-[#050609]" />
                         </span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#C084FC]" />}
+                        {selected && <Check className="w-3.5 h-3.5 text-[#00E5FF]" />}
                       </div>
-                      <p className="text-xs font-bold text-[#F2F7FF] mt-1.5 truncate">{f.name}</p>
-                      <p className="text-[10px] text-[#94A8C7] truncate">
+                      <p className="text-xs font-bold text-[#F5F7FA] mt-1.5 truncate">{f.name}</p>
+                      <p className="text-[10px] text-[#A3AFBF] truncate">
                         {f.isRare ? 'Rare Plasma' : 'Standard Pulse'}
                       </p>
                     </button>
@@ -594,8 +594,8 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
 
             {/* 3. Animated Banner Preset */}
             <div>
-              <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] mb-2.5 flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-[#38D9F5]" />
+              <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#F5F7FA] mb-2.5 flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-[#00E5FF]" />
                 Animated Banner Preset
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -616,15 +616,15 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       }}
                       className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
                         selected
-                          ? 'border-[#00D9FF] bg-[#0B1736]'
-                          : 'border-[#1E3A63] bg-[#061225]/70 hover:border-[#A855F7]/50'
+                          ? 'border-[#00E5FF] bg-[#111A24]'
+                          : 'border-[#1C2935] bg-[#050609]/70 hover:border-[#00E5FF]/50'
                       }`}
                     >
                       <div
                         className="h-7 w-full rounded-lg border border-white/10"
                         style={{ background: b.gradient }}
                       />
-                      <p className="text-[11px] font-bold text-[#F2F7FF] mt-1.5 truncate">
+                      <p className="text-[11px] font-bold text-[#F5F7FA] mt-1.5 truncate">
                         {b.name}
                       </p>
                     </button>
@@ -634,13 +634,13 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
             </div>
 
             {/* 4. Custom Animated GIF / WebP Avatar & Banner */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1E3A63]">
-              <div className="p-3 rounded-2xl border border-[#1E3A63] bg-[#061225]/75 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1C2935]">
+              <div className="p-3 rounded-2xl border border-[#1C2935] bg-[#050609]/75 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#F2F7FF]">
+                  <span className="text-xs font-bold text-[#F5F7FA]">
                     Animated Avatar (GIF / WebP)
                   </span>
-                  <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#A855F7]/20 border border-[#A855F7]/50 text-[10px] font-bold text-[#E879F9] hover:bg-[#A855F7]/30 cursor-pointer">
+                  <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FF3CAC]/15 border border-[#FF3CAC]/50 text-[10px] font-bold text-[#FF3CAC] hover:bg-[#FF3CAC]/25 cursor-pointer">
                     <Upload className="w-3 h-3" />
                     Upload
                     <input
@@ -660,7 +660,7 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       ? 'Uploaded GIF/WebP active'
                       : 'https://.../avatar.gif or .webp'
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E3A63] focus:border-[#00D9FF] outline-none text-xs text-[#F2F7FF] placeholder:text-[#647A9E]"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] focus:border-[#00E5FF] outline-none text-xs text-[#F5F7FA] placeholder:text-[#687586]"
                 />
                 {draft.customAvatarUrl && (
                   <button
@@ -669,19 +669,19 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       setAvatarUrlInput('');
                       setDraft(prev => ({ ...prev, customAvatarUrl: null }));
                     }}
-                    className="text-[11px] text-[#94A8C7] hover:text-[#F43F5E] transition-colors cursor-pointer"
+                    className="text-[11px] text-[#A3AFBF] hover:text-[#FF5263] transition-colors cursor-pointer"
                   >
                     Use Hero Portrait Instead
                   </button>
                 )}
               </div>
 
-              <div className="p-3 rounded-2xl border border-[#1E3A63] bg-[#061225]/75 space-y-2">
+              <div className="p-3 rounded-2xl border border-[#1C2935] bg-[#050609]/75 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#F2F7FF]">
+                  <span className="text-xs font-bold text-[#F5F7FA]">
                     Animated Banner (GIF / WebP)
                   </span>
-                  <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#00D9FF]/15 border border-[#00D9FF]/50 text-[10px] font-bold text-[#38D9F5] hover:bg-[#00D9FF]/25 cursor-pointer">
+                  <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF]/50 text-[10px] font-bold text-[#00E5FF] hover:bg-[#00E5FF]/25 cursor-pointer">
                     <Upload className="w-3 h-3" />
                     Upload
                     <input
@@ -701,7 +701,7 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       ? 'Uploaded GIF/WebP banner active'
                       : 'https://.../banner.gif or .webp'
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E3A63] focus:border-[#00D9FF] outline-none text-xs text-[#F2F7FF] placeholder:text-[#647A9E]"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] focus:border-[#00E5FF] outline-none text-xs text-[#F5F7FA] placeholder:text-[#687586]"
                 />
                 {draft.customBannerUrl && (
                   <button
@@ -710,7 +710,7 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       setBannerUrlInput('');
                       setDraft(prev => ({ ...prev, customBannerUrl: null }));
                     }}
-                    className="text-[11px] text-[#94A8C7] hover:text-[#F43F5E] transition-colors cursor-pointer"
+                    className="text-[11px] text-[#A3AFBF] hover:text-[#FF5263] transition-colors cursor-pointer"
                   >
                     Use Preset Animated Banner
                   </button>
@@ -721,11 +721,11 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[#1E3A63] bg-[#061225]/90 flex items-center justify-end gap-3">
+        <div className="px-6 py-4 border-t border-[#1C2935] bg-[#050609]/90 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[#1E3A63] text-xs font-semibold text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-white/5 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[#1C2935] text-xs font-semibold text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/5 transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -733,9 +733,9 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="cyber-btn px-5 py-2 rounded-xl text-xs font-bold text-[#F2F7FF] bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 shadow-[0_0_24px_rgba(168,85,247,0.45)] disabled:opacity-60 cursor-pointer"
+            className="lq-btn lq-btn-primary px-5 py-2 rounded-xl text-xs font-bold disabled:opacity-60 cursor-pointer"
           >
-            {saving ? 'Applying Nitro Style...' : 'Save Nitro Profile'}
+            {saving ? 'Applying Style...' : 'Save Profile'}
           </button>
         </div>
       </div>

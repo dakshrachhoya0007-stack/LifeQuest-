@@ -26,11 +26,11 @@ import {
 } from '../Motion/RpgMotionPrimitives';
 
 const RARITY_COLOR: Record<MuseumRarity, string> = {
-  Common: 'text-[#94A8C7]',
-  Rare: 'text-[#65A9FF]',
-  Epic: 'text-[#38D9F5]',
-  Legendary: 'text-[#FBBF24]',
-  Mythic: 'text-[#F43F5E]',
+  Common: 'text-[#A3AFBF]',
+  Rare: 'text-[#00E5FF]',
+  Epic: 'text-[#FF3CAC]',
+  Legendary: 'text-[#FFB547]',
+  Mythic: 'text-[#FF5263]',
 };
 
 export const RecordsMuseumView: React.FC = () => {
@@ -109,7 +109,7 @@ export const RecordsMuseumView: React.FC = () => {
   return (
     <div className="space-y-6 pb-12 max-w-[1360px] mx-auto">
       {/* AAA Museum Exhibition Header */}
-      <div className="lq-card-gold relative rounded-2xl overflow-hidden">
+      <div className="lq-card border-[#FFB547]/45 relative rounded-2xl overflow-hidden">
         <div className="relative h-56 sm:h-64 overflow-hidden">
           <img
             src={recordsMuseumHallImg}
@@ -117,29 +117,29 @@ export const RecordsMuseumView: React.FC = () => {
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center brightness-85"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#061225] via-[#0A1930]/75 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050609] via-[#0B1018]/75 to-transparent" />
           <div className="absolute bottom-5 left-5 right-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="flex items-start gap-3.5 max-w-2xl">
-              <div className="w-11 h-11 rounded-xl bg-[#061225]/90 border border-[#F59E0B]/50 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-[#050609]/90 border border-[#FFB547]/50 flex items-center justify-center shrink-0">
                 <GoldenWorldTreeEmblem className="w-7 h-7" />
               </div>
               <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#38D9F5] font-semibold uppercase tracking-widest">
-                  <span className="font-['Cinzel']">Permanent Archive</span>
-                  <span className="text-[#647A9E]" aria-hidden="true">·</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#00E5FF] font-semibold uppercase tracking-widest">
+                  <span className="font-['Space_Grotesk']">Permanent Archive</span>
+                  <span className="text-[#687586]" aria-hidden="true">·</span>
                   <span className="tabular-nums font-mono">
                     <AnimatedCounter value={authoritativeArchiveCount} /> Enshrined Records
                   </span>
-                  <span className="text-[#647A9E]" aria-hidden="true">·</span>
+                  <span className="text-[#687586]" aria-hidden="true">·</span>
                   <span className="tabular-nums font-mono">
                     <AnimatedCounter value={authoritativePbCount} /> Active Personal Bests
                   </span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black font-['Cinzel'] text-[#F2F7FF] mt-0.5">
+                <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] mt-0.5">
                   Personal Records Museum
                 </h1>
-                <p className="text-xs sm:text-sm text-[#94A8C7] mt-1">
-                  Every verified workout milestone, skill breakthrough, boss victory, rivalry triumph, and Personal Best—preserved permanently in chronological order without erasing history.
+                <p className="text-xs sm:text-sm text-[#A3AFBF] mt-1">
+                  Every verified workout milestone, skill breakthrough, boss victory, and Personal Best—preserved chronologically.
                 </p>
               </div>
             </div>
@@ -153,12 +153,12 @@ export const RecordsMuseumView: React.FC = () => {
               >
                 {museumData?.allowPublic === false || user?.privacySettings?.personalRecords === 'nobody' ? (
                   <>
-                    <EyeOff className="w-3.5 h-3.5 text-[#38D9F5]" />
+                    <EyeOff className="w-3.5 h-3.5 text-[#00E5FF]" />
                     Museum Hidden
                   </>
                 ) : (
                   <>
-                    <Eye className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Eye className="w-3.5 h-3.5 text-[#A3FF12]" />
                     Showcase Public
                   </>
                 )}
@@ -167,9 +167,9 @@ export const RecordsMuseumView: React.FC = () => {
                 type="button"
                 disabled={syncing || museumLoading}
                 onClick={() => void handleReconcileMuseum()}
-                className="lq-btn lq-btn-gold px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lq-btn lq-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-[#050609] ${syncing ? 'animate-spin' : ''}`} />
                 Sync History
               </button>
             </div>
@@ -178,12 +178,12 @@ export const RecordsMuseumView: React.FC = () => {
       </div>
 
       {syncNotice && (
-        <div className="rounded-xl bg-[#10B981]/10 border border-[#10B981]/45 px-4 py-2.5 text-xs text-[#10B981] flex items-center justify-between gap-2">
+        <div className="rounded-xl bg-[#A3FF12]/10 border border-[#A3FF12]/45 px-4 py-2.5 text-xs text-[#A3FF12] flex items-center justify-between gap-2">
           <span>{syncNotice}</span>
           <button
             type="button"
             onClick={() => setSyncNotice(null)}
-            className="text-[#10B981]/80 hover:text-[#F2F7FF] cursor-pointer"
+            className="text-[#A3FF12]/80 hover:text-[#F5F7FA] cursor-pointer"
             aria-label="Dismiss message"
           >
             <X className="w-3.5 h-3.5" />
@@ -194,8 +194,8 @@ export const RecordsMuseumView: React.FC = () => {
       {/* Personal Best Trophy Showcase */}
       <RpgScrollReveal className="lq-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-            <Crown className="w-4 h-4 text-[#F59E0B]" />
+          <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+            <Crown className="w-4 h-4 text-[#FFB547]" />
             Active Personal Best Trophy Case
           </h2>
           <div className="flex items-center gap-3">
@@ -203,19 +203,19 @@ export const RecordsMuseumView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('fitness-intelligence')}
-                className="text-xs font-semibold text-[#38D9F5] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#00E5FF] hover:underline cursor-pointer"
               >
                 {fitnessIntelState.personalRecords.length} Fitness PRs Tracked →
               </button>
             )}
-            <span className="text-[11px] text-[#94A8C7]">
+            <span className="text-[11px] text-[#A3AFBF]">
               Previous PBs remain preserved in the archive below
             </span>
           </div>
         </div>
 
         {personalBests.length === 0 ? (
-          <p className="text-xs text-[#94A8C7] py-4">
+          <p className="text-xs text-[#A3AFBF] py-4">
             Complete verified workouts, streak milestones, or raid strikes to enshrine your first Personal Best trophy.
           </p>
         ) : (
@@ -225,17 +225,17 @@ export const RecordsMuseumView: React.FC = () => {
                 key={pb.id}
                 type="button"
                 onClick={() => setSelectedRecord(pb)}
-                className="lq-surface-gold lq-card-interactive text-left rounded-xl p-4 space-y-1.5 cursor-pointer"
+                className="lq-surface border-[#FFB547]/45 lq-card-interactive text-left rounded-xl p-4 space-y-1.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
-                  <span className="text-[#F59E0B]">Personal Best</span>
+                  <span className="text-[#FFB547]">Personal Best</span>
                   <span className={RARITY_COLOR[pb.rarity]}>{pb.rarity}</span>
                 </div>
-                <p className="text-sm font-bold text-[#F2F7FF] truncate">{pb.title}</p>
-                <p className="text-xl font-black font-mono text-[#FBBF24] tabular-nums">
+                <p className="text-sm font-bold text-[#F5F7FA] truncate">{pb.title}</p>
+                <p className="text-xl font-black font-mono text-[#FFB547] tabular-nums">
                   {pb.displayValue}
                 </p>
-                <p className="text-[10px] text-[#94A8C7] tabular-nums">
+                <p className="text-[10px] text-[#A3AFBF] tabular-nums">
                   {new Date(pb.achievedAt).toLocaleDateString()}
                 </p>
               </button>
@@ -249,7 +249,7 @@ export const RecordsMuseumView: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 flex-1 max-w-md">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#94A8C7] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#A3AFBF] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
@@ -267,7 +267,7 @@ export const RecordsMuseumView: React.FC = () => {
           </form>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-[#061225] rounded-xl border border-[#1E3A63]">
+            <div className="flex items-center gap-1 p-1 bg-[#050609] rounded-xl border border-[#1C2935]">
               <button
                 type="button"
                 onClick={() => {
@@ -275,7 +275,7 @@ export const RecordsMuseumView: React.FC = () => {
                   setPage(1);
                 }}
                 className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                  !pbOnly ? 'lq-btn-primary' : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                  !pbOnly ? 'lq-btn-primary' : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                 }`}
               >
                 Full History Archive
@@ -287,13 +287,13 @@ export const RecordsMuseumView: React.FC = () => {
                   setPage(1);
                 }}
                 className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                  pbOnly ? 'lq-btn-gold font-bold' : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                  pbOnly ? 'bg-[#FFB547] text-[#050609] font-bold' : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                 }`}
               >
                 Active PBs Only ({authoritativePbCount})
               </button>
             </div>
-            <label className="text-xs text-[#94A8C7]">Sort:</label>
+            <label className="text-xs text-[#A3AFBF]">Sort:</label>
             <select
               value={sort}
               onChange={e => {
@@ -319,7 +319,7 @@ export const RecordsMuseumView: React.FC = () => {
               setPage(1);
             }}
             className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              category === 'all' ? 'lq-btn-gold font-bold' : 'lq-btn-secondary text-[#94A8C7]'
+              category === 'all' ? 'lq-btn-primary font-bold' : 'lq-btn-secondary text-[#A3AFBF]'
             }`}
           >
             All ({counts.all || 0})
@@ -333,7 +333,7 @@ export const RecordsMuseumView: React.FC = () => {
                 setPage(1);
               }}
               className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                category === catKey ? 'lq-btn-gold font-bold' : 'lq-btn-secondary text-[#94A8C7]'
+                category === catKey ? 'lq-btn-primary font-bold' : 'lq-btn-secondary text-[#A3AFBF]'
               }`}
             >
               {MUSEUM_CATEGORY_META[catKey].label} ({counts[catKey] || 0})
@@ -343,9 +343,9 @@ export const RecordsMuseumView: React.FC = () => {
 
         {/* Exhibition Grid */}
         {museumLoading ? (
-          <div className="py-10 text-center text-xs text-[#94A8C7]">Loading museum exhibits...</div>
+          <div className="py-10 text-center text-xs text-[#A3AFBF]">Loading museum exhibits...</div>
         ) : records.length === 0 ? (
-          <div className="py-10 text-center text-xs text-[#94A8C7]">
+          <div className="py-10 text-center text-xs text-[#A3AFBF]">
             No archived records match this filter yet.
           </div>
         ) : (
@@ -356,33 +356,33 @@ export const RecordsMuseumView: React.FC = () => {
                   type="button"
                   onClick={() => setSelectedRecord(rec)}
                   className={`${
-                    rec.isPersonalBest ? 'lq-card-gold' : 'lq-surface'
+                    rec.isPersonalBest ? 'lq-card border-[#FFB547]/45' : 'lq-surface'
                   } lq-card-interactive text-left w-full h-full rounded-xl p-4 space-y-2 cursor-pointer`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-[#38D9F5]">
+                    <span className="font-semibold text-[#00E5FF]">
                       {MUSEUM_CATEGORY_META[rec.category]?.label || rec.category}
                     </span>
                     <span className={`font-bold ${RARITY_COLOR[rec.rarity]}`}>
                       {rec.rarity}
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-[#F2F7FF]">{rec.title}</p>
+                  <p className="text-sm font-bold text-[#F5F7FA]">{rec.title}</p>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-lg font-black font-mono text-[#F2F7FF] tabular-nums">
+                    <span className="text-lg font-black font-mono text-[#F5F7FA] tabular-nums">
                       {rec.displayValue}
                     </span>
                     <span
                       className={`text-[10px] font-semibold uppercase tracking-wider ${
-                        rec.isPersonalBest ? 'text-[#FBBF24]' : 'text-[#647A9E]'
+                        rec.isPersonalBest ? 'text-[#FFB547]' : 'text-[#687586]'
                       }`}
                     >
                       {rec.isPersonalBest ? 'Active Personal Best' : 'Historical Record'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#94A8C7] line-clamp-2">{rec.description}</p>
-                  <div className="pt-1 border-t border-[#1E3A63] flex items-center justify-between text-[10px] text-[#647A9E]">
-                    <span className="flex items-center gap-1 text-[#10B981]">
+                  <p className="text-[11px] text-[#A3AFBF] line-clamp-2">{rec.description}</p>
+                  <div className="pt-1 border-t border-[#1C2935] flex items-center justify-between text-[10px] text-[#687586]">
+                    <span className="flex items-center gap-1 text-[#A3FF12]">
                       <ShieldCheck className="w-3 h-3" /> Verified
                     </span>
                     <span className="tabular-nums">
@@ -397,7 +397,7 @@ export const RecordsMuseumView: React.FC = () => {
 
         {/* Pagination */}
         {totalRecords > 0 && (
-          <div className="flex items-center justify-between pt-2 border-t border-[#1E3A63] text-xs text-[#94A8C7]">
+          <div className="flex items-center justify-between pt-2 border-t border-[#1C2935] text-xs text-[#A3AFBF]">
             <span className="tabular-nums">Showing page {page} of {totalPages} ({totalRecords} total)</span>
             <div className="flex items-center gap-2">
               <button
@@ -425,8 +425,8 @@ export const RecordsMuseumView: React.FC = () => {
 
       {/* Locked Milestone Previews */}
       <RpgScrollReveal className="lq-card rounded-2xl p-5 space-y-4">
-        <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-          <Lock className="w-4 h-4 text-[#38D9F5]" />
+        <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+          <Lock className="w-4 h-4 text-[#00E5FF]" />
           Locked Milestone Exhibits Preview
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -439,18 +439,18 @@ export const RecordsMuseumView: React.FC = () => {
                 key={m.id}
                 className={`rounded-xl p-3.5 border space-y-1.5 ${
                   isUnlocked
-                    ? 'bg-[#10B981]/10 border-[#10B981]/40'
+                    ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40'
                     : 'lq-surface opacity-85'
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase">
                   <span className={RARITY_COLOR[m.rarity]}>{m.rarity}</span>
-                  <span className={isUnlocked ? 'text-[#10B981]' : 'text-[#647A9E]'}>
+                  <span className={isUnlocked ? 'text-[#A3FF12]' : 'text-[#687586]'}>
                     {isUnlocked ? 'Enshrined' : 'Locked'}
                   </span>
                 </div>
-                <p className="text-xs font-bold text-[#F2F7FF]">{m.title}</p>
-                <p className="text-[11px] text-[#94A8C7]">{m.requirementText}</p>
+                <p className="text-xs font-bold text-[#F5F7FA]">{m.title}</p>
+                <p className="text-[11px] text-[#A3AFBF]">{m.requirementText}</p>
               </div>
             );
           })}
@@ -468,21 +468,21 @@ export const RecordsMuseumView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label={selectedRecord.title}
-            className="lq-card-gold rounded-2xl p-6 space-y-4"
+            className="lq-card border-[#FFB547]/45 rounded-2xl p-6 space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#38D9F5]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#00E5FF]">
                   {MUSEUM_CATEGORY_META[selectedRecord.category]?.label} · {selectedRecord.rarity}
                 </p>
-                <h3 className="text-lg font-['Cinzel'] font-bold text-[#F2F7FF] mt-0.5">
+                <h3 className="text-lg font-['Space_Grotesk'] font-bold text-[#F5F7FA] mt-0.5">
                   {selectedRecord.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedRecord(null)}
-                className="lq-btn lq-btn-secondary p-1.5 rounded-lg text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+                className="lq-btn lq-btn-secondary p-1.5 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
                 aria-label="Close record details"
               >
                 <X className="w-4 h-4" />
@@ -491,24 +491,24 @@ export const RecordsMuseumView: React.FC = () => {
 
             <div className="lq-surface rounded-xl p-4 space-y-2">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs text-[#94A8C7]">Recorded Value</span>
-                <span className="text-2xl font-black font-mono text-[#FBBF24] tabular-nums">
+                <span className="text-xs text-[#A3AFBF]">Recorded Value</span>
+                <span className="text-2xl font-black font-mono text-[#FFB547] tabular-nums">
                   {selectedRecord.displayValue}
                 </span>
               </div>
-              <p className="text-xs text-[#94A8C7]">{selectedRecord.description}</p>
+              <p className="text-xs text-[#A3AFBF]">{selectedRecord.description}</p>
             </div>
 
-            <div className="space-y-1.5 text-xs text-[#94A8C7]">
+            <div className="space-y-1.5 text-xs text-[#A3AFBF]">
               <div className="flex justify-between">
                 <span>Archive Status</span>
-                <span className="font-semibold text-[#F2F7FF]">
+                <span className="font-semibold text-[#F5F7FA]">
                   {selectedRecord.isPersonalBest ? 'Current Personal Best' : 'Preserved Historical Record'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Verification</span>
-                <span className="text-[#10B981] font-semibold">Server-Verified Activity</span>
+                <span className="text-[#A3FF12] font-semibold">Server-Verified Activity</span>
               </div>
               <div className="flex justify-between">
                 <span>Source Reference</span>

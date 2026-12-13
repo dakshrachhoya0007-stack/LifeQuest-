@@ -20,36 +20,36 @@ export const CloudSyncIndicator: React.FC<CloudSyncIndicatorProps> = ({
     switch (status) {
       case 'saved':
         return {
-          icon: <Cloud className="w-3.5 h-3.5 text-[#10B981]" />,
+          icon: <Cloud className="w-3.5 h-3.5 text-[#A3FF12]" />,
           label: 'Saved',
-          textColor: 'text-[#10B981]',
-          bgColor: 'bg-[#0A1930] border-[#10B981]/40',
+          textColor: 'text-[#A3FF12]',
+          bgColor: 'bg-[#0B1018] border-[#A3FF12]/40',
           title: `Progress saved (${lastSavedAt ? lastSavedAt.toLocaleTimeString() : 'Up to date'})`,
         };
       case 'saving':
         return {
-          icon: <RefreshCw className="w-3.5 h-3.5 text-[#00D9FF] animate-spin" />,
+          icon: <RefreshCw className="w-3.5 h-3.5 text-[#00E5FF] animate-spin" />,
           label: 'Saving...',
-          textColor: 'text-[#00D9FF]',
-          bgColor: 'bg-[#0A1930] border-[#00D9FF]/45',
+          textColor: 'text-[#00E5FF]',
+          bgColor: 'bg-[#0B1018] border-[#00E5FF]/45',
           title: 'Saving hero progression...',
         };
       case 'error':
         return {
-          icon: <AlertCircle className="w-3.5 h-3.5 text-[#F43F5E]" />,
+          icon: <AlertCircle className="w-3.5 h-3.5 text-[#FF5263]" />,
           label: 'Sync Issue',
-          textColor: 'text-[#F43F5E]',
-          bgColor: 'bg-[#0A1930] border-[#F43F5E]/45',
+          textColor: 'text-[#FF5263]',
+          bgColor: 'bg-[#0B1018] border-[#FF5263]/45',
           title: 'Unable to sync right now. Click to retry.',
         };
       case 'unconfigured':
       case 'offline':
       default:
         return {
-          icon: <CloudOff className="w-3.5 h-3.5 text-[#94A8C7]" />,
+          icon: <CloudOff className="w-3.5 h-3.5 text-[#A3AFBF]" />,
           label: 'Offline',
-          textColor: 'text-[#94A8C7]',
-          bgColor: 'bg-[#0A1930] border-[#1E3A63]',
+          textColor: 'text-[#A3AFBF]',
+          bgColor: 'bg-[#0B1018] border-[#1C2935]',
           title: 'Saving progress locally on this device.',
         };
     }

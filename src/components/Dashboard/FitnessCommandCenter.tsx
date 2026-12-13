@@ -238,7 +238,7 @@ export const FitnessCommandCenter: React.FC = () => {
     if (!res.success && res.error) {
       setNotice({ type: 'error', text: res.error });
     } else if (res.success) {
-      setNotice({ type: 'success', text: 'Fitness discipline habit logged for this period.' });
+      setNotice({ type: 'success', text: 'Fitness habit logged for this period.' });
     }
     setTimeout(() => setNotice(null), 3200);
   };
@@ -250,36 +250,32 @@ export const FitnessCommandCenter: React.FC = () => {
 
   return (
     <section
-      aria-label="Fitness Command Center"
-      className="cyber-card-hover bg-[#070B1E]/92 backdrop-blur-md border border-[#A855F7]/30 rounded-2xl overflow-hidden shadow-[0_20px_48px_-14px_rgba(2,8,20,0.92)]"
+      aria-label="Fitness Overview and Today's Objectives"
+      className="bg-[#111A24] border border-[#1C2935] rounded-2xl overflow-hidden"
     >
       {/* Header Bar */}
-      <div className="px-5 sm:px-7 py-5 border-b border-[#A855F7]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#130D32]/75 via-[#0A132F]/75 to-[#070B1E]/85">
-        <div>
-          <span className="text-[11px] font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5] block">
-            Physical Conditioning &amp; Real-Life Progression
-          </span>
-          <h2 className="font-['Cinzel'] font-black text-lg sm:text-xl text-[#F2F7FF] mt-0.5">
-            Fitness Command Center
-          </h2>
-        </div>
+      <div className="px-5 sm:px-7 py-4 border-b border-[#1C2935] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B1018]">
+        <h2 className="font-['Space_Grotesk'] font-bold text-base sm:text-lg text-[#F5F7FA] flex items-center gap-2">
+          <Activity className="w-4 h-4 text-[#A3FF12]" />
+          Today&apos;s Training &amp; Quests
+        </h2>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('fitness-intelligence')}
-            className="cyber-btn px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#0A132C] border border-[#A855F7]/50 text-[#F2F7FF] hover:border-[#00D9FF]/60 cursor-pointer"
+            className="lq-btn lq-btn-secondary px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Activity className="w-3.5 h-3.5 text-[#38D9F5]" />
-            Fitness Analytics &amp; Planner
+            <Activity className="w-3.5 h-3.5 text-[#00E5FF]" />
+            Workouts
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('vision-training')}
-            className="cyber-btn px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF] border border-[#00D9FF]/50 text-[#F2F7FF] shadow-[0_0_20px_rgba(0,217,255,0.3)] cursor-pointer"
+            className="lq-btn lq-btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Camera className="w-3.5 h-3.5 text-[#F2F7FF]" />
-            Verify Workout with Vision
+            <Camera className="w-3.5 h-3.5" />
+            Camera Verify
           </button>
         </div>
       </div>
@@ -290,11 +286,11 @@ export const FitnessCommandCenter: React.FC = () => {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: LQ_EASE }}
+            transition={{ duration: 0.16, ease: LQ_EASE }}
             className={`mx-5 sm:mx-7 mt-4 p-3 rounded-xl border text-xs ${
               notice.type === 'error'
-                ? 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F2F7FF]'
-                : 'bg-[#10B981]/12 border-[#10B981]/45 text-[#F2F7FF]'
+                ? 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#F5F7FA]'
+                : 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#F5F7FA]'
             }`}
           >
             {notice.text}
@@ -302,17 +298,17 @@ export const FitnessCommandCenter: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Main 3-Zone Integrated Fitness Band */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#1E3A63]">
-        {/* ZONE 1 (4 cols): Daily Activity Ring & Today's Measurements */}
+      {/* Main 3-Zone Integrated Band */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#1C2935]">
+        {/* ZONE 1 (4 cols): Daily Activity Ring */}
         <div className="lg:col-span-4 p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-['Cinzel'] font-bold text-xs tracking-wider uppercase text-[#F2F7FF] flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#10B981]" />
-              Today’s Activity
+            <h3 className="font-['Space_Grotesk'] font-semibold text-xs tracking-wider uppercase text-[#F5F7FA] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#A3FF12]" />
+              Daily Activity
             </h3>
-            <span className="text-[11px] font-mono text-[#94A8C7] tabular-nums">
-              Target {dailyGoalMinutes} min
+            <span className="text-[11px] font-mono text-[#A3AFBF] tabular-nums">
+              Goal {dailyGoalMinutes}m
             </span>
           </div>
 
@@ -321,9 +317,8 @@ export const FitnessCommandCenter: React.FC = () => {
               <svg className="w-full h-full -rotate-90" viewBox="0 0 132 132">
                 <defs>
                   <linearGradient id="fitnessRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#A855F7" />
-                    <stop offset="50%" stopColor="#1677FF" />
-                    <stop offset="100%" stopColor="#00D9FF" />
+                    <stop offset="0%" stopColor="#00E5FF" />
+                    <stop offset="100%" stopColor="#A3FF12" />
                   </linearGradient>
                 </defs>
                 <circle
@@ -331,7 +326,7 @@ export const FitnessCommandCenter: React.FC = () => {
                   cy="66"
                   r={ringRadius}
                   fill="none"
-                  stroke="#050816"
+                  stroke="#050609"
                   strokeWidth="9"
                 />
                 <circle
@@ -344,18 +339,18 @@ export const FitnessCommandCenter: React.FC = () => {
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
-                  className="transition-all duration-700 drop-shadow-[0_0_8px_rgba(0,217,255,0.45)]"
+                  className="transition-all duration-700"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                 <AnimatedCounter
                   value={todayMinutes}
-                  className="font-mono font-black text-2xl text-[#F2F7FF] leading-none"
+                  className="font-mono font-bold text-2xl text-[#F5F7FA] leading-none"
                 />
-                <span className="text-[10px] text-[#10B981] uppercase tracking-wider mt-1">
+                <span className="text-[10px] text-[#A3FF12] uppercase tracking-wider mt-1">
                   of {dailyGoalMinutes} min
                 </span>
-                <span className="text-[10px] font-mono text-[#94A8C7] tabular-nums mt-0.5">
+                <span className="text-[10px] font-mono text-[#A3AFBF] tabular-nums mt-0.5">
                   {dailyGoalPercent}%
                 </span>
               </div>
@@ -363,11 +358,11 @@ export const FitnessCommandCenter: React.FC = () => {
 
             <div className="min-w-0 flex-1 space-y-2.5 text-xs">
               <div>
-                <span className="text-[11px] text-[#647A9E] block">Workouts Today</span>
-                <span className="font-mono font-bold text-sm text-[#F2F7FF] tabular-nums">
-                  {todaySessions.length} {todaySessions.length === 1 ? 'session' : 'sessions'}
+                <span className="text-[11px] text-[#687586] block">Sessions</span>
+                <span className="font-mono font-semibold text-sm text-[#F5F7FA] tabular-nums">
+                  {todaySessions.length}
                   {todayVerifiedCount > 0 && (
-                    <span className="text-[11px] text-[#10B981] font-normal ml-1.5">
+                    <span className="text-[11px] text-[#A3FF12] font-normal ml-1.5">
                       ({todayVerifiedCount} Vision)
                     </span>
                   )}
@@ -375,9 +370,9 @@ export const FitnessCommandCenter: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[11px] text-[#647A9E] block">Reps &amp; Distance</span>
-                <span className="font-mono font-semibold text-[#F2F7FF] tabular-nums">
-                  {todayReps > 0 ? `${todayReps} reps` : '0 reps'}
+                <span className="text-[11px] text-[#687586] block">Reps &amp; Distance</span>
+                <span className="font-mono font-semibold text-[#F5F7FA] tabular-nums">
+                  {todayReps} reps
                   {todayDistanceKm > 0 && (
                     <>
                       {' · '}
@@ -390,43 +385,39 @@ export const FitnessCommandCenter: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[11px] text-[#647A9E] block">Exercise Burn (Est.)</span>
-                <span className="font-mono font-semibold text-[#38D9F5] tabular-nums">
-                  {todayCaloriesBurned > 0
-                    ? `${todayCaloriesBurned.toLocaleString()} kcal`
-                    : '0 kcal'}
+                <span className="text-[11px] text-[#687586] block">Burn (Est.)</span>
+                <span className="font-mono font-semibold text-[#00E5FF] tabular-nums">
+                  {todayCaloriesBurned.toLocaleString()} kcal
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#1E3A63] space-y-2.5 text-xs">
+          <div className="pt-4 border-t border-[#1C2935] space-y-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#94A8C7] flex items-center gap-1.5">
-                <Footprints className="w-3.5 h-3.5 text-[#10B981]" />
+              <span className="text-[#A3AFBF] flex items-center gap-1.5">
+                <Footprints className="w-3.5 h-3.5 text-[#A3FF12]" />
                 Steps
               </span>
-              <span className="font-mono text-[#F2F7FF] tabular-nums text-right">
-                {todayEstimatedSteps !== null
-                  ? `~${todayEstimatedSteps.toLocaleString()} (from distance)`
-                  : 'Log walk or run distance'}
+              <span className="font-mono text-[#F5F7FA] tabular-nums text-right">
+                {todayEstimatedSteps !== null ? `~${todayEstimatedSteps.toLocaleString()}` : '0'}
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#94A8C7] flex items-center gap-1.5">
-                <Droplets className="w-3.5 h-3.5 text-[#00D9FF]" />
-                Hydration Today
+              <span className="text-[#A3AFBF] flex items-center gap-1.5">
+                <Droplets className="w-3.5 h-3.5 text-[#00E5FF]" />
+                Water
               </span>
               <div className="flex items-center gap-2">
-                <span className="font-mono font-semibold text-[#38D9F5] tabular-nums">
-                  {waterGlasses} / 8 glasses
+                <span className="font-mono font-semibold text-[#00E5FF] tabular-nums">
+                  {waterGlasses} / 8
                 </span>
                 <button
                   type="button"
                   onClick={addWaterGlass}
-                  className="lq-btn-secondary px-2 py-0.5 rounded text-[11px] font-semibold text-[#38D9F5] cursor-pointer"
-                  title="Record 1 glass of water"
+                  className="lq-btn-secondary px-2 py-0.5 rounded text-[11px] font-semibold text-[#00E5FF] cursor-pointer"
+                  title="Add 1 glass"
                 >
                   +1
                 </button>
@@ -439,21 +430,16 @@ export const FitnessCommandCenter: React.FC = () => {
         <div className="lg:col-span-5 p-5 sm:p-6 space-y-5 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="font-['Cinzel'] font-bold text-xs tracking-wider uppercase text-[#F2F7FF] flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-[#00D9FF]" />
-                  Weekly Activity Overview
-                </h3>
-                <p className="text-[11px] text-[#94A8C7] mt-0.5">
-                  Rolling 7-day active minutes from logged workouts
-                </p>
-              </div>
-              <span className="font-mono text-xs font-bold text-[#10B981] tabular-nums">
+              <h3 className="font-['Space_Grotesk'] font-semibold text-xs tracking-wider uppercase text-[#F5F7FA] flex items-center gap-2">
+                <Flame className="w-4 h-4 text-[#FFB547]" />
+                7-Day Activity
+              </h3>
+              <span className="font-mono text-xs font-semibold text-[#A3FF12] tabular-nums">
                 {weeklyTotalMinutes}m · {weeklyActiveDays}/7d
               </span>
             </div>
 
-            <div className="pt-2">
+            <div className="pt-1">
               <div className="h-32 flex items-end justify-between gap-2 sm:gap-3">
                 {weeklyDays.map((day, idx) => {
                   const barHeightPct =
@@ -474,27 +460,27 @@ export const FitnessCommandCenter: React.FC = () => {
                       <span
                         className={`text-[10px] font-mono tabular-nums transition-opacity ${
                           isSelected || day.minutes > 0
-                            ? 'text-[#38D9F5] opacity-100'
-                            : 'text-[#647A9E] opacity-70 group-hover:opacity-100'
+                            ? 'text-[#F5F7FA] opacity-100'
+                            : 'text-[#687586] opacity-70 group-hover:opacity-100'
                         }`}
                       >
                         {day.minutes > 0 ? `${day.minutes}m` : '0'}
                       </span>
-                      <div className="w-full max-w-[34px] flex-1 bg-[#050816] rounded-t-md flex items-end overflow-hidden border border-[#1E3A63] group-hover:border-[#A855F7]/60 transition-colors">
+                      <div className="w-full max-w-[34px] flex-1 bg-[#050609] rounded-t-md flex items-end overflow-hidden border border-[#1C2935] group-hover:border-[#00E5FF]/60 transition-colors">
                         <div
                           className={`w-full rounded-t-md transition-all duration-500 ${
                             hasActivity
                               ? isSelected
-                                ? 'bg-gradient-to-t from-[#A855F7] via-[#1677FF] to-[#00D9FF] shadow-[0_0_12px_rgba(0,217,255,0.5)]'
-                                : 'bg-gradient-to-t from-[#24184E] via-[#1677FF] to-[#00D9FF] group-hover:brightness-125'
-                              : 'bg-[#0A132C]'
+                                ? 'bg-gradient-to-t from-[#00E5FF] to-[#A3FF12]'
+                                : 'bg-[#00E5FF]/75 group-hover:bg-[#00E5FF]'
+                              : 'bg-[#15202B]'
                           }`}
                           style={{ height: `${barHeightPct}%` }}
                         />
                       </div>
                       <span
                         className={`text-[10px] font-medium whitespace-nowrap ${
-                          isSelected ? 'text-[#F2F7FF] font-bold' : 'text-[#94A8C7]'
+                          isSelected ? 'text-[#F5F7FA] font-semibold' : 'text-[#A3AFBF]'
                         }`}
                       >
                         {day.label}
@@ -504,40 +490,39 @@ export const FitnessCommandCenter: React.FC = () => {
                 })}
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-[#1E3A63] flex items-center justify-between text-[11px] text-[#94A8C7] tabular-nums">
+              <div className="mt-3 pt-2.5 border-t border-[#1C2935] flex items-center justify-between text-[11px] text-[#A3AFBF] tabular-nums">
                 <span>
-                  <strong className="text-[#F2F7FF]">{selectedDay.label}</strong>
+                  <strong className="text-[#F5F7FA]">{selectedDay.label}</strong>
                   {' · '}
-                  {selectedDay.sessions.length}{' '}
-                  {selectedDay.sessions.length === 1 ? 'workout' : 'workouts'}
+                  {selectedDay.sessions.length} {selectedDay.sessions.length === 1 ? 'session' : 'sessions'}
                 </span>
-                <span className="truncate max-w-[220px] text-[#10B981]">
+                <span className="truncate max-w-[220px] text-[#A3FF12]">
                   {selectedDay.sessions.length > 0
                     ? selectedDay.sessions.map(s => s.exerciseName).join(', ')
-                    : 'No sessions recorded'}
+                    : 'Rest day'}
                 </span>
               </div>
             </div>
           </div>
 
           {/* Inline Consistency Metrics & Habits */}
-          <div className="space-y-3 pt-3 border-t border-[#1E3A63]">
-            <div className="grid grid-cols-3 divide-x divide-[#1E3A63] py-2 rounded-xl bg-[#061225]/75 border border-[#1E3A63] text-center font-mono">
+          <div className="space-y-3 pt-3 border-t border-[#1C2935]">
+            <div className="grid grid-cols-3 divide-x divide-[#1C2935] py-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935] text-center font-mono">
               <div>
-                <span className="text-[10px] text-[#647A9E] uppercase block">Streak</span>
-                <span className="text-sm font-bold text-[#FBBF24] tabular-nums">
+                <span className="text-[10px] text-[#687586] uppercase block">Streak</span>
+                <span className="text-sm font-bold text-[#FFB547] tabular-nums">
                   <AnimatedCounter value={stats.currentStreak} />d
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#647A9E] uppercase block">Sessions</span>
-                <span className="text-sm font-bold text-[#F2F7FF] tabular-nums">
+                <span className="text-[10px] text-[#687586] uppercase block">Workouts</span>
+                <span className="text-sm font-bold text-[#F5F7FA] tabular-nums">
                   <AnimatedCounter value={stats.totalWorkoutsCompleted} />
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#647A9E] uppercase block">Vision Reps</span>
-                <span className="text-sm font-bold text-[#10B981] tabular-nums">
+                <span className="text-[10px] text-[#687586] uppercase block">Vision Reps</span>
+                <span className="text-sm font-bold text-[#A3FF12] tabular-nums">
                   <AnimatedCounter value={stats.totalVerifiedReps} />
                 </span>
               </div>
@@ -545,8 +530,8 @@ export const FitnessCommandCenter: React.FC = () => {
 
             {fitnessHabits.length > 0 && (
               <div data-tutorial-id="habits-panel" className="space-y-1.5 pt-1">
-                <span className="text-[10px] font-['Cinzel'] font-bold uppercase tracking-wider text-[#94A8C7] block">
-                  Physical Consistency Habits
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#A3AFBF] block">
+                  Daily Habits
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {fitnessHabits.map(habit => {
@@ -560,21 +545,21 @@ export const FitnessCommandCenter: React.FC = () => {
                         onClick={() => handleToggleFitnessHabit(habit.id)}
                         className={`px-2.5 py-2 rounded-lg border text-left text-xs flex items-center justify-between gap-2 transition-colors ${
                           claimed
-                            ? 'bg-[#061225]/60 border-[#10B981]/40 text-[#647A9E] cursor-default'
-                            : 'bg-[#102440]/70 hover:bg-[#102440] border-[#1E3A63] hover:border-[#1677FF] text-[#F2F7FF] cursor-pointer'
+                            ? 'bg-[#0B1018] border-[#A3FF12]/35 text-[#687586] cursor-default'
+                            : 'bg-[#15202B] hover:bg-[#15202B]/90 border-[#1C2935] hover:border-[#00E5FF] text-[#F5F7FA] cursor-pointer'
                         }`}
                       >
                         <span className="flex items-center gap-1.5 min-w-0">
                           {claimed ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#A3FF12] shrink-0" />
                           ) : (
-                            <Circle className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
+                            <Circle className="w-3.5 h-3.5 text-[#00E5FF] shrink-0" />
                           )}
                           <span className={`truncate ${claimed ? 'line-through' : ''}`}>
                             {habit.name}
                           </span>
                         </span>
-                        <span className="text-[10px] font-mono text-[#38D9F5] shrink-0 tabular-nums">
+                        <span className="text-[10px] font-mono text-[#00E5FF] shrink-0 tabular-nums">
                           {habit.streak}d
                         </span>
                       </button>
@@ -586,44 +571,45 @@ export const FitnessCommandCenter: React.FC = () => {
           </div>
         </div>
 
-        {/* ZONE 3 (3 cols): Fitness Goals & Physical Quests */}
+        {/* ZONE 3 (3 cols): Goals & Today's Daily Quests */}
         <div className="lg:col-span-3 p-5 sm:p-6 space-y-5 flex flex-col justify-between">
-          <div className="space-y-2.5">
-            <h3 className="font-['Cinzel'] font-bold text-xs tracking-wider uppercase text-[#F2F7FF] flex items-center gap-2">
-              <Target className="w-4 h-4 text-[#10B981]" />
-              Fitness Goals
-            </h3>
-            <p className="text-[11px] text-[#94A8C7]">
-              Pace:{' '}
-              <span className="text-[#10B981] capitalize font-medium">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-['Space_Grotesk'] font-semibold text-xs tracking-wider uppercase text-[#F5F7FA] flex items-center gap-2">
+                <Target className="w-4 h-4 text-[#A3FF12]" />
+                Focus
+              </h3>
+              <span className="text-[11px] font-mono text-[#A3FF12] capitalize">
                 {(user?.activityLevel || 'moderate').replace('_', ' ')}
               </span>
-              {' · '}
-              {dailyGoalMinutes} min/day
-            </p>
+            </div>
             {user?.personalGoals && user.personalGoals.length > 0 ? (
-              <ul className="space-y-1.5 pt-1">
-                {user.personalGoals.slice(0, 4).map(goal => (
+              <ul className="space-y-1 pt-1">
+                {user.personalGoals.slice(0, 3).map(goal => (
                   <li
                     key={goal}
-                    className="text-xs text-[#94A8C7] py-1 border-b border-[#1E3A63]/75 last:border-b-0"
+                    className="text-xs text-[#A3AFBF] py-1 border-b border-[#1C2935] last:border-b-0 truncate"
                   >
                     {goal}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-[#647A9E] leading-relaxed">
-                No personal fitness goals saved yet. Set your focus in Settings.
-              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className="text-xs text-[#00E5FF] hover:underline cursor-pointer"
+              >
+                + Set fitness goals
+              </button>
             )}
           </div>
 
-          <div className="space-y-3 pt-4 border-t border-[#1E3A63]">
+          <div className="space-y-3 pt-4 border-t border-[#1C2935]">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="font-['Cinzel'] font-bold text-xs tracking-wider uppercase text-[#F2F7FF] flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-[#00D9FF]" />
-                Physical Quests
+              <h4 className="font-['Space_Grotesk'] font-semibold text-xs tracking-wider uppercase text-[#F5F7FA] flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#00E5FF]" />
+                Daily Quests
               </h4>
               <button
                 type="button"
@@ -631,26 +617,23 @@ export const FitnessCommandCenter: React.FC = () => {
                   setProgressionSubTab('quests');
                   setActiveTab('progression');
                 }}
-                className="text-[11px] text-[#38D9F5] hover:text-[#F2F7FF] font-medium transition-colors whitespace-nowrap cursor-pointer"
+                className="text-[11px] text-[#00E5FF] hover:text-[#F5F7FA] font-medium transition-colors whitespace-nowrap cursor-pointer"
               >
-                All Quests →
+                All →
               </button>
             </div>
 
             {fitnessQuests.length === 0 ? (
-              <div className="py-4 text-xs text-[#94A8C7] space-y-2">
-                <p>No active physical quests yet today.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProgressionSubTab('quests');
-                    setActiveTab('progression');
-                  }}
-                  className="text-[#38D9F5] hover:underline font-medium cursor-pointer"
-                >
-                  Open Quest Board →
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProgressionSubTab('quests');
+                  setActiveTab('progression');
+                }}
+                className="text-xs text-[#00E5FF] hover:underline font-medium cursor-pointer"
+              >
+                Open Quest Board →
+              </button>
             ) : (
               <div className="space-y-3">
                 {fitnessQuests.map(q => {
@@ -661,17 +644,17 @@ export const FitnessCommandCenter: React.FC = () => {
                   return (
                     <div key={q.id} className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#F2F7FF] line-clamp-1">
+                        <span className="font-semibold text-[#F5F7FA] line-clamp-1">
                           {q.title}
                         </span>
-                        <span className="font-mono text-[11px] text-[#38D9F5] shrink-0 tabular-nums">
+                        <span className="font-mono text-[11px] text-[#00E5FF] shrink-0 tabular-nums">
                           {q.progress}/{q.maxProgress}
                         </span>
                       </div>
                       <AnimatedProgressBar
                         percentage={pct}
-                        className="w-full h-1.5 rounded-full bg-[#050816] overflow-hidden border border-[#1E3A63]"
-                        barClassName="bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]"
+                        className="w-full h-1.5 rounded-full bg-[#050609] overflow-hidden border border-[#1C2935]"
+                        barClassName="bg-[#00E5FF]"
                         shimmer={false}
                       />
                       {q.completed && !q.claimed ? (
@@ -679,13 +662,13 @@ export const FitnessCommandCenter: React.FC = () => {
                           type="button"
                           disabled={claimingQuestId === q.id}
                           onClick={() => handleClaimPhysicalQuest(q)}
-                          className="cyber-btn lq-btn-gold w-full py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                          className="lq-btn lq-btn-lime w-full py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-60"
                         >
                           {claimingQuestId === q.id ? 'Claiming...' : `Claim ${q.rewardLabel}`}
                         </button>
                       ) : (
-                        <p className="text-[10px] text-[#647A9E] font-mono">
-                          {q.claimed ? 'Completed & claimed' : `Reward: ${q.rewardLabel}`}
+                        <p className="text-[10px] text-[#687586] font-mono">
+                          {q.claimed ? 'Claimed' : q.rewardLabel}
                         </p>
                       )}
                     </div>

@@ -221,7 +221,7 @@ export const CharacterCustomizationView: React.FC = () => {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#061225]/95 via-[#0A1930]/88 to-[#061225]/92"
+          className="absolute inset-0 bg-gradient-to-r from-[#050609]/95 via-[#0B1018]/88 to-[#050609]/92"
         />
 
         <div className="relative z-10 p-6 flex flex-col lg:flex-row items-center justify-between gap-6">
@@ -236,16 +236,16 @@ export const CharacterCustomizationView: React.FC = () => {
               showBannerBackdrop
             />
             <div className="space-y-2 text-center sm:text-left">
-              <div className="text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5]">
+              <div className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
                 2D Appearance Studio &amp; Presets
               </div>
-              <h2 className="text-2xl font-black font-['Cinzel'] text-[#F2F7FF]">
+              <h2 className="text-2xl font-black font-['Space_Grotesk'] text-[#F5F7FA]">
                 {user?.characterName || user?.username || 'Champion'}
               </h2>
-              <div className="text-xs text-[#94A8C7] space-y-1">
+              <div className="text-xs text-[#A3AFBF] space-y-1">
                 <p>
                   Primary Title:{' '}
-                  <span className="text-[#FBBF24] font-semibold">
+                  <span className="text-[#FFB547] font-semibold">
                     {identityState?.equippedTitleId
                       ? PLAYER_TITLES_CATALOG.find(t => t.id === identityState.equippedTitleId)?.name || 'Equipped'
                       : 'None'}
@@ -254,15 +254,15 @@ export const CharacterCustomizationView: React.FC = () => {
                 {identityState?.equippedSecondaryTitleId && (
                   <p>
                     Secondary Title:{' '}
-                    <span className="text-[#38D9F5] font-semibold">
+                    <span className="text-[#00E5FF] font-semibold">
                       {PLAYER_TITLES_CATALOG.find(t => t.id === identityState.equippedSecondaryTitleId)?.name}
                     </span>
                   </p>
                 )}
               </div>
-              <div className="text-xs text-[#94A8C7] tabular-nums pt-1">
+              <div className="text-xs text-[#A3AFBF] tabular-nums pt-1">
                 <span>{unlockedSet.size} / {COSMETICS_CATALOG.length} 2D Cosmetics Unlocked</span>
-                <span aria-hidden="true" className="mx-2 text-[#647A9E]">·</span>
+                <span aria-hidden="true" className="mx-2 text-[#687586]">·</span>
                 <span>{loadouts.length} / {maxLoadoutSlots} Loadout Slots</span>
               </div>
             </div>
@@ -287,8 +287,8 @@ export const CharacterCustomizationView: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 text-xs border ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/10 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F43F5E]'
+              ? 'bg-[#A3FF12]/10 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
@@ -341,29 +341,29 @@ export const CharacterCustomizationView: React.FC = () => {
                   <RpgStaggerItem key={item.id}>
                     <div
                       className={`${
-                        isEquipped ? 'lq-card-gold' : 'lq-card lq-card-interactive'
+                        isEquipped ? 'lq-card border-[#00E5FF]/55' : 'lq-card lq-card-interactive'
                       } rounded-2xl p-4 h-full flex flex-col justify-between gap-4`}
                     >
                       <div className="space-y-3">
                         <div
-                          className="h-16 rounded-xl border border-[#F2F7FF]/10 flex items-center justify-between px-4"
+                          className="h-16 rounded-xl border border-[#F5F7FA]/10 flex items-center justify-between px-4"
                           style={{
                             background: `linear-gradient(135deg, ${item.primaryHex}, ${item.secondaryHex})`,
                           }}
                         >
                           <span
-                            className="w-6 h-6 rounded-full border border-[#F2F7FF]/30"
+                            className="w-6 h-6 rounded-full border border-[#F5F7FA]/30"
                             style={{ backgroundColor: item.accentHex }}
                           />
                           <span className={`text-xs font-semibold ${rStyle.text}`}>{item.rarity}</span>
                         </div>
 
                         <div>
-                          <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">{item.name}</h3>
-                          <p className="text-xs text-[#94A8C7] mt-1 leading-relaxed">
+                          <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">{item.name}</h3>
+                          <p className="text-xs text-[#A3AFBF] mt-1 leading-relaxed">
                             {item.description}
                           </p>
-                          <p className="text-[11px] text-[#38D9F5] mt-2">
+                          <p className="text-[11px] text-[#00E5FF] mt-2">
                             Source: {item.unlockSource}
                           </p>
                         </div>
@@ -376,15 +376,15 @@ export const CharacterCustomizationView: React.FC = () => {
                           onClick={() => void handleEquipCosmetic(item.id)}
                           className={`lq-btn w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                             isEquipped
-                              ? 'bg-[#1677FF]/25 text-[#38D9F5] border border-[#00D9FF]/50 cursor-default'
-                              : 'lq-btn-gold font-bold'
+                              ? 'bg-[#A3FF12]/15 text-[#A3FF12] border border-[#A3FF12]/50 cursor-default'
+                              : 'lq-btn-primary font-bold'
                           }`}
                         >
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className={`w-3.5 h-3.5 ${isEquipped ? 'text-[#A3FF12]' : 'text-[#050609]'}`} />
                           {isEquipped ? 'Equipped' : 'Equip Cosmetic'}
                         </button>
                       ) : (
-                        <div className="w-full py-2 px-3 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs text-[#647A9E] flex items-center justify-center gap-1.5">
+                        <div className="w-full py-2 px-3 rounded-xl bg-[#050609] border border-[#1C2935] text-xs text-[#687586] flex items-center justify-center gap-1.5">
                           <Lock className="w-3.5 h-3.5" />
                           Locked
                         </div>
@@ -398,11 +398,11 @@ export const CharacterCustomizationView: React.FC = () => {
             {/* Wardrobe Collection Milestones */}
             <RpgScrollReveal className="lq-card rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#38D9F5]" />
+                <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#00E5FF]" />
                   Cosmetic Collection Milestones
                 </h3>
-                <span className="text-xs font-mono text-[#94A8C7] tabular-nums">
+                <span className="text-xs font-mono text-[#A3AFBF] tabular-nums">
                   {unlockedSet.size} Cosmetics Owned
                 </span>
               </div>
@@ -416,13 +416,13 @@ export const CharacterCustomizationView: React.FC = () => {
                       className="lq-surface rounded-xl p-4 flex flex-col justify-between gap-3"
                     >
                       <div>
-                        <p className="text-xs text-[#38D9F5] font-semibold tabular-nums">
+                        <p className="text-xs text-[#00E5FF] font-semibold tabular-nums">
                           {ms.requiredUnlocked}+ Cosmetics
                         </p>
-                        <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] mt-0.5">
+                        <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] mt-0.5">
                           {ms.title}
                         </h4>
-                        <p className="text-xs text-[#94A8C7] mt-1">{ms.rewardLabel}</p>
+                        <p className="text-xs text-[#A3AFBF] mt-1">{ms.rewardLabel}</p>
                       </div>
                       <button
                         type="button"
@@ -430,9 +430,9 @@ export const CharacterCustomizationView: React.FC = () => {
                         onClick={() => void handleClaimMilestone(ms.id)}
                         className={`lq-btn py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                           claimed
-                            ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/45'
+                            ? 'bg-[#A3FF12]/15 text-[#A3FF12] border border-[#A3FF12]/45'
                             : ready
-                            ? 'lq-btn-gold font-bold'
+                            ? 'bg-[#FFB547] text-[#050609] hover:brightness-105 font-bold'
                             : 'lq-btn-secondary opacity-50'
                         }`}
                       >
@@ -452,25 +452,25 @@ export const CharacterCustomizationView: React.FC = () => {
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+                  <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                     Saved Cosmetic Loadouts
                   </h3>
-                  <p className="text-xs text-[#94A8C7]">
-                    Combine 2D appearance, primary and secondary titles, and up to 4 badges. Strictly cosmetic—zero combat impact.
+                  <p className="text-xs text-[#A3AFBF]">
+                    Combine 2D appearance, primary and secondary titles, and up to 4 badges. Zero combat impact.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={beginNewLoadout}
-                  className="lq-btn lq-btn-gold px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="lq-btn lq-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 text-[#050609]" />
                   New Preset
                 </button>
               </div>
 
               {loadouts.length === 0 ? (
-                <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#94A8C7]">
+                <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#A3AFBF]">
                   No saved loadouts yet. Snapshot your current 2D appearance and titles using the editor.
                 </div>
               ) : (
@@ -495,18 +495,18 @@ export const CharacterCustomizationView: React.FC = () => {
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] truncate">
+                            <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] truncate">
                               {preset.name}
                             </h4>
-                            <div className="text-[11px] text-[#94A8C7] flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <div className="text-[11px] text-[#A3AFBF] flex flex-wrap items-center gap-1.5 mt-0.5">
                               <span>{preset.context === 'competition' ? 'Competition Context' : 'Profile Default'}</span>
-                              <span aria-hidden="true" className="text-[#647A9E]">·</span>
+                              <span aria-hidden="true" className="text-[#687586]">·</span>
                               <span>{titleName}</span>
-                              <span aria-hidden="true" className="text-[#647A9E]">·</span>
+                              <span aria-hidden="true" className="text-[#687586]">·</span>
                               <span className="tabular-nums">{preset.badgeIds.length} Badges</span>
                             </div>
                             {(isDefaultActive || isCompActive) && (
-                              <p className="text-[11px] text-[#10B981] font-semibold mt-1">
+                              <p className="text-[11px] text-[#A3FF12] font-semibold mt-1">
                                 {[isDefaultActive && 'Active Default', isCompActive && 'Active Competition']
                                   .filter(Boolean)
                                   .join(' · ')}
@@ -528,7 +528,7 @@ export const CharacterCustomizationView: React.FC = () => {
                             type="button"
                             disabled={busyId === `eq-${preset.id}`}
                             onClick={() => void handleEquipLoadout(preset.id, 'competition')}
-                            className="lq-btn px-2.5 py-1.5 rounded-lg bg-[#0A1930] hover:bg-[#102440] border border-[#1677FF]/55 text-[#38D9F5] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                            className="lq-btn px-2.5 py-1.5 rounded-lg bg-[#0B1018] hover:bg-[#111A24] border border-[#00E5FF]/55 text-[#00E5FF] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             Bind Arena
                           </button>
@@ -543,7 +543,7 @@ export const CharacterCustomizationView: React.FC = () => {
                             type="button"
                             onClick={() => void duplicateLoadout(preset.id)}
                             aria-label={`Duplicate ${preset.name}`}
-                            className="lq-btn lq-btn-secondary p-1.5 rounded-lg text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+                            className="lq-btn lq-btn-secondary p-1.5 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -551,7 +551,7 @@ export const CharacterCustomizationView: React.FC = () => {
                             type="button"
                             onClick={() => void deleteLoadout(preset.id)}
                             aria-label={`Delete ${preset.name}`}
-                            className="lq-btn p-1.5 rounded-lg bg-[#0A1930] hover:bg-[#F43F5E]/15 border border-[#1E3A63] hover:border-[#F43F5E]/50 text-[#F43F5E] cursor-pointer"
+                            className="lq-btn p-1.5 rounded-lg bg-[#0B1018] hover:bg-[#FF5263]/15 border border-[#1C2935] hover:border-[#FF5263]/50 text-[#FF5263] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -567,12 +567,12 @@ export const CharacterCustomizationView: React.FC = () => {
               onSubmit={handleSaveLoadout}
               className="lg:col-span-5 lq-card rounded-2xl p-5 space-y-4 self-start"
             >
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                 {editingLoadoutId ? 'Update Loadout Preset' : 'Save Current Look as Loadout'}
               </h3>
 
               <div>
-                <label className="block text-xs text-[#94A8C7] mb-1">Loadout Name</label>
+                <label className="block text-xs text-[#A3AFBF] mb-1">Loadout Name</label>
                 <input
                   type="text"
                   required
@@ -585,7 +585,7 @@ export const CharacterCustomizationView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs text-[#94A8C7] mb-1">Target Context</label>
+                <label className="block text-xs text-[#A3AFBF] mb-1">Target Context</label>
                 <select
                   value={loadoutContext}
                   onChange={e => setLoadoutContext(e.target.value as 'default' | 'competition')}
@@ -597,7 +597,7 @@ export const CharacterCustomizationView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs text-[#94A8C7] mb-1">Primary Title</label>
+                <label className="block text-xs text-[#A3AFBF] mb-1">Primary Title</label>
                 <select
                   value={loadoutPrimaryTitle || ''}
                   onChange={e => setLoadoutPrimaryTitle(e.target.value || null)}
@@ -613,7 +613,7 @@ export const CharacterCustomizationView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs text-[#94A8C7] mb-1">Secondary Title (Optional)</label>
+                <label className="block text-xs text-[#A3AFBF] mb-1">Secondary Title (Optional)</label>
                 <select
                   value={loadoutSecondaryTitle || ''}
                   onChange={e => setLoadoutSecondaryTitle(e.target.value || null)}
@@ -629,12 +629,12 @@ export const CharacterCustomizationView: React.FC = () => {
               </div>
 
               <div>
-                <span className="block text-xs text-[#94A8C7] mb-1.5">
+                <span className="block text-xs text-[#A3AFBF] mb-1.5">
                   Featured Badges ({loadoutBadges.length}/4)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {unlockedBadgeList.length === 0 ? (
-                    <span className="text-xs text-[#647A9E]">Unlock badges to attach them here.</span>
+                    <span className="text-xs text-[#687586]">Unlock badges to attach them here.</span>
                   ) : (
                     unlockedBadgeList.map(badge => {
                       const selected = loadoutBadges.includes(badge.id);
@@ -651,8 +651,8 @@ export const CharacterCustomizationView: React.FC = () => {
                           }}
                           className={`lq-btn px-2.5 py-1.5 rounded-lg text-xs border whitespace-nowrap shrink-0 cursor-pointer ${
                             selected
-                              ? 'bg-[#1677FF]/30 border-[#00D9FF]/60 text-[#38D9F5]'
-                              : 'lq-btn-secondary text-[#94A8C7]'
+                              ? 'bg-[#00E5FF]/15 border-[#00E5FF]/60 text-[#00E5FF]'
+                              : 'lq-btn-secondary text-[#A3AFBF]'
                           }`}
                         >
                           {badge.name}
@@ -666,7 +666,7 @@ export const CharacterCustomizationView: React.FC = () => {
               <button
                 type="submit"
                 disabled={busyId === 'save-loadout'}
-                className="lq-btn lq-btn-gold w-full py-2.5 px-4 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer"
+                className="lq-btn lq-btn-primary w-full py-2.5 px-4 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer"
               >
                 {editingLoadoutId ? 'Save Changes' : 'Save Loadout'}
               </button>
@@ -679,11 +679,11 @@ export const CharacterCustomizationView: React.FC = () => {
           <div className="space-y-4">
             <div className="lq-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                   Player Title Collection ({unlockedTitleSet.size} / {PLAYER_TITLES_CATALOG.length})
                 </h3>
-                <p className="text-xs text-[#94A8C7] mt-0.5">
-                  Equip a Primary Title and an optional Secondary Title to display across Hero Command Center, Social Directory, Leaderboards, and Rivals.
+                <p className="text-xs text-[#A3AFBF] mt-0.5">
+                  Equip Primary and Secondary Titles across Hero Center, Directory, Leaderboards, and Rivals.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -715,20 +715,20 @@ export const CharacterCustomizationView: React.FC = () => {
                   <RpgStaggerItem key={title.id}>
                     <div
                       className={`${
-                        isPrimary || isSecondary ? 'lq-card-gold' : 'lq-card lq-card-interactive'
+                        isPrimary || isSecondary ? 'lq-card border-[#FFB547]/50' : 'lq-card lq-card-interactive'
                       } rounded-2xl p-4 h-full flex flex-col justify-between gap-3`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 text-xs mb-1">
                           <span className={`font-semibold ${style.text}`}>{title.rarity}</span>
-                          <span className="text-[#94A8C7] capitalize">{title.category}</span>
+                          <span className="text-[#A3AFBF] capitalize">{title.category}</span>
                         </div>
-                        <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-1.5">
-                          <Award className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                        <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-1.5">
+                          <Award className="w-3.5 h-3.5 text-[#FFB547] shrink-0" />
                           {title.name}
                         </h4>
-                        <p className="text-xs text-[#94A8C7] mt-1 leading-relaxed">{title.description}</p>
-                        <p className="text-[11px] text-[#38D9F5] mt-2">
+                        <p className="text-xs text-[#A3AFBF] mt-1 leading-relaxed">{title.description}</p>
+                        <p className="text-[11px] text-[#00E5FF] mt-2">
                           Unlock: {title.unlockRequirement}
                           {title.limitedEdition ? ' · Limited Edition' : ''}
                         </p>
@@ -751,14 +751,14 @@ export const CharacterCustomizationView: React.FC = () => {
                             disabled={isSecondary || busyId === `title-secondary-${title.id}`}
                             onClick={() => void handleTitleSlotSelect('secondary', title.id)}
                             className={`lq-btn flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                              isSecondary ? 'lq-btn-gold font-bold' : 'lq-btn-secondary text-[#38D9F5]'
+                              isSecondary ? 'bg-[#FFB547] text-[#050609] font-bold' : 'lq-btn-secondary text-[#00E5FF]'
                             }`}
                           >
                             {isSecondary ? 'Secondary Equipped' : 'Set Secondary'}
                           </button>
                         </div>
                       ) : (
-                        <div className="py-1.5 px-3 rounded-lg bg-[#061225] border border-[#1E3A63] text-xs text-[#647A9E] flex items-center justify-center gap-1.5">
+                        <div className="py-1.5 px-3 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#687586] flex items-center justify-center gap-1.5">
                           <Lock className="w-3.5 h-3.5" />
                           Locked
                         </div>

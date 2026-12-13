@@ -50,24 +50,21 @@ export const SocialHubView: React.FC = () => {
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1.5 text-xs">
-              <span className="font-['Cinzel'] font-bold uppercase tracking-widest text-[#00D9FF]">
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
                 Fellowship of Aetheria
               </span>
-              <span className="text-[#647A9E]" aria-hidden="true">·</span>
-              <span className="text-[#94A8C7] font-medium tabular-nums">
+              <span className="text-[#687586]" aria-hidden="true">·</span>
+              <span className="text-[#A3AFBF] font-medium tabular-nums">
                 {acceptedFriendsCount} {acceptedFriendsCount === 1 ? 'Companion' : 'Companions'}
               </span>
-              <span className="text-[#647A9E]" aria-hidden="true">·</span>
-              <span className="text-[#94A8C7] font-medium tabular-nums">
+              <span className="text-[#687586]" aria-hidden="true">·</span>
+              <span className="text-[#A3AFBF] font-medium tabular-nums">
                 {activePartiesCount} Active {activePartiesCount === 1 ? 'Party' : 'Parties'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black font-['Cinzel'] tracking-wide text-[#F2F7FF] text-balance">
+            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] tracking-wide text-[#F5F7FA] text-balance">
               FELLOWSHIP &amp; SOCIAL
             </h1>
-            <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1">
-              Track realm standings, train in live Workout Parties, grow companion bonds, and connect with fellow heroes.
-            </p>
           </div>
 
           <FeatureTabBar

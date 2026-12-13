@@ -54,7 +54,7 @@ export const GlobalLegendUnlockModal: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="global-legend-unlock-title"
-          className={`nitro-holo-card relative w-full rounded-2xl border-2 bg-gradient-to-b from-[#1A103D] via-[#0B1230] to-[#050816] p-6 sm:p-7 shadow-[0_26px_74px_rgba(168,85,247,0.45)] overflow-hidden ${rarityMeta.borderClass}`}
+          className={`nitro-holo-card relative w-full rounded-2xl border-2 bg-gradient-to-b from-[#15202B] via-[#111A24] to-[#050609] p-6 sm:p-7 shadow-[0_26px_74px_rgba(255,60,172,0.28)] overflow-hidden ${rarityMeta.borderClass}`}
         >
           <div
             className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-48 rounded-full blur-3xl opacity-45"
@@ -65,13 +65,13 @@ export const GlobalLegendUnlockModal: React.FC = () => {
             type="button"
             onClick={dismissGlobalUnlockCelebration}
             aria-label="Close announcement"
-            className="absolute top-4 right-4 p-2 rounded-lg text-[#94A8C7] hover:text-[#F2F7FF] hover:bg-white/5 transition-colors cursor-pointer z-10"
+            className="absolute top-4 right-4 p-2 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/5 transition-colors cursor-pointer z-10"
           >
             <X className="w-4 h-4" />
           </button>
 
           <div className="relative flex flex-col items-center text-center">
-            <div className="legend-reveal-step flex items-center gap-1.5 text-[11px] font-['Cinzel'] font-bold uppercase tracking-[0.2em] text-[#38D9F5] mb-3">
+            <div className="legend-reveal-step flex items-center gap-1.5 text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.2em] text-[#00E5FF] mb-3">
               <Globe2 className="w-3.5 h-3.5" />
               <span>World-First Achievement Claimed Forever</span>
             </div>
@@ -88,17 +88,17 @@ export const GlobalLegendUnlockModal: React.FC = () => {
 
             <h2
               id="global-legend-unlock-title"
-              className="legend-reveal-step text-2xl font-black font-['Cinzel'] text-[#F2F7FF] tracking-wide text-balance"
+              className="legend-reveal-step text-2xl font-black font-['Space_Grotesk'] text-[#F5F7FA] tracking-wide text-balance"
             >
               {entry.name}
             </h2>
 
-            <p className="legend-reveal-step text-xs sm:text-sm text-[#94A8C7] mt-2 max-w-md leading-relaxed">
+            <p className="legend-reveal-step text-xs sm:text-sm text-[#A3AFBF] mt-2 max-w-md leading-relaxed">
               {entry.story}
             </p>
 
-            <div className="legend-reveal-step mt-5 w-full rounded-xl bg-[#050816]/90 border border-[#FFD978]/50 p-4 shadow-[0_0_24px_rgba(251,191,36,0.18)]">
-              <p className="text-[11px] uppercase tracking-wider text-[#94A8C7] mb-2">
+            <div className="legend-reveal-step mt-5 w-full rounded-xl bg-[#050609]/90 border border-[#FFB547]/50 p-4 shadow-[0_0_24px_rgba(255,181,71,0.16)]">
+              <p className="text-[11px] uppercase tracking-wider text-[#A3AFBF] mb-2">
                 Equipped Worldwide Exclusive Nameplate
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -108,46 +108,46 @@ export const GlobalLegendUnlockModal: React.FC = () => {
                   emblemIcon={entry.emblemIcon}
                   size="md"
                 />
-                <span className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+                <span className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                   {user?.username || entry.ownership?.ownerUsername}
                 </span>
               </div>
             </div>
 
             <div className="legend-reveal-step mt-4 grid grid-cols-2 gap-2 w-full text-xs font-mono tabular-nums">
-              <div className="rounded-xl bg-[#0A132C] border border-[#A855F7]/50 p-2.5">
-                <div className="text-[#38D9F5] font-bold flex items-center justify-center gap-1">
+              <div className="rounded-xl bg-[#0B1018] border border-[#FF3CAC]/45 p-2.5">
+                <div className="text-[#00E5FF] font-bold flex items-center justify-center gap-1">
                   {entry.rewardPlayerXp > 0 ? (
                     <>
                       <Sparkles className="w-3.5 h-3.5" />+{entry.rewardPlayerXp}
                     </>
                   ) : (
                     <>
-                      <Crown className="w-3.5 h-3.5 text-[#FBBF24]" />Exclusive
+                      <Crown className="w-3.5 h-3.5 text-[#FFB547]" />Exclusive
                     </>
                   )}
                 </div>
-                <div className="text-[10px] text-[#94A8C7] mt-0.5">
+                <div className="text-[10px] text-[#A3AFBF] mt-0.5">
                   {entry.rewardPlayerXp > 0 ? 'Player XP' : 'Worldwide Title'}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0A132C] border border-[#F59E0B]/50 p-2.5">
-                <div className="text-[#FBBF24] font-bold flex items-center justify-center gap-1">
+              <div className="rounded-xl bg-[#0B1018] border border-[#FFB547]/45 p-2.5">
+                <div className="text-[#FFB547] font-bold flex items-center justify-center gap-1">
                   <Coins className="w-3.5 h-3.5" />+{entry.rewardGold}
                 </div>
-                <div className="text-[10px] text-[#94A8C7] mt-0.5">Gold</div>
+                <div className="text-[10px] text-[#A3AFBF] mt-0.5">Gold</div>
               </div>
             </div>
 
-            <p className="legend-reveal-step text-[11px] text-[#10B981] mt-4">
-              A permanent Realm Herald announcement has etched your name across the Hall of Legends. No other player in the world can ever claim this title.
+            <p className="legend-reveal-step text-[11px] text-[#A3FF12] mt-4">
+              A permanent Hall of Legends record has etched your name globally. No other player in the world can ever claim this title.
             </p>
 
             <div className="legend-reveal-step mt-5 flex flex-col sm:flex-row gap-2.5 w-full">
               <button
                 type="button"
                 onClick={handleOpenHall}
-                className="cyber-btn lq-btn lq-btn-gold flex-1 py-2.5 px-4 font-['Cinzel'] font-bold text-xs tracking-wider whitespace-nowrap shrink-0"
+                className="cyber-btn lq-btn lq-btn-gold flex-1 py-2.5 px-4 font-['Space_Grotesk'] font-bold text-xs tracking-wider whitespace-nowrap shrink-0"
               >
                 <Crown className="w-4 h-4" />
                 View in Hall of Legends
@@ -157,7 +157,7 @@ export const GlobalLegendUnlockModal: React.FC = () => {
                 onClick={dismissGlobalUnlockCelebration}
                 className="cyber-btn lq-btn lq-btn-secondary px-5 py-2.5 text-xs whitespace-nowrap shrink-0"
               >
-                Continue Adventure
+                Continue
               </button>
             </div>
           </div>

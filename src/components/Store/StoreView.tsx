@@ -85,32 +85,32 @@ export const StoreView: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5]">
-                Aetheria Grand Bazaar
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
+                Aetheria Store
               </span>
-              <span className="text-[#647A9E]" aria-hidden="true">·</span>
-              <span className="text-[#94A8C7] font-medium tabular-nums">
+              <span className="text-[#687586]" aria-hidden="true">·</span>
+              <span className="text-[#A3AFBF] font-medium tabular-nums">
                 Hero Level {stats.level} · {stats.aetherRank} Rank
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black font-['Cinzel'] text-[#F2F7FF] flex items-center gap-2.5">
-              <ShoppingBag className="w-7 h-7 text-[#38D9F5]" />
-              Royal Treasury &amp; Cosmetic Bazaar
+            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] flex items-center gap-2.5">
+              <ShoppingBag className="w-7 h-7 text-[#00E5FF]" />
+              Arsenal &amp; Cosmetic Marketplace
             </h1>
-            <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl">
-              Acquire restorative Elixirs &amp; Aura Blessings to fuel your bodyweight training and boss battles, or unlock 2D outfits and realm vanity themes.
+            <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl">
+              Acquire combat boosts &amp; recovery packs for training and boss fights, or unlock 2D outfits and vanity themes.
             </p>
           </div>
 
-          {/* Gold Treasury Balance */}
+          {/* Gold Balance */}
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="lq-surface-gold rounded-xl px-4 py-2.5 flex items-center gap-3">
-              <Coins className="w-5 h-5 text-[#FBBF24]" />
+            <div className="lq-surface border-[#FFB547]/45 rounded-xl px-4 py-2.5 flex items-center gap-3">
+              <Coins className="w-5 h-5 text-[#FFB547]" />
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#F59E0B] font-bold block">
+                <span className="text-[10px] uppercase tracking-wider text-[#FFB547] font-bold block">
                   Gold
                 </span>
-                <span className="font-mono text-lg font-black text-[#FBBF24] tabular-nums">
+                <span className="font-mono text-lg font-black text-[#FFB547] tabular-nums">
                   <AnimatedCounter value={stats.gold} />
                 </span>
               </div>
@@ -119,7 +119,7 @@ export const StoreView: React.FC = () => {
         </div>
 
         {/* Store Mode Switcher */}
-        <div className="pt-4 border-t border-[#1E3A63] flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-4 border-t border-[#1C2935] flex flex-wrap items-center justify-between gap-3">
           <FeatureTabBar
             themeId="achievements"
             layoutId="store-mode-pill"
@@ -130,8 +130,8 @@ export const StoreView: React.FC = () => {
               sound.playClick();
             }}
             tabs={[
-              { id: 'bazaar', label: 'Elixirs & Aura Bazaar', icon: ShoppingBag },
-              { id: 'marketplace', label: 'Cosmetic Marketplace (2D Vanity)', icon: Sparkles },
+              { id: 'bazaar', label: 'Elixirs & Boosts', icon: ShoppingBag },
+              { id: 'marketplace', label: 'Cosmetic Marketplace', icon: Sparkles },
             ]}
           />
         </div>
@@ -155,7 +155,7 @@ export const StoreView: React.FC = () => {
                         sound.playClick();
                       }}
                       className={`lq-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                        categoryFilter === tab.id ? 'lq-btn-primary' : 'lq-btn-secondary text-[#94A8C7]'
+                        categoryFilter === tab.id ? 'lq-btn-primary' : 'lq-btn-secondary text-[#A3AFBF]'
                       }`}
                     >
                       {tab.label}
@@ -164,7 +164,7 @@ export const StoreView: React.FC = () => {
                 </div>
 
                 <div className="relative w-full md:w-64 shrink-0">
-                  <Search className="w-4 h-4 text-[#94A8C7] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#A3AFBF] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -180,8 +180,8 @@ export const StoreView: React.FC = () => {
               <div
                 className={`p-3.5 rounded-xl border text-xs font-medium text-center ${
                   feedback.type === 'error'
-                    ? 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F43F5E]'
-                    : 'bg-[#10B981]/10 border-[#10B981]/45 text-[#10B981]'
+                    ? 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
+                    : 'bg-[#A3FF12]/10 border-[#A3FF12]/45 text-[#A3FF12]'
                 }`}
               >
                 {feedback.text}
@@ -190,11 +190,11 @@ export const StoreView: React.FC = () => {
 
             {filteredItems.length === 0 ? (
               <div className="lq-surface rounded-2xl p-10 text-center space-y-2">
-                <p className="font-['Cinzel'] font-bold text-[#F2F7FF] text-base">
+                <p className="font-['Space_Grotesk'] font-bold text-[#F5F7FA] text-base">
                   No items match your current filter
                 </p>
-                <p className="text-xs text-[#94A8C7]">
-                  Clear your search or switch category tabs to view more Aetherian wares.
+                <p className="text-xs text-[#A3AFBF]">
+                  Clear your search or switch category tabs to view more items.
                 </p>
               </div>
             ) : (
@@ -214,7 +214,7 @@ export const StoreView: React.FC = () => {
                         <div className="space-y-3">
                           <div className="flex items-start gap-4">
                             <div
-                              className={`w-14 h-14 rounded-xl bg-[#061225] border ${rStyle.border} shrink-0 flex items-center justify-center text-[#38D9F5]`}
+                              className={`w-14 h-14 rounded-xl bg-[#050609] border ${rStyle.border} shrink-0 flex items-center justify-center text-[#00E5FF]`}
                             >
                               <Sparkles className="w-6 h-6" />
                             </div>
@@ -226,38 +226,38 @@ export const StoreView: React.FC = () => {
                                 </span>
                                 <span
                                   className={`font-mono tabular-nums ${
-                                    levelMet ? 'text-[#94A8C7]' : 'text-[#F43F5E]'
+                                    levelMet ? 'text-[#A3AFBF]' : 'text-[#FF5263]'
                                   }`}
                                 >
                                   Req Lv.{item.requiredLevel}
                                 </span>
                               </div>
 
-                              <h3 className="font-['Cinzel'] font-black text-base text-[#F2F7FF] leading-tight">
+                              <h3 className="font-['Space_Grotesk'] font-black text-base text-[#F5F7FA] leading-tight">
                                 {item.name}
                               </h3>
 
-                              <p className="text-[11px] font-mono text-[#38D9F5]">
+                              <p className="text-[11px] font-mono text-[#00E5FF]">
                                 {item.itemType.toUpperCase()}
                               </p>
                             </div>
                           </div>
 
-                          <p className="text-xs text-[#94A8C7] leading-relaxed">{item.description}</p>
+                          <p className="text-xs text-[#A3AFBF] leading-relaxed">{item.description}</p>
 
-                          <div className="bg-[#061225] border border-[#1E3A63] rounded-xl p-2.5 text-xs font-mono">
-                            <span className="text-[#10B981] font-bold flex items-center gap-1.5">
+                          <div className="bg-[#050609] border border-[#1C2935] rounded-xl p-2.5 text-xs font-mono">
+                            <span className="text-[#A3FF12] font-bold flex items-center gap-1.5">
                               <Sparkles className="w-3.5 h-3.5" />+{Number(meta.uses || 2)} Battle Charges
                             </span>
                           </div>
                         </div>
 
-                        <div className="space-y-2.5 pt-2 border-t border-[#1E3A63]">
+                        <div className="space-y-2.5 pt-2 border-t border-[#1C2935]">
                           <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-[#94A8C7]">Price:</span>
+                            <span className="text-[#A3AFBF]">Price:</span>
                             <span
                               className={`font-bold flex items-center gap-1 tabular-nums ${
-                                goldMet ? 'text-[#FBBF24]' : 'text-[#F43F5E]'
+                                goldMet ? 'text-[#FFB547]' : 'text-[#FF5263]'
                               }`}
                             >
                               <Coins className="w-3.5 h-3.5" />
@@ -269,9 +269,9 @@ export const StoreView: React.FC = () => {
                             type="button"
                             onClick={() => handlePurchase(item)}
                             disabled={!canBuy}
-                            className={`lq-btn w-full py-2.5 rounded-xl font-['Cinzel'] font-black text-xs tracking-wider flex items-center justify-center gap-2 whitespace-nowrap ${
+                            className={`lq-btn w-full py-2.5 rounded-xl font-['Space_Grotesk'] font-black text-xs tracking-wider flex items-center justify-center gap-2 whitespace-nowrap ${
                               canBuy
-                                ? 'lq-btn-gold cursor-pointer'
+                                ? 'bg-[#FFB547] text-[#050609] hover:brightness-105 cursor-pointer'
                                 : 'lq-btn-secondary opacity-50 cursor-not-allowed'
                             }`}
                           >
@@ -286,7 +286,7 @@ export const StoreView: React.FC = () => {
                               <span>NEED GOLD</span>
                             ) : (
                               <>
-                                <ShoppingBag className="w-3.5 h-3.5" />
+                                <ShoppingBag className="w-3.5 h-3.5 text-[#050609]" />
                                 PURCHASE
                               </>
                             )}

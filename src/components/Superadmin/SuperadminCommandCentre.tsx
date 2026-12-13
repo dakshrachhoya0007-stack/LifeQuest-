@@ -124,21 +124,21 @@ function statusToneClass(status: string): string {
     case 'healthy':
     case 'connected':
     case 'configured':
-      return 'text-[#16A34A] border-[#16A34A]/40 bg-[#16A34A]/10';
+      return 'text-[#A3FF12] border-[#A3FF12]/40 bg-[#A3FF12]/10';
     case 'Reviewing':
     case 'Under Review':
     case 'In Progress':
     case 'flagged':
-      return 'text-[#D97706] border-[#D97706]/40 bg-[#D97706]/10';
+      return 'text-[#FFB547] border-[#FFB547]/40 bg-[#FFB547]/10';
     case 'Rejected':
     case 'suspended':
     case 'unavailable':
     case 'missing':
     case 'critical':
     case 'error':
-      return 'text-[#DC2626] border-[#DC2626]/40 bg-[#DC2626]/10';
+      return 'text-[#FF5263] border-[#FF5263]/40 bg-[#FF5263]/10';
     default:
-      return 'text-[#E7B94F] border-[#E7B94F]/40 bg-[#E7B94F]/10';
+      return 'text-[#00E5FF] border-[#00E5FF]/40 bg-[#00E5FF]/10';
   }
 }
 
@@ -541,19 +541,19 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
   // Loading state during strict session revalidation
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#050816] text-[#F2F7FF] flex items-center justify-center p-6">
-        <div className="w-full max-w-md border border-[#6638B8]/40 bg-[#090F24] rounded-xl p-6 space-y-4">
+      <div className="min-h-screen bg-[#050609] text-[#F5F7FA] flex items-center justify-center p-6">
+        <div className="w-full max-w-md border border-[#1C2935] bg-[#0B1018] rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#E7B94F] animate-pulse" />
-            <h1 className="font-['Cinzel'] text-base font-bold tracking-wider text-[#F2F7FF]">
+            <ShieldCheck className="w-5 h-5 text-[#00E5FF] animate-pulse" />
+            <h1 className="font-['Space_Grotesk'] text-base font-bold tracking-wider text-[#F5F7FA]">
               Verifying Superadmin Credentials
             </h1>
           </div>
-          <p className="text-xs text-[#94A8C7] leading-relaxed">
+          <p className="text-xs text-[#A3AFBF] leading-relaxed">
             Revalidating trusted Supabase Auth session claims and database security policies.
           </p>
-          <div className="h-2 bg-[#050816] rounded overflow-hidden border border-[#1E2E58]">
-            <div className="h-full w-1/2 bg-gradient-to-r from-[#6638B8] to-[#E7B94F] animate-pulse" />
+          <div className="h-2 bg-[#050609] rounded overflow-hidden border border-[#1C2935]">
+            <div className="h-full w-1/2 bg-gradient-to-r from-[#00E5FF] to-[#A3FF12] animate-pulse" />
           </div>
         </div>
       </div>
@@ -564,28 +564,28 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
   if (!sessionCheck?.authorized) {
     const isUnauthenticated = sessionCheck?.statusCode === 401;
     return (
-      <div className="min-h-screen bg-[#050816] text-[#F2F7FF] flex items-center justify-center p-6">
-        <div className="w-full max-w-lg border border-[#DC2626]/45 bg-[#090F24] rounded-xl p-6 sm:p-8 space-y-5">
+      <div className="min-h-screen bg-[#050609] text-[#F5F7FA] flex items-center justify-center p-6">
+        <div className="w-full max-w-lg border border-[#FF5263]/45 bg-[#0B1018] rounded-xl p-6 sm:p-8 space-y-5">
           <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-lg bg-[#DC2626]/12 border border-[#DC2626]/40 text-[#DC2626] shrink-0">
+            <div className="p-2.5 rounded-lg bg-[#FF5263]/12 border border-[#FF5263]/40 text-[#FF5263] shrink-0">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <div className="text-[11px] font-mono uppercase tracking-widest text-[#DC2626]">
+              <div className="text-[11px] font-mono uppercase tracking-widest text-[#FF5263]">
                 HTTP {sessionCheck?.statusCode || 403} · Restricted Zone
               </div>
-              <h1 className="font-['Cinzel'] text-xl font-bold text-[#F2F7FF]">
+              <h1 className="font-['Space_Grotesk'] text-xl font-bold text-[#F5F7FA]">
                 Superadmin Access Denied
               </h1>
             </div>
           </div>
 
-          <p className="text-sm text-[#B8C4DB] leading-relaxed">
+          <p className="text-sm text-[#A3AFBF] leading-relaxed">
             {sessionCheck?.error ||
               'Access to /superadmin requires an authenticated Supabase account with trusted app_metadata.role = "super_admin".'}
           </p>
 
-          <div className="border-t border-[#1E2E58] pt-4 text-xs font-mono text-[#94A8C7] space-y-1">
+          <div className="border-t border-[#1C2935] pt-4 text-xs font-mono text-[#A3AFBF] space-y-1">
             <div>Session Status: {sessionCheck?.userId ? 'Authenticated' : 'Unauthenticated'}</div>
             {sessionCheck?.email && <div>Account: {sessionCheck.email}</div>}
             <div>Verified Role: {sessionCheck?.role || 'none'}</div>
@@ -596,7 +596,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               <button
                 type="button"
                 onClick={onRequireSignIn}
-                className="px-4 py-2 rounded-lg bg-[#6638B8] hover:bg-[#7A49CE] text-[#F2F7FF] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-[#050609] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
               >
                 Sign In with Superadmin Account
               </button>
@@ -604,7 +604,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <button
               type="button"
               onClick={() => void revalidateAccess()}
-              className="px-4 py-2 rounded-lg border border-[#E7B94F]/50 bg-[#E7B94F]/10 hover:bg-[#E7B94F]/20 text-[#E7B94F] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              className="px-4 py-2 rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/10 hover:bg-[#00E5FF]/20 text-[#00E5FF] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Revalidate Session
@@ -612,7 +612,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <button
               type="button"
               onClick={onExitToGame}
-              className="px-4 py-2 rounded-lg border border-[#1E2E58] bg-[#0D152E] hover:border-[#38D9F5] text-[#B8C4DB] hover:text-[#F2F7FF] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              className="px-4 py-2 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF] text-[#A3AFBF] hover:text-[#F5F7FA] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Return to LIFEQUEST
@@ -627,30 +627,30 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
     SECTION_NAV.find(s => s.id === activeSection)?.label || 'Overview';
 
   return (
-    <div className="min-h-screen bg-[#050816] text-[#F2F7FF] flex flex-col">
+    <div className="min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#6638B8]/35 bg-[#070B1E]/95 backdrop-blur-md px-4 sm:px-6 py-3">
+      <header className="sticky top-0 z-30 border-b border-[#1C2935] bg-[#0B1018]/95 backdrop-blur-md px-4 sm:px-6 py-3">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg border border-[#E7B94F]/60 bg-[#140E26] flex items-center justify-center text-[#E7B94F] shrink-0">
+            <div className="w-8 h-8 rounded-lg border border-[#00E5FF]/50 bg-[#111A24] flex items-center justify-center text-[#00E5FF] shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-mono text-[#94A8C7] truncate">
-                LIFEQUEST / Superadmin / <span className="text-[#E7B94F]">{currentSectionTitle}</span>
+              <div className="text-[11px] font-mono text-[#A3AFBF] truncate">
+                LIFEQUEST / Superadmin / <span className="text-[#00E5FF]">{currentSectionTitle}</span>
               </div>
-              <h1 className="font-['Cinzel'] text-sm sm:text-base font-bold tracking-wider text-[#F2F7FF] truncate">
+              <h1 className="font-['Space_Grotesk'] text-sm sm:text-base font-bold tracking-wider text-[#F5F7FA] truncate">
                 Superadmin Command Centre
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden md:flex flex-col text-right pr-2 border-r border-[#1E2E58]">
-              <span className="text-xs font-semibold text-[#F2F7FF] truncate max-w-[200px]">
+            <div className="hidden md:flex flex-col text-right pr-2 border-r border-[#1C2935]">
+              <span className="text-xs font-semibold text-[#F5F7FA] truncate max-w-[200px]">
                 {sessionCheck.email || sessionCheck.userId}
               </span>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#E7B94F]">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#00E5FF]">
                 app_metadata: super_admin
               </span>
             </div>
@@ -658,17 +658,17 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <button
               type="button"
               onClick={() => void revalidateAccess()}
-              className="px-3 py-1.5 rounded-lg border border-[#6638B8]/45 bg-[#120D24] hover:border-[#A855F7] text-[#E2D9F3] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF] text-[#F5F7FA] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               title="Refresh JWT token and reverify super_admin permissions"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#E7B94F]" />
+              <RefreshCw className="w-3.5 h-3.5 text-[#00E5FF]" />
               <span className="hidden sm:inline">Revalidate</span>
             </button>
 
             <button
               type="button"
               onClick={onExitToGame}
-              className="px-3 py-1.5 rounded-lg border border-[#1E2E58] bg-[#0D152E] hover:border-[#38D9F5] text-[#B8C4DB] hover:text-[#F2F7FF] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF] text-[#A3AFBF] hover:text-[#F5F7FA] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to App</span>
@@ -680,8 +680,8 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
       {/* Workspace Body */}
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row">
         {/* Workspace Sidebar Rail (240px on desktop) */}
-        <aside className="lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-[#6638B8]/25 bg-[#070B1E]/75 p-3 lg:p-4">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[#94A8C7] px-2 pb-2 hidden lg:block">
+        <aside className="lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-[#1C2935] bg-[#0B1018]/80 p-3 lg:p-4">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-[#687586] px-2 pb-2 hidden lg:block">
             Command Modules
           </div>
           <nav
@@ -698,13 +698,13 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   onClick={() => setActiveSection(item.id)}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
                     active
-                      ? 'bg-[#191134] border-[#E7B94F]/55 text-[#F2F7FF]'
-                      : 'bg-transparent border-transparent text-[#94A8C7] hover:bg-[#0D152E] hover:text-[#F2F7FF]'
+                      ? 'bg-[#15202B] border-[#00E5FF]/55 text-[#F5F7FA]'
+                      : 'bg-transparent border-transparent text-[#A3AFBF] hover:bg-[#111A24] hover:text-[#F5F7FA]'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#E7B94F]' : 'text-[#7F8FB0]'
+                      active ? 'text-[#00E5FF]' : 'text-[#687586]'
                     }`}
                   />
                   <span>{item.label}</span>
@@ -721,10 +721,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF]">
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
                     Realm Operations Overview
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
                     Live database metrics from Supabase. No synthetic or placeholder counts.
                   </p>
                 </div>
@@ -732,7 +732,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   type="button"
                   onClick={() => void loadOverview()}
                   disabled={overviewLoading}
-                  className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold text-[#F2F7FF] flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF]/60 text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${overviewLoading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -740,21 +740,21 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {overviewError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-4 text-xs text-[#FF5263]">
                   {overviewError}
                 </div>
               )}
 
               {/* Single-elevation metric strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#6638B8]/35 bg-[#090F24] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#6638B8]/25">
+              <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#1C2935] bg-[#0B1018] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#1C2935]">
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A8C7]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#A3AFBF]">
                     Total Players
                   </div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F2F7FF]">
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F5F7FA]">
                     {overview?.metrics.totalUsers ?? (overviewLoading ? '…' : 'Unavailable')}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#38D9F5]">
+                  <div className="text-[11px] font-mono tabular-nums text-[#00E5FF]">
                     {typeof overview?.metrics.activeUsers7d === 'number'
                       ? `${overview.metrics.activeUsers7d} active (7d)`
                       : 'Unavailable'}
@@ -762,13 +762,13 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 </div>
 
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A8C7]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#A3AFBF]">
                     Total Feedback
                   </div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F2F7FF]">
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F5F7FA]">
                     {overview?.metrics.feedbackTotal ?? (overviewLoading ? '…' : 'Unavailable')}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#16A34A]">
+                  <div className="text-[11px] font-mono tabular-nums text-[#A3FF12]">
                     {typeof overview?.metrics.feedbackResolved === 'number'
                       ? `${overview.metrics.feedbackResolved} resolved`
                       : 'Unavailable'}
@@ -776,10 +776,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 </div>
 
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A8C7]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#A3AFBF]">
                     Pending / Reviewing
                   </div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#E7B94F]">
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#FFB547]">
                     {overview
                       ? (overview.metrics.feedbackPending ?? 0) +
                         (overview.metrics.feedbackReviewing ?? 0)
@@ -787,7 +787,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       ? '…'
                       : 'Unavailable'}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#94A8C7]">
+                  <div className="text-[11px] font-mono tabular-nums text-[#A3AFBF]">
                     {overview
                       ? `${overview.metrics.feedbackPending ?? 0} pending · ${overview.metrics.feedbackReviewing ?? 0} reviewing`
                       : 'Unavailable'}
@@ -795,13 +795,13 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 </div>
 
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A8C7]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#A3AFBF]">
                     Error Events (24h)
                   </div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F2F7FF]">
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F5F7FA]">
                     {overview?.metrics.errorEvents24h ?? (overviewLoading ? '…' : 'Unavailable')}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#94A8C7]">
+                  <div className="text-[11px] font-mono tabular-nums text-[#A3AFBF]">
                     {typeof overview?.metrics.auditEventsTotal === 'number'
                       ? `${overview.metrics.auditEventsTotal} audit records`
                       : 'Unavailable'}
@@ -811,22 +811,22 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 {/* Recent Feedback */}
-                <section className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex items-center justify-between">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#1C2935] flex items-center justify-between">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                       Latest Feedback Tickets
                     </h3>
                     <button
                       type="button"
                       onClick={() => setActiveSection('feedback')}
-                      className="text-[11px] font-semibold text-[#38D9F5] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-[#00E5FF] hover:underline cursor-pointer"
                     >
                       Manage All →
                     </button>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                         <tr>
                           <th className="py-2.5 px-4">Ticket</th>
                           <th className="py-2.5 px-3">Subject</th>
@@ -834,10 +834,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           <th className="py-2.5 px-4 text-right">Created</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {(!overview || overview.recentFeedback.length === 0) ? (
                           <tr>
-                            <td colSpan={4} className="py-8 px-4 text-center text-[#94A8C7]">
+                            <td colSpan={4} className="py-8 px-4 text-center text-[#A3AFBF]">
                               {overviewLoading ? 'Loading recent feedback...' : 'No feedback submissions recorded yet.'}
                             </td>
                           </tr>
@@ -849,12 +849,12 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                 setSelectedReportId(item.id);
                                 setActiveSection('feedback');
                               }}
-                              className="hover:bg-[#111834] cursor-pointer transition-colors"
+                              className="hover:bg-[#15202B] cursor-pointer transition-colors"
                             >
-                              <td className="py-2.5 px-4 font-mono tabular-nums text-[#38D9F5] whitespace-nowrap">
+                              <td className="py-2.5 px-4 font-mono tabular-nums text-[#00E5FF] whitespace-nowrap">
                                 {item.ticket_number}
                               </td>
-                              <td className="py-2.5 px-3 text-[#F2F7FF] font-medium max-w-[220px] truncate">
+                              <td className="py-2.5 px-3 text-[#F5F7FA] font-medium max-w-[220px] truncate">
                                 {item.title}
                               </td>
                               <td className="py-2.5 px-3 whitespace-nowrap">
@@ -866,7 +866,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                   {item.status}
                                 </span>
                               </td>
-                              <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#94A8C7] whitespace-nowrap">
+                              <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#A3AFBF] whitespace-nowrap">
                                 {formatDateTime(item.created_at)}
                               </td>
                             </tr>
@@ -878,32 +878,32 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 </section>
 
                 {/* Recent Audit Logs */}
-                <section className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex items-center justify-between">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#1C2935] flex items-center justify-between">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547]">
                       Recent Superadmin Audit Trail
                     </h3>
                     <button
                       type="button"
                       onClick={() => setActiveSection('audit')}
-                      className="text-[11px] font-semibold text-[#38D9F5] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-[#00E5FF] hover:underline cursor-pointer"
                     >
                       View Audit Log →
                     </button>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                         <tr>
                           <th className="py-2.5 px-4">Action</th>
                           <th className="py-2.5 px-3">Target</th>
                           <th className="py-2.5 px-4 text-right">Timestamp</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {(!overview || overview.recentAuditLogs.length === 0) ? (
                           <tr>
-                            <td colSpan={3} className="py-8 px-4 text-center text-[#94A8C7]">
+                            <td colSpan={3} className="py-8 px-4 text-center text-[#A3AFBF]">
                               {overviewLoading
                                 ? 'Loading audit activity...'
                                 : 'No superadmin audit actions logged yet.'}
@@ -911,14 +911,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           </tr>
                         ) : (
                           overview.recentAuditLogs.map(log => (
-                            <tr key={log.id} className="hover:bg-[#111834] transition-colors">
-                              <td className="py-2.5 px-4 font-mono text-[#E7B94F] whitespace-nowrap">
+                            <tr key={log.id} className="hover:bg-[#15202B] transition-colors">
+                              <td className="py-2.5 px-4 font-mono text-[#FFB547] whitespace-nowrap">
                                 {log.action}
                               </td>
-                              <td className="py-2.5 px-3 font-mono text-[#B8C4DB] truncate max-w-[200px]">
+                              <td className="py-2.5 px-3 font-mono text-[#A3AFBF] truncate max-w-[200px]">
                                 {log.targetTable ? `${log.targetTable}:${String(log.targetId || '').slice(0, 8)}` : '—'}
                               </td>
-                              <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#94A8C7] whitespace-nowrap">
+                              <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#A3AFBF] whitespace-nowrap">
                                 {formatDateTime(log.createdAt)}
                               </td>
                             </tr>
@@ -937,18 +937,18 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF]">
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
                     Feedback &amp; Issue Triage
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
-                    Inspect reports from <span className="font-mono text-[#E7B94F]">feedback_submissions</span>, update resolution statuses, and post administrator replies.
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
+                    Inspect reports from <span className="font-mono text-[#00E5FF]">feedback_submissions</span>, update resolution statuses, and post administrator replies.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadFeedback()}
                   disabled={feedbackLoading}
-                  className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${feedbackLoading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -956,22 +956,22 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {/* Filter Toolbar */}
-              <div className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl p-3 flex flex-wrap items-center gap-2.5">
+              <div className="border border-[#1C2935] bg-[#0B1018] rounded-xl p-3 flex flex-wrap items-center gap-2.5">
                 <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 text-[#94A8C7] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-[#A3AFBF] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={fbSearch}
                     onChange={e => setFbSearch(e.target.value)}
                     placeholder="Search subject, message, ticket #, or player..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] focus:border-[#E7B94F] text-xs text-[#F2F7FF] outline-none"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] focus:border-[#00E5FF] text-xs text-[#F5F7FA] outline-none"
                   />
                 </div>
 
                 <select
                   value={fbCategoryFilter}
                   onChange={e => setFbCategoryFilter(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] outline-none"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA] outline-none"
                 >
                   <option value="">All Categories</option>
                   {FEEDBACK_CATEGORY_OPTIONS.map(cat => (
@@ -984,7 +984,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 <select
                   value={fbStatusFilter}
                   onChange={e => setFbStatusFilter(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] outline-none"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA] outline-none"
                 >
                   <option value="">All Statuses</option>
                   <option value="Pending">Pending</option>
@@ -1000,7 +1000,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 <select
                   value={fbSortDir}
                   onChange={e => setFbSortDir(e.target.value === 'asc' ? 'asc' : 'desc')}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] outline-none"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA] outline-none"
                 >
                   <option value="desc">Newest First</option>
                   <option value="asc">Oldest First</option>
@@ -1009,14 +1009,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 <button
                   type="button"
                   onClick={() => void loadFeedback()}
-                  className="px-3 py-1.5 rounded-lg bg-[#6638B8] hover:bg-[#7A49CE] text-xs font-semibold text-[#F2F7FF] whitespace-nowrap cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-xs font-bold text-[#050609] whitespace-nowrap cursor-pointer"
                 >
                   Apply Filters
                 </button>
               </div>
 
               {feedbackError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-3 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-3 text-xs text-[#FF5263]">
                   {feedbackError}
                 </div>
               )}
@@ -1026,11 +1026,11 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 <div
                   className={`${
                     selectedReport ? 'xl:col-span-7' : 'xl:col-span-12'
-                  } border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden`}
+                  } border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden`}
                 >
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                         <tr>
                           <th className="py-2.5 px-3">Ticket</th>
                           <th className="py-2.5 px-3">Subject</th>
@@ -1039,16 +1039,16 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           <th className="py-2.5 px-3 text-right">Submitted</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {feedbackLoading && feedbackRows.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="py-10 text-center text-[#94A8C7]">
+                            <td colSpan={5} className="py-10 text-center text-[#A3AFBF]">
                               Loading feedback submissions...
                             </td>
                           </tr>
                         ) : feedbackRows.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="py-10 text-center text-[#94A8C7]">
+                            <td colSpan={5} className="py-10 text-center text-[#A3AFBF]">
                               No feedback submissions matched your filters.
                             </td>
                           </tr>
@@ -1060,21 +1060,21 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                 key={row.id}
                                 onClick={() => setSelectedReportId(row.id)}
                                 className={`cursor-pointer transition-colors ${
-                                  active ? 'bg-[#191134]' : 'hover:bg-[#101836]'
+                                  active ? 'bg-[#15202B]' : 'hover:bg-[#111A24]'
                                 }`}
                               >
-                                <td className="py-2.5 px-3 font-mono tabular-nums text-[#38D9F5] whitespace-nowrap">
+                                <td className="py-2.5 px-3 font-mono tabular-nums text-[#00E5FF] whitespace-nowrap">
                                   {row.ticketNumber}
                                 </td>
                                 <td className="py-2.5 px-3">
-                                  <div className="font-semibold text-[#F2F7FF] truncate max-w-[240px]">
+                                  <div className="font-semibold text-[#F5F7FA] truncate max-w-[240px]">
                                     {row.title}
                                   </div>
-                                  <div className="text-[11px] text-[#94A8C7] truncate max-w-[240px]">
+                                  <div className="text-[11px] text-[#A3AFBF] truncate max-w-[240px]">
                                     {row.username || row.userEmail || (row.userId ? row.userId.slice(0, 8) : 'Guest')}
                                   </div>
                                 </td>
-                                <td className="py-2.5 px-3 text-[#B8C4DB] whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-[#A3AFBF] whitespace-nowrap">
                                   {row.category}
                                 </td>
                                 <td className="py-2.5 px-3 whitespace-nowrap">
@@ -1086,7 +1086,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                     {row.status}
                                   </span>
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#94A8C7] whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#A3AFBF] whitespace-nowrap">
                                   {formatDateTime(row.createdAt)}
                                 </td>
                               </tr>
@@ -1100,64 +1100,64 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
 
                 {/* Selected Ticket Inspector & Response Composer */}
                 {selectedReport && (
-                  <aside className="xl:col-span-5 border border-[#E7B94F]/40 bg-[#090F24] rounded-xl p-4 sm:p-5 space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-[#1E2E58] pb-3">
+                  <aside className="xl:col-span-5 border border-[#00E5FF]/40 bg-[#0B1018] rounded-xl p-4 sm:p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-2 border-b border-[#1C2935] pb-3">
                       <div className="min-w-0">
-                        <div className="text-[11px] font-mono text-[#38D9F5]">
+                        <div className="text-[11px] font-mono text-[#00E5FF]">
                           {selectedReport.ticketNumber} · {selectedReport.category}
                         </div>
-                        <h3 className="text-sm font-bold text-[#F2F7FF] mt-0.5 break-words">
+                        <h3 className="text-sm font-bold text-[#F5F7FA] mt-0.5 break-words">
                           {selectedReport.title}
                         </h3>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedReportId(null)}
-                        className="text-xs text-[#94A8C7] hover:text-[#F2F7FF] px-2 py-1 border border-[#1E2E58] rounded cursor-pointer"
+                        className="text-xs text-[#A3AFBF] hover:text-[#F5F7FA] px-2 py-1 border border-[#1C2935] rounded cursor-pointer"
                       >
                         Close
                       </button>
                     </div>
 
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] border-b border-[#1E2E58] pb-3">
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] border-b border-[#1C2935] pb-3">
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Report ID</dt>
-                        <dd className="font-mono text-[#F2F7FF] truncate">{selectedReport.id}</dd>
+                        <dt className="text-[#687586] font-mono uppercase">Report ID</dt>
+                        <dd className="font-mono text-[#F5F7FA] truncate">{selectedReport.id}</dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Submitter</dt>
-                        <dd className="text-[#F2F7FF] truncate">
+                        <dt className="text-[#687586] font-mono uppercase">Submitter</dt>
+                        <dd className="text-[#F5F7FA] truncate">
                           {selectedReport.username || 'Guest'}{' '}
                           {selectedReport.userEmail ? `(${selectedReport.userEmail})` : ''}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Submitted At</dt>
-                        <dd className="font-mono tabular-nums text-[#B8C4DB]">
+                        <dt className="text-[#687586] font-mono uppercase">Submitted At</dt>
+                        <dd className="font-mono tabular-nums text-[#A3AFBF]">
                           {formatDateTime(selectedReport.createdAt)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Resolved At</dt>
-                        <dd className="font-mono tabular-nums text-[#B8C4DB]">
+                        <dt className="text-[#687586] font-mono uppercase">Resolved At</dt>
+                        <dd className="font-mono tabular-nums text-[#A3AFBF]">
                           {formatDateTime(selectedReport.resolvedAt)}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="space-y-2 text-xs">
-                      <div className="text-[10px] font-mono uppercase text-[#E7B94F]">
+                      <div className="text-[10px] font-mono uppercase text-[#FFB547]">
                         Player Message
                       </div>
-                      <p className="p-3 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#E2E8F0] whitespace-pre-wrap leading-relaxed">
+                      <p className="p-3 rounded-lg bg-[#050609] border border-[#1C2935] text-[#F5F7FA] whitespace-pre-wrap leading-relaxed">
                         {selectedReport.description}
                       </p>
                       {selectedReport.reproductionSteps && (
                         <div>
-                          <div className="text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                          <div className="text-[10px] font-mono uppercase text-[#687586] mb-1">
                             Reproduction Steps
                           </div>
-                          <p className="p-2.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#B8C4DB] whitespace-pre-wrap">
+                          <p className="p-2.5 rounded-lg bg-[#050609] border border-[#1C2935] text-[#A3AFBF] whitespace-pre-wrap">
                             {selectedReport.reproductionSteps}
                           </p>
                         </div>
@@ -1165,40 +1165,40 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     </div>
 
                     {selectedReport.replies && selectedReport.replies.length > 0 && (
-                      <div className="space-y-2 border-t border-[#1E2E58] pt-3">
-                        <div className="text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <div className="space-y-2 border-t border-[#1C2935] pt-3">
+                        <div className="text-[10px] font-mono uppercase text-[#687586]">
                           Response &amp; Resolution History ({selectedReport.replies.length})
                         </div>
                         <div className="space-y-2 max-h-44 overflow-y-auto">
                           {selectedReport.replies.map(rep => (
                             <div
                               key={rep.id}
-                              className="p-2.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs space-y-1"
+                              className="p-2.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs space-y-1"
                             >
-                              <div className="flex items-center justify-between text-[10px] font-mono text-[#94A8C7]">
-                                <span className="text-[#E7B94F]">
+                              <div className="flex items-center justify-between text-[10px] font-mono text-[#687586]">
+                                <span className="text-[#00E5FF]">
                                   {rep.senderRole === 'admin' ? 'Administrator' : 'Player'}
                                   {rep.isInternal ? ' (Internal)' : ''}
                                 </span>
                                 <span className="tabular-nums">{formatDateTime(rep.createdAt)}</span>
                               </div>
-                              <p className="text-[#E2E8F0] whitespace-pre-wrap">{rep.message}</p>
+                              <p className="text-[#F5F7FA] whitespace-pre-wrap">{rep.message}</p>
                             </div>
                           ))}
                         </div>
                       </div>
                     )}
 
-                    <form onSubmit={handleSaveFeedbackUpdate} className="space-y-3 border-t border-[#1E2E58] pt-3">
+                    <form onSubmit={handleSaveFeedbackUpdate} className="space-y-3 border-t border-[#1C2935] pt-3">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                          <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                             Status
                           </label>
                           <select
                             value={editStatus}
                             onChange={e => setEditStatus(e.target.value as FeedbackReportStatus)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                           >
                             {MANAGED_STATUS_OPTIONS.map(st => (
                               <option key={st} value={st}>
@@ -1212,13 +1212,13 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                          <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                             Priority
                           </label>
                           <select
                             value={editPriority}
                             onChange={e => setEditPriority(e.target.value as FeedbackPriority)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                           >
                             {FEEDBACK_PRIORITY_OPTIONS.map(p => (
                               <option key={p} value={p}>
@@ -1230,19 +1230,19 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       </div>
 
                       {selectedReport.category === 'Feature Request' && (
-                        <label className="flex items-center gap-2 text-xs text-[#B8C4DB] cursor-pointer">
+                        <label className="flex items-center gap-2 text-xs text-[#A3AFBF] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={editPublicApproved}
                             onChange={e => setEditPublicApproved(e.target.checked)}
-                            className="rounded border-[#1E2E58] bg-[#050816]"
+                            className="rounded border-[#1C2935] bg-[#050609]"
                           />
                           Approve for public Community Suggestions voting
                         </label>
                       )}
 
                       <div>
-                        <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                        <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                           Administrator Response (Visible to Player &amp; Saved to History)
                         </label>
                         <textarea
@@ -1250,12 +1250,12 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           value={editResponse}
                           onChange={e => setEditResponse(e.target.value)}
                           placeholder="Write an official resolution or follow-up response..."
-                          className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] focus:border-[#E7B94F] text-xs text-[#F2F7FF] outline-none"
+                          className="w-full px-3 py-2 rounded-lg bg-[#050609] border border-[#1C2935] focus:border-[#00E5FF] text-xs text-[#F5F7FA] outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                        <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                           Internal Admin Notes (Superadmin Only)
                         </label>
                         <textarea
@@ -1263,7 +1263,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           value={editNotes}
                           onChange={e => setEditNotes(e.target.value)}
                           placeholder="Private triage notes..."
-                          className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] focus:border-[#E7B94F] text-xs text-[#F2F7FF] outline-none"
+                          className="w-full px-3 py-2 rounded-lg bg-[#050609] border border-[#1C2935] focus:border-[#00E5FF] text-xs text-[#F5F7FA] outline-none"
                         />
                       </div>
 
@@ -1271,8 +1271,8 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         <div
                           className={`p-2.5 rounded-lg text-xs border ${
                             fbSaveMessage.type === 'ok'
-                              ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#86EFAC]'
-                              : 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#FCA5A5]'
+                              ? 'border-[#A3FF12]/40 bg-[#A3FF12]/10 text-[#A3FF12]'
+                              : 'border-[#FF5263]/40 bg-[#FF5263]/10 text-[#FF5263]'
                           }`}
                         >
                           {fbSaveMessage.text}
@@ -1282,7 +1282,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       <button
                         type="submit"
                         disabled={fbSaving}
-                        className="w-full py-2 rounded-lg bg-[#E7B94F] hover:bg-[#F3C966] text-[#050816] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60 transition-colors"
+                        className="w-full py-2 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-[#050609] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60 transition-colors"
                       >
                         {fbSaving ? 'Saving Update...' : 'Save Status & Response'}
                       </button>
@@ -1298,10 +1298,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF]">
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
                     Player Directory &amp; Account Inspection
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
                     Read-only progression inspection ({usersTotal} total profiles). Direct XP editing, role escalation, and user deletion are disabled by design.
                   </p>
                 </div>
@@ -1309,35 +1309,35 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   type="button"
                   onClick={() => void loadUsers()}
                   disabled={usersLoading}
-                  className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${usersLoading ? 'animate-spin' : ''}`} />
                   Refresh
                 </button>
               </div>
 
-              <div className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl p-3 flex flex-wrap items-center gap-2.5">
+              <div className="border border-[#1C2935] bg-[#0B1018] rounded-xl p-3 flex flex-wrap items-center gap-2.5">
                 <div className="relative flex-1 min-w-[220px]">
-                  <Search className="w-3.5 h-3.5 text-[#94A8C7] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-[#A3AFBF] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={e => setUserSearch(e.target.value)}
                     placeholder="Search username, email, class, or user UUID..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] focus:border-[#E7B94F] text-xs text-[#F2F7FF] outline-none"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] focus:border-[#00E5FF] text-xs text-[#F5F7FA] outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadUsers()}
-                  className="px-3 py-1.5 rounded-lg bg-[#6638B8] hover:bg-[#7A49CE] text-xs font-semibold text-[#F2F7FF] cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-xs font-bold text-[#050609] cursor-pointer"
                 >
                   Search Players
                 </button>
               </div>
 
               {usersError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-3 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-3 text-xs text-[#FF5263]">
                   {usersError}
                 </div>
               )}
@@ -1346,11 +1346,11 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 <div
                   className={`${
                     selectedUser ? 'xl:col-span-8' : 'xl:col-span-12'
-                  } border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden`}
+                  } border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden`}
                 >
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                         <tr>
                           <th className="py-2.5 px-3">Champion</th>
                           <th className="py-2.5 px-3">Class</th>
@@ -1361,16 +1361,16 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           <th className="py-2.5 px-3 text-right">Joined</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {usersLoading && users.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#94A8C7]">
+                            <td colSpan={7} className="py-10 text-center text-[#A3AFBF]">
                               Loading registered players...
                             </td>
                           </tr>
                         ) : users.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-[#94A8C7]">
+                            <td colSpan={7} className="py-10 text-center text-[#A3AFBF]">
                               No matching player accounts found.
                             </td>
                           </tr>
@@ -1382,37 +1382,37 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                 key={u.id}
                                 onClick={() => setSelectedUserId(u.id)}
                                 className={`cursor-pointer transition-colors ${
-                                  active ? 'bg-[#191134]' : 'hover:bg-[#101836]'
+                                  active ? 'bg-[#15202B]' : 'hover:bg-[#111A24]'
                                 }`}
                               >
                                 <td className="py-2.5 px-3">
-                                  <div className="font-semibold text-[#F2F7FF] truncate max-w-[180px]">
+                                  <div className="font-semibold text-[#F5F7FA] truncate max-w-[180px]">
                                     {u.username || 'Unnamed'}
                                     {u.appRole === 'super_admin' && (
-                                      <span className="ml-2 text-[10px] font-mono text-[#E7B94F]">
+                                      <span className="ml-2 text-[10px] font-mono text-[#FFB547]">
                                         [super_admin]
                                       </span>
                                     )}
                                     {u.appRole === 'community_tester' && (
-                                      <span className="ml-2 text-[10px] font-mono text-[#38D9F5]">
+                                      <span className="ml-2 text-[10px] font-mono text-[#00E5FF]">
                                         [community_tester]
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[11px] font-mono text-[#94A8C7] truncate max-w-[180px]">
+                                  <div className="text-[11px] font-mono text-[#A3AFBF] truncate max-w-[180px]">
                                     {u.email || u.id}
                                   </div>
                                 </td>
-                                <td className="py-2.5 px-3 text-[#B8C4DB] whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-[#A3AFBF] whitespace-nowrap">
                                   {u.characterClass}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#F2F7FF]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#F5F7FA]">
                                   {u.level}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#38D9F5]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#00E5FF]">
                                   {u.totalXp.toLocaleString()}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#B8C4DB]">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#A3AFBF]">
                                   {u.feedbackCount}
                                 </td>
                                 <td className="py-2.5 px-3 whitespace-nowrap">
@@ -1424,7 +1424,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                     {u.accountStatus}
                                   </span>
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#94A8C7] whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#A3AFBF] whitespace-nowrap">
                                   {formatDateTime(u.createdAt)}
                                 </td>
                               </tr>
@@ -1437,18 +1437,18 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 </div>
 
                 {selectedUser && (
-                  <aside className="xl:col-span-4 border border-[#E7B94F]/40 bg-[#090F24] rounded-xl p-4 sm:p-5 space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-[#1E2E58] pb-3">
+                  <aside className="xl:col-span-4 border border-[#00E5FF]/40 bg-[#0B1018] rounded-xl p-4 sm:p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-2 border-b border-[#1C2935] pb-3">
                       <div>
-                        <div className="text-[11px] font-mono text-[#E7B94F]">Player Dossier</div>
-                        <h3 className="text-sm font-bold text-[#F2F7FF] mt-0.5">
+                        <div className="text-[11px] font-mono text-[#00E5FF]">Player Dossier</div>
+                        <h3 className="text-sm font-bold text-[#F5F7FA] mt-0.5">
                           {selectedUser.username}
                         </h3>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedUserId(null)}
-                        className="text-xs text-[#94A8C7] hover:text-[#F2F7FF] px-2 py-1 border border-[#1E2E58] rounded cursor-pointer"
+                        className="text-xs text-[#A3AFBF] hover:text-[#F5F7FA] px-2 py-1 border border-[#1C2935] rounded cursor-pointer"
                       >
                         Close
                       </button>
@@ -1456,47 +1456,47 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
 
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-[11px]">
                       <div className="col-span-2">
-                        <dt className="text-[#94A8C7] font-mono uppercase">User ID</dt>
-                        <dd className="font-mono text-[#F2F7FF] break-all">{selectedUser.id}</dd>
+                        <dt className="text-[#687586] font-mono uppercase">User ID</dt>
+                        <dd className="font-mono text-[#F5F7FA] break-all">{selectedUser.id}</dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-[#94A8C7] font-mono uppercase">Email</dt>
-                        <dd className="font-mono text-[#B8C4DB] break-all">
+                        <dt className="text-[#687586] font-mono uppercase">Email</dt>
+                        <dd className="font-mono text-[#A3AFBF] break-all">
                           {selectedUser.email || 'Unavailable'}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Level / XP</dt>
-                        <dd className="font-mono tabular-nums text-[#38D9F5]">
+                        <dt className="text-[#687586] font-mono uppercase">Level / XP</dt>
+                        <dd className="font-mono tabular-nums text-[#00E5FF]">
                           Lv.{selectedUser.level} ({selectedUser.totalXp.toLocaleString()} XP)
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Workouts / Streak</dt>
-                        <dd className="font-mono tabular-nums text-[#F2F7FF]">
+                        <dt className="text-[#687586] font-mono uppercase">Workouts / Streak</dt>
+                        <dd className="font-mono tabular-nums text-[#F5F7FA]">
                           {selectedUser.totalWorkoutsCompleted} · {selectedUser.currentStreak}d
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Aether Rank</dt>
-                        <dd className="text-[#F2F7FF]">{selectedUser.aetherRank}</dd>
+                        <dt className="text-[#687586] font-mono uppercase">Aether Rank</dt>
+                        <dd className="text-[#F5F7FA]">{selectedUser.aetherRank}</dd>
                       </div>
                       <div>
-                        <dt className="text-[#94A8C7] font-mono uppercase">Feedback Count</dt>
-                        <dd className="font-mono tabular-nums text-[#F2F7FF]">
+                        <dt className="text-[#687586] font-mono uppercase">Feedback Count</dt>
+                        <dd className="font-mono tabular-nums text-[#F5F7FA]">
                           {selectedUser.feedbackCount}
                         </dd>
                       </div>
                     </dl>
 
-                    <form onSubmit={handleSaveUserModeration} className="space-y-3 border-t border-[#1E2E58] pt-3">
-                      <div className="text-[10px] font-mono uppercase text-[#E7B94F]">
+                    <form onSubmit={handleSaveUserModeration} className="space-y-3 border-t border-[#1C2935] pt-3">
+                      <div className="text-[10px] font-mono uppercase text-[#FFB547]">
                         Audited Account Status Review
                       </div>
                       <select
                         value={moderationStatus}
                         onChange={e => setModerationStatus(e.target.value as SuperadminAccountStatus)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                       >
                         <option value="active">Active</option>
                         <option value="flagged">Flagged for Review</option>
@@ -1507,14 +1507,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         value={moderationReason}
                         onChange={e => setModerationReason(e.target.value)}
                         placeholder="Moderation note / justification (recorded in audit log)..."
-                        className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA] outline-none"
                       />
                       {userSaveMessage && (
                         <div
                           className={`p-2 rounded-lg text-xs border ${
                             userSaveMessage.type === 'ok'
-                              ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#86EFAC]'
-                              : 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#FCA5A5]'
+                              ? 'border-[#A3FF12]/40 bg-[#A3FF12]/10 text-[#A3FF12]'
+                              : 'border-[#FF5263]/40 bg-[#FF5263]/10 text-[#FF5263]'
                           }`}
                         >
                           {userSaveMessage.text}
@@ -1523,19 +1523,19 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       <button
                         type="submit"
                         disabled={userSaving}
-                        className="w-full py-2 rounded-lg border border-[#E7B94F]/60 bg-[#E7B94F]/12 hover:bg-[#E7B94F]/22 text-[#E7B94F] text-xs font-bold uppercase tracking-wider cursor-pointer"
+                        className="w-full py-2 rounded-lg border border-[#FFB547]/60 bg-[#FFB547]/12 hover:bg-[#FFB547]/22 text-[#FFB547] text-xs font-bold uppercase tracking-wider cursor-pointer"
                       >
                         {userSaving ? 'Updating...' : 'Apply Audited Status'}
                       </button>
                     </form>
 
                     {selectedUser.appRole !== 'super_admin' && (
-                      <form onSubmit={handleSaveUserRole} className="space-y-3 border-t border-[#1E2E58] pt-3">
-                        <div className="text-[10px] font-mono uppercase text-[#38D9F5]">
+                      <form onSubmit={handleSaveUserRole} className="space-y-3 border-t border-[#1C2935] pt-3">
+                        <div className="text-[10px] font-mono uppercase text-[#00E5FF]">
                           3-Tier Community Tester Access
                         </div>
-                        <p className="text-[11px] text-[#94A8C7] leading-relaxed">
-                          Grant or revoke <span className="font-mono text-[#F2F7FF]">community_tester</span> access for QA directives in Feedback Centre. Admin elevation is disabled here.
+                        <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
+                          Grant or revoke <span className="font-mono text-[#F5F7FA]">community_tester</span> access for QA directives in Feedback Centre. Admin elevation is disabled here.
                         </p>
                         <select
                           value={assignedRole}
@@ -1544,7 +1544,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                               e.target.value === 'community_tester' ? 'community_tester' : 'player'
                             )
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                         >
                           <option value="player">Regular Player (player)</option>
                           <option value="community_tester">Community Tester (community_tester)</option>
@@ -1554,14 +1554,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           value={roleReason}
                           onChange={e => setRoleReason(e.target.value)}
                           placeholder="Reason for role update (audit logged)..."
-                          className="w-full px-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] outline-none"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA] outline-none"
                         />
                         {roleSaveMsg && (
                           <div
                             className={`p-2 rounded-lg text-xs border ${
                               roleSaveMsg.type === 'ok'
-                                ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#86EFAC]'
-                                : 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#FCA5A5]'
+                                ? 'border-[#A3FF12]/40 bg-[#A3FF12]/10 text-[#A3FF12]'
+                                : 'border-[#FF5263]/40 bg-[#FF5263]/10 text-[#FF5263]'
                             }`}
                           >
                             {roleSaveMsg.text}
@@ -1570,7 +1570,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         <button
                           type="submit"
                           disabled={roleSaving}
-                          className="w-full py-2 rounded-lg bg-[#6638B8] hover:bg-[#7A49CE] text-[#F2F7FF] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60"
+                          className="w-full py-2 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-[#050609] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60"
                         >
                           {roleSaving ? 'Updating Role...' : 'Save Tester Role'}
                         </button>
@@ -1587,10 +1587,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF]">
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
                     Reports &amp; Platform Analytics
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
                     Real-time SQL aggregations computed directly from Supabase tables.
                   </p>
                 </div>
@@ -1598,7 +1598,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   type="button"
                   onClick={() => void loadAnalytics()}
                   disabled={analyticsLoading}
-                  className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -1606,33 +1606,33 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {analyticsError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-4 text-xs text-[#FF5263]">
                   {analyticsError}
                 </div>
               )}
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#6638B8]/35 bg-[#090F24] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#6638B8]/25">
+              <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#1C2935] bg-[#0B1018] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#1C2935]">
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase text-[#94A8C7]">Total Tickets</div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F2F7FF]">
+                  <div className="text-[11px] font-mono uppercase text-[#A3AFBF]">Total Tickets</div>
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#F5F7FA]">
                     {analytics?.totalFeedback ?? (analyticsLoading ? '…' : 'Unavailable')}
                   </div>
                 </div>
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase text-[#94A8C7]">Resolved</div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#16A34A]">
+                  <div className="text-[11px] font-mono uppercase text-[#A3AFBF]">Resolved</div>
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#A3FF12]">
                     {analytics?.resolvedFeedback ?? (analyticsLoading ? '…' : 'Unavailable')}
                   </div>
                 </div>
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase text-[#94A8C7]">Resolution Rate</div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#E7B94F]">
+                  <div className="text-[11px] font-mono uppercase text-[#A3AFBF]">Resolution Rate</div>
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#FFB547]">
                     {analytics ? `${analytics.resolutionRatePct}%` : analyticsLoading ? '…' : 'Unavailable'}
                   </div>
                 </div>
                 <div className="p-4 space-y-1">
-                  <div className="text-[11px] font-mono uppercase text-[#94A8C7]">Avg Resolution</div>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-[#38D9F5]">
+                  <div className="text-[11px] font-mono uppercase text-[#A3AFBF]">Avg Resolution</div>
+                  <div className="text-2xl font-mono font-bold tabular-nums text-[#00E5FF]">
                     {analytics
                       ? analytics.avgResolutionHours !== null
                         ? `${analytics.avgResolutionHours}h`
@@ -1654,13 +1654,13 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   return (
                     <section
                       key={group.title}
-                      className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl p-4 space-y-3"
+                      className="border border-[#1C2935] bg-[#0B1018] rounded-xl p-4 space-y-3"
                     >
-                      <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F] border-b border-[#1E2E58] pb-2">
+                      <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF] border-b border-[#1C2935] pb-2">
                         {group.title}
                       </h3>
                       {group.rows.length === 0 ? (
-                        <p className="text-xs text-[#94A8C7] py-4 text-center">
+                        <p className="text-xs text-[#A3AFBF] py-4 text-center">
                           No records available.
                         </p>
                       ) : (
@@ -1668,14 +1668,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           {group.rows.map(item => (
                             <div key={item.label} className="space-y-1">
                               <div className="flex items-center justify-between text-xs">
-                                <span className="text-[#E2E8F0]">{item.label}</span>
-                                <span className="font-mono tabular-nums text-[#38D9F5]">
+                                <span className="text-[#F5F7FA]">{item.label}</span>
+                                <span className="font-mono tabular-nums text-[#00E5FF]">
                                   {item.count}
                                 </span>
                               </div>
-                              <div className="h-1.5 bg-[#050816] rounded overflow-hidden border border-[#1E2E58]">
+                              <div className="h-1.5 bg-[#050609] rounded overflow-hidden border border-[#1C2935]">
                                 <div
-                                  className="h-full bg-gradient-to-r from-[#6638B8] to-[#E7B94F]"
+                                  className="h-full bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]"
                                   style={{
                                     width: `${Math.max(4, Math.round((item.count / maxVal) * 100))}%`,
                                   }}
@@ -1690,29 +1690,29 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                 })}
               </div>
 
-              <section className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#6638B8]/25">
-                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+              <section className="border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#1C2935]">
+                  <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                     14-Day Submission &amp; Signup Timeline (UTC)
                   </h3>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                    <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                       <tr>
                         <th className="py-2 px-4">Date</th>
                         <th className="py-2 px-4 text-right">Feedback Submissions</th>
                         <th className="py-2 px-4 text-right">New Player Accounts</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1E2E58]/70">
+                    <tbody className="divide-y divide-[#1C2935]">
                       {(analytics?.dailyActivity || []).map(pt => (
-                        <tr key={pt.day} className="hover:bg-[#101836]">
-                          <td className="py-2 px-4 font-mono tabular-nums text-[#B8C4DB]">{pt.day}</td>
-                          <td className="py-2 px-4 text-right font-mono tabular-nums text-[#E7B94F]">
+                        <tr key={pt.day} className="hover:bg-[#15202B]">
+                          <td className="py-2 px-4 font-mono tabular-nums text-[#A3AFBF]">{pt.day}</td>
+                          <td className="py-2 px-4 text-right font-mono tabular-nums text-[#FFB547]">
                             {pt.feedbackCount}
                           </td>
-                          <td className="py-2 px-4 text-right font-mono tabular-nums text-[#38D9F5]">
+                          <td className="py-2 px-4 text-right font-mono tabular-nums text-[#00E5FF]">
                             {pt.newUsers}
                           </td>
                         </tr>
@@ -1729,10 +1729,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF]">
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
                     System Health &amp; Service Diagnostics
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
                     Real connectivity probes, server configuration status, and recent database/runtime errors.
                   </p>
                 </div>
@@ -1740,7 +1740,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   type="button"
                   onClick={() => void loadHealth()}
                   disabled={healthLoading}
-                  className="px-3 py-1.5 rounded-lg border border-[#E7B94F]/50 bg-[#E7B94F]/10 hover:bg-[#E7B94F]/20 text-[#E7B94F] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/10 hover:bg-[#00E5FF]/20 text-[#00E5FF] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${healthLoading ? 'animate-spin' : ''}`} />
                   Run Live Check
@@ -1748,16 +1748,16 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {healthError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-4 text-xs text-[#FF5263]">
                   {healthError}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 border border-[#6638B8]/35 bg-[#090F24] rounded-xl divide-y md:divide-y-0 md:divide-x divide-[#6638B8]/25">
+              <div className="grid grid-cols-1 md:grid-cols-3 border border-[#1C2935] bg-[#0B1018] rounded-xl divide-y md:divide-y-0 md:divide-x divide-[#1C2935]">
                 <div className="p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono uppercase text-[#94A8C7] flex items-center gap-1.5">
-                      <Server className="w-3.5 h-3.5 text-[#38D9F5]" /> API Server
+                    <span className="text-[11px] font-mono uppercase text-[#A3AFBF] flex items-center gap-1.5">
+                      <Server className="w-3.5 h-3.5 text-[#00E5FF]" /> API Server
                     </span>
                     <span
                       className={`px-2 py-0.5 text-[10px] font-mono border rounded ${statusToneClass(
@@ -1767,18 +1767,18 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       {health?.server.status || 'Unavailable'}
                     </span>
                   </div>
-                  <div className="text-xs font-mono tabular-nums text-[#B8C4DB]">
+                  <div className="text-xs font-mono tabular-nums text-[#A3AFBF]">
                     Uptime: {formatUptime(health?.server.uptimeSeconds ?? null)}
                   </div>
-                  <div className="text-[11px] font-mono text-[#94A8C7]">
+                  <div className="text-[11px] font-mono text-[#687586]">
                     Runtime: {health?.server.nodeVersion || 'Unavailable'}
                   </div>
                 </div>
 
                 <div className="p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono uppercase text-[#94A8C7] flex items-center gap-1.5">
-                      <Database className="w-3.5 h-3.5 text-[#E7B94F]" /> Supabase Database
+                    <span className="text-[11px] font-mono uppercase text-[#A3AFBF] flex items-center gap-1.5">
+                      <Database className="w-3.5 h-3.5 text-[#FFB547]" /> Supabase Database
                     </span>
                     <span
                       className={`px-2 py-0.5 text-[10px] font-mono border rounded ${statusToneClass(
@@ -1788,21 +1788,21 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       {health?.database.status || 'Unavailable'}
                     </span>
                   </div>
-                  <div className="text-xs font-mono tabular-nums text-[#B8C4DB]">
+                  <div className="text-xs font-mono tabular-nums text-[#A3AFBF]">
                     RPC Latency:{' '}
                     {typeof health?.database.latencyMs === 'number'
                       ? `${health.database.latencyMs} ms`
                       : 'Unavailable'}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#94A8C7]">
+                  <div className="text-[11px] font-mono tabular-nums text-[#687586]">
                     Errors (24h): {health?.database.errorCount24h ?? 'Unavailable'}
                   </div>
                 </div>
 
                 <div className="p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono uppercase text-[#94A8C7] flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#A855F7]" /> AI Provider
+                    <span className="text-[11px] font-mono uppercase text-[#A3AFBF] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FF3CAC]" /> AI Provider
                     </span>
                     <span
                       className={`px-2 py-0.5 text-[10px] font-mono border rounded ${statusToneClass(
@@ -1812,51 +1812,51 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       {health?.aiProvider.status || 'Unavailable'}
                     </span>
                   </div>
-                  <div className="text-xs text-[#B8C4DB]">
+                  <div className="text-xs text-[#F5F7FA]">
                     {health?.aiProvider.provider || 'Gemini AI'}
                   </div>
-                  <div className="text-[11px] font-mono text-[#94A8C7]">
+                  <div className="text-[11px] font-mono text-[#687586]">
                     Checked: {formatDateTime(health?.checkedAt)}
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-                <section className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex items-center justify-between">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#1C2935] flex items-center justify-between">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547]">
                       Feedback Delivery / Submission Errors
                     </h3>
-                    <span className="text-[11px] font-mono tabular-nums text-[#94A8C7]">
+                    <span className="text-[11px] font-mono tabular-nums text-[#A3AFBF]">
                       {health?.database.failedFeedbackSubmissions.length ?? 0}
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                         <tr>
                           <th className="py-2 px-4">Ticket</th>
                           <th className="py-2 px-3">Error</th>
                           <th className="py-2 px-4 text-right">Time</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {!health || health.database.failedFeedbackSubmissions.length === 0 ? (
                           <tr>
-                            <td colSpan={3} className="py-8 text-center text-[#94A8C7]">
+                            <td colSpan={3} className="py-8 text-center text-[#A3AFBF]">
                               No failed feedback submission records detected.
                             </td>
                           </tr>
                         ) : (
                           health.database.failedFeedbackSubmissions.map(fe => (
                             <tr key={fe.id}>
-                              <td className="py-2 px-4 font-mono text-[#38D9F5] whitespace-nowrap">
+                              <td className="py-2 px-4 font-mono text-[#00E5FF] whitespace-nowrap">
                                 {fe.ticket_number}
                               </td>
-                              <td className="py-2 px-3 text-[#FCA5A5]">
+                              <td className="py-2 px-3 text-[#FF5263]">
                                 {fe.email_error || fe.email_status}
                               </td>
-                              <td className="py-2 px-4 text-right font-mono tabular-nums text-[#94A8C7]">
+                              <td className="py-2 px-4 text-right font-mono tabular-nums text-[#A3AFBF]">
                                 {formatDateTime(fe.created_at)}
                               </td>
                             </tr>
@@ -1867,26 +1867,26 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   </div>
                 </section>
 
-                <section className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex items-center justify-between">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#1C2935] flex items-center justify-between">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547]">
                       Recent System Error Events
                     </h3>
-                    <span className="text-[11px] font-mono tabular-nums text-[#94A8C7]">
+                    <span className="text-[11px] font-mono tabular-nums text-[#A3AFBF]">
                       {(health?.database.recentErrorEvents.length ?? 0) +
                         (health?.runtimeBufferErrors.length ?? 0)}
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                         <tr>
                           <th className="py-2 px-4">Severity / Source</th>
                           <th className="py-2 px-3">Message</th>
                           <th className="py-2 px-4 text-right">Timestamp</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {(() => {
                           const combined = [
                             ...(health?.database.recentErrorEvents || []).map(ev => ({
@@ -1907,7 +1907,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           if (combined.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={3} className="py-8 text-center text-[#94A8C7]">
+                                <td colSpan={3} className="py-8 text-center text-[#A3AFBF]">
                                   No runtime or database error events logged.
                                 </td>
                               </tr>
@@ -1923,10 +1923,10 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                 >
                                   {ev.severity}
                                 </span>
-                                <span className="font-mono text-[#B8C4DB]">{ev.source}</span>
+                                <span className="font-mono text-[#A3AFBF]">{ev.source}</span>
                               </td>
-                              <td className="py-2 px-3 text-[#E2E8F0]">{ev.message}</td>
-                              <td className="py-2 px-4 text-right font-mono tabular-nums text-[#94A8C7] whitespace-nowrap">
+                              <td className="py-2 px-3 text-[#F5F7FA]">{ev.message}</td>
+                              <td className="py-2 px-4 text-right font-mono tabular-nums text-[#A3AFBF] whitespace-nowrap">
                                 {formatDateTime(ev.createdAt)}
                               </td>
                             </tr>
@@ -1945,11 +1945,11 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF]">
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
                     Security &amp; Immutable Audit Logs
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
-                    Append-only <span className="font-mono text-[#E7B94F]">superadmin_audit_logs</span> protected by RLS and database immutability triggers.
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
+                    Append-only <span className="font-mono text-[#00E5FF]">superadmin_audit_logs</span> protected by RLS and database immutability triggers.
                   </p>
                 </div>
 
@@ -1957,7 +1957,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   <select
                     value={auditActionFilter}
                     onChange={e => setAuditActionFilter(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#090F24] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0B1018] border border-[#1C2935] text-xs text-[#F5F7FA]"
                   >
                     <option value="">All Actions</option>
                     <option value="feedback.update">feedback.update</option>
@@ -1968,7 +1968,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     type="button"
                     onClick={() => void loadAuditLogs()}
                     disabled={auditLoading}
-                    className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#0B1018] hover:border-[#00E5FF]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
                     Refresh
@@ -1977,15 +1977,15 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {auditError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-4 text-xs text-[#FF5263]">
                   {auditError}
                 </div>
               )}
 
-              <div className="border border-[#6638B8]/35 bg-[#090F24] rounded-xl overflow-hidden">
+              <div className="border border-[#1C2935] bg-[#0B1018] rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7]">
+                    <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586]">
                       <tr>
                         <th className="py-2.5 px-4">Timestamp</th>
                         <th className="py-2.5 px-3">Admin</th>
@@ -1994,36 +1994,36 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         <th className="py-2.5 px-4">Details</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1E2E58]/70">
+                    <tbody className="divide-y divide-[#1C2935]">
                       {auditLoading && auditLogs.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-10 text-center text-[#94A8C7]">
+                          <td colSpan={5} className="py-10 text-center text-[#A3AFBF]">
                             Loading immutable audit trail...
                           </td>
                         </tr>
                       ) : auditLogs.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-10 text-center text-[#94A8C7]">
+                          <td colSpan={5} className="py-10 text-center text-[#A3AFBF]">
                             No superadmin actions recorded yet.
                           </td>
                         </tr>
                       ) : (
                         auditLogs.map(log => (
-                          <tr key={log.id} className="hover:bg-[#101836]">
-                            <td className="py-2.5 px-4 font-mono tabular-nums text-[#94A8C7] whitespace-nowrap">
+                          <tr key={log.id} className="hover:bg-[#15202B]">
+                            <td className="py-2.5 px-4 font-mono tabular-nums text-[#A3AFBF] whitespace-nowrap">
                               {formatDateTime(log.createdAt)}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-[#B8C4DB] whitespace-nowrap">
+                            <td className="py-2.5 px-3 font-mono text-[#A3AFBF] whitespace-nowrap">
                               {log.adminEmail || log.adminId.slice(0, 8)}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-[#E7B94F] whitespace-nowrap">
+                            <td className="py-2.5 px-3 font-mono text-[#FFB547] whitespace-nowrap">
                               {log.action}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-[#38D9F5] whitespace-nowrap">
+                            <td className="py-2.5 px-3 font-mono text-[#00E5FF] whitespace-nowrap">
                               {log.targetTable || '—'}
                               {log.targetId ? `:${log.targetId.slice(0, 8)}` : ''}
                             </td>
-                            <td className="py-2.5 px-4 font-mono text-[11px] text-[#94A8C7] max-w-[360px] truncate">
+                            <td className="py-2.5 px-4 font-mono text-[11px] text-[#687586] max-w-[360px] truncate">
                               {JSON.stringify(log.details || {})}
                             </td>
                           </tr>
@@ -2041,11 +2041,11 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF] flex items-center gap-2">
-                    <Crown className="w-5 h-5 text-[#E7B94F]" />
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA] flex items-center gap-2">
+                    <Crown className="w-5 h-5 text-[#FFB547]" />
                     Founding Member Pre-Registration (₹99)
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
                     Live pre-registrations, historical campaign breakdowns, and single-plan Founding Member configuration (₹99 INR).
                   </p>
                 </div>
@@ -2054,7 +2054,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   type="button"
                   onClick={() => void loadPremiumAnalytics()}
                   disabled={premiumLoading}
-                  className="px-3.5 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${premiumLoading ? 'animate-spin' : ''}`} />
                   Refresh Premium Stats
@@ -2062,7 +2062,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {premiumError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-4 text-xs text-[#FF5263]">
                   {premiumError}
                 </div>
               )}
@@ -2073,37 +2073,37 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   {
                     label: 'Total Active Pre-Regs',
                     value: premiumAnalytics?.metrics.totalActive ?? 0,
-                    tone: 'text-[#E7B94F]',
+                    tone: 'text-[#FFB547]',
                   },
                   {
                     label: 'Registered Today',
                     value: premiumAnalytics?.metrics.registeredToday ?? 0,
-                    tone: 'text-[#38D9F5]',
+                    tone: 'text-[#00E5FF]',
                   },
                   {
                     label: 'Registered This Week',
                     value: premiumAnalytics?.metrics.registeredThisWeek ?? 0,
-                    tone: 'text-[#16A34A]',
+                    tone: 'text-[#A3FF12]',
                   },
                   {
                     label: 'Cancelled',
                     value: premiumAnalytics?.metrics.cancelledCount ?? 0,
-                    tone: 'text-[#94A8C7]',
+                    tone: 'text-[#A3AFBF]',
                   },
                   {
                     label: 'Converted Paid',
                     value: premiumAnalytics?.metrics.convertedCount ?? 0,
-                    tone: 'text-[#C084FC]',
+                    tone: 'text-[#FF3CAC]',
                   },
                 ].map(card => (
                   <div
                     key={card.label}
-                    className="rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-4 space-y-1"
+                    className="rounded-xl border border-[#1C2935] bg-[#0B1018] p-4 space-y-1"
                   >
-                    <p className="text-[11px] uppercase tracking-wider text-[#94A8C7]">
+                    <p className="text-[11px] uppercase tracking-wider text-[#A3AFBF]">
                       {card.label}
                     </p>
-                    <p className={`text-2xl font-['Cinzel'] font-black tabular-nums ${card.tone}`}>
+                    <p className={`text-2xl font-['Space_Grotesk'] font-black tabular-nums ${card.tone}`}>
                       {card.value.toLocaleString()}
                     </p>
                   </div>
@@ -2112,14 +2112,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
 
               {/* 14-Day Daily Growth Chart + Country & Currency Breakdowns */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <section className="lg:col-span-6 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
+                <section className="lg:col-span-6 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                       14-Day Daily Pre-Registration Growth
                     </h3>
-                    <span className="text-[11px] font-mono text-[#94A8C7]">
+                    <span className="text-[11px] font-mono text-[#A3AFBF]">
                       Razorpay Checkout:{' '}
-                      <strong className="text-[#E7B94F]">
+                      <strong className="text-[#FFB547]">
                         {premiumAnalytics?.paymentsLaunched ? 'LIVE' : 'PRE-LAUNCH'}
                       </strong>
                     </span>
@@ -2130,7 +2130,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     const maxDaily = Math.max(1, ...rows.map(r => r.newRegistrations));
                     return (
                       <div className="space-y-3">
-                        <div className="h-36 flex items-end gap-1.5 pt-4 border-b border-[#1E2E58]">
+                        <div className="h-36 flex items-end gap-1.5 pt-4 border-b border-[#1C2935]">
                           {rows.map(d => {
                             const hPct = Math.max(4, Math.round((d.newRegistrations / maxDaily) * 100));
                             return (
@@ -2139,18 +2139,18 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                 title={`${d.day}: ${d.newRegistrations} new (${d.cumulativeRegistrations} cumulative)`}
                                 className="flex-1 flex flex-col items-center justify-end h-full group"
                               >
-                                <span className="text-[9px] font-mono text-[#94A8C7] opacity-0 group-hover:opacity-100 mb-1 tabular-nums">
+                                <span className="text-[9px] font-mono text-[#A3AFBF] opacity-0 group-hover:opacity-100 mb-1 tabular-nums">
                                   {d.newRegistrations}
                                 </span>
                                 <div
-                                  className="w-full rounded-t bg-gradient-to-t from-[#6638B8] to-[#E7B94F] transition-all"
+                                  className="w-full rounded-t bg-gradient-to-t from-[#00E5FF] to-[#A3FF12] transition-all"
                                   style={{ height: `${hPct}%` }}
                                 />
                               </div>
                             );
                           })}
                         </div>
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[#647A9E]">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#687586]">
                           <span>{rows[0]?.day || '—'}</span>
                           <span>Daily New Signups</span>
                           <span>{rows[rows.length - 1]?.day || '—'}</span>
@@ -2160,21 +2160,21 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   })()}
                 </section>
 
-                <section className="lg:col-span-3 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
-                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="lg:col-span-3 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-3">
+                  <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547]">
                     By Country
                   </h3>
                   <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
                     {!premiumAnalytics || premiumAnalytics.byCountry.length === 0 ? (
-                      <p className="text-xs text-[#94A8C7]">No country registrations yet.</p>
+                      <p className="text-xs text-[#A3AFBF]">No country registrations yet.</p>
                     ) : (
                       premiumAnalytics.byCountry.map(item => (
                         <div key={item.countryCode} className="space-y-1 text-xs">
                           <div className="flex items-center justify-between">
-                            <span className="text-[#E2E8F0]">
+                            <span className="text-[#F5F7FA]">
                               {item.countryName} ({item.countryCode})
                             </span>
-                            <span className="font-mono font-bold text-[#E7B94F] tabular-nums">
+                            <span className="font-mono font-bold text-[#FFB547] tabular-nums">
                               {item.count}
                             </span>
                           </div>
@@ -2184,18 +2184,18 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   </div>
                 </section>
 
-                <section className="lg:col-span-3 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
-                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="lg:col-span-3 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-3">
+                  <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                     By Currency
                   </h3>
                   <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
                     {!premiumAnalytics || premiumAnalytics.byCurrency.length === 0 ? (
-                      <p className="text-xs text-[#94A8C7]">No currency breakdown yet.</p>
+                      <p className="text-xs text-[#A3AFBF]">No currency breakdown yet.</p>
                     ) : (
                       premiumAnalytics.byCurrency.map(item => (
                         <div key={item.currencyCode} className="flex items-center justify-between text-xs">
-                          <span className="font-mono text-[#E2E8F0]">{item.currencyCode}</span>
-                          <span className="font-mono font-bold text-[#38D9F5] tabular-nums">
+                          <span className="font-mono text-[#F5F7FA]">{item.currencyCode}</span>
+                          <span className="font-mono font-bold text-[#00E5FF] tabular-nums">
                             {item.count}
                           </span>
                         </div>
@@ -2207,31 +2207,31 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
 
               {/* Active Founding Member Plan Configuration (Preserving Historical Config History) */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                <section className="xl:col-span-7 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#6638B8]/25 pb-3">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F] flex items-center gap-1.5">
+                <section className="xl:col-span-7 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#1C2935] pb-3">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547] flex items-center gap-1.5">
                       <Crown className="w-3.5 h-3.5" />
                       Active Campaign Plan · LIFEQUEST — Founding Member
                     </h3>
-                    <span className="text-[11px] font-mono text-[#16A34A]">Single Active Plan</span>
+                    <span className="text-[11px] font-mono text-[#A3FF12]">Single Active Plan</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                     <div>
-                      <span className="text-[11px] uppercase tracking-wider text-[#94A8C7] block">Plan Name</span>
-                      <span className="font-semibold text-[#F2F7FF]">LIFEQUEST — Founding Member</span>
+                      <span className="text-[11px] uppercase tracking-wider text-[#A3AFBF] block">Plan Name</span>
+                      <span className="font-semibold text-[#F5F7FA]">LIFEQUEST — Founding Member</span>
                     </div>
                     <div>
-                      <span className="text-[11px] uppercase tracking-wider text-[#94A8C7] block">Price</span>
-                      <span className="font-mono font-bold text-[#E7B94F] tabular-nums">₹99 INR</span>
+                      <span className="text-[11px] uppercase tracking-wider text-[#A3AFBF] block">Price</span>
+                      <span className="font-mono font-bold text-[#FFB547] tabular-nums">₹99 INR</span>
                     </div>
                     <div>
-                      <span className="text-[11px] uppercase tracking-wider text-[#94A8C7] block">Historical Records</span>
-                      <span className="text-[#C4B7E0]">Preserved read-only</span>
+                      <span className="text-[11px] uppercase tracking-wider text-[#A3AFBF] block">Historical Records</span>
+                      <span className="text-[#A3AFBF]">Preserved read-only</span>
                     </div>
                   </div>
-                  <div className="border-t border-[#1E2E58] pt-3 space-y-1.5 text-xs text-[#C4B7E0]">
-                    <p className="font-semibold text-[#F2F7FF]">Included Founding Member Benefits</p>
-                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 list-disc list-inside text-[#94A8C7]">
+                  <div className="border-t border-[#1C2935] pt-3 space-y-1.5 text-xs text-[#A3AFBF]">
+                    <p className="font-semibold text-[#F5F7FA]">Included Founding Member Benefits</p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 list-disc list-inside text-[#A3AFBF]">
                       <li>Exclusive founding-member status</li>
                       <li>Early access benefits</li>
                       <li>Special founding-member profile badge</li>
@@ -2241,8 +2241,8 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   </div>
                 </section>
 
-                <section className="xl:col-span-5 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
-                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="xl:col-span-5 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
+                  <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547]">
                     Founding Member Campaign Config (INR)
                   </h3>
                   <form
@@ -2279,23 +2279,23 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   >
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="space-y-1 col-span-2">
-                        <span className="text-[#94A8C7] block">Plan Display Name</span>
+                        <span className="text-[#A3AFBF] block">Plan Display Name</span>
                         <input
                           value={priceForm.countryName}
                           onChange={e => setPriceForm(p => ({ ...p, countryName: e.target.value }))}
-                          className="w-full px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                          className="w-full px-2.5 py-1.5 rounded bg-[#050609] border border-[#1C2935] text-[#F5F7FA]"
                           required
                         />
                       </label>
                       <div>
-                        <span className="text-[#94A8C7] block mb-1">Active Price</span>
-                        <div className="px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#E7B94F] font-mono tabular-nums">
+                        <span className="text-[#A3AFBF] block mb-1">Active Price</span>
+                        <div className="px-2.5 py-1.5 rounded bg-[#050609] border border-[#1C2935] text-[#FFB547] font-mono tabular-nums">
                           ₹99 (9900 paise INR)
                         </div>
                       </div>
                       <div>
-                        <span className="text-[#94A8C7] block mb-1">Guarantee</span>
-                        <div className="px-2.5 py-1.5 rounded bg-[#050816] border border-[#1E2E58] text-[#C084FC] font-mono">
+                        <span className="text-[#A3AFBF] block mb-1">Guarantee</span>
+                        <div className="px-2.5 py-1.5 rounded bg-[#050609] border border-[#1C2935] text-[#FF3CAC] font-mono">
                           launch_locked
                         </div>
                       </div>
@@ -2323,7 +2323,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     </div>
 
                     {priceSaveMsg && (
-                      <p className={priceSaveMsg.type === 'ok' ? 'text-[#16A34A]' : 'text-[#FCA5A5]'}>
+                      <p className={priceSaveMsg.type === 'ok' ? 'text-[#A3FF12]' : 'text-[#FF5263]'}>
                         {priceSaveMsg.text}
                       </p>
                     )}
@@ -2331,7 +2331,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     <button
                       type="submit"
                       disabled={priceSaving}
-                      className="w-full py-2 rounded-lg bg-gradient-to-r from-[#E7B94F] to-[#FFD978] text-[#170F29] font-bold uppercase tracking-wider cursor-pointer"
+                      className="w-full py-2 rounded-lg bg-[#FFB547] hover:bg-[#FFC66D] text-[#050609] font-bold uppercase tracking-wider cursor-pointer"
                     >
                       {priceSaving ? 'Saving...' : 'Sync Founding Member Config'}
                     </button>
@@ -2341,16 +2341,16 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
 
               {/* Launch Readiness Notification Dispatcher + Registrations Table */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                <section className="xl:col-span-8 rounded-xl border border-[#6638B8]/35 bg-[#090F24] overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#6638B8]/25 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="xl:col-span-8 rounded-xl border border-[#1C2935] bg-[#0B1018] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#1C2935] flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                       Latest Pre-Registrations
                     </h3>
                     <div className="flex items-center gap-2">
                       <select
                         value={premStatusFilter}
                         onChange={e => setPremStatusFilter(e.target.value)}
-                        className="px-2 py-1 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                        className="px-2 py-1 rounded bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                       >
                         <option value="">All Statuses</option>
                         <option value="registered">Registered</option>
@@ -2361,13 +2361,13 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         value={premCountryFilter}
                         onChange={e => setPremCountryFilter(e.target.value.toUpperCase())}
                         placeholder="Country (e.g. IN)"
-                        className="w-28 px-2 py-1 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF] font-mono"
+                        className="w-28 px-2 py-1 rounded bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA] font-mono"
                       />
                     </div>
                   </div>
                   <div className="overflow-x-auto max-h-80">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#1E2E58] text-[10px] font-mono uppercase text-[#94A8C7] sticky top-0 bg-[#090F24]">
+                      <thead className="border-b border-[#1C2935] text-[10px] font-mono uppercase text-[#687586] sticky top-0 bg-[#0B1018]">
                         <tr>
                           <th className="py-2 px-3">Player</th>
                           <th className="py-2 px-3">Country</th>
@@ -2376,40 +2376,40 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           <th className="py-2 px-3 text-right">Registered</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1E2E58]/70">
+                      <tbody className="divide-y divide-[#1C2935]">
                         {!premiumAnalytics || premiumAnalytics.latestRegistrations.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="py-8 text-center text-[#94A8C7]">
+                            <td colSpan={5} className="py-8 text-center text-[#A3AFBF]">
                               No matching pre-registrations yet.
                             </td>
                           </tr>
                         ) : (
                           premiumAnalytics.latestRegistrations.map(row => (
-                            <tr key={row.id} className="hover:bg-[#101836]">
+                            <tr key={row.id} className="hover:bg-[#15202B]">
                               <td className="py-2 px-3">
-                                <span className="font-semibold text-[#F2F7FF] block">
+                                <span className="font-semibold text-[#F5F7FA] block">
                                   {row.username || row.userId.slice(0, 8)}
                                 </span>
                                 {row.email && (
-                                  <span className="text-[10px] font-mono text-[#94A8C7]">
+                                  <span className="text-[10px] font-mono text-[#A3AFBF]">
                                     {row.email}
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2 px-3 text-[#E2E8F0]">
+                              <td className="py-2 px-3 text-[#F5F7FA]">
                                 {row.countryName} ({row.countryCode})
                               </td>
-                              <td className="py-2 px-3 font-mono text-[#E7B94F] tabular-nums">
+                              <td className="py-2 px-3 font-mono text-[#FFB547] tabular-nums">
                                 {formatCurrencyFromMinor({
                                   amountMinor: row.displayedAmountMinor,
                                   currencyCode: row.displayCurrency,
                                   minorUnitMultiplier: row.minorUnitMultiplier,
                                 })}
                               </td>
-                              <td className="py-2 px-3 font-mono uppercase text-[11px] text-[#38D9F5]">
+                              <td className="py-2 px-3 font-mono uppercase text-[11px] text-[#00E5FF]">
                                 {row.status}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono text-[#94A8C7] whitespace-nowrap">
+                              <td className="py-2 px-3 text-right font-mono text-[#A3AFBF] whitespace-nowrap">
                                 {formatDateTime(row.registeredAt)}
                               </td>
                             </tr>
@@ -2420,29 +2420,29 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   </div>
                 </section>
 
-                <section className="xl:col-span-4 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
-                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F] flex items-center gap-1.5">
+                <section className="xl:col-span-4 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-3">
+                  <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF] flex items-center gap-1.5">
                     <Send className="w-3.5 h-3.5" />
                     Notify Pre-Registered Cohort
                   </h3>
-                  <p className="text-xs text-[#94A8C7]">
+                  <p className="text-xs text-[#A3AFBF]">
                     Send a real in-app launch announcement to every user with an active Premium pre-registration.
                   </p>
                   <input
                     value={launchTitle}
                     onChange={e => setLaunchTitle(e.target.value)}
                     placeholder="Notification title"
-                    className="w-full px-3 py-2 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                    className="w-full px-3 py-2 rounded bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                   />
                   <textarea
                     rows={3}
                     value={launchBody}
                     onChange={e => setLaunchBody(e.target.value)}
                     placeholder="Announcement body"
-                    className="w-full px-3 py-2 rounded bg-[#050816] border border-[#1E2E58] text-xs text-[#F2F7FF]"
+                    className="w-full px-3 py-2 rounded bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]"
                   />
                   {launchNoticeMsg && (
-                    <p className="text-xs text-[#16A34A]">{launchNoticeMsg}</p>
+                    <p className="text-xs text-[#A3FF12]">{launchNoticeMsg}</p>
                   )}
                   <button
                     type="button"
@@ -2463,7 +2463,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         setLaunchNoticeMsg(res.error || 'Could not dispatch launch notice.');
                       }
                     }}
-                    className="w-full py-2 rounded-lg bg-[#6638B8] hover:brightness-110 text-xs font-bold text-[#F2F7FF] cursor-pointer"
+                    className="w-full py-2 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-xs font-bold text-[#050609] cursor-pointer"
                   >
                     {launchSending ? 'Sending...' : 'Send Launch Notification'}
                   </button>
@@ -2477,19 +2477,19 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Cinzel'] text-lg font-bold text-[#F2F7FF] flex items-center gap-2">
-                    <FlaskConical className="w-5 h-5 text-[#E7B94F]" />
+                  <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA] flex items-center gap-2">
+                    <FlaskConical className="w-5 h-5 text-[#00E5FF]" />
                     Community Testing Hub Directives
                   </h2>
-                  <p className="text-xs text-[#94A8C7] mt-0.5">
-                    Publish testing instructions and focus areas visible only to verified <span className="font-mono text-[#38D9F5]">community_tester</span> accounts and administrators.
+                  <p className="text-xs text-[#A3AFBF] mt-0.5">
+                    Publish testing instructions and focus areas visible only to verified <span className="font-mono text-[#00E5FF]">community_tester</span> accounts and administrators.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadTestingAnnouncements()}
                   disabled={testingLoading}
-                  className="px-3 py-1.5 rounded-lg border border-[#6638B8]/40 bg-[#090F24] hover:border-[#E7B94F]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#1C2935] bg-[#111A24] hover:border-[#00E5FF]/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${testingLoading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -2497,14 +2497,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
 
               {testingError && (
-                <div className="border border-[#DC2626]/45 bg-[#DC2626]/10 rounded-xl p-4 text-xs text-[#FCA5A5]">
+                <div className="border border-[#FF5263]/45 bg-[#FF5263]/10 rounded-xl p-4 text-xs text-[#FF5263]">
                   {testingError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                <section className="xl:col-span-5 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-4">
-                  <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="xl:col-span-5 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-4">
+                  <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                     {testingDraft.id ? 'Edit Testing Announcement' : 'Publish Testing Announcement'}
                   </h3>
                   <form
@@ -2538,7 +2538,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     className="space-y-3 text-xs"
                   >
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                      <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                         Title
                       </label>
                       <input
@@ -2547,37 +2547,37 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         value={testingDraft.title}
                         onChange={e => setTestingDraft(p => ({ ...p, title: e.target.value }))}
                         placeholder="e.g., Verify Attribute XP Sync & Founding Member Flow"
-                        className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] outline-none focus:border-[#E7B94F]"
+                        className="w-full px-3 py-2 rounded-lg bg-[#050609] border border-[#1C2935] text-[#F5F7FA] outline-none focus:border-[#00E5FF]"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                        <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                           Focus Area
                         </label>
                         <input
                           type="text"
                           value={testingDraft.focusArea}
                           onChange={e => setTestingDraft(p => ({ ...p, focusArea: e.target.value }))}
-                          className="w-full px-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#F2F7FF]"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] text-[#F5F7FA]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                        <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                           Version Tag
                         </label>
                         <input
                           type="text"
                           value={testingDraft.versionTag}
                           onChange={e => setTestingDraft(p => ({ ...p, versionTag: e.target.value }))}
-                          className="w-full px-3 py-1.5 rounded-lg bg-[#050816] border border-[#1E2E58] font-mono text-[#E7B94F]"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#050609] border border-[#1C2935] font-mono text-[#00E5FF]"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-[#94A8C7] mb-1">
+                      <label className="block text-[10px] font-mono uppercase text-[#A3AFBF] mb-1">
                         Testing Instructions
                       </label>
                       <textarea
@@ -2586,12 +2586,12 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         value={testingDraft.body}
                         onChange={e => setTestingDraft(p => ({ ...p, body: e.target.value }))}
                         placeholder="Specify steps testers should verify and what edge cases to log..."
-                        className="w-full px-3 py-2 rounded-lg bg-[#050816] border border-[#1E2E58] text-[#F2F7FF] outline-none focus:border-[#E7B94F]"
+                        className="w-full px-3 py-2 rounded-lg bg-[#050609] border border-[#1C2935] text-[#F5F7FA] outline-none focus:border-[#00E5FF]"
                       />
                     </div>
 
                     <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-1.5 cursor-pointer text-[#B8C4DB]">
+                      <label className="flex items-center gap-1.5 cursor-pointer text-[#A3AFBF]">
                         <input
                           type="checkbox"
                           checked={testingDraft.isPinned}
@@ -2599,7 +2599,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                         />
                         <span>Pinned Directive</span>
                       </label>
-                      <label className="flex items-center gap-1.5 cursor-pointer text-[#B8C4DB]">
+                      <label className="flex items-center gap-1.5 cursor-pointer text-[#A3AFBF]">
                         <input
                           type="checkbox"
                           checked={testingDraft.isActive}
@@ -2613,8 +2613,8 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       <div
                         className={`p-2 rounded-lg border ${
                           testingSaveMsg.type === 'ok'
-                            ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#86EFAC]'
-                            : 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#FCA5A5]'
+                            ? 'border-[#A3FF12]/40 bg-[#A3FF12]/10 text-[#A3FF12]'
+                            : 'border-[#FF5263]/40 bg-[#FF5263]/10 text-[#FF5263]'
                         }`}
                       >
                         {testingSaveMsg.text}
@@ -2625,7 +2625,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       <button
                         type="submit"
                         disabled={testingSaving}
-                        className="flex-1 py-2 rounded-lg bg-gradient-to-r from-[#E7B94F] to-[#FFD978] text-[#170F29] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60"
+                        className="flex-1 py-2 rounded-lg bg-[#00E5FF] hover:bg-[#33EBFF] text-[#050609] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-60"
                       >
                         {testingSaving ? 'Saving...' : testingDraft.id ? 'Update Directive' : 'Publish Directive'}
                       </button>
@@ -2642,7 +2642,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                               isActive: true,
                             })
                           }
-                          className="px-3 py-2 rounded-lg border border-[#1E2E58] text-[#94A8C7] hover:text-white cursor-pointer"
+                          className="px-3 py-2 rounded-lg border border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -2651,15 +2651,15 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                   </form>
                 </section>
 
-                <section className="xl:col-span-7 rounded-xl border border-[#6638B8]/35 bg-[#090F24] p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#6638B8]/25 pb-2.5">
-                    <h3 className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#E7B94F]">
+                <section className="xl:col-span-7 rounded-xl border border-[#1C2935] bg-[#0B1018] p-5 space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#1C2935] pb-2.5">
+                    <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                       Published Directives ({testingAnnouncements.length})
                     </h3>
                   </div>
 
                   {testingAnnouncements.length === 0 ? (
-                    <p className="text-xs text-[#94A8C7] py-8 text-center">
+                    <p className="text-xs text-[#A3AFBF] py-8 text-center">
                       No Community Testing Hub directives published yet.
                     </p>
                   ) : (
@@ -2667,21 +2667,21 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                       {testingAnnouncements.map(ann => (
                         <div
                           key={ann.id}
-                          className="rounded-xl border border-[#1E2E58] bg-[#050816] p-4 space-y-2"
+                          className="rounded-xl border border-[#1C2935] bg-[#050609] p-4 space-y-2"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2 text-[11px] font-mono">
-                                <span className="text-[#E7B94F] flex items-center gap-1">
+                                <span className="text-[#FFB547] flex items-center gap-1">
                                   {ann.isPinned && <Pin className="w-3 h-3" />}
                                   {ann.focusArea}
                                 </span>
-                                <span className="text-[#38D9F5]">{ann.versionTag}</span>
-                                <span className={ann.isActive ? 'text-[#16A34A]' : 'text-[#94A8C7]'}>
+                                <span className="text-[#00E5FF]">{ann.versionTag}</span>
+                                <span className={ann.isActive ? 'text-[#A3FF12]' : 'text-[#687586]'}>
                                   {ann.isActive ? 'active' : 'hidden'}
                                 </span>
                               </div>
-                              <h4 className="text-sm font-bold text-[#F2F7FF]">{ann.title}</h4>
+                              <h4 className="text-sm font-bold text-[#F5F7FA]">{ann.title}</h4>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
@@ -2698,7 +2698,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                     isActive: ann.isActive,
                                   })
                                 }
-                                className="px-2.5 py-1 rounded border border-[#1E2E58] text-[11px] text-[#38D9F5] hover:border-[#38D9F5] cursor-pointer"
+                                className="px-2.5 py-1 rounded border border-[#1C2935] text-[11px] text-[#00E5FF] hover:border-[#00E5FF] cursor-pointer"
                               >
                                 Edit
                               </button>
@@ -2710,14 +2710,14 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                                     await loadTestingAnnouncements();
                                   }
                                 }}
-                                className="p-1.5 rounded border border-[#DC2626]/40 text-[#FCA5A5] hover:bg-[#DC2626]/15 cursor-pointer"
+                                className="p-1.5 rounded border border-[#FF5263]/40 text-[#FF5263] hover:bg-[#FF5263]/15 cursor-pointer"
                                 title="Delete testing announcement"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
-                          <p className="text-xs text-[#B8C4DB] whitespace-pre-wrap">{ann.body}</p>
+                          <p className="text-xs text-[#A3AFBF] whitespace-pre-wrap">{ann.body}</p>
                         </div>
                       ))}
                     </div>

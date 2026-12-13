@@ -78,15 +78,15 @@ export const TrophyShowcasePanel: React.FC = () => {
         className="flex flex-col xl:flex-row xl:items-center justify-between gap-4"
       >
         <div>
-          <div className="text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#00D9FF]">
+          <div className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
             Honors, Vault Completion &amp; Hidden Secrets
           </div>
-          <h2 className="text-2xl font-black font-['Cinzel'] text-[#F2F7FF] mt-0.5">
+          <h2 className="text-2xl font-black font-['Space_Grotesk'] text-[#F5F7FA] mt-0.5">
             Trophy Vault
           </h2>
-          <p className="text-xs text-[#94A8C7] tabular-nums mt-1">
+          <p className="text-xs text-[#A3AFBF] tabular-nums mt-1">
             <AnimatedCounter value={trophyShowcase?.unlockedCount || 0} /> Trophies
-            <span aria-hidden="true" className="mx-1.5 text-[#647A9E]">·</span>
+            <span aria-hidden="true" className="mx-1.5 text-[#687586]">·</span>
             <AnimatedCounter value={collectionState?.overallPercent || 0} />% Vault Complete
           </p>
         </div>
@@ -109,8 +109,8 @@ export const TrophyShowcasePanel: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 text-xs border ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/10 border-[#10B981]/45 text-[#34D399]'
-              : 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#FB7185]'
+              ? 'bg-[#A3FF12]/10 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
@@ -132,7 +132,7 @@ export const TrophyShowcasePanel: React.FC = () => {
                       className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold capitalize whitespace-nowrap shrink-0 cursor-pointer ${
                         trophyFilter === f
                           ? 'lq-btn-primary'
-                          : 'lq-btn-secondary text-[#94A8C7]'
+                          : 'lq-btn-secondary text-[#A3AFBF]'
                       }`}
                     >
                       {f}
@@ -140,13 +140,13 @@ export const TrophyShowcasePanel: React.FC = () => {
                   )
                 )}
               </div>
-              <span className="text-xs text-[#94A8C7] tabular-nums">
+              <span className="text-xs text-[#A3AFBF] tabular-nums">
                 {pinnedIds.length} / 6 Pinned to Public Profile
               </span>
             </div>
 
             {trophies.length === 0 ? (
-              <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#94A8C7]">
+              <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#A3AFBF]">
                 Unlock achievements, personal records, or seasonal milestones to display them in your Trophy Showcase.
               </div>
             ) : (
@@ -155,24 +155,24 @@ export const TrophyShowcasePanel: React.FC = () => {
                   <RpgStaggerItem key={t.id}>
                     <div
                       className={`${
-                        t.pinned ? 'lq-card-gold' : 'lq-card lq-card-interactive'
+                        t.pinned ? 'lq-card border-[#FFB547]/50' : 'lq-card lq-card-interactive'
                       } rounded-2xl p-4 h-full flex flex-col justify-between gap-3`}
                     >
                       <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-[#FBBF24] font-semibold">{t.rarity}</span>
-                          <span className="text-[#94A8C7] capitalize">{t.category}</span>
+                          <span className="text-[#FFB547] font-semibold">{t.rarity}</span>
+                          <span className="text-[#A3AFBF] capitalize">{t.category}</span>
                         </div>
-                        <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">{t.title}</h4>
-                        <p className="text-xs text-[#94A8C7] mt-1">{t.description}</p>
-                        <p className="text-[11px] text-[#647A9E] mt-2">{t.requirement}</p>
+                        <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">{t.title}</h4>
+                        <p className="text-xs text-[#A3AFBF] mt-1">{t.description}</p>
+                        <p className="text-[11px] text-[#687586] mt-2">{t.requirement}</p>
                       </div>
                       <button
                         type="button"
                         disabled={busyId === `pin-${t.id}`}
                         onClick={() => void handleTogglePin(t.id)}
                         className={`lq-btn py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                          t.pinned ? 'lq-btn-gold' : 'lq-btn-secondary'
+                          t.pinned ? 'bg-[#FFB547] text-[#050609] font-bold' : 'lq-btn-secondary'
                         }`}
                       >
                         <Pin className="w-3.5 h-3.5" />
@@ -191,33 +191,33 @@ export const TrophyShowcasePanel: React.FC = () => {
           <div className="space-y-6">
             <div className="lq-card rounded-2xl p-5 sm:p-6 space-y-5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-['Cinzel'] font-bold text-[#F2F7FF] uppercase tracking-wider">
+                <span className="font-['Space_Grotesk'] font-bold text-[#F5F7FA] uppercase tracking-wider">
                   Overall Vault Completion
                 </span>
-                <span className="font-mono font-bold text-[#00D9FF] tabular-nums">
+                <span className="font-mono font-bold text-[#00E5FF] tabular-nums">
                   {collectionState.overallOwnedCount} / {collectionState.overallTotalCount} ({collectionState.overallPercent}%)
                 </span>
               </div>
               <AnimatedProgressBar
                 percentage={collectionState.overallPercent}
-                className="h-2.5 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
-                barClassName="bg-gradient-to-r from-[#1677FF] via-[#0099FF] to-[#00D9FF]"
+                className="h-2.5 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
+                barClassName="bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]"
               />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-3 border-t border-[#1E3A63]">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-3 border-t border-[#1C2935]">
                 {collectionState.categories.map(cat => (
                   <div key={cat.key} className="py-2 space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-['Cinzel'] font-bold text-[#F2F7FF]">{cat.label}</span>
-                      <span className="font-mono text-[#38D9F5] tabular-nums">{cat.percent}%</span>
+                      <span className="font-['Space_Grotesk'] font-bold text-[#F5F7FA]">{cat.label}</span>
+                      <span className="font-mono text-[#00E5FF] tabular-nums">{cat.percent}%</span>
                     </div>
                     <AnimatedProgressBar
                       percentage={cat.percent}
-                      className="h-1.5 rounded-full bg-[#061225] border border-[#1E3A63]/75 overflow-hidden"
-                      barClassName="bg-gradient-to-r from-[#1677FF] to-[#00D9FF]"
+                      className="h-1.5 rounded-full bg-[#050609] border border-[#1C2935]/75 overflow-hidden"
+                      barClassName="bg-[#00E5FF]"
                       shimmer={false}
                     />
-                    <div className="flex items-center justify-between text-[11px] text-[#94A8C7] tabular-nums">
+                    <div className="flex items-center justify-between text-[11px] text-[#A3AFBF] tabular-nums">
                       <span>{cat.ownedCount} Owned</span>
                       <span>{Math.max(0, cat.totalCount - cat.ownedCount - cat.undiscoveredCount)} Unowned</span>
                       <span>{cat.undiscoveredCount} Undiscovered</span>
@@ -232,11 +232,11 @@ export const TrophyShowcasePanel: React.FC = () => {
                 <RpgStaggerItem key={ms.id}>
                   <div className="lq-card lq-card-interactive rounded-2xl p-5 flex items-center justify-between gap-4 h-full">
                     <div>
-                      <p className="text-xs text-[#00D9FF] font-semibold tabular-nums">
+                      <p className="text-xs text-[#00E5FF] font-semibold tabular-nums">
                         {ms.thresholdPercent}% Overall Collection
                       </p>
-                      <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] mt-0.5">{ms.title}</h4>
-                      <p className="text-xs text-[#94A8C7] mt-1">{ms.rewardLabel}</p>
+                      <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] mt-0.5">{ms.title}</h4>
+                      <p className="text-xs text-[#A3AFBF] mt-1">{ms.rewardLabel}</p>
                     </div>
                     <button
                       type="button"
@@ -244,9 +244,9 @@ export const TrophyShowcasePanel: React.FC = () => {
                       onClick={() => void handleClaimCollectionMs(ms.id)}
                       className={`lq-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                         ms.claimed
-                          ? 'bg-[#10B981]/15 border border-[#10B981]/45 text-[#34D399]'
+                          ? 'bg-[#A3FF12]/15 border border-[#A3FF12]/45 text-[#A3FF12]'
                           : ms.unlocked
-                          ? 'lq-btn-gold font-bold'
+                          ? 'bg-[#FFB547] text-[#050609] hover:brightness-105 font-bold'
                           : 'lq-btn-secondary opacity-50'
                       }`}
                     >
@@ -266,28 +266,28 @@ export const TrophyShowcasePanel: React.FC = () => {
               <RpgStaggerItem key={entry.id}>
                 <div
                   className={`${
-                    entry.discovered ? 'lq-card-gold' : 'lq-surface'
+                    entry.discovered ? 'lq-card border-[#A3FF12]/45' : 'lq-surface'
                   } rounded-2xl p-5 space-y-2 h-full`}
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className={entry.discovered ? 'text-[#34D399] font-semibold' : 'text-[#38D9F5]'}>
+                    <span className={entry.discovered ? 'text-[#A3FF12] font-semibold' : 'text-[#00E5FF]'}>
                       {entry.discovered ? 'Secret Discovered' : 'Mystery Concealed'}
                     </span>
-                    <span className="text-[#94A8C7] font-semibold">{entry.rarity}</span>
+                    <span className="text-[#A3AFBF] font-semibold">{entry.rarity}</span>
                   </div>
-                  <h4 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
+                  <h4 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
                     {entry.discovered ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0" />
                     ) : (
-                      <Sparkles className="w-4 h-4 text-[#00D9FF] shrink-0" />
+                      <Sparkles className="w-4 h-4 text-[#00E5FF] shrink-0" />
                     )}
                     {entry.discovered ? entry.name : entry.maskedTitle}
                   </h4>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed">
                     {entry.discovered ? entry.story || entry.maskedHint : entry.maskedHint}
                   </p>
                   {entry.discovered && entry.titleTag && (
-                    <p className="text-[11px] text-[#FBBF24] font-semibold">
+                    <p className="text-[11px] text-[#FFB547] font-semibold">
                       Legend Title: {entry.titleTag}
                     </p>
                   )}

@@ -154,6 +154,8 @@ export const RivalsView: React.FC = () => {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [dismissedBattleId, setDismissedBattleId] = useState<string | null>(null);
   const [showForfeitConfirm, setShowForfeitConfirm] = useState(false);
+  const [showRulesRewards, setShowRulesRewards] = useState(false);
+  const [showMatchHistory, setShowMatchHistory] = useState(false);
   const [claimedResultModal, setClaimedResultModal] = useState<RivalryRewardClaimInfo | null>(null);
 
   // Server-synchronized clock offset: serverNowMs - Date.now()
@@ -424,10 +426,10 @@ export const RivalsView: React.FC = () => {
     const lms = output.smoothedLandmarks;
     if (!lms || lms.length < 29) return;
     const stroke = output.cameraUnstable
-      ? '#FB7185'
+      ? '#FF5263'
       : output.phase === 'PEAK'
-      ? '#34D399'
-      : '#A78BFA';
+      ? '#A3FF12'
+      : '#00E5FF';
 
     ctx.save();
     ctx.lineCap = 'round';
@@ -462,7 +464,7 @@ export const RivalsView: React.FC = () => {
       if (!lm || (lm.visibility ?? 1) < 0.35) continue;
       ctx.beginPath();
       ctx.arc((1 - lm.x) * width, lm.y * height, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#090910';
+      ctx.fillStyle = '#050609';
       ctx.fill();
       ctx.strokeStyle = stroke;
       ctx.stroke();
@@ -755,7 +757,7 @@ export const RivalsView: React.FC = () => {
             particleCount: 70,
             spread: 65,
             origin: { y: 0.6 },
-            colors: ['#8B5CF6', '#D6A84B', '#34D399', '#F8FAFC'],
+            colors: ['#00E5FF', '#A3FF12', '#FF3CAC', '#F5F7FA'],
           });
         }
         setFeedback({
@@ -788,45 +790,41 @@ export const RivalsView: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
-      {/* AAA Dark-Fantasy Royal Purple & Gold Header */}
+      {/* Black Neon Future Performance Arena Header */}
       <FeatureBanner themeId="rivals" className="relative overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 65% 80% at 15% 0%, rgba(139, 92, 246, 0.24), transparent 65%), radial-gradient(ellipse 55% 70% at 88% 100%, rgba(214, 168, 75, 0.16), transparent 60%)',
+              'radial-gradient(ellipse 65% 80% at 15% 0%, rgba(0, 229, 255, 0.14), transparent 65%), radial-gradient(ellipse 55% 70% at 88% 100%, rgba(255, 60, 172, 0.10), transparent 60%)',
           }}
         />
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[#D6A84B] font-semibold">
-              <Swords className="w-4 h-4 text-[#A78BFA]" />
+            <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[#00E5FF] font-semibold">
+              <Swords className="w-4 h-4 text-[#00E5FF]" />
               <span>Real-Time 1v1 Exercise Arena</span>
             </div>
-            <h1 className="font-cinzel text-2xl sm:text-3xl font-bold tracking-wide text-slate-50">
+            <h1 className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F7FA]">
               Rivals 1v1 Fitness Battle
             </h1>
-            <p className="text-sm text-slate-300 max-w-2xl">
-              Challenge a friend or enter Quick Match against another live LIFEQUEST player. Perform
-              real-world exercises during the 5-minute battle clock—highest verified rep score wins.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-4 px-4 py-2.5 rounded-lg bg-[#090910]/85 border border-[#8B5CF6]/35">
+            <div className="flex items-center gap-4 px-4 py-2.5 rounded-lg bg-[#050609]/90 border border-[#1C2935]">
               <div className="text-center">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">Wins</div>
-                <div className="text-lg font-bold tabular-nums text-[#34D399]">{wins}</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#687586]">Wins</div>
+                <div className="text-lg font-bold tabular-nums text-[#A3FF12]">{wins}</div>
               </div>
-              <div className="h-7 w-px bg-white/10" />
+              <div className="h-7 w-px bg-[#1C2935]" />
               <div className="text-center">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">Losses</div>
-                <div className="text-lg font-bold tabular-nums text-[#FB7185]">{losses}</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#687586]">Losses</div>
+                <div className="text-lg font-bold tabular-nums text-[#FF5263]">{losses}</div>
               </div>
-              <div className="h-7 w-px bg-white/10" />
+              <div className="h-7 w-px bg-[#1C2935]" />
               <div className="text-center">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">Draws</div>
-                <div className="text-lg font-bold tabular-nums text-[#D6A84B]">{draws}</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#687586]">Draws</div>
+                <div className="text-lg font-bold tabular-nums text-[#FFB547]">{draws}</div>
               </div>
             </div>
 
@@ -834,9 +832,9 @@ export const RivalsView: React.FC = () => {
               type="button"
               onClick={() => void refreshRivalsState()}
               disabled={rivalsLoading}
-              className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#141420] hover:bg-[#1E1B33] border border-[#8B5CF6]/40 text-slate-100 text-sm font-medium inline-flex items-center gap-2 transition"
+              className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#111A24] hover:bg-[#15202B] border border-[#1C2935] hover:border-[#00E5FF]/50 text-[#F5F7FA] text-sm font-medium inline-flex items-center gap-2 transition"
             >
-              <RefreshCw className={`w-4 h-4 text-[#A78BFA] ${rivalsLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 text-[#00E5FF] ${rivalsLoading ? 'animate-spin' : ''}`} />
               <span>Sync</span>
             </button>
           </div>
@@ -848,22 +846,22 @@ export const RivalsView: React.FC = () => {
           role="status"
           className={`flex items-center justify-between gap-3 px-4 py-3 rounded-lg border text-sm ${
             feedback.type === 'success'
-              ? 'bg-[#34D399]/10 border-[#34D399]/40 text-emerald-200'
-              : 'bg-[#FB7185]/10 border-[#FB7185]/40 text-rose-200'
+              ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40 text-[#A3FF12]'
+              : 'bg-[#FF5263]/10 border-[#FF5263]/40 text-[#FF5263]'
           }`}
         >
           <div className="flex items-center gap-2.5">
             {feedback.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-[#FB7185] shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-[#FF5263] shrink-0" />
             )}
             <span>{feedback.text}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="p-1 text-slate-400 hover:text-slate-100"
+            className="p-1 text-[#A3AFBF] hover:text-[#F5F7FA]"
             aria-label="Dismiss message"
           >
             <X className="w-4 h-4" />
@@ -877,62 +875,56 @@ export const RivalsView: React.FC = () => {
       {activeBattle && battlePerspective ? (
         <div className="space-y-5">
           {/* Top Scoreboard & Synchronized Server Clock */}
-          <div
-            className="rounded-xl bg-[#090910] border border-[#8B5CF6]/45 p-5 sm:p-6 relative overflow-hidden"
-            style={{
-              boxShadow:
-                '0 20px 50px -20px rgba(109, 40, 217, 0.55), inset 0 1px 0 rgba(214, 168, 75, 0.16)',
-            }}
-          >
+          <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-5 sm:p-6 relative overflow-hidden">
             <div
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.16), transparent 48%), radial-gradient(circle at 80% 20%, rgba(214, 168, 75, 0.14), transparent 48%)',
+                  'radial-gradient(circle at 20% 20%, rgba(0, 229, 255, 0.10), transparent 48%), radial-gradient(circle at 80% 20%, rgba(255, 60, 172, 0.10), transparent 48%)',
               }}
             />
 
             <div className="relative grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-5 items-center">
               {/* Player (Left) */}
-              <div className="rounded-lg bg-[#141420]/95 border border-[#8B5CF6]/45 p-4 space-y-2">
+              <div className="rounded-lg bg-[#111A24] border border-[#00E5FF]/35 p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-lg bg-[#6D28D9]/35 border border-[#8B5CF6]/60 flex items-center justify-center font-cinzel font-bold text-lg text-[#D6A84B] shrink-0">
+                    <div className="w-11 h-11 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF]/50 flex items-center justify-center font-['Space_Grotesk'] font-bold text-lg text-[#00E5FF] shrink-0">
                       {battlePerspective.me.username.slice(0, 1).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-50 truncate">
-                        {battlePerspective.me.username} <span className="text-xs text-[#A78BFA]">(You)</span>
+                      <div className="font-semibold text-[#F5F7FA] truncate">
+                        {battlePerspective.me.username} <span className="text-xs text-[#00E5FF]">(You)</span>
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-[#A3AFBF]">
                         Lv.{battlePerspective.me.level} {battlePerspective.me.characterClass}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs">
                     {battlePerspective.me.connected ? (
-                      <Wifi className="w-3.5 h-3.5 text-[#34D399]" />
+                      <Wifi className="w-3.5 h-3.5 text-[#A3FF12]" />
                     ) : (
-                      <WifiOff className="w-3.5 h-3.5 text-[#FB7185]" />
+                      <WifiOff className="w-3.5 h-3.5 text-[#FF5263]" />
                     )}
-                    <span className="text-slate-300">
+                    <span className="text-[#A3AFBF]">
                       {battlePerspective.me.connected ? 'Live' : 'Offline'}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between pt-2 border-t border-white/10">
+                <div className="flex items-end justify-between pt-2 border-t border-[#1C2935]">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400">Score</div>
-                    <div className="text-3xl font-bold tabular-nums text-[#D6A84B]">
+                    <div className="text-[11px] uppercase tracking-wider text-[#687586]">Score</div>
+                    <div className="text-3xl font-bold tabular-nums text-[#00E5FF]">
                       {battlePerspective.me.score}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                    <div className="text-[11px] uppercase tracking-wider text-[#687586]">
                       Total Reps
                     </div>
-                    <div className="text-lg font-semibold tabular-nums text-slate-100">
+                    <div className="text-lg font-semibold tabular-nums text-[#F5F7FA]">
                       {battlePerspective.me.totalReps}
                     </div>
                   </div>
@@ -941,7 +933,7 @@ export const RivalsView: React.FC = () => {
 
               {/* Center Clock & Status */}
               <div className="flex flex-col items-center justify-center text-center px-4 py-2">
-                <div className="text-[11px] uppercase tracking-[0.2em] text-[#D6A84B] font-semibold mb-1">
+                <div className="text-[11px] uppercase tracking-[0.2em] text-[#FFB547] font-semibold mb-1">
                   {activeBattle.status === 'active'
                     ? 'Battle Timer'
                     : activeBattle.status === 'countdown'
@@ -957,8 +949,8 @@ export const RivalsView: React.FC = () => {
 
                 {activeBattle.status === 'active' && (
                   <div
-                    className={`font-cinzel text-4xl sm:text-5xl font-bold tabular-nums ${
-                      battleRemainingSec <= 30 ? 'text-[#FB7185] animate-pulse' : 'text-slate-50'
+                    className={`font-['Space_Grotesk'] text-4xl sm:text-5xl font-bold tabular-nums ${
+                      battleRemainingSec <= 30 ? 'text-[#FF5263] animate-pulse' : 'text-[#F5F7FA]'
                     }`}
                   >
                     {formatMmSs(battleRemainingSec)}
@@ -966,13 +958,13 @@ export const RivalsView: React.FC = () => {
                 )}
 
                 {activeBattle.status === 'countdown' && (
-                  <div className="font-cinzel text-5xl font-bold tabular-nums text-[#D6A84B] animate-pulse">
+                  <div className="font-['Space_Grotesk'] text-5xl font-bold tabular-nums text-[#FFB547] animate-pulse">
                     {countdownRemainingSec > 0 ? countdownRemainingSec : 'GO!'}
                   </div>
                 )}
 
                 {(activeBattle.status === 'accepted' || activeBattle.status === 'ready') && (
-                  <div className="font-cinzel text-3xl font-bold tabular-nums text-[#A78BFA]">
+                  <div className="font-['Space_Grotesk'] text-3xl font-bold tabular-nums text-[#00E5FF]">
                     {formatMmSs(activeBattle.durationSeconds)}
                   </div>
                 )}
@@ -980,56 +972,56 @@ export const RivalsView: React.FC = () => {
                 {(activeBattle.status === 'completed' ||
                   activeBattle.status === 'disconnected' ||
                   activeBattle.status === 'cancelled') && (
-                  <div className="font-cinzel text-2xl font-bold text-[#D6A84B]">VS</div>
+                  <div className="font-['Space_Grotesk'] text-2xl font-bold text-[#FFB547]">VS</div>
                 )}
 
-                <div className="text-xs text-slate-400 mt-1">
+                <div className="text-xs text-[#687586] mt-1">
                   {activeBattle.matchType === 'quick_match' ? 'Quick Match' : 'Friend Challenge'}
                 </div>
               </div>
 
               {/* Opponent (Right) */}
-              <div className="rounded-lg bg-[#141420]/95 border border-[#D6A84B]/40 p-4 space-y-2">
+              <div className="rounded-lg bg-[#111A24] border border-[#FF3CAC]/35 p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-lg bg-[#D6A84B]/15 border border-[#D6A84B]/50 flex items-center justify-center font-cinzel font-bold text-lg text-[#D6A84B] shrink-0">
+                    <div className="w-11 h-11 rounded-lg bg-[#FF3CAC]/15 border border-[#FF3CAC]/50 flex items-center justify-center font-['Space_Grotesk'] font-bold text-lg text-[#FF3CAC] shrink-0">
                       {battlePerspective.opp.username.slice(0, 1).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-50 truncate">
+                      <div className="font-semibold text-[#F5F7FA] truncate">
                         {battlePerspective.opp.username}
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-[#A3AFBF]">
                         Lv.{battlePerspective.opp.level} {battlePerspective.opp.characterClass}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs">
                     {battlePerspective.opp.connected ? (
-                      <Wifi className="w-3.5 h-3.5 text-[#34D399]" />
+                      <Wifi className="w-3.5 h-3.5 text-[#A3FF12]" />
                     ) : (
-                      <WifiOff className="w-3.5 h-3.5 text-[#FB7185]" />
+                      <WifiOff className="w-3.5 h-3.5 text-[#FF5263]" />
                     )}
-                    <span className="text-slate-300">
+                    <span className="text-[#A3AFBF]">
                       {battlePerspective.opp.connected ? 'Live' : 'Offline'}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between pt-2 border-t border-white/10">
+                <div className="flex items-end justify-between pt-2 border-t border-[#1C2935]">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400">Score</div>
-                    <div className="text-3xl font-bold tabular-nums text-[#A78BFA]">
+                    <div className="text-[11px] uppercase tracking-wider text-[#687586]">Score</div>
+                    <div className="text-3xl font-bold tabular-nums text-[#FF3CAC]">
                       {battlePerspective.opp.score}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                    <div className="text-[11px] uppercase tracking-wider text-[#687586]">
                       {battlePerspective.oppCurrentRule
                         ? `Current: ${battlePerspective.oppCurrentRule.name}`
                         : 'Total Reps'}
                     </div>
-                    <div className="text-lg font-semibold tabular-nums text-slate-100">
+                    <div className="text-lg font-semibold tabular-nums text-[#F5F7FA]">
                       {battlePerspective.opp.totalReps} reps
                     </div>
                   </div>
@@ -1049,13 +1041,13 @@ export const RivalsView: React.FC = () => {
                   const myPct =
                     pScore === 0 && oScore === 0 ? 50 : Math.round((pScore / total) * 100);
                   return (
-                    <div className="h-3 w-full rounded-full overflow-hidden bg-[#141420] border border-white/10 flex">
+                    <div className="h-3 w-full rounded-full overflow-hidden bg-[#050609] border border-[#1C2935] flex">
                       <div
-                        className="h-full bg-gradient-to-r from-[#6D28D9] to-[#D6A84B] transition-all duration-300"
+                        className="h-full bg-[#00E5FF] transition-all duration-300"
                         style={{ width: `${myPct}%` }}
                       />
                       <div
-                        className="h-full bg-gradient-to-r from-[#8B5CF6]/40 to-[#FB7185]/70 transition-all duration-300"
+                        className="h-full bg-[#FF3CAC] transition-all duration-300"
                         style={{ width: `${100 - myPct}%` }}
                       />
                     </div>
@@ -1067,13 +1059,13 @@ export const RivalsView: React.FC = () => {
 
           {/* PHASE 2: DUAL READY ROOM */}
           {(activeBattle.status === 'accepted' || activeBattle.status === 'ready') && (
-            <div className="rounded-xl bg-[#141420] border border-[#8B5CF6]/35 p-6 space-y-5">
+            <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <h2 className="font-cinzel text-xl font-bold text-slate-50">
+                  <h2 className="font-['Space_Grotesk'] text-xl font-bold text-[#F5F7FA]">
                     Both Players Must Confirm Readiness
                   </h2>
-                  <p className="text-sm text-slate-300 mt-1">
+                  <p className="text-sm text-[#A3AFBF] mt-1">
                     A {rewardConfig.countdownSeconds}-second synchronized countdown starts the
                     moment both warriors click Ready. Duration: {Math.round(activeBattle.durationSeconds / 60)}{' '}
                     minutes.
@@ -1084,10 +1076,10 @@ export const RivalsView: React.FC = () => {
                     type="button"
                     disabled={busyKey === 'ready'}
                     onClick={() => void handleToggleReady(activeBattle, !battlePerspective.me.ready)}
-                    className={`min-h-[44px] px-6 py-2.5 rounded-lg font-semibold text-sm inline-flex items-center gap-2 transition ${
+                    className={`min-h-[44px] px-6 py-2.5 rounded-lg font-bold text-sm inline-flex items-center gap-2 transition ${
                       battlePerspective.me.ready
-                        ? 'bg-[#34D399]/20 border border-[#34D399]/60 text-emerald-200 hover:bg-[#34D399]/30'
-                        : 'bg-gradient-to-r from-[#8B5CF6] to-[#6D28D9] text-white hover:brightness-110 border border-[#D6A84B]/50'
+                        ? 'bg-[#A3FF12]/15 border border-[#A3FF12]/50 text-[#A3FF12] hover:bg-[#A3FF12]/25'
+                        : 'bg-[#00E5FF] text-[#050609] hover:brightness-110'
                     }`}
                   >
                     {busyKey === 'ready' ? (
@@ -1101,7 +1093,7 @@ export const RivalsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void cancelRivalInvite(activeBattle.id)}
-                    className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#090910] border border-white/15 text-slate-300 hover:text-rose-300 hover:border-[#FB7185]/50 text-sm font-medium inline-flex items-center gap-2"
+                    className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#A3AFBF] hover:text-[#FF5263] hover:border-[#FF5263]/50 text-sm font-medium inline-flex items-center gap-2"
                   >
                     <X className="w-4 h-4" />
                     <span>Leave Match</span>
@@ -1110,32 +1102,32 @@ export const RivalsView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-lg bg-[#090910] border border-white/10 flex items-center justify-between">
+                <div className="p-4 rounded-lg bg-[#111A24] border border-[#1C2935] flex items-center justify-between">
                   <div>
-                    <div className="text-xs text-slate-400">Your Status</div>
-                    <div className="font-semibold text-slate-100">{battlePerspective.me.username}</div>
+                    <div className="text-xs text-[#687586]">Your Status</div>
+                    <div className="font-semibold text-[#F5F7FA]">{battlePerspective.me.username}</div>
                   </div>
                   <span
                     className={`text-xs font-semibold px-3 py-1 rounded border ${
                       battlePerspective.me.ready
-                        ? 'bg-[#34D399]/15 border-[#34D399]/50 text-emerald-300'
-                        : 'bg-amber-500/10 border-amber-400/35 text-amber-200'
+                        ? 'bg-[#A3FF12]/15 border-[#A3FF12]/50 text-[#A3FF12]'
+                        : 'bg-[#FFB547]/15 border-[#FFB547]/40 text-[#FFB547]'
                     }`}
                   >
                     {battlePerspective.me.ready ? 'READY' : 'NOT READY'}
                   </span>
                 </div>
 
-                <div className="p-4 rounded-lg bg-[#090910] border border-white/10 flex items-center justify-between">
+                <div className="p-4 rounded-lg bg-[#111A24] border border-[#1C2935] flex items-center justify-between">
                   <div>
-                    <div className="text-xs text-slate-400">Opponent Status</div>
-                    <div className="font-semibold text-slate-100">{battlePerspective.opp.username}</div>
+                    <div className="text-xs text-[#687586]">Opponent Status</div>
+                    <div className="font-semibold text-[#F5F7FA]">{battlePerspective.opp.username}</div>
                   </div>
                   <span
                     className={`text-xs font-semibold px-3 py-1 rounded border ${
                       battlePerspective.opp.ready
-                        ? 'bg-[#34D399]/15 border-[#34D399]/50 text-emerald-300'
-                        : 'bg-amber-500/10 border-amber-400/35 text-amber-200'
+                        ? 'bg-[#A3FF12]/15 border-[#A3FF12]/50 text-[#A3FF12]'
+                        : 'bg-[#FFB547]/15 border-[#FFB547]/40 text-[#FFB547]'
                     }`}
                   >
                     {battlePerspective.opp.ready ? 'READY' : 'WAITING…'}
@@ -1150,13 +1142,13 @@ export const RivalsView: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-5">
               {/* Left Column: Exercise Selection + Camera Pose / Self-Reported Logger */}
               <div className="space-y-5">
-                <div className="rounded-xl bg-[#141420] border border-[#8B5CF6]/35 p-5 space-y-4">
+                <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-cinzel text-lg font-bold text-slate-50 flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-[#A78BFA]" />
+                    <h2 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA] flex items-center gap-2">
+                      <Activity className="w-5 h-5 text-[#00E5FF]" />
                       <span>Select Real-Life Exercise</span>
                     </h2>
-                    <span className="text-xs text-[#D6A84B] font-medium">
+                    <span className="text-xs text-[#FFB547] font-medium">
                       {currentRule.pointsPerRep} pts / rep
                     </span>
                   </div>
@@ -1172,17 +1164,17 @@ export const RivalsView: React.FC = () => {
                           onClick={() => handleSelectExercise(rule.id)}
                           className={`min-h-[60px] p-3 rounded-lg text-left border transition ${
                             active
-                              ? 'bg-[#6D28D9]/35 border-[#D6A84B] text-white shadow-[0_0_20px_-6px_rgba(214,168,75,0.55)]'
-                              : 'bg-[#090910] border-white/10 text-slate-300 hover:border-[#8B5CF6]/50'
+                              ? 'bg-[#15202B] border-[#00E5FF] text-[#F5F7FA]'
+                              : 'bg-[#111A24] border-[#1C2935] text-[#A3AFBF] hover:border-[#00E5FF]/50'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className="font-semibold text-sm">{rule.name}</span>
-                            <span className="text-xs font-bold tabular-nums text-[#D6A84B]">
+                            <span className="text-xs font-bold tabular-nums text-[#FFB547]">
                               +{rule.pointsPerRep}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between mt-1 text-[11px] text-slate-400">
+                          <div className="flex items-center justify-between mt-1 text-[11px] text-[#687586]">
                             <span>{rule.cameraSupported ? 'Cam / Log' : 'Self-Log'}</span>
                             <span className="tabular-nums">{doneReps} done</span>
                           </div>
@@ -1193,14 +1185,14 @@ export const RivalsView: React.FC = () => {
 
                   {/* Camera Pose Verification Option */}
                   {currentRule.cameraSupported && (
-                    <div className="rounded-lg bg-[#090910] border border-[#8B5CF6]/35 p-4 space-y-3">
+                    <div className="rounded-lg bg-[#050609] border border-[#1C2935] p-4 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
-                          <div className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-                            <Camera className="w-4 h-4 text-[#A78BFA]" />
+                          <div className="text-sm font-semibold text-[#F5F7FA] flex items-center gap-2">
+                            <Camera className="w-4 h-4 text-[#00E5FF]" />
                             <span>Live Camera Pose Verification ({currentRule.name})</span>
                           </div>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-[#A3AFBF] mt-0.5">
                             Biomechanical tracking verifies and submits each real rep automatically.
                           </p>
                         </div>
@@ -1209,7 +1201,7 @@ export const RivalsView: React.FC = () => {
                           <button
                             type="button"
                             onClick={stopCamera}
-                            className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FB7185]/15 border border-[#FB7185]/45 text-rose-200 text-sm font-medium inline-flex items-center gap-2"
+                            className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FF5263]/15 border border-[#FF5263]/45 text-[#FF5263] text-sm font-medium inline-flex items-center gap-2"
                           >
                             <CameraOff className="w-4 h-4" />
                             <span>Stop Camera</span>
@@ -1219,7 +1211,7 @@ export const RivalsView: React.FC = () => {
                             type="button"
                             disabled={cameraLoading}
                             onClick={() => void startCameraPose()}
-                            className="min-h-[44px] px-4 py-2 rounded-lg bg-[#6D28D9] hover:bg-[#7C3AED] text-white text-sm font-medium inline-flex items-center gap-2"
+                            className="min-h-[44px] px-4 py-2 rounded-lg bg-[#00E5FF] hover:brightness-110 text-[#050609] text-sm font-bold inline-flex items-center gap-2"
                           >
                             {cameraLoading ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1232,18 +1224,18 @@ export const RivalsView: React.FC = () => {
                       </div>
 
                       {cameraError && (
-                        <div className="text-xs text-rose-300 bg-[#FB7185]/10 border border-[#FB7185]/35 rounded p-2.5">
+                        <div className="text-xs text-[#FF5263] bg-[#FF5263]/10 border border-[#FF5263]/35 rounded p-2.5">
                           {cameraError}
                         </div>
                       )}
 
                       <div className={cameraActive ? 'space-y-2' : 'hidden'}>
-                        <div className="relative rounded-lg overflow-hidden bg-black aspect-video max-h-64 mx-auto border border-[#8B5CF6]/40">
+                        <div className="relative rounded-lg overflow-hidden bg-[#050609] aspect-video max-h-64 mx-auto border border-[#1C2935]">
                           <video ref={videoRef} playsInline muted className="hidden" />
                           <canvas ref={canvasRef} className="w-full h-full object-contain" />
-                          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between px-3 py-1.5 rounded bg-[#090910]/80 text-xs text-slate-200">
+                          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between px-3 py-1.5 rounded bg-[#050609]/85 text-xs text-[#F5F7FA]">
                             <span>{poseFeedback}</span>
-                            <span className="tabular-nums text-[#34D399] font-semibold">
+                            <span className="tabular-nums text-[#A3FF12] font-semibold">
                               Cam Reps: {cameraDetectedReps} · {poseConfidence}%
                             </span>
                           </div>
@@ -1253,18 +1245,18 @@ export const RivalsView: React.FC = () => {
                   )}
 
                   {/* Honest Self-Reported Rep Submission (Rate-Limited Server-Side) */}
-                  <div className="rounded-lg bg-[#090910] border border-white/10 p-4 space-y-3">
+                  <div className="rounded-lg bg-[#050609] border border-[#1C2935] p-4 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                       <div>
-                        <div className="text-sm font-semibold text-slate-100">
+                        <div className="text-sm font-semibold text-[#F5F7FA]">
                           Log Completed {currentRule.name} Set
                         </div>
-                        <div className="text-xs text-slate-400">
-                          Recorded honestly as <span className="text-amber-300">Self-Reported</span>{' '}
+                        <div className="text-xs text-[#A3AFBF]">
+                          Recorded honestly as <span className="text-[#FFB547]">Self-Reported</span>{' '}
                           · Server cadence &amp; max {currentRule.maxRepsPerMin}/min enforced
                         </div>
                       </div>
-                      <span className="text-xs text-slate-400">{currentRule.description}</span>
+                      <span className="text-xs text-[#687586]">{currentRule.description}</span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1276,10 +1268,10 @@ export const RivalsView: React.FC = () => {
                             type="button"
                             disabled={busyKey !== null}
                             onClick={() => void handleLogSelfReportedSet(count)}
-                            className="min-h-[48px] px-3 py-2.5 rounded-lg bg-[#141420] hover:bg-[#6D28D9]/35 border border-[#8B5CF6]/45 hover:border-[#D6A84B] text-slate-100 font-semibold text-sm transition flex flex-col items-center justify-center"
+                            className="min-h-[48px] px-3 py-2.5 rounded-lg bg-[#111A24] hover:bg-[#15202B] border border-[#1C2935] hover:border-[#00E5FF] text-[#F5F7FA] font-semibold text-sm transition flex flex-col items-center justify-center"
                           >
                             <span>+{count} {count === 1 ? 'Rep' : 'Reps'}</span>
-                            <span className="text-[11px] tabular-nums text-[#D6A84B]">
+                            <span className="text-[11px] tabular-nums text-[#FFB547]">
                               +{count * currentRule.pointsPerRep} pts
                             </span>
                           </button>
@@ -1291,16 +1283,16 @@ export const RivalsView: React.FC = () => {
 
               {/* Right Column: Live Opponent & Self Activity Feed + Forfeit */}
               <div className="space-y-4">
-                <div className="rounded-xl bg-[#141420] border border-[#8B5CF6]/35 p-5 space-y-3">
+                <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-cinzel text-base font-bold text-slate-50 flex items-center gap-2">
-                      <Flame className="w-4 h-4 text-[#D6A84B]" />
+                    <h3 className="font-['Space_Grotesk'] text-base font-bold text-[#F5F7FA] flex items-center gap-2">
+                      <Flame className="w-4 h-4 text-[#FFB547]" />
                       <span>Live Battle Feed</span>
                     </h3>
                     <button
                       type="button"
                       onClick={() => setShowForfeitConfirm(true)}
-                      className="min-h-[36px] px-3 py-1.5 rounded bg-[#090910] border border-[#FB7185]/35 text-xs text-rose-300 hover:bg-[#FB7185]/15 inline-flex items-center gap-1.5"
+                      className="min-h-[36px] px-3 py-1.5 rounded bg-[#111A24] border border-[#FF5263]/35 text-xs text-[#FF5263] hover:bg-[#FF5263]/15 inline-flex items-center gap-1.5"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Forfeit</span>
@@ -1308,7 +1300,7 @@ export const RivalsView: React.FC = () => {
                   </div>
 
                   {activeEvents.length === 0 ? (
-                    <div className="py-10 text-center text-sm text-slate-400">
+                    <div className="py-10 text-center text-sm text-[#687586]">
                       Perform your first reps to light up the battle ledger!
                     </div>
                   ) : (
@@ -1320,21 +1312,21 @@ export const RivalsView: React.FC = () => {
                             key={ev.id}
                             className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
                               isMine
-                                ? 'bg-[#6D28D9]/15 border-[#8B5CF6]/40'
-                                : 'bg-[#090910] border-[#D6A84B]/25'
+                                ? 'bg-[#15202B] border-[#00E5FF]/40'
+                                : 'bg-[#111A24] border-[#FF3CAC]/30'
                             }`}
                           >
                             <div className="min-w-0">
-                              <div className="font-semibold text-slate-100 truncate">
+                              <div className="font-semibold text-[#F5F7FA] truncate">
                                 {isMine ? 'You' : ev.username} · {ev.exerciseName}
                               </div>
-                              <div className="text-slate-400 mt-0.5">
+                              <div className="text-[#A3AFBF] mt-0.5">
                                 {ev.reps} reps ·{' '}
                                 <span
                                   className={
                                     ev.verificationMode === 'camera_pose'
-                                      ? 'text-[#34D399]'
-                                      : 'text-amber-300'
+                                      ? 'text-[#A3FF12]'
+                                      : 'text-[#FFB547]'
                                   }
                                 >
                                   {ev.verificationMode === 'camera_pose'
@@ -1344,10 +1336,10 @@ export const RivalsView: React.FC = () => {
                               </div>
                             </div>
                             <div className="text-right shrink-0">
-                              <div className="font-bold tabular-nums text-[#D6A84B] text-sm">
+                              <div className="font-bold tabular-nums text-[#FFB547] text-sm">
                                 +{ev.pointsAwarded} pts
                               </div>
-                              <div className="text-[10px] text-slate-500 tabular-nums">
+                              <div className="text-[10px] text-[#687586] tabular-nums">
                                 {new Date(ev.recordedAt).toLocaleTimeString([], {
                                   hour: '2-digit',
                                   minute: '2-digit',
@@ -1369,14 +1361,14 @@ export const RivalsView: React.FC = () => {
           {(activeBattle.status === 'completed' ||
             activeBattle.status === 'disconnected' ||
             activeBattle.status === 'cancelled') && (
-            <div className="rounded-xl bg-[#141420] border border-[#D6A84B]/50 p-6 space-y-5">
+            <div className="rounded-xl bg-[#0B1018] border border-[#FFB547]/45 p-6 space-y-5">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#D6A84B] font-semibold">
+                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#FFB547] font-semibold">
                     <Crown className="w-4 h-4" />
                     <span>Final Verdict</span>
                   </div>
-                  <h2 className="font-cinzel text-2xl sm:text-3xl font-bold text-slate-50">
+                  <h2 className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold text-[#F5F7FA]">
                     {activeBattle.status === 'cancelled'
                       ? 'Match Cancelled'
                       : activeBattle.isDraw
@@ -1387,7 +1379,7 @@ export const RivalsView: React.FC = () => {
                       ? 'Battle Ended by Disconnect'
                       : `${battlePerspective.opp.username} Prevails`}
                   </h2>
-                  <p className="text-sm text-slate-300">
+                  <p className="text-sm text-[#A3AFBF]">
                     {activeBattle.cancelReason
                       ? activeBattle.cancelReason
                       : activeBattle.status === 'disconnected'
@@ -1406,7 +1398,7 @@ export const RivalsView: React.FC = () => {
                       type="button"
                       disabled={busyKey === `claim:${activeBattle.id}`}
                       onClick={() => void handleClaimReward(activeBattle.id)}
-                      className="min-h-[44px] px-6 py-2.5 rounded-lg bg-gradient-to-r from-[#D6A84B] to-[#B48228] text-[#090910] font-bold text-sm inline-flex items-center gap-2 hover:brightness-110 transition"
+                      className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#FFB547] text-[#050609] font-bold text-sm inline-flex items-center gap-2 hover:brightness-110 transition"
                     >
                       {busyKey === `claim:${activeBattle.id}` ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1418,8 +1410,8 @@ export const RivalsView: React.FC = () => {
                   )}
 
                   {(battlePerspective.myClaim || claimedResultModal) && (
-                    <div className="px-4 py-2.5 rounded-lg bg-[#34D399]/15 border border-[#34D399]/45 text-sm text-emerald-200 flex items-center gap-3">
-                      <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                    <div className="px-4 py-2.5 rounded-lg bg-[#A3FF12]/15 border border-[#A3FF12]/45 text-sm text-[#A3FF12] flex items-center gap-3">
+                      <CheckCircle2 className="w-4 h-4 text-[#A3FF12]" />
                       <span className="tabular-nums font-semibold">
                         +{(battlePerspective.myClaim || claimedResultModal)!.xpEarned} XP · +
                         {(battlePerspective.myClaim || claimedResultModal)!.coinsEarned} Gold Claimed
@@ -1433,7 +1425,7 @@ export const RivalsView: React.FC = () => {
                       setDismissedBattleId(activeBattle.id);
                       void refreshRivalsState();
                     }}
-                    className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#090910] border border-[#8B5CF6]/45 text-slate-100 text-sm font-medium hover:bg-[#1E1B33]"
+                    className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#111A24] border border-[#1C2935] hover:border-[#00E5FF]/50 text-[#F5F7FA] text-sm font-medium hover:bg-[#15202B]"
                   >
                     Return to Lobby
                   </button>
@@ -1453,19 +1445,19 @@ export const RivalsView: React.FC = () => {
               {incomingInvites.map(inv => (
                 <div
                   key={inv.id}
-                  className="rounded-xl bg-[#141420] border border-[#D6A84B]/55 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                  className="rounded-xl bg-[#0B1018] border border-[#FFB547]/45 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                 >
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-[#D6A84B] font-semibold">
+                    <div className="text-xs uppercase tracking-wider text-[#FFB547] font-semibold">
                       Incoming 1v1 Battle Challenge
                     </div>
-                    <div className="font-semibold text-slate-50 text-base mt-0.5">
+                    <div className="font-semibold text-[#F5F7FA] text-base mt-0.5">
                       {inv.player1.username}{' '}
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-[#A3AFBF]">
                         (Lv.{inv.player1.level} {inv.player1.characterClass})
                       </span>
                     </div>
-                    <div className="text-xs text-slate-400 mt-0.5">
+                    <div className="text-xs text-[#687586] mt-0.5">
                       5-minute real-time exercise battle
                     </div>
                   </div>
@@ -1474,7 +1466,7 @@ export const RivalsView: React.FC = () => {
                       type="button"
                       disabled={busyKey === `resp:${inv.id}`}
                       onClick={() => void handleRespondInvite(inv.id, 'accept')}
-                      className="min-h-[44px] px-4 py-2 rounded-lg bg-[#34D399]/20 hover:bg-[#34D399]/30 border border-[#34D399]/55 text-emerald-200 text-sm font-semibold inline-flex items-center gap-1.5"
+                      className="min-h-[44px] px-4 py-2 rounded-lg bg-[#A3FF12] hover:brightness-110 text-[#050609] text-sm font-bold inline-flex items-center gap-1.5"
                     >
                       <Check className="w-4 h-4" />
                       <span>Accept</span>
@@ -1483,7 +1475,7 @@ export const RivalsView: React.FC = () => {
                       type="button"
                       disabled={busyKey === `resp:${inv.id}`}
                       onClick={() => void handleRespondInvite(inv.id, 'decline')}
-                      className="min-h-[44px] px-4 py-2 rounded-lg bg-[#090910] border border-[#FB7185]/45 text-rose-300 text-sm font-medium inline-flex items-center gap-1.5"
+                      className="min-h-[44px] px-4 py-2 rounded-lg bg-[#111A24] border border-[#FF5263]/45 text-[#FF5263] text-sm font-medium inline-flex items-center gap-1.5"
                     >
                       <X className="w-4 h-4" />
                       <span>Decline</span>
@@ -1495,20 +1487,20 @@ export const RivalsView: React.FC = () => {
               {outgoingInvites.map(inv => (
                 <div
                   key={inv.id}
-                  className="rounded-xl bg-[#141420] border border-[#8B5CF6]/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                  className="rounded-xl bg-[#0B1018] border border-[#00E5FF]/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                 >
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-[#A78BFA] font-semibold">
+                    <div className="text-xs uppercase tracking-wider text-[#00E5FF] font-semibold">
                       Challenge Sent
                     </div>
-                    <div className="font-semibold text-slate-50 text-base mt-0.5">
+                    <div className="font-semibold text-[#F5F7FA] text-base mt-0.5">
                       Waiting for {inv.player2.username}…
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => void cancelRivalInvite(inv.id)}
-                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#090910] border border-white/15 text-slate-300 hover:text-rose-300 text-sm font-medium"
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#A3AFBF] hover:text-[#FF5263] text-sm font-medium"
                   >
                     Cancel Invite
                   </button>
@@ -1520,28 +1512,27 @@ export const RivalsView: React.FC = () => {
           {/* Matchmaking Entry Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* 1. Quick Match */}
-            <div className="rounded-xl bg-[#141420] border border-[#8B5CF6]/45 p-6 flex flex-col justify-between gap-5">
+            <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-6 flex flex-col justify-between gap-5">
               <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#A78BFA] font-semibold">
-                  <Sparkles className="w-4 h-4 text-[#D6A84B]" />
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#00E5FF] font-semibold">
+                  <Sparkles className="w-4 h-4 text-[#00E5FF]" />
                   <span>Live Matchmaking</span>
                 </div>
-                <h2 className="font-cinzel text-xl font-bold text-slate-50">Quick Match</h2>
-                <p className="text-sm text-slate-300">
-                  Pair instantaneously with another real LIFEQUEST player currently searching for a
-                  5-minute 1v1 exercise battle. Zero AI opponents or bots.
+                <h2 className="font-['Space_Grotesk'] text-xl font-bold text-[#F5F7FA]">Quick Match</h2>
+                <p className="text-sm text-[#A3AFBF]">
+                  5-minute 1v1 live duel against a real player. Highest rep score wins.
                 </p>
               </div>
 
               {queueEntry && queueEntry.status === 'searching' ? (
-                <div className="p-4 rounded-lg bg-[#090910] border border-[#D6A84B]/45 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="p-4 rounded-lg bg-[#111A24] border border-[#FFB547]/45 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <Loader2 className="w-5 h-5 text-[#D6A84B] animate-spin shrink-0" />
+                    <Loader2 className="w-5 h-5 text-[#FFB547] animate-spin shrink-0" />
                     <div>
-                      <div className="text-sm font-semibold text-slate-100">
+                      <div className="text-sm font-semibold text-[#F5F7FA]">
                         Searching for a real challenger…
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-[#A3AFBF]">
                         You will enter the Ready Room automatically when matched.
                       </div>
                     </div>
@@ -1550,7 +1541,7 @@ export const RivalsView: React.FC = () => {
                     type="button"
                     disabled={busyKey === 'cancel_qm'}
                     onClick={() => void handleCancelQuickMatch()}
-                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FB7185]/15 border border-[#FB7185]/45 text-rose-200 text-sm font-medium"
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FF5263]/15 border border-[#FF5263]/45 text-[#FF5263] text-sm font-medium"
                   >
                     Cancel Search
                   </button>
@@ -1560,12 +1551,12 @@ export const RivalsView: React.FC = () => {
                   type="button"
                   disabled={busyKey === 'quick_match'}
                   onClick={() => void handleQuickMatch()}
-                  className="min-h-[48px] w-full px-5 py-3 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#6D28D9] hover:brightness-110 border border-[#D6A84B]/50 text-white font-semibold text-base inline-flex items-center justify-center gap-2 transition"
+                  className="min-h-[48px] w-full px-5 py-3 rounded-lg bg-[#00E5FF] hover:brightness-110 text-[#050609] font-bold text-base inline-flex items-center justify-center gap-2 transition"
                 >
                   {busyKey === 'quick_match' ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    <Swords className="w-5 h-5 text-[#D6A84B]" />
+                    <Swords className="w-5 h-5 text-[#050609]" />
                   )}
                   <span>Find Quick Match</span>
                 </button>
@@ -1573,29 +1564,29 @@ export const RivalsView: React.FC = () => {
             </div>
 
             {/* 2. Challenge Friend */}
-            <div className="rounded-xl bg-[#141420] border border-[#D6A84B]/40 p-6 space-y-4">
+            <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#D6A84B] font-semibold">
+                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#FFB547] font-semibold">
                     <Users className="w-4 h-4" />
                     <span>Direct Duel</span>
                   </div>
-                  <h2 className="font-cinzel text-xl font-bold text-slate-50">Challenge Friend</h2>
+                  <h2 className="font-['Space_Grotesk'] text-xl font-bold text-[#F5F7FA]">Challenge Friend</h2>
                 </div>
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#687586] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={friendSearch}
                     onChange={e => setFriendSearch(e.target.value)}
                     placeholder="Filter players…"
-                    className="pl-9 pr-3 py-2 rounded-lg bg-[#090910] border border-white/15 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#8B5CF6]"
+                    className="pl-9 pr-3 py-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-sm text-[#F5F7FA] placeholder:text-[#687586] focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
               </div>
 
               {realPlayers.length === 0 ? (
-                <div className="py-8 text-center text-sm text-slate-400 rounded-lg bg-[#090910] border border-white/10">
+                <div className="py-8 text-center text-sm text-[#687586] rounded-lg bg-[#111A24] border border-[#1C2935]">
                   No other registered friends or players matched your filter yet. Add friends in
                   Social or use Quick Match!
                 </div>
@@ -1604,21 +1595,21 @@ export const RivalsView: React.FC = () => {
                   {realPlayers.map(p => (
                     <div
                       key={p.userId}
-                      className="p-3 rounded-lg bg-[#090910] border border-white/10 flex items-center justify-between gap-3"
+                      className="p-3 rounded-lg bg-[#111A24] border border-[#1C2935] flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-slate-100 truncate">
+                          <span className="font-semibold text-sm text-[#F5F7FA] truncate">
                             {p.username}
                           </span>
                           {p.isFriend && (
-                            <span className="text-[11px] text-[#34D399] inline-flex items-center gap-1">
+                            <span className="text-[11px] text-[#A3FF12] inline-flex items-center gap-1">
                               <UserCheck className="w-3 h-3" />
                               Friend
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-slate-400">
+                        <div className="text-xs text-[#687586]">
                           Lv.{p.level} {p.characterClass} ·{' '}
                           <span className="tabular-nums">
                             {p.wins}W-{p.losses}L
@@ -1631,16 +1622,16 @@ export const RivalsView: React.FC = () => {
                           type="button"
                           disabled={busyKey === `challenge:${p.userId}`}
                           onClick={() => void handleChallengeFriend(p.userId, p.username)}
-                          className="min-h-[44px] px-4 py-2 rounded-lg bg-[#6D28D9]/35 hover:bg-[#6D28D9]/55 border border-[#8B5CF6]/55 text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5"
+                          className="min-h-[44px] px-4 py-2 rounded-lg bg-[#00E5FF] hover:brightness-110 text-[#050609] text-xs font-bold inline-flex items-center gap-1.5"
                         >
-                          <Swords className="w-3.5 h-3.5 text-[#D6A84B]" />
+                          <Swords className="w-3.5 h-3.5 text-[#050609]" />
                           <span>Challenge</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => void blockRivalUser(p.userId)}
                           title="Block challenges from this player"
-                          className="min-h-[44px] px-2.5 py-2 rounded-lg bg-[#141420] border border-white/10 text-slate-400 hover:text-rose-300"
+                          className="min-h-[44px] px-2.5 py-2 rounded-lg bg-[#15202B] border border-[#1C2935] text-[#687586] hover:text-[#FF5263]"
                         >
                           <Ban className="w-3.5 h-3.5" />
                         </button>
@@ -1652,165 +1643,182 @@ export const RivalsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Battle Rules & Reward Payouts */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.7fr] gap-5">
-            <div className="rounded-xl bg-[#141420] border border-white/10 p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-cinzel text-base font-bold text-slate-50 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-[#A78BFA]" />
-                  <span>Supported Exercises &amp; Points</span>
-                </h3>
-                <span className="text-xs text-slate-400 inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-[#D6A84B]" />
-                  <span>{Math.round(rewardConfig.defaultDurationSeconds / 60)} min limit</span>
+          {/* Collapsible Rules, Rewards & Match History Toggles */}
+          <div className="space-y-3">
+            <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-4">
+              <button
+                type="button"
+                onClick={() => setShowRulesRewards(v => !v)}
+                aria-expanded={showRulesRewards}
+                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <span className="font-['Space_Grotesk'] text-sm font-bold text-[#F5F7FA] flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-[#00E5FF]" />
+                  <span>Exercises, Points &amp; Battle Rewards ({Math.round(rewardConfig.defaultDurationSeconds / 60)} min)</span>
                 </span>
-              </div>
+                <span className="text-xs font-semibold text-[#00E5FF]">
+                  {showRulesRewards ? 'Hide' : 'Show'}
+                </span>
+              </button>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {rules.map(rule => (
-                  <div
-                    key={rule.id}
-                    className="p-3 rounded-lg bg-[#090910] border border-white/10 space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-100">{rule.name}</span>
-                      <span className="text-xs font-bold tabular-nums text-[#D6A84B]">
-                        {rule.pointsPerRep} pt{rule.pointsPerRep > 1 ? 's' : ''}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      {rule.cameraSupported ? 'Camera Pose + Self-Log' : 'Self-Reported Set'}
+              {showRulesRewards && (
+                <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.7fr] gap-5 mt-4 pt-4 border-t border-[#1C2935]">
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {rules.map(rule => (
+                        <div
+                          key={rule.id}
+                          className="p-3 rounded-lg bg-[#111A24] border border-[#1C2935] space-y-1"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-semibold text-[#F5F7FA]">{rule.name}</span>
+                            <span className="text-xs font-bold tabular-nums text-[#FFB547]">
+                              {rule.pointsPerRep} pt{rule.pointsPerRep > 1 ? 's' : ''}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#687586]">
+                            {rule.cameraSupported ? 'Camera + Self-Log' : 'Self-Log'}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#111A24] border border-[#A3FF12]/30">
+                      <span className="font-semibold text-[#A3FF12]">Winner</span>
+                      <span className="tabular-nums text-[#F5F7FA] font-semibold">
+                        {rewardConfig.winner.xp} XP · {rewardConfig.winner.coins} Gold
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#111A24] border border-[#FFB547]/30">
+                      <span className="font-semibold text-[#FFB547]">Draw</span>
+                      <span className="tabular-nums text-[#F5F7FA] font-semibold">
+                        {rewardConfig.draw.xp} XP · {rewardConfig.draw.coins} Gold
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#111A24] border border-[#1C2935]">
+                      <span className="font-semibold text-[#A3AFBF]">Participant (Loss)</span>
+                      <span className="tabular-nums text-[#F5F7FA] font-semibold">
+                        {rewardConfig.loser.xp} XP · {rewardConfig.loser.coins} Gold
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="rounded-xl bg-[#141420] border border-[#D6A84B]/30 p-5 space-y-3">
-              <h3 className="font-cinzel text-base font-bold text-slate-50 flex items-center gap-2">
-                <Coins className="w-4 h-4 text-[#D6A84B]" />
-                <span>Battle Rewards</span>
-              </h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#090910] border border-[#34D399]/30">
-                  <span className="font-semibold text-emerald-300">Winner</span>
-                  <span className="tabular-nums text-slate-100 font-semibold">
-                    {rewardConfig.winner.xp} XP · {rewardConfig.winner.coins} Gold
-                  </span>
+            <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-4">
+              <button
+                type="button"
+                onClick={() => setShowMatchHistory(v => !v)}
+                aria-expanded={showMatchHistory}
+                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <span className="font-['Space_Grotesk'] text-sm font-bold text-[#F5F7FA] flex items-center gap-2">
+                  <History className="w-4 h-4 text-[#00E5FF]" />
+                  <span>Match History ({history.length})</span>
+                </span>
+                <span className="text-xs font-semibold text-[#00E5FF]">
+                  {showMatchHistory ? 'Hide' : 'Show'}
+                </span>
+              </button>
+
+              {showMatchHistory && (
+                <div className="mt-4 pt-3 border-t border-[#1C2935]">
+                  {history.length === 0 ? (
+                    <div className="py-6 text-center text-sm text-[#687586]">
+                      Complete a 1v1 duel to log history.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-[#1C2935] text-xs uppercase tracking-wider text-[#687586]">
+                            <th className="py-2.5 pr-4">Opponent</th>
+                            <th className="py-2.5 pr-4">Date</th>
+                            <th className="py-2.5 pr-4">Duration</th>
+                            <th className="py-2.5 pr-4">Your Score</th>
+                            <th className="py-2.5 pr-4">Opponent Score</th>
+                            <th className="py-2.5 pr-4">Result</th>
+                            <th className="py-2.5">XP Earned</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#1C2935]">
+                          {history.map(item => (
+                            <tr key={item.battleId} className="text-[#F5F7FA]">
+                              <td className="py-3 pr-4 font-medium text-[#F5F7FA]">
+                                {item.opponentName}
+                              </td>
+                              <td className="py-3 pr-4 text-xs text-[#687586] tabular-nums">
+                                {new Date(item.date).toLocaleDateString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                })}
+                              </td>
+                              <td className="py-3 pr-4 text-xs tabular-nums text-[#A3AFBF]">
+                                {formatMmSs(item.durationSeconds)}
+                              </td>
+                              <td className="py-3 pr-4 font-semibold tabular-nums text-[#00E5FF]">
+                                {item.playerScore}
+                              </td>
+                              <td className="py-3 pr-4 font-semibold tabular-nums text-[#FF3CAC]">
+                                {item.opponentScore}
+                              </td>
+                              <td className="py-3 pr-4">
+                                <span
+                                  className={`text-xs font-semibold uppercase ${
+                                    item.result === 'win'
+                                      ? 'text-[#A3FF12]'
+                                      : item.result === 'draw'
+                                      ? 'text-[#FFB547]'
+                                      : item.result === 'loss'
+                                      ? 'text-[#FF5263]'
+                                      : 'text-[#687586]'
+                                  }`}
+                                >
+                                  {item.result}
+                                </span>
+                              </td>
+                              <td className="py-3 tabular-nums">
+                                {item.rewardClaimed ? (
+                                  <span className="text-[#F5F7FA] font-medium">
+                                    {item.xpEarned} XP
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleClaimReward(item.battleId)}
+                                    className="px-3 py-1 rounded bg-[#FFB547] text-[#050609] text-xs font-bold hover:brightness-110"
+                                  >
+                                    Claim XP
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#090910] border border-[#D6A84B]/30">
-                  <span className="font-semibold text-[#D6A84B]">Draw</span>
-                  <span className="tabular-nums text-slate-100 font-semibold">
-                    {rewardConfig.draw.xp} XP · {rewardConfig.draw.coins} Gold
-                  </span>
-                </div>
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#090910] border border-white/10">
-                  <span className="font-semibold text-slate-300">Participant (Loss)</span>
-                  <span className="tabular-nums text-slate-100 font-semibold">
-                    {rewardConfig.loser.xp} XP · {rewardConfig.loser.coins} Gold
-                  </span>
-                </div>
-              </div>
+              )}
             </div>
-          </div>
-
-          {/* Match History */}
-          <div className="rounded-xl bg-[#141420] border border-white/10 p-5 space-y-4">
-            <h3 className="font-cinzel text-lg font-bold text-slate-50 flex items-center gap-2">
-              <History className="w-5 h-5 text-[#A78BFA]" />
-              <span>Match History</span>
-            </h3>
-
-            {history.length === 0 ? (
-              <div className="py-8 text-center text-sm text-slate-400">
-                Complete your first 1v1 exercise battle to record match history.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
-                      <th className="py-2.5 pr-4">Opponent</th>
-                      <th className="py-2.5 pr-4">Date</th>
-                      <th className="py-2.5 pr-4">Duration</th>
-                      <th className="py-2.5 pr-4">Your Score</th>
-                      <th className="py-2.5 pr-4">Opponent Score</th>
-                      <th className="py-2.5 pr-4">Result</th>
-                      <th className="py-2.5">XP Earned</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {history.map(item => (
-                      <tr key={item.battleId} className="text-slate-200">
-                        <td className="py-3 pr-4 font-medium text-slate-100">
-                          {item.opponentName}
-                        </td>
-                        <td className="py-3 pr-4 text-xs text-slate-400 tabular-nums">
-                          {new Date(item.date).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}
-                        </td>
-                        <td className="py-3 pr-4 text-xs tabular-nums text-slate-300">
-                          {formatMmSs(item.durationSeconds)}
-                        </td>
-                        <td className="py-3 pr-4 font-semibold tabular-nums text-[#D6A84B]">
-                          {item.playerScore}
-                        </td>
-                        <td className="py-3 pr-4 font-semibold tabular-nums text-[#A78BFA]">
-                          {item.opponentScore}
-                        </td>
-                        <td className="py-3 pr-4">
-                          <span
-                            className={`text-xs font-semibold uppercase ${
-                              item.result === 'win'
-                                ? 'text-[#34D399]'
-                                : item.result === 'draw'
-                                ? 'text-[#D6A84B]'
-                                : item.result === 'loss'
-                                ? 'text-[#FB7185]'
-                                : 'text-slate-400'
-                            }`}
-                          >
-                            {item.result}
-                          </span>
-                        </td>
-                        <td className="py-3 tabular-nums">
-                          {item.rewardClaimed ? (
-                            <span className="text-slate-200 font-medium">
-                              {item.xpEarned} XP
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => void handleClaimReward(item.battleId)}
-                              className="px-3 py-1 rounded bg-[#D6A84B]/20 border border-[#D6A84B]/50 text-[#D6A84B] text-xs font-semibold hover:bg-[#D6A84B]/30"
-                            >
-                              Claim XP
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
         </div>
       )}
 
       {/* Forfeit Confirmation Modal */}
       {showForfeitConfirm && activeBattle && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-xl bg-[#141420] border border-[#FB7185]/45 p-6 space-y-4">
-            <h3 className="font-cinzel text-lg font-bold text-slate-50">
+        <div className="fixed inset-0 z-50 bg-[#050609]/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-md w-full rounded-xl bg-[#0B1018] border border-[#FF5263]/45 p-6 space-y-4">
+            <h3 className="font-['Space_Grotesk'] text-lg font-bold text-[#F5F7FA]">
               Forfeit Active 1v1 Battle?
             </h3>
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-[#A3AFBF]">
               Disconnecting during an active battle awards victory to{' '}
-              <span className="font-semibold text-slate-100">
+              <span className="font-semibold text-[#F5F7FA]">
                 {battlePerspective?.opp.username}
               </span>{' '}
               and forfeits battle XP &amp; Gold.
@@ -1819,7 +1827,7 @@ export const RivalsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowForfeitConfirm(false)}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-[#090910] border border-white/15 text-slate-200 text-sm font-medium"
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#F5F7FA] text-sm font-medium"
               >
                 Keep Fighting
               </button>
@@ -1827,7 +1835,7 @@ export const RivalsView: React.FC = () => {
                 type="button"
                 disabled={busyKey === 'forfeit'}
                 onClick={() => void handleConfirmForfeit()}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FB7185] text-[#090910] font-semibold text-sm"
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FF5263] text-[#050609] font-bold text-sm"
               >
                 Confirm Forfeit
               </button>

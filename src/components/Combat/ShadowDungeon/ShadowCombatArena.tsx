@@ -556,32 +556,32 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   const equippedWeapon = useMemo(() => profile.weapon, [profile.weapon]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-purple-500/30 bg-[#070B18] shadow-2xl">
+    <div className="relative overflow-hidden rounded-2xl border border-[#1C2935] bg-[#050609] shadow-2xl">
       {/* Top Tactical Dungeon Header & Room Progress Strip */}
-      <div className="border-b border-white/10 bg-[#0A1124]/95 px-4 py-3 sm:px-5">
+      <div className="border-b border-[#1C2935] bg-[#0B1018]/95 px-4 py-3 sm:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-purple-300">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#00E5FF]">
               FLOOR {encounter.level}
             </span>
-            <span className="text-slate-600">·</span>
+            <span className="text-[#687586]">·</span>
             <span
               className={`font-mono text-[11px] font-black uppercase tracking-wider ${
                 hud.difficultyTier === 'hell'
-                  ? 'text-rose-400'
+                  ? 'text-[#FF5263]'
                   : hud.difficultyTier === 'nightmare'
-                  ? 'text-purple-300'
+                  ? 'text-[#FF3CAC]'
                   : hud.difficultyTier === 'hard'
-                  ? 'text-amber-300'
-                  : 'text-cyan-300'
+                  ? 'text-[#FFB547]'
+                  : 'text-[#00E5FF]'
               }`}
             >
               {hud.difficultyTier.toUpperCase()}
             </span>
-            <span className="text-slate-600">·</span>
-            <span className="font-['Cinzel'] font-bold text-white">{encounter.realmName}</span>
-            <span className="text-slate-600">·</span>
-            <span className="font-mono text-[11px] text-amber-300">
+            <span className="text-[#687586]">·</span>
+            <span className="font-['Space_Grotesk'] font-bold text-[#F5F7FA]">{encounter.realmName}</span>
+            <span className="text-[#687586]">·</span>
+            <span className="font-mono text-[11px] text-[#FFB547]">
               {equippedWeapon.name}
             </span>
           </div>
@@ -596,16 +596,16 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                   <div
                     className={`flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
                       cleared
-                        ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
+                        ? 'border-[#A3FF12]/50 bg-[#A3FF12]/15 text-[#A3FF12]'
                         : active
-                        ? 'border-purple-400/60 bg-purple-500/20 text-purple-200'
-                        : 'border-white/10 bg-slate-900/60 text-slate-500'
+                        ? 'border-[#00E5FF]/60 bg-[#00E5FF]/20 text-[#00E5FF]'
+                        : 'border-[#1C2935] bg-[#050609] text-[#687586]'
                     }`}
                   >
                     {cleared ? (
                       <CheckCircle2 className="h-3 w-3" />
                     ) : rm.roomType === 'boss' ? (
-                      <Skull className="h-3 w-3 text-rose-400" />
+                      <Skull className="h-3 w-3 text-[#FF5263]" />
                     ) : (
                       <Swords className="h-3 w-3" />
                     )}
@@ -615,7 +615,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                     <span className="sm:hidden">{idx + 1}</span>
                   </div>
                   {idx < encounter.rooms.length - 1 && (
-                    <span className="text-[10px] text-slate-600">→</span>
+                    <span className="text-[10px] text-[#687586]">→</span>
                   )}
                 </React.Fragment>
               );
@@ -623,13 +623,13 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold tabular-nums text-slate-300">
+            <span className="font-mono text-xs font-bold tabular-nums text-[#A3AFBF]">
               {formatClock(hud.elapsedSec)}
             </span>
             <button
               type="button"
               onClick={onToggleSound}
-              className="rounded-lg border border-white/10 bg-[#060B17] p-1.5 text-slate-300 transition hover:border-purple-400/40 hover:text-white cursor-pointer"
+              className="rounded-lg border border-[#1C2935] bg-[#050609] p-1.5 text-[#A3AFBF] transition hover:border-[#00E5FF]/40 hover:text-[#F5F7FA] cursor-pointer"
               title={soundEnabled ? 'Mute Combat SFX' : 'Enable Combat SFX'}
             >
               {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -640,7 +640,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                 clearInputs();
                 setControlsOpen(true);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#060B17] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-purple-400/45 hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#1C2935] bg-[#050609] px-2.5 py-1 text-[11px] font-semibold text-[#A3AFBF] transition hover:border-[#00E5FF]/45 hover:text-[#F5F7FA] cursor-pointer"
             >
               <Keyboard className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Controls</span>
@@ -651,7 +651,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                 clearInputs();
                 setIsPaused(p => !p);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-purple-400/35 bg-purple-500/15 px-2.5 py-1 text-[11px] font-bold text-purple-200 transition hover:bg-purple-500/25 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#00E5FF]/35 bg-[#00E5FF]/15 px-2.5 py-1 text-[11px] font-bold text-[#00E5FF] transition hover:bg-[#00E5FF]/25 cursor-pointer"
             >
               {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
               <span>{isPaused ? 'Resume' : 'Pause'}</span>
@@ -665,46 +665,46 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           <div>
             <div className="mb-1 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 truncate">
-                <span className="font-bold text-white">{playerName}</span>
-                <span className="font-mono text-[10px] text-cyan-300">{profile.heroName}</span>
+                <span className="font-bold text-[#F5F7FA]">{playerName}</span>
+                <span className="font-mono text-[10px] text-[#00E5FF]">{profile.heroName}</span>
               </div>
-              <span className="font-mono font-bold tabular-nums text-emerald-300">
+              <span className="font-mono font-bold tabular-nums text-[#A3FF12]">
                 {hud.playerHp} / {hud.playerMaxHp} HP
               </span>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-950 ring-1 ring-white/10">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-[#050609] ring-1 ring-[#1C2935]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-100"
+                className="h-full rounded-full bg-gradient-to-r from-[#A3FF12] to-[#00E5FF] transition-all duration-100"
                 style={{ width: `${playerHpPct}%` }}
               />
             </div>
 
             <div className="mt-1.5 grid grid-cols-2 gap-2 text-[10px]">
               <div>
-                <div className="mb-0.5 flex items-center justify-between text-cyan-300">
+                <div className="mb-0.5 flex items-center justify-between text-[#00E5FF]">
                   <span>STAMINA</span>
                   <span className="font-mono tabular-nums">{hud.playerStamina}/{hud.playerMaxStamina}</span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-950">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#050609]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-300 transition-all duration-75"
+                    className="h-full rounded-full bg-[#00E5FF] transition-all duration-75"
                     style={{ width: `${staminaPct}%` }}
                   />
                 </div>
               </div>
               <div>
-                <div className="mb-0.5 flex items-center justify-between text-purple-300">
+                <div className="mb-0.5 flex items-center justify-between text-[#FF3CAC]">
                   <span className="truncate">{equippedWeapon.specialName}</span>
                   <span className="font-mono tabular-nums">
                     {specialReady ? 'READY' : `${hud.specialCd.toFixed(1)}s`}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-950">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#050609]">
                   <div
                     className={`h-full rounded-full transition-all duration-75 ${
                       specialReady
-                        ? 'bg-gradient-to-r from-purple-400 to-amber-300'
-                        : 'bg-purple-700/70'
+                        ? 'bg-gradient-to-r from-[#FF3CAC] to-[#FFB547]'
+                        : 'bg-[#FF3CAC]/50'
                     }`}
                     style={{ width: `${specialFillPct}%` }}
                   />
@@ -715,17 +715,17 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
 
           {/* Center Room & Combo Emblem */}
           <div className="flex flex-row items-center justify-center gap-3 md:flex-col md:gap-1">
-            <div className="rounded-xl border border-purple-400/35 bg-[#060B17] px-3 py-1 text-center">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-purple-300">
+            <div className="rounded-xl border border-[#1C2935] bg-[#050609] px-3 py-1 text-center">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#00E5FF]">
                 {hud.roomName}
               </div>
-              <div className="font-mono text-[11px] font-bold text-white tabular-nums">
+              <div className="font-mono text-[11px] font-bold text-[#F5F7FA] tabular-nums">
                 {hud.enemiesAlive} / {hud.enemiesTotal} Foes
               </div>
             </div>
             {hud.comboCount > 1 && (
-              <div className="inline-flex items-center gap-1 font-mono text-xs font-black text-amber-300 tabular-nums">
-                <Flame className="h-3.5 w-3.5 text-amber-400" />
+              <div className="inline-flex items-center gap-1 font-mono text-xs font-black text-[#FFB547] tabular-nums">
+                <Flame className="h-3.5 w-3.5 text-[#FFB547]" />
                 {hud.comboCount} HIT COMBO
               </div>
             )}
@@ -734,30 +734,30 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
           {/* Target Enemy / Boss Bar */}
           <div>
             <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-              <span className="font-mono font-bold tabular-nums text-rose-300 whitespace-nowrap">
+              <span className="font-mono font-bold tabular-nums text-[#FF5263] whitespace-nowrap">
                 {formatDungeonHp(hud.featuredEnemyHp)} / {formatDungeonHp(hud.featuredEnemyMaxHp)} HP
               </span>
               <div className="flex items-center gap-2 truncate">
                 {hud.bossPhase >= 2 && hud.featuredEnemyIsBoss && (
                   <span
                     className={`font-mono text-[10px] font-bold uppercase ${
-                      hud.bossPhase === 3 ? 'text-rose-400' : 'text-amber-300'
+                      hud.bossPhase === 3 ? 'text-[#FF5263]' : 'text-[#FFB547]'
                     }`}
                   >
                     PHASE {hud.bossPhase}
                   </span>
                 )}
-                <span className="font-mono text-[10px] text-amber-300">{hud.featuredEnemyRole}</span>
-                <span className="font-bold text-white">{hud.featuredEnemyName}</span>
+                <span className="font-mono text-[10px] text-[#FFB547]">{hud.featuredEnemyRole}</span>
+                <span className="font-bold text-[#F5F7FA]">{hud.featuredEnemyName}</span>
               </div>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-950 ring-1 ring-white/10">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-[#050609] ring-1 ring-[#1C2935]">
               <div
-                className="ml-auto h-full rounded-full bg-gradient-to-l from-rose-500 via-purple-500 to-amber-400 transition-all duration-100"
+                className="ml-auto h-full rounded-full bg-gradient-to-l from-[#FF5263] via-[#FF3CAC] to-[#FFB547] transition-all duration-100"
                 style={{ width: `${enemyHpPct}%` }}
               />
             </div>
-            <p className="mt-1.5 text-right text-[10px] text-slate-400">
+            <p className="mt-1.5 text-right text-[10px] text-[#687586]">
               {profile.fitnessSummary.strBonusLabel} · {profile.fitnessSummary.agiBonusLabel}
             </p>
           </div>
@@ -765,16 +765,16 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       </div>
 
       {/* Real-Time 2D Canvas Stage */}
-      <div className="relative bg-[#050711]">
+      <div className="relative bg-[#050609]">
         {hud.telegraphBanner && outcome === 'fighting' && (
-          <div className="pointer-events-none absolute inset-x-4 top-3 z-20 mx-auto flex max-w-xl items-center justify-center gap-2 rounded-xl border border-amber-400/55 bg-[#090C1B]/90 px-4 py-2 text-center text-xs font-bold text-amber-200 backdrop-blur-sm">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+          <div className="pointer-events-none absolute inset-x-4 top-3 z-20 mx-auto flex max-w-xl items-center justify-center gap-2 rounded-xl border border-[#FFB547]/55 bg-[#0B1018]/90 px-4 py-2 text-center text-xs font-bold text-[#FFB547] backdrop-blur-sm">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#FFB547]" />
             <span>{hud.telegraphBanner}</span>
           </div>
         )}
 
         {syncError && (
-          <div className="absolute inset-x-4 top-3 z-30 mx-auto max-w-lg rounded-xl border border-rose-400/50 bg-rose-950/90 px-4 py-2 text-center text-xs font-semibold text-rose-200">
+          <div className="absolute inset-x-4 top-3 z-30 mx-auto max-w-lg rounded-xl border border-[#FF5263]/50 bg-[#050609]/95 px-4 py-2 text-center text-xs font-semibold text-[#FF5263]">
             {syncError}
           </div>
         )}
@@ -788,12 +788,12 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
 
         {/* Room Transition Banner */}
         {outcome === 'room_clearing' && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#050711]/45 backdrop-blur-[2px]">
-            <div className="rounded-2xl border border-emerald-400/50 bg-[#081224]/95 px-6 py-4 text-center shadow-2xl">
-              <div className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-300">
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#050609]/45 backdrop-blur-[2px]">
+            <div className="rounded-2xl border border-[#A3FF12]/50 bg-[#111A24]/95 px-6 py-4 text-center shadow-2xl">
+              <div className="font-mono text-xs font-bold uppercase tracking-widest text-[#A3FF12]">
                 Room Cleared
               </div>
-              <div className="mt-1 font-['Cinzel'] text-xl font-black text-white">
+              <div className="mt-1 font-['Space_Grotesk'] text-xl font-black text-[#F5F7FA]">
                 {roomClearBusy ? 'Advancing Deeper...' : 'Advancing to Next Chamber...'}
               </div>
             </div>
@@ -802,32 +802,32 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
 
         {/* Pause Overlay */}
         {isPaused && outcome === 'fighting' && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050711]/82 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl border border-purple-400/40 bg-[#0B1224] p-6 text-center shadow-2xl">
-              <Pause className="mx-auto h-8 w-8 text-purple-300" />
-              <h3 className="mt-2 font-['Cinzel'] text-2xl font-black text-white">COMBAT PAUSED</h3>
-              <p className="mt-1 text-xs text-slate-400">
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050609]/85 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-2xl border border-[#1C2935] bg-[#111A24] p-6 text-center shadow-2xl">
+              <Pause className="mx-auto h-8 w-8 text-[#00E5FF]" />
+              <h3 className="mt-2 font-['Space_Grotesk'] text-2xl font-black text-[#F5F7FA]">COMBAT PAUSED</h3>
+              <p className="mt-1 text-xs text-[#A3AFBF]">
                 Floor {encounter.level} · {hud.roomName}
               </p>
               <div className="mt-5 flex flex-col gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsPaused(false)}
-                  className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110 cursor-pointer"
+                  className="rounded-xl bg-[#00E5FF] px-5 py-2.5 text-sm font-bold text-[#050609] transition hover:brightness-110 cursor-pointer"
                 >
                   Resume Combat
                 </button>
                 <button
                   type="button"
                   onClick={() => setControlsOpen(true)}
-                  className="rounded-xl border border-white/15 bg-[#060C1A] px-5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-purple-400/50 cursor-pointer"
+                  className="rounded-xl border border-[#1C2935] bg-[#0B1018] px-5 py-2.5 text-xs font-semibold text-[#A3AFBF] transition hover:border-[#00E5FF]/50 hover:text-[#F5F7FA] cursor-pointer"
                 >
                   Keybindings &amp; Audio Settings
                 </button>
                 <button
                   type="button"
                   onClick={onExitArena}
-                  className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 cursor-pointer"
+                  className="rounded-xl border border-[#FF5263]/35 bg-[#FF5263]/10 px-5 py-2 text-xs font-semibold text-[#FF5263] transition hover:bg-[#FF5263]/20 cursor-pointer"
                 >
                   Retreat to Dungeon Map
                 </button>
@@ -838,21 +838,21 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
 
         {/* Animated Victory / Defeat Overlay */}
         {(outcome === 'victory' || outcome === 'defeat') && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050711]/85 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-2xl border border-purple-400/40 bg-[#0A1326] p-6 text-center shadow-2xl">
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050609]/85 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md rounded-2xl border border-[#1C2935] bg-[#111A24] p-6 text-center shadow-2xl">
               <div
                 className={`mx-auto mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border ${
                   outcome === 'victory'
-                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-300'
-                    : 'border-rose-400/50 bg-rose-500/15 text-rose-300'
+                    ? 'border-[#FFB547]/60 bg-[#FFB547]/15 text-[#FFB547]'
+                    : 'border-[#FF5263]/50 bg-[#FF5263]/15 text-[#FF5263]'
                 }`}
               >
                 {outcome === 'victory' ? <Trophy className="h-7 w-7" /> : <RotateCcw className="h-7 w-7" />}
               </div>
-              <h3 className="font-['Cinzel'] text-2xl font-black tracking-wide text-white">
+              <h3 className="font-['Space_Grotesk'] text-2xl font-black tracking-wide text-[#F5F7FA]">
                 {outcome === 'victory' ? 'DUNGEON CLEARED!' : 'FALLEN IN BATTLE'}
               </h3>
-              <p className="mt-1.5 text-xs text-slate-300">
+              <p className="mt-1.5 text-xs text-[#A3AFBF]">
                 {outcome === 'victory'
                   ? `You vanquished ${encounter.bossName} on Floor ${encounter.level} in ${formatClock(hud.elapsedSec)}.`
                   : `${encounter.bossName}’s forces overwhelmed you on Floor ${encounter.level}.`}
@@ -860,13 +860,13 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
 
               {outcome === 'victory' && victoryRewards && (
                 <div className="mt-4 space-y-2">
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-200">
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-[#FFB547]/40 bg-[#FFB547]/15 px-4 py-2 text-xs font-bold text-[#FFB547]">
                     <Sparkles className="h-4 w-4" />
                     +{victoryRewards.xp} Player XP · +{victoryRewards.gold} Gold
                     {victoryRewards.firstTimeLevelClear ? ' · Next Floor Unlocked!' : ''}
                   </div>
                   {(victoryRewards.newlyUnlockedWeaponIds?.length || 0) > 0 && (
-                    <div className="text-xs font-semibold text-cyan-300">
+                    <div className="text-xs font-semibold text-[#00E5FF]">
                       New Weapon Unlocked:{' '}
                       {victoryRewards.newlyUnlockedWeaponIds!
                         .map(id => getShadowWeaponById(id).name)
@@ -874,7 +874,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                     </div>
                   )}
                   {(victoryRewards.newlyUnlockedArmorIds?.length || 0) > 0 && (
-                    <div className="text-xs font-semibold text-purple-300">
+                    <div className="text-xs font-semibold text-[#FF3CAC]">
                       New Armor Unlocked:{' '}
                       {victoryRewards.newlyUnlockedArmorIds!
                         .map(id => getShadowArmorById(id).name)
@@ -889,7 +889,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                   <button
                     type="button"
                     onClick={() => onAdvanceNextFloor(Math.min(100, encounter.level + 1))}
-                    className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 text-sm font-black text-[#061225] shadow-lg transition hover:brightness-110 cursor-pointer"
+                    className="rounded-xl bg-[#FFB547] px-5 py-2.5 text-sm font-black text-[#050609] shadow-lg transition hover:brightness-110 cursor-pointer"
                   >
                     {encounter.level >= 100
                       ? 'Replay Floor 100'
@@ -899,7 +899,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                   <button
                     type="button"
                     onClick={() => onRetryFloor(encounter.level)}
-                    className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:brightness-110 cursor-pointer"
+                    className="rounded-xl bg-[#00E5FF] px-5 py-2.5 text-sm font-bold text-[#050609] shadow-lg transition hover:brightness-110 cursor-pointer"
                   >
                     Retry Floor {encounter.level}
                   </button>
@@ -907,7 +907,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
                 <button
                   type="button"
                   onClick={onExitArena}
-                  className="rounded-xl border border-white/15 bg-[#060C1A] px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/35 cursor-pointer"
+                  className="rounded-xl border border-[#1C2935] bg-[#0B1018] px-4 py-2.5 text-xs font-semibold text-[#A3AFBF] transition hover:border-[#00E5FF]/40 hover:text-[#F5F7FA] cursor-pointer"
                 >
                   Loadout &amp; Floor Map
                 </button>
@@ -928,46 +928,46 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       )}
 
       {/* Keybind Reference Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0A1124] px-4 py-2.5 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1C2935] bg-[#0B1018] px-4 py-2.5 text-[11px] text-[#A3AFBF]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
           <span>
-            <strong className="text-white">
+            <strong className="text-[#F5F7FA]">
               {formatKeyCodeLabel(bindings.moveLeft)}/{formatKeyCodeLabel(bindings.moveRight)}
             </strong>{' '}
             Move
           </span>
           <span>
-            <strong className="text-white">{formatKeyCodeLabel(bindings.jump)}</strong> Jump
+            <strong className="text-[#F5F7FA]">{formatKeyCodeLabel(bindings.jump)}</strong> Jump
           </span>
           <span>
-            <strong className="text-white">{formatKeyCodeLabel(bindings.crouch)}</strong> Crouch
+            <strong className="text-[#F5F7FA]">{formatKeyCodeLabel(bindings.crouch)}</strong> Crouch
           </span>
-          <span className="text-cyan-300">
+          <span className="text-[#00E5FF]">
             <strong>{formatKeyCodeLabel(bindings.lightAttack)}</strong> Light
           </span>
-          <span className="text-amber-300">
+          <span className="text-[#FFB547]">
             <strong>{formatKeyCodeLabel(bindings.heavyAttack)}</strong> Heavy
           </span>
-          <span className="text-purple-300">
+          <span className="text-[#FF3CAC]">
             <strong>{formatKeyCodeLabel(bindings.specialAttack)}</strong> Special
           </span>
-          <span className="text-sky-300">
+          <span className="text-[#00E5FF]">
             <strong>{formatKeyCodeLabel(bindings.block)}</strong> Block
           </span>
-          <span className="text-emerald-300">
+          <span className="text-[#A3FF12]">
             <strong>{formatKeyCodeLabel(bindings.dodge)}</strong> Dodge
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
-            <Shield className="h-3 w-3 text-purple-300" />
+          <span className="inline-flex items-center gap-1 text-[10px] text-[#687586]">
+            <Shield className="h-3 w-3 text-[#00E5FF]" />
             {profile.armor.name}
           </span>
           <button
             type="button"
             onClick={() => setShowTouchControls(v => !v)}
-            className="rounded-md border border-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-purple-400/40 hover:text-white cursor-pointer"
+            className="rounded-md border border-[#1C2935] px-2 py-0.5 text-[10px] font-semibold text-[#A3AFBF] hover:border-[#00E5FF]/40 hover:text-[#F5F7FA] cursor-pointer"
           >
             {showTouchControls ? 'Hide Touch Pad' : 'Touch Pad'}
           </button>

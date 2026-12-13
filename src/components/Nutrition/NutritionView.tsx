@@ -33,6 +33,8 @@ import {
   Info,
   Shield,
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Utensils,
   Trash2,
 } from 'lucide-react';
@@ -100,6 +102,7 @@ export const NutritionView: React.FC = () => {
   const [deletingMealId, setDeletingMealId] = useState<string | null>(null);
   const [waterActionPending, setWaterActionPending] = useState(false);
   const [nutritionActionError, setNutritionActionError] = useState<string | null>(null);
+  const [showReferences, setShowReferences] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -305,7 +308,7 @@ export const NutritionView: React.FC = () => {
       loggedRange: `${dailySummary.energyMin}–${dailySummary.energyMax} kcal`,
       targetMid: dailyPlan.nutrients.find(n => n.id === 'energy')?.targetMid,
       targetText: dailyPlan.nutrients.find(n => n.id === 'energy')?.recommendedRange || '',
-      barClass: 'bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]',
+      barClass: 'bg-gradient-to-r from-[#FFB547] to-[#FFB547]',
     },
     {
       id: 'protein' as const,
@@ -314,7 +317,7 @@ export const NutritionView: React.FC = () => {
       loggedRange: `${dailySummary.proteinMin}–${dailySummary.proteinMax} g`,
       targetMid: dailyPlan.nutrients.find(n => n.id === 'protein')?.targetMid || 55,
       targetText: `${dailyPlan.nutrients.find(n => n.id === 'protein')?.recommendedRange || '45–60'} g`,
-      barClass: 'bg-gradient-to-r from-[#1677FF] to-[#38D9F5]',
+      barClass: 'bg-gradient-to-r from-[#00E5FF] to-[#00E5FF]',
     },
     {
       id: 'carbs' as const,
@@ -323,7 +326,7 @@ export const NutritionView: React.FC = () => {
       loggedRange: `${dailySummary.carbsMin}–${dailySummary.carbsMax} g`,
       targetMid: dailyPlan.nutrients.find(n => n.id === 'carbs')?.targetMid || 240,
       targetText: dailyPlan.nutrients.find(n => n.id === 'carbs')?.recommendedRange || '45–60% energy',
-      barClass: 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]',
+      barClass: 'bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]',
     },
     {
       id: 'fats' as const,
@@ -332,7 +335,7 @@ export const NutritionView: React.FC = () => {
       loggedRange: `${dailySummary.fatMin}–${dailySummary.fatMax} g`,
       targetMid: dailyPlan.nutrients.find(n => n.id === 'fats')?.targetMid || 60,
       targetText: dailyPlan.nutrients.find(n => n.id === 'fats')?.recommendedRange || '20–30% energy',
-      barClass: 'bg-gradient-to-r from-[#059669] to-[#10B981]',
+      barClass: 'bg-gradient-to-r from-[#A3FF12] to-[#A3FF12]',
     },
     {
       id: 'fibre' as const,
@@ -341,7 +344,7 @@ export const NutritionView: React.FC = () => {
       loggedRange: `${dailySummary.fibreMin}–${dailySummary.fibreMax} g`,
       targetMid: dailyPlan.nutrients.find(n => n.id === 'fibre')?.targetMid || 25,
       targetText: `${dailyPlan.nutrients.find(n => n.id === 'fibre')?.recommendedRange || '25–35'} g`,
-      barClass: 'bg-gradient-to-r from-[#10B981] to-[#38D9F5]',
+      barClass: 'bg-gradient-to-r from-[#A3FF12] to-[#00E5FF]',
     },
   ];
 
@@ -350,21 +353,13 @@ export const NutritionView: React.FC = () => {
       {/* Banner */}
       <FeatureBanner themeId="fitness" data-tutorial-id="nutrition-tracker">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
-              <span className="font-['Cinzel'] font-semibold text-[#10B981] uppercase tracking-widest">
-                Ocean of Balance
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>WHO &amp; ICMR–NIN 2024 Educational Nutrition</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#F2F7FF]">
-              Personalized Daily Nutrition
+          <div className="space-y-1">
+            <span className="text-xs font-['Space_Grotesk'] font-semibold text-[#A3FF12] uppercase tracking-widest block">
+              WHO &amp; ICMR–NIN 2024 Guidance
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]">
+              Daily Nutrition
             </h1>
-            <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
-              Explore educational daily nourishment ranges tailored to your profile, track meal
-              variety and hydration without guilt or restriction, or snap a meal photo in Vision Training.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -377,14 +372,14 @@ export const NutritionView: React.FC = () => {
               className="lq-btn lq-btn-gold px-4 py-2.5 text-xs whitespace-nowrap"
             >
               <Camera className="w-4 h-4" />
-              <span>Analyze Meal Photo</span>
+              <span>Scan Meal Photo</span>
             </button>
           </div>
         </div>
       </FeatureBanner>
 
       {nutritionActionError && (
-        <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#FB7185] flex items-center justify-between gap-3">
+        <div className="rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/45 px-4 py-3 text-xs text-[#FF5263] flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{nutritionActionError}</span>
@@ -392,7 +387,7 @@ export const NutritionView: React.FC = () => {
           <button
             type="button"
             onClick={() => setNutritionActionError(null)}
-            className="text-xs font-semibold text-[#F2F7FF] hover:text-[#38D9F5] cursor-pointer"
+            className="text-xs font-semibold text-[#F5F7FA] hover:text-[#00E5FF] cursor-pointer"
           >
             Dismiss
           </button>
@@ -407,12 +402,12 @@ export const NutritionView: React.FC = () => {
             className="lq-card-gold p-5 space-y-4"
           >
             <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-[#38D9F5] shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-[#00E5FF] shrink-0 mt-0.5" />
               <div>
-                <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
+                <h2 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
                   Refine Your Daily Nutrition Reference
                 </h2>
-                <p className="text-xs text-[#94A8C7] mt-0.5 leading-relaxed">
+                <p className="text-xs text-[#A3AFBF] mt-0.5 leading-relaxed">
                   Add only the missing profile details below so we can provide appropriate WHO /
                   ICMR–NIN 2024 age-group or adult educational guidance. Already saved details are
                   preserved automatically.
@@ -424,7 +419,7 @@ export const NutritionView: React.FC = () => {
               {dailyPlan.missingFields.includes('age') && (
                 <>
                   <div>
-                    <label className="block text-[#10B981] font-semibold mb-1.5">
+                    <label className="block text-[#A3FF12] font-semibold mb-1.5">
                       Age (Years)
                     </label>
                     <input
@@ -438,7 +433,7 @@ export const NutritionView: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[#10B981] font-semibold mb-1.5">
+                    <label className="block text-[#A3FF12] font-semibold mb-1.5">
                       Or Age Group
                     </label>
                     <select
@@ -459,7 +454,7 @@ export const NutritionView: React.FC = () => {
 
               {dailyPlan.missingFields.includes('biologicalSex') && (
                 <div>
-                  <label className="block text-[#10B981] font-semibold mb-1.5">
+                  <label className="block text-[#A3FF12] font-semibold mb-1.5">
                     Reference Physiology (Adult Calc)
                   </label>
                   <select
@@ -478,7 +473,7 @@ export const NutritionView: React.FC = () => {
 
               {dailyPlan.missingFields.includes('height') && (
                 <div>
-                  <label className="block text-[#10B981] font-semibold mb-1.5">
+                  <label className="block text-[#A3FF12] font-semibold mb-1.5">
                     Height ({user?.preferredUnits === 'imperial' ? 'ft/in' : 'cm'})
                   </label>
                   <input
@@ -493,7 +488,7 @@ export const NutritionView: React.FC = () => {
 
               {dailyPlan.missingFields.includes('weight') && (
                 <div>
-                  <label className="block text-[#10B981] font-semibold mb-1.5">
+                  <label className="block text-[#A3FF12] font-semibold mb-1.5">
                     Weight ({user?.preferredUnits === 'imperial' ? 'lb' : 'kg'})
                   </label>
                   <input
@@ -509,9 +504,9 @@ export const NutritionView: React.FC = () => {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               {profileSaveMsg ? (
-                <span className="text-xs text-[#10B981]">{profileSaveMsg}</span>
+                <span className="text-xs text-[#A3FF12]">{profileSaveMsg}</span>
               ) : (
-                <span className="text-[11px] text-[#94A8C7]">
+                <span className="text-[11px] text-[#A3AFBF]">
                   Optional for privacy: if omitted, safe general reference ranges are shown.
                 </span>
               )}
@@ -530,26 +525,26 @@ export const NutritionView: React.FC = () => {
       {/* Today's Nourishment Summary + Food Groups + Meal-by-Meal Breakdown */}
       <RpgScrollReveal>
         <div className="lq-card p-6 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
             <div>
-              <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                <Utensils className="w-4 h-4 text-[#10B981]" />
-                <span>Today&apos;s Nourishment &amp; Progress Overview</span>
+              <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                <Utensils className="w-4 h-4 text-[#A3FF12]" />
+                <span>Today&apos;s Nourishment</span>
               </h2>
-              <p className="text-xs text-[#38D9F5] mt-0.5">{dailyPlan.profileSummaryText}</p>
+              <p className="text-xs text-[#00E5FF] mt-0.5">{dailyPlan.profileSummaryText}</p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[#94A8C7]">
-              <Heart className="w-4 h-4 text-[#10B981] shrink-0" />
-              <span>Calm educational tracking — no shame, no restrictive scoring.</span>
+            <div className="flex items-center gap-1.5 text-xs text-[#A3FF12]">
+              <Heart className="w-3.5 h-3.5 shrink-0" />
+              <span>Balanced progress</span>
             </div>
           </div>
 
           {dailyPlan.isMinor && (
-            <div className="p-3.5 rounded-xl bg-[#061225] border border-[#10B981]/40 text-xs text-[#F2F7FF] flex items-start gap-2.5">
-              <Shield className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-[#050609] border border-[#A3FF12]/40 text-xs text-[#F5F7FA] flex items-start gap-2.5">
+              <Shield className="w-4 h-4 text-[#A3FF12] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-[#10B981]">Youth Growth-Safe Guidance Active</p>
-                <p className="mt-0.5 leading-relaxed text-[#94A8C7]">
+                <p className="font-semibold text-[#A3FF12]">Youth Growth-Safe Guidance Active</p>
+                <p className="mt-0.5 leading-relaxed text-[#A3AFBF]">
                   {dailyPlan.clinicalGuidanceNote}
                 </p>
               </div>
@@ -557,7 +552,7 @@ export const NutritionView: React.FC = () => {
           )}
 
           {/* Macro & Energy Progress Bars (Open Grid — Zero Box Clutter) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-2 border-t border-[#1E3A63]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-2 border-t border-[#1C2935]">
             {quantitativeProgressRows.map(row => {
               const pct =
                 row.targetMid && row.targetMid > 0
@@ -566,18 +561,18 @@ export const NutritionView: React.FC = () => {
               return (
                 <div key={row.id} className="space-y-2 py-1">
                   <div className="flex items-center justify-between text-xs gap-1">
-                    <span className="font-semibold text-[#F2F7FF] truncate">{row.label}</span>
-                    <span className="font-mono text-[11px] text-[#38D9F5] tabular-nums shrink-0">
+                    <span className="font-semibold text-[#F5F7FA] truncate">{row.label}</span>
+                    <span className="font-mono text-[11px] text-[#00E5FF] tabular-nums shrink-0">
                       {dailySummary.hasAnyEstimatedMacros ? row.loggedRange : '0 logged'}
                     </span>
                   </div>
                   <AnimatedProgressBar
                     percentage={dailySummary.hasAnyEstimatedMacros ? Math.max(4, pct) : 0}
-                    className="w-full h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
+                    className="w-full h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
                     barClassName={row.barClass}
                     shimmer={false}
                   />
-                  <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                  <p className="text-[11px] text-[#A3AFBF] tabular-nums">
                     Target: {row.targetText}
                   </p>
                 </div>
@@ -586,39 +581,39 @@ export const NutritionView: React.FC = () => {
           </div>
 
           {/* Food Groups & Today's Meals Summary */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-[#1E3A63]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-[#1C2935]">
             <div className="lg:col-span-5 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#A3FF12]">
                 Food Groups Represented Today ({dailySummary.foodGroupsToday.length})
               </h3>
               {dailySummary.foodGroupsToday.length === 0 ? (
-                <p className="text-xs text-[#94A8C7] leading-relaxed">
+                <p className="text-xs text-[#A3AFBF] leading-relaxed">
                   Log a meal or analyze a meal photo to see your daily food-group variety (whole
                   grains, pulses/protein, produce, healthy fats).
                 </p>
               ) : (
-                <p className="text-xs text-[#F2F7FF] leading-relaxed">
+                <p className="text-xs text-[#F5F7FA] leading-relaxed">
                   {dailySummary.foodGroupsToday.join(' · ')}
                 </p>
               )}
-              <p className="text-[11px] text-[#94A8C7] pt-1 leading-relaxed">
+              <p className="text-[11px] text-[#A3AFBF] pt-1 leading-relaxed">
                 {dailySummary.imageEstimatedMealsCount > 0
                   ? `${dailySummary.imageEstimatedMealsCount} meal(s) today use visual image-based estimates.`
                   : 'Every logged meal automatically adds approximate energy & macro estimates.'}
               </p>
             </div>
 
-            <div className="lg:col-span-7 lg:border-l lg:border-[#1E3A63] lg:pl-6 space-y-2.5">
+            <div className="lg:col-span-7 lg:border-l lg:border-[#1C2935] lg:pl-6 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#38D9F5]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#00E5FF]">
                   Today&apos;s Meals ({dailySummary.mealsToday.length})
                 </h3>
-                <span className="text-[11px] text-[#94A8C7] font-mono tabular-nums">
+                <span className="text-[11px] text-[#A3AFBF] font-mono tabular-nums">
                   Hydration: {waterGlasses} / 8 glasses
                 </span>
               </div>
               {dailySummary.mealsToday.length === 0 ? (
-                <p className="text-xs text-[#94A8C7]">No meals recorded yet today.</p>
+                <p className="text-xs text-[#A3AFBF]">No meals recorded yet today.</p>
               ) : (
                 <div className="divide-y divide-white/10 max-h-48 overflow-y-auto pr-1">
                   {dailySummary.mealsToday.map(m => (
@@ -628,24 +623,24 @@ export const NutritionView: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-[#F2F7FF]">{m.title}</span>
-                          <span aria-hidden="true" className="text-[#647A9E]">·</span>
-                          <span className="text-[11px] capitalize text-[#10B981]">
+                          <span className="font-semibold text-[#F5F7FA]">{m.title}</span>
+                          <span aria-hidden="true" className="text-[#687586]">·</span>
+                          <span className="text-[11px] capitalize text-[#A3FF12]">
                             {m.mealType}
                           </span>
                           {m.nutritionEstimate?.isImageEstimate && (
-                            <span className="text-[11px] text-[#38D9F5]">· Photo AI</span>
+                            <span className="text-[11px] text-[#00E5FF]">· Photo AI</span>
                           )}
                         </div>
                         {m.foodItems?.length > 0 && (
-                          <p className="text-[11px] text-[#94A8C7] truncate max-w-md mt-0.5">
+                          <p className="text-[11px] text-[#A3AFBF] truncate max-w-md mt-0.5">
                             {m.foodItems.join(', ')}
                           </p>
                         )}
                       </div>
                       <div className="flex items-center gap-2.5 shrink-0">
                         {m.nutritionEstimate && (
-                          <span className="text-[11px] font-mono text-[#38D9F5] tabular-nums">
+                          <span className="text-[11px] font-mono text-[#00E5FF] tabular-nums">
                             ~{m.nutritionEstimate.estimatedTotals.energyKcal.min}–
                             {m.nutritionEstimate.estimatedTotals.energyKcal.max} kcal · P{' '}
                             {m.nutritionEstimate.estimatedTotals.proteinG.min}–
@@ -656,7 +651,7 @@ export const NutritionView: React.FC = () => {
                           type="button"
                           disabled={deletingMealId === m.id}
                           onClick={() => void handleDeleteMeal(m.id)}
-                          className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors cursor-pointer disabled:opacity-40"
+                          className="p-1 text-[#687586] hover:text-[#FF5263] transition-colors cursor-pointer disabled:opacity-40"
                           title="Remove meal"
                           aria-label={`Remove ${m.title}`}
                         >
@@ -672,68 +667,75 @@ export const NutritionView: React.FC = () => {
         </div>
       </RpgScrollReveal>
 
-      {/* Educational Daily Reference Matrix */}
+      {/* Collapsible Educational Daily Reference Matrix */}
       <RpgScrollReveal>
-        <div className="lq-card p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#10B981]" />
-                <span>Daily Nutrient Educational References ({dailyPlan.ageGroupLabel})</span>
-              </h2>
-              <p className="text-xs text-[#94A8C7] mt-0.5">
-                {dailyPlan.referenceSources.join(' · ')}
-              </p>
-            </div>
-            <span className="text-[11px] font-semibold text-[#38D9F5]">
-              {dailyPlan.isAdultIndividualized
-                ? 'Personalized adult estimate + public health references'
-                : 'General age-group reference ranges'}
+        <div className="lq-card p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setShowReferences(v => !v)}
+              className="flex items-center gap-2 text-left cursor-pointer group"
+            >
+              <BookOpen className="w-4 h-4 text-[#A3FF12]" />
+              <span className="font-['Space_Grotesk'] font-bold text-sm sm:text-base text-[#F5F7FA] group-hover:text-[#00E5FF] transition-colors">
+                Daily Reference Guide ({dailyPlan.ageGroupLabel})
+              </span>
+              {showReferences ? (
+                <ChevronUp className="w-4 h-4 text-[#A3AFBF]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-[#A3AFBF]" />
+              )}
+            </button>
+            <span className="text-[11px] font-medium text-[#00E5FF] hidden sm:inline">
+              {dailyPlan.isAdultIndividualized ? 'Personalized' : 'General Reference'}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#1E3A63] rounded-xl border border-[#1E3A63] overflow-hidden">
-            {dailyPlan.nutrients.map(item => (
-              <div
-                key={item.id}
-                className="p-4 bg-[#061225] space-y-1.5 text-xs"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold text-[#F2F7FF] text-sm">{item.label}</h3>
-                    <span className="text-[11px] text-[#94A8C7]">{item.sourceAndAgeGroup}</span>
-                  </div>
-                  <span
-                    className={`text-[11px] font-medium shrink-0 ${
-                      item.estimateKind === 'individualized_estimate'
-                        ? 'text-[#10B981]'
-                        : 'text-[#94A8C7]'
-                    }`}
+          {showReferences && (
+            <div className="space-y-3 pt-2 border-t border-[#1C2935]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#1C2935] rounded-xl border border-[#1C2935] overflow-hidden">
+                {dailyPlan.nutrients.map(item => (
+                  <div
+                    key={item.id}
+                    className="p-4 bg-[#050609] space-y-1.5 text-xs"
                   >
-                    {item.estimateKind === 'individualized_estimate'
-                      ? 'Individualized'
-                      : 'General Reference'}
-                  </span>
-                </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-semibold text-[#F5F7FA] text-sm">{item.label}</h3>
+                        <span className="text-[11px] text-[#A3AFBF]">{item.sourceAndAgeGroup}</span>
+                      </div>
+                      <span
+                        className={`text-[11px] font-medium shrink-0 ${
+                          item.estimateKind === 'individualized_estimate'
+                            ? 'text-[#A3FF12]'
+                            : 'text-[#A3AFBF]'
+                        }`}
+                      >
+                        {item.estimateKind === 'individualized_estimate'
+                          ? 'Individualized'
+                          : 'Reference'}
+                      </span>
+                    </div>
 
-                <p className="font-mono font-bold text-[#38D9F5] text-sm tabular-nums">
-                  {item.recommendedRange}{' '}
-                  <span className="text-xs font-sans font-normal text-[#94A8C7]">
-                    {item.unit}
-                  </span>
-                </p>
+                    <p className="font-mono font-bold text-[#00E5FF] text-sm tabular-nums">
+                      {item.recommendedRange}{' '}
+                      <span className="text-xs font-sans font-normal text-[#A3AFBF]">
+                        {item.unit}
+                      </span>
+                    </p>
 
-                <p className="text-[#94A8C7] leading-relaxed">{item.whyItMatters}</p>
-                <p className="text-[11px] text-[#647A9E] leading-relaxed pt-0.5">
-                  Limitation: {item.confidenceAndLimitations}
-                </p>
+                    <p className="text-[#A3AFBF] leading-relaxed">{item.whyItMatters}</p>
+                    <p className="text-[11px] text-[#687586] leading-relaxed pt-0.5">
+                      {item.confidenceAndLimitations}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-
-          <p className="text-[11px] text-[#94A8C7] pt-1 leading-relaxed">
-            {dailyPlan.clinicalGuidanceNote}
-          </p>
+              <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
+                {dailyPlan.clinicalGuidanceNote}
+              </p>
+            </div>
+          )}
         </div>
       </RpgScrollReveal>
 
@@ -742,19 +744,19 @@ export const NutritionView: React.FC = () => {
         <div className="lq-card p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <div>
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                <Droplets className="w-5 h-5 text-[#10B981]" />
-                <span>Daily Hydration Elixir</span>
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                <Droplets className="w-5 h-5 text-[#A3FF12]" />
+                <span>Daily Hydration Tracker</span>
               </h3>
-              <p className="text-xs text-[#94A8C7] mt-0.5">
-                Target 8 glasses of pure water daily to prime Nature’s Blessing (+10% quest XP).
+              <p className="text-xs text-[#A3AFBF] mt-0.5">
+                Target 8 glasses of pure water daily to activate your Hydration Buff (+10% quest XP).
               </p>
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="font-mono text-2xl font-bold text-[#38D9F5] tabular-nums mr-1">
+              <span className="font-mono text-2xl font-bold text-[#00E5FF] tabular-nums mr-1">
                 <AnimatedCounter value={waterGlasses} /> / 8{' '}
-                <span className="text-xs text-[#94A8C7] font-normal">Glasses</span>
+                <span className="text-xs text-[#A3AFBF] font-normal">Glasses</span>
               </span>
               <button
                 type="button"
@@ -791,13 +793,13 @@ export const NutritionView: React.FC = () => {
                   aria-label={filled ? `Glass ${i + 1} completed` : `Drink glass ${i + 1}`}
                   className={`p-3 rounded-xl border text-center transition-all ${
                     filled
-                      ? 'bg-[#10B981]/12 border-[#10B981]/50 text-[#10B981] cursor-default'
-                      : 'bg-[#061225] border-[#1E3A63] text-[#647A9E] hover:border-[#00D9FF]/60 hover:text-[#38D9F5] cursor-pointer disabled:opacity-60'
+                      ? 'bg-[#A3FF12]/12 border-[#A3FF12]/50 text-[#A3FF12] cursor-default'
+                      : 'bg-[#050609] border-[#1C2935] text-[#687586] hover:border-[#00E5FF]/60 hover:text-[#00E5FF] cursor-pointer disabled:opacity-60'
                   }`}
                 >
                   <Droplets
                     className={`w-5 h-5 mx-auto mb-1 ${
-                      filled ? 'text-[#10B981]' : 'text-[#647A9E]/50'
+                      filled ? 'text-[#A3FF12]' : 'text-[#687586]/60'
                     }`}
                   />
                   <span className="text-[10px] font-mono font-semibold block tabular-nums">
@@ -814,22 +816,22 @@ export const NutritionView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#38D9F5]" />
+            <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#00E5FF]" />
               <span>Balanced Meal Suggestions</span>
             </h3>
             <div className="flex items-center gap-2.5 text-xs">
-              <span className="text-[#94A8C7] capitalize">
+              <span className="text-[#A3AFBF] capitalize">
                 Diet: {(user?.dietaryPreference || 'vegetarian').replace('_', '-')}
               </span>
-              <div className="flex p-0.5 rounded-lg bg-[#061225] border border-[#1E3A63]">
+              <div className="flex p-0.5 rounded-lg bg-[#050609] border border-[#1C2935]">
                 <button
                   type="button"
                   onClick={() => setDietFilter('all')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
                     dietFilter === 'all'
-                      ? 'bg-[#1677FF] text-[#F2F7FF] font-semibold'
-                      : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                      ? 'bg-[#00E5FF] text-[#050609] font-semibold'
+                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                   }`}
                 >
                   All
@@ -839,8 +841,8 @@ export const NutritionView: React.FC = () => {
                   onClick={() => setDietFilter('matching')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
                     dietFilter === 'matching'
-                      ? 'bg-[#1677FF] text-[#F2F7FF] font-semibold'
-                      : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                      ? 'bg-[#00E5FF] text-[#050609] font-semibold'
+                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                   }`}
                 >
                   Fits My Diet
@@ -849,15 +851,15 @@ export const NutritionView: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#061225] border border-[#F59E0B]/40 text-xs text-[#F2F7FF] flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-[#050609] border border-[#FFB547]/40 text-xs text-[#F5F7FA] flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[#FFB547] shrink-0 mt-0.5" />
             <div>
-              <span className="text-[#94A8C7] leading-relaxed">
+              <span className="text-[#A3AFBF] leading-relaxed">
                 Meal ideas are informational and are never guaranteed allergen-free. Always check
                 ingredients carefully.
               </span>
               {(userAllergies.length > 0 || userIntolerances.length > 0) && (
-                <span className="block mt-1 text-[#FBBF24] font-medium">
+                <span className="block mt-1 text-[#FFB547] font-medium">
                   Active Profile Watchlist: {[...userAllergies, ...userIntolerances].join(', ')}
                 </span>
               )}
@@ -872,34 +874,34 @@ export const NutritionView: React.FC = () => {
                   <div
                     className={`lq-card p-4 h-full flex flex-col justify-between transition-colors ${
                       flags.length > 0
-                        ? 'border-[#F59E0B]/55'
-                        : 'hover:border-[#10B981]/45'
+                        ? 'border-[#FFB547]/55'
+                        : 'hover:border-[#A3FF12]/45'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between text-[11px] mb-1.5">
-                        <span className="font-semibold text-[#10B981] uppercase tracking-wider">
+                        <span className="font-semibold text-[#A3FF12] uppercase tracking-wider">
                           {meal.cuisine}
                         </span>
-                        <span className="text-[#94A8C7] capitalize">{meal.category}</span>
+                        <span className="text-[#A3AFBF] capitalize">{meal.category}</span>
                       </div>
-                      <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] mb-2">
+                      <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] mb-2">
                         {meal.title}
                       </h4>
                       {flags.length > 0 && (
-                        <p className="mb-2 text-[11px] text-[#FBBF24] font-medium">
+                        <p className="mb-2 text-[11px] text-[#FFB547] font-medium">
                           {flags.join(' · ')}
                         </p>
                       )}
-                      <ul className="text-xs text-[#94A8C7] space-y-1 mb-3">
+                      <ul className="text-xs text-[#A3AFBF] space-y-1 mb-3">
                         {meal.items.map((it, i) => (
                           <li key={i} className="flex items-center gap-1.5">
-                            <span className="text-[#10B981]" aria-hidden="true">·</span>
+                            <span className="text-[#A3FF12]" aria-hidden="true">·</span>
                             <span>{it}</span>
                           </li>
                         ))}
                       </ul>
-                      <p className="text-[11px] text-[#38D9F5]/90 italic leading-relaxed mb-3">
+                      <p className="text-[11px] text-[#00E5FF]/90 italic leading-relaxed mb-3">
                         {meal.notes}
                       </p>
                     </div>
@@ -910,7 +912,7 @@ export const NutritionView: React.FC = () => {
                       disabled={isLoggingMeal}
                       className="lq-btn lq-btn-secondary w-full py-2 text-xs disabled:opacity-60"
                     >
-                      <Plus className="w-3.5 h-3.5 text-[#10B981]" />
+                      <Plus className="w-3.5 h-3.5 text-[#A3FF12]" />
                       <span>Log Meal (+25 XP · +20 Gold)</span>
                     </button>
                   </div>
@@ -923,13 +925,13 @@ export const NutritionView: React.FC = () => {
         {/* Right 5 Cols: Custom Meal Logger */}
         <div className="lg:col-span-5">
           <div className="lq-card p-6 space-y-4">
-            <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-              <Apple className="w-4 h-4 text-[#10B981]" />
+            <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+              <Apple className="w-4 h-4 text-[#A3FF12]" />
               <span>Log a Meal</span>
             </h3>
 
             {logStatusMessage && (
-              <div className="p-3 rounded-xl bg-[#061225] border border-[#10B981]/45 text-xs text-[#10B981] flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-[#050609] border border-[#A3FF12]/45 text-xs text-[#A3FF12] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{logStatusMessage}</span>
               </div>
@@ -937,7 +939,7 @@ export const NutritionView: React.FC = () => {
 
             <form onSubmit={handleCustomLog} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#A3FF12] mb-1.5">
                   Meal Category
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -948,8 +950,8 @@ export const NutritionView: React.FC = () => {
                       onClick={() => setMealType(type)}
                       className={`py-2 text-xs font-medium rounded-lg capitalize border transition-all ${
                         mealType === type
-                          ? 'bg-[#1677FF] border-[#00D9FF]/70 text-[#F2F7FF] font-semibold'
-                          : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                          ? 'bg-[#00E5FF] border-[#00E5FF] text-[#050609] font-semibold'
+                          : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA]'
                       }`}
                     >
                       {type}
@@ -959,7 +961,7 @@ export const NutritionView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#A3FF12] mb-1.5">
                   Meal Name / Dish
                 </label>
                 <input
@@ -972,7 +974,7 @@ export const NutritionView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#A3FF12] mb-1.5">
                   Food Components (Comma-separated)
                 </label>
                 <input
@@ -985,7 +987,7 @@ export const NutritionView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#10B981] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#A3FF12] mb-1.5">
                   Dietary Category
                 </label>
                 <select
@@ -1010,24 +1012,24 @@ export const NutritionView: React.FC = () => {
               </button>
             </form>
 
-            <div className="pt-4 border-t border-[#1E3A63]">
-              <h4 className="text-xs font-bold text-[#94A8C7] uppercase tracking-wider mb-2.5">
+            <div className="pt-4 border-t border-[#1C2935]">
+              <h4 className="text-xs font-bold text-[#A3AFBF] uppercase tracking-wider mb-2.5">
                 Recent Fuel History ({meals.length})
               </h4>
               {meals.length === 0 ? (
-                <p className="text-xs text-[#647A9E]">No meals logged yet.</p>
+                <p className="text-xs text-[#687586]">No meals logged yet.</p>
               ) : (
                 <div className="divide-y divide-white/10 max-h-56 overflow-y-auto pr-1">
                   {meals.map(m => (
                     <div key={m.id} className="py-2.5 text-xs flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 font-semibold text-[#F2F7FF]">
+                        <div className="flex items-center gap-2 font-semibold text-[#F5F7FA]">
                           <span className="truncate">{m.title}</span>
-                          <span className="text-[11px] capitalize text-[#10B981] shrink-0">
+                          <span className="text-[11px] capitalize text-[#A3FF12] shrink-0">
                             · {m.mealType}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#94A8C7] mt-0.5 line-clamp-1">
+                        <p className="text-[11px] text-[#A3AFBF] mt-0.5 line-clamp-1">
                           {m.nutritionEstimate
                             ? `~${m.nutritionEstimate.estimatedTotals.energyKcal.min}–${m.nutritionEstimate.estimatedTotals.energyKcal.max} kcal · P ${m.nutritionEstimate.estimatedTotals.proteinG.min}–${m.nutritionEstimate.estimatedTotals.proteinG.max}g`
                             : m.balancedNotes}
@@ -1037,7 +1039,7 @@ export const NutritionView: React.FC = () => {
                         type="button"
                         disabled={deletingMealId === m.id}
                         onClick={() => void handleDeleteMeal(m.id)}
-                        className="p-1 text-[#647A9E] hover:text-[#F43F5E] transition-colors shrink-0 cursor-pointer disabled:opacity-40"
+                        className="p-1 text-[#687586] hover:text-[#FF5263] transition-colors shrink-0 cursor-pointer disabled:opacity-40"
                         title="Delete meal"
                         aria-label={`Delete ${m.title}`}
                       >

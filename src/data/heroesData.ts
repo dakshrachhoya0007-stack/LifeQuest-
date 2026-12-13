@@ -30,7 +30,7 @@ export const RPG_ATTRIBUTE_META: Array<{
     shortLabel: 'INT',
     description: 'Tactical clarity and arcane perception across corrupted realms.',
     realLifeSource: 'Mindfulness, study habits & Aether Vision meal/form scans',
-    accentHex: '#00D9FF',
+    accentHex: '#00E5FF',
   },
   {
     key: 'vitality',
@@ -38,7 +38,7 @@ export const RPG_ATTRIBUTE_META: Array<{
     shortLabel: 'VIT',
     description: 'Enduring life-force built through nourishment and hydration.',
     realLifeSource: 'Balanced meals logged, hydration glasses & recovery habits',
-    accentHex: '#10B981',
+    accentHex: '#A3FF12',
   },
   {
     key: 'agility',
@@ -46,7 +46,7 @@ export const RPG_ATTRIBUTE_META: Array<{
     shortLabel: 'AGI',
     description: 'Swift footwork, evade windows and critical leg-work tempo in battle.',
     realLifeSource: 'Running, walking, cycling, lunges & jumping jacks',
-    accentHex: '#38D9F5',
+    accentHex: '#00E5FF',
   },
   {
     key: 'resilience',
@@ -54,7 +54,7 @@ export const RPG_ATTRIBUTE_META: Array<{
     shortLabel: 'RES',
     description: 'Unbreakable physical conditioning against Void corruption and boss strikes.',
     realLifeSource: 'Multi-day streaks, core conditioning & boss victories',
-    accentHex: '#1677FF',
+    accentHex: '#FF3CAC',
   },
 ];
 
@@ -90,8 +90,8 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       'Dominates calisthenics, pushup/squat sets, and frontline boss combat',
       'Heavy-impact hand and leg strikes scale directly with bodyweight conditioning',
     ],
-    accentHex: '#F59E0B',
-    secondaryHex: '#1677FF',
+    accentHex: '#FFB547',
+    secondaryHex: '#00E5FF',
     introFlourishLabel: 'Iron-Knuckle Salute',
   },
   {
@@ -125,8 +125,8 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       'Excels at high-cadence interval training, mobility, and daily streaks',
       'High critical kick precision against Void Sovereign phases',
     ],
-    accentHex: '#00D9FF',
-    secondaryHex: '#F59E0B',
+    accentHex: '#00E5FF',
+    secondaryHex: '#FFB547',
     introFlourishLabel: 'Swift Stance Cross Flourish',
   },
   {
@@ -160,8 +160,8 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
       'Scales smoothly with mindfulness, study, and nutrition logging',
       'Amplified elemental hand-and-leg technique power',
     ],
-    accentHex: '#1677FF',
-    secondaryHex: '#FBBF24',
+    accentHex: '#FF3CAC',
+    secondaryHex: '#FFB547',
     introFlourishLabel: 'Astral Open-Palm Invocation',
   },
   {

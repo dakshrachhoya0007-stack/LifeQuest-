@@ -184,44 +184,44 @@ export const FeedbackCenterView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
-      {/* Dark Royal Purple & Metallic Gold Header */}
+      {/* Black Neon Header */}
       <motion.section
         initial={prefersReduced ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: LQ_EASE }}
-        className="relative overflow-hidden rounded-2xl border border-[#6638B8]/50 bg-gradient-to-br from-[#24143D]/92 via-[#170F2B]/95 to-[#100D1C]/98 px-6 py-6 shadow-[0_24px_64px_-18px_rgba(102,56,184,0.48)]"
+        className="lq-card relative overflow-hidden rounded-2xl border border-[#1C2935] bg-gradient-to-br from-[#0B1018] via-[#111A24] to-[#050609] px-6 py-6"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(231,185,79,0.22),transparent_70%)]"
+          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(0,229,255,0.14),transparent_70%)]"
         />
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <span className="text-[11px] font-['Cinzel'] font-bold uppercase tracking-[0.22em] text-[#FFD978]">
+            <span className="text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">
               LIFEQUEST Support &amp; Player Voice
             </span>
-            <h1 className="mt-1 font-['Cinzel'] text-2xl sm:text-3xl font-black tracking-wide text-[#F7F3FF]">
+            <h1 className="mt-1 font-['Space_Grotesk'] text-2xl sm:text-3xl font-black tracking-wide text-[#F5F7FA]">
               FEEDBACK CENTRE
             </h1>
-            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[#C4B7E0]">
+            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[#A3AFBF]">
               Report bugs, submit feature ideas, track live resolution updates on your tickets, and vote on upcoming community suggestions.
             </p>
           </div>
 
           <div className="flex items-center gap-5 font-mono text-xs tabular-nums shrink-0">
             <div className="text-right">
-              <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Tickets</div>
-              <div className="text-lg font-black text-white">{myReports.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Tickets</div>
+              <div className="text-lg font-black text-[#F5F7FA]">{myReports.length}</div>
             </div>
-            <div className="h-7 w-px bg-[#6638B8]/40" />
+            <div className="h-7 w-px bg-[#1C2935]" />
             <div className="text-right">
-              <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Open</div>
-              <div className="text-lg font-black text-[#FFD978]">{openCount}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Open</div>
+              <div className="text-lg font-black text-[#FFB547]">{openCount}</div>
             </div>
-            <div className="h-7 w-px bg-[#6638B8]/40" />
+            <div className="h-7 w-px bg-[#1C2935]" />
             <div className="text-right">
-              <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Resolved</div>
-              <div className="text-lg font-black text-[#35D69A]">{resolvedCount}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Resolved</div>
+              <div className="text-lg font-black text-[#A3FF12]">{resolvedCount}</div>
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@ export const FeedbackCenterView: React.FC = () => {
       <div
         role="tablist"
         aria-label="Feedback Centre sections"
-        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#6638B8]/40 bg-[#130D24]/90 p-1.5 w-fit"
+        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#1C2935] bg-[#0B1018] p-1.5 w-fit"
       >
         {tabs.map(tab => {
           const Icon = tab.icon;
@@ -244,7 +244,7 @@ export const FeedbackCenterView: React.FC = () => {
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`relative flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                active ? 'text-[#170F29]' : 'text-[#B9ABD4] hover:text-white'
+                active ? 'text-[#050609]' : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
               }`}
             >
               {active && (
@@ -252,7 +252,7 @@ export const FeedbackCenterView: React.FC = () => {
                   layoutId={prefersReduced ? undefined : 'feedback-centre-subtab-pill'}
                   transition={{ duration: 0.22, ease: LQ_EASE }}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#E7B94F] to-[#FFD978] shadow-[0_4px_16px_-4px_rgba(231,185,79,0.65)]"
+                  className="absolute inset-0 rounded-lg bg-[#00E5FF]"
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
@@ -262,8 +262,8 @@ export const FeedbackCenterView: React.FC = () => {
                   <span
                     className={`rounded px-1.5 py-0.2 font-mono text-[10px] font-black tabular-nums ${
                       active
-                        ? 'bg-[#170F29]/20 text-[#170F29]'
-                        : 'bg-[#6638B8]/55 text-[#F6F1FF]'
+                        ? 'bg-[#050609]/20 text-[#050609]'
+                        : 'bg-[#15202B] text-[#F5F7FA]'
                     }`}
                   >
                     {tab.badge}

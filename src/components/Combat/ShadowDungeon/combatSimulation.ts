@@ -127,15 +127,15 @@ export function createFighterFromSpec(
   const difficultyTier = normalizeDungeonDifficulty(encounter.difficultyTier);
   const bossTierTint =
     spec.isBoss && encounter.element === 'Earth'
-      ? '#F97316'
+      ? '#FFB547'
       : spec.isBoss && encounter.element === 'Water'
-      ? '#00D9FF'
+      ? '#00E5FF'
       : spec.isBoss && encounter.element === 'Sand'
-      ? '#FBBF24'
+      ? '#FFB547'
       : spec.isBoss && encounter.element === 'Void'
-      ? '#E879F9'
+      ? '#FF3CAC'
       : spec.isMiniBoss
-      ? '#FBBF24'
+      ? '#FFB547'
       : meta.rimHex;
 
   const scale = spec.isMiniBoss ? meta.scale * 1.12 : meta.scale;
@@ -471,7 +471,7 @@ export function buildPlayerAttack(
       breaksGuard: true,
       hasHyperArmor: false,
       lungeVx: 135,
-      trailColor: '#F59E0B',
+      trailColor: '#FFB547',
     };
   }
   if (kind === 'jump') {
@@ -638,7 +638,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       if (target.isPlayer) {
         sim.metrics.dodgesEvaded += 1;
       }
-      spawnFloatingText(sim, target.x, target.y - 102, 'DODGE!', '#38D9F5', 0.95);
+      spawnFloatingText(sim, target.x, target.y - 102, 'DODGE!', '#00E5FF', 0.95);
     }
     return false;
   }
@@ -663,8 +663,8 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
     target.blockStartTimer = -1;
     target.hitFlashTimer = 0.08;
     combatAudio.playGuardBreak();
-    spawnHitParticles(sim, target.x + target.facing * 20, target.y - 52, '#FBBF24', 14);
-    spawnFloatingText(sim, target.x, target.y - 118, 'PERFECT PARRY!', '#FBBF24', 1.15);
+    spawnHitParticles(sim, target.x + target.facing * 20, target.y - 52, '#FFB547', 14);
+    spawnFloatingText(sim, target.x, target.y - 118, 'PERFECT PARRY!', '#FFB547', 1.15);
     sim.hitStopTimer = 0.05;
     if (attacker && !attacker.isPlayer && attacker.hp > 0) {
       attacker.currentAttack = null;
@@ -676,7 +676,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       attacker.stateTimer = attacker.isBoss ? 0.45 : 0.68;
       attacker.vulnerabilityTimer = attacker.isBoss ? 0.72 : 0.98;
       attacker.vx = -attacker.facing * (attacker.isBoss ? 120 : 185);
-      spawnFloatingText(sim, attacker.x, attacker.y - 122, 'COUNTER WINDOW!', '#FDE047', 1.0);
+      spawnFloatingText(sim, attacker.x, attacker.y - 122, 'COUNTER WINDOW!', '#FFB547', 1.0);
     }
     return false;
   }
@@ -690,7 +690,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       target.stamina = 0;
       target.staminaRegenDelay = 0.85;
       combatAudio.playGuardBreak();
-      spawnFloatingText(sim, target.x, target.y - 122, 'STAMINA BROKEN!', '#FB7185', 1.18);
+      spawnFloatingText(sim, target.x, target.y - 122, 'STAMINA BROKEN!', '#FF5263', 1.18);
     } else {
       const mitigated = Math.max(
         3,
@@ -714,8 +714,8 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
         }
       }
       combatAudio.playBlock();
-      spawnHitParticles(sim, target.x - target.facing * 18, target.y - 52, '#38BDF8', 8);
-      spawnFloatingText(sim, target.x, target.y - 98, `BLOCKED -${mitigated}`, '#7DD3FC', 0.92);
+      spawnHitParticles(sim, target.x - target.facing * 18, target.y - 52, '#00E5FF', 8);
+      spawnFloatingText(sim, target.x, target.y - 98, `BLOCKED -${mitigated}`, '#00E5FF', 0.92);
       if (target.hp <= 0) {
         target.animState = 'death';
         target.animTime = 0;
@@ -739,7 +739,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       target.x,
       target.y - 122,
       isUnblockable ? 'UNBLOCKABLE!' : 'GUARD BREAK!',
-      '#FBBF24',
+      '#FFB547',
       1.15
     );
   }
@@ -857,7 +857,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       if (poiseBroken) {
         target.poiseHealth = target.maxPoise;
         target.vulnerabilityTimer = Math.max(target.vulnerabilityTimer, 0.9);
-        spawnFloatingText(sim, target.x, target.y - 122, 'POISE BROKEN!', '#FBBF24', 1.12);
+        spawnFloatingText(sim, target.x, target.y - 122, 'POISE BROKEN!', '#FFB547', 1.12);
       }
     } else if (poiseBroken) {
       // Heavy/Special stripped enemy hyper-armor or windup poise!
@@ -872,7 +872,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       target.stateTimer = target.isBoss ? 0.52 : 0.72;
       target.vulnerabilityTimer = Math.max(target.vulnerabilityTimer, 0.95);
       target.vx = attackerFacing * knockbackX * 0.8;
-      spawnFloatingText(sim, target.x, target.y - 122, 'POISE BROKEN!', '#FBBF24', 1.15);
+      spawnFloatingText(sim, target.x, target.y - 122, 'POISE BROKEN!', '#FFB547', 1.15);
     }
   }
 
@@ -888,7 +888,7 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
     sim,
     target.x,
     target.y - 52,
-    isCounterHit ? '#FB7185' : isPunish ? '#FDE047' : isCrit ? '#FBBF24' : trailColor,
+    isCounterHit ? '#FF5263' : isPunish ? '#FFB547' : isCrit ? '#FFB547' : trailColor,
     isCrit || isPunish || isCounterHit ? 14 : 9
   );
   spawnFloatingText(
@@ -903,14 +903,14 @@ export function applyHitToTarget(params: HitResolutionParams): boolean {
       ? `${finalDamage}! CRIT`
       : `${finalDamage}`,
     isCounterHit
-      ? '#FB7185'
+      ? '#FF5263'
       : isPunish
-      ? '#FDE047'
+      ? '#FFB547'
       : isCrit
-      ? '#FBBF24'
+      ? '#FFB547'
       : target.isPlayer
-      ? '#FB7185'
-      : '#F2F7FF',
+      ? '#FF5263'
+      : '#F5F7FA',
     isCrit || isPunish || isCounterHit ? 1.24 : 1.0
   );
   return true;
@@ -1227,7 +1227,7 @@ export function stepArenaSimulation(params: {
       p.stamina < dodgeCost &&
       p.animState !== 'dodge'
     ) {
-      spawnFloatingText(sim, p.x, p.y - 110, 'LOW STAMINA!', '#94A3B8', 0.85);
+      spawnFloatingText(sim, p.x, p.y - 110, 'LOW STAMINA!', '#687586', 0.85);
     }
 
     // Queue next combo hit only after active window begins (and not after finisher)
@@ -1268,7 +1268,7 @@ export function stepArenaSimulation(params: {
           input.justPressed.has('specialAttack')) &&
         p.stamina < lightCost
       ) {
-        spawnFloatingText(sim, p.x, p.y - 110, 'LOW STAMINA!', '#94A3B8', 0.85);
+        spawnFloatingText(sim, p.x, p.y - 110, 'LOW STAMINA!', '#687586', 0.85);
       } else if (blocking) {
         if (p.animState !== 'block') {
           p.blockStartTimer = 0;
@@ -1471,7 +1471,7 @@ export function stepArenaSimulation(params: {
             x: spawnX,
             remainingSec: 1.35,
             maxSec: 1.35,
-            color: '#F43F5E',
+            color: '#FF5263',
           });
         });
         sim.pendingAmbushSpecs = [];
@@ -1486,7 +1486,7 @@ export function stepArenaSimulation(params: {
         spawned.y = GROUND_Y - 90;
         spawned.spawnDropTimer = 0.22;
         sim.enemies.push(spawned);
-        spawnHitParticles(sim, portal.x, GROUND_Y - 50, '#F43F5E', 14);
+        spawnHitParticles(sim, portal.x, GROUND_Y - 50, '#FF5263', 14);
         sim.ambushPortals.splice(i, 1);
       }
     }
@@ -1505,12 +1505,12 @@ export function stepArenaSimulation(params: {
         sim.ambientHazardTimer = hazardInterval;
         const hazardColor =
           encounter.element === 'Earth'
-            ? '#F97316'
+            ? '#FFB547'
             : encounter.element === 'Water'
-            ? '#00D9FF'
+            ? '#00E5FF'
             : encounter.element === 'Sand'
-            ? '#FBBF24'
-            : '#A855F7';
+            ? '#FFB547'
+            : '#FF3CAC';
         const baseAtk = bossInRoom?.atk || sim.enemies.find(e => e.hp > 0)?.atk || 16;
         sim.hazards.push({
           id: `haz_env_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1733,7 +1733,7 @@ export function stepArenaSimulation(params: {
         vx: (Math.random() - 0.5) * 18,
         vy: -22 - Math.random() * 30,
         size: 1.5 + Math.random() * 1.8,
-        color: encounter.element === 'Water' ? '#38D9F5' : '#F59E0B',
+        color: encounter.element === 'Water' ? '#00E5FF' : '#FFB547',
         alpha: 0.45,
         life: 1.6,
         maxLife: 1.6,

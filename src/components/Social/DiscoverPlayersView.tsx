@@ -213,31 +213,28 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
         <FeatureBanner>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5] mb-1">
+              <p className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF] mb-1">
                 Social Directory · Verified Players
               </p>
-              <h1 className="text-2xl sm:text-3xl font-black font-['Cinzel'] text-[#F2F7FF] text-balance">
+              <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] text-balance">
                 DISCOVER &amp; FRIENDS
               </h1>
-              <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1">
-                Find active Aetheria champions, inspect public RPG profiles, manage friend requests, and keep your social circle safe.
-              </p>
             </div>
 
-            <div className="flex items-center gap-6 text-xs text-[#94A8C7] shrink-0 tabular-nums">
+            <div className="flex items-center gap-6 text-xs text-[#A3AFBF] shrink-0 tabular-nums">
               <div>
-                <span className="text-[11px] text-[#647A9E] block">Friends</span>
-                <span className="text-lg font-bold text-[#F2F7FF] font-mono">{acceptedFriends.length}</span>
+                <span className="text-[11px] text-[#687586] block">Friends</span>
+                <span className="text-lg font-bold text-[#F5F7FA] font-mono">{acceptedFriends.length}</span>
               </div>
-              <div className="w-px h-8 bg-[#1E3A63]" />
+              <div className="w-px h-8 bg-[#1C2935]" />
               <div>
-                <span className="text-[11px] text-[#647A9E] block">Incoming</span>
-                <span className="text-lg font-bold text-[#00D9FF] font-mono">{pendingIncoming.length}</span>
+                <span className="text-[11px] text-[#687586] block">Incoming</span>
+                <span className="text-lg font-bold text-[#00E5FF] font-mono">{pendingIncoming.length}</span>
               </div>
-              <div className="w-px h-8 bg-[#1E3A63]" />
+              <div className="w-px h-8 bg-[#1C2935]" />
               <div>
-                <span className="text-[11px] text-[#647A9E] block">Sent</span>
-                <span className="text-lg font-bold text-[#38D9F5] font-mono">{pendingOutgoing.length}</span>
+                <span className="text-[11px] text-[#687586] block">Sent</span>
+                <span className="text-lg font-bold text-[#00E5FF] font-mono">{pendingOutgoing.length}</span>
               </div>
             </div>
           </div>
@@ -258,8 +255,8 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
         <div
           className={`p-3 rounded-xl border text-xs ${
             notice.type === 'error'
-              ? 'bg-[#F43F5E]/15 border-[#F43F5E]/45 text-[#FB7185]'
-              : 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
+              ? 'bg-[#FF5263]/15 border-[#FF5263]/45 text-[#FF5263]'
+              : 'bg-[#A3FF12]/15 border-[#A3FF12]/45 text-[#A3FF12]'
           }`}
         >
           {notice.text}
@@ -267,7 +264,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
       )}
 
       {!unifiedBackendReady && (
-        <div className="p-4 rounded-xl bg-[#00D9FF]/10 border border-[#00D9FF]/35 text-xs text-[#38D9F5]">
+        <div className="p-4 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/35 text-xs text-[#00E5FF]">
           Player discovery and friend requests are currently offline. Please check your connection or try again shortly.
         </div>
       )}
@@ -280,7 +277,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
             className="lq-surface rounded-2xl flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-4"
           >
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#94A8C7] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#A3AFBF] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
@@ -314,13 +311,13 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
           </form>
 
           {loading ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-3 text-xs text-[#94A8C7] lq-surface rounded-2xl">
-              <Loader2 className="w-6 h-6 animate-spin text-[#00D9FF]" />
+            <div className="py-16 flex flex-col items-center justify-center gap-3 text-xs text-[#A3AFBF] lq-surface rounded-2xl">
+              <Loader2 className="w-6 h-6 animate-spin text-[#00E5FF]" />
               <span>Searching Aetheria champions...</span>
             </div>
           ) : error ? (
-            <div className="p-6 lq-surface rounded-2xl border-[#F43F5E]/45 text-center space-y-3">
-              <p className="text-xs text-[#FB7185]">{error}</p>
+            <div className="p-6 lq-surface rounded-2xl border-[#FF5263]/45 text-center space-y-3">
+              <p className="text-xs text-[#FF5263]">{error}</p>
               <button
                 type="button"
                 onClick={() => loadDirectory(searchQuery)}
@@ -331,9 +328,9 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
             </div>
           ) : enrichedChampions.length === 0 ? (
             <div className="p-10 lq-surface rounded-2xl text-center space-y-2">
-              <Users className="w-7 h-7 text-[#00D9FF] mx-auto" />
-              <p className="text-sm font-semibold text-[#F2F7FF]">No matching players found</p>
-              <p className="text-xs text-[#94A8C7]">
+              <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
+              <p className="text-sm font-semibold text-[#F5F7FA]">No matching players found</p>
+              <p className="text-xs text-[#A3AFBF]">
                 Try another username or clear your class filter to view all public champions.
               </p>
             </div>
@@ -365,7 +362,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                           <img
                             src={getRpgAvatarForClass(champ.characterClass)}
                             alt={`${champ.characterClass} Portrait`}
-                            className="w-14 h-14 rounded-xl object-cover object-top border border-[#1677FF]/60 group-hover:border-[#00D9FF] transition-colors"
+                            className="w-14 h-14 rounded-xl object-cover object-top border border-[#1C2935] group-hover:border-[#00E5FF] transition-colors"
                           />
                         </button>
                         <div className="min-w-0 flex-1">
@@ -383,7 +380,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                               <button
                                 type="button"
                                 onClick={() => openPublicProfile(champ.id)}
-                                className="text-sm font-bold text-[#F2F7FF] hover:text-[#00D9FF] truncate text-left transition-colors cursor-pointer"
+                                className="text-sm font-bold text-[#F5F7FA] hover:text-[#00E5FF] truncate text-left transition-colors cursor-pointer"
                               >
                                 {champ.username}
                               </button>
@@ -397,16 +394,16 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                             <span
                               className={`text-[11px] font-medium shrink-0 ${
                                 rel === 'friends'
-                                  ? 'text-[#10B981]'
+                                  ? 'text-[#A3FF12]'
                                   : rel === 'request_sent' || rel === 'request_received'
-                                  ? 'text-[#00D9FF]'
-                                  : 'text-[#647A9E]'
+                                  ? 'text-[#00E5FF]'
+                                  : 'text-[#687586]'
                               }`}
                             >
                               {statusLabel}
                             </span>
                           </div>
-                          <p className="text-xs text-[#38D9F5] mt-0.5 tabular-nums">
+                          <p className="text-xs text-[#00E5FF] mt-0.5 tabular-nums">
                             {champ.levelHidden ? 'Level Private' : `Lv.${champ.level}`} · {champ.characterClass} · {champ.aetherRank}
                             {(() => {
                               const liveP = getPlayerPresence(champ.id);
@@ -416,25 +413,25 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                             })()}
                           </p>
                           {champ.guildName && (
-                            <p className="text-[11px] text-[#94A8C7] mt-1 truncate">
+                            <p className="text-[11px] text-[#A3AFBF] mt-1 truncate">
                               [{champ.guildTag}] {champ.guildName}
                             </p>
                           )}
                           {champ.bio && (
-                            <p className="text-xs text-[#94A8C7] mt-1.5 line-clamp-2">
+                            <p className="text-xs text-[#A3AFBF] mt-1.5 line-clamp-2">
                               {champ.bio}
                             </p>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1E3A63]">
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1C2935]">
                         <button
                           type="button"
                           onClick={() => openPublicProfile(champ.id)}
                           className="lq-btn lq-btn-secondary py-1.5 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5 text-[#00D9FF]" />
+                          <Eye className="w-3.5 h-3.5 text-[#00E5FF]" />
                           View Profile
                         </button>
 
@@ -467,7 +464,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                                 type="button"
                                 disabled={busyId === champ.friendshipId}
                                 onClick={() => handleRespond(champ.friendshipId!, true, champ.username)}
-                                className="px-3 py-1.5 rounded-lg bg-[#10B981] hover:brightness-110 text-[#061225] text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-[#A3FF12] hover:brightness-110 text-[#050609] text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 Accept
@@ -493,7 +490,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                                   username: champ.username,
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg text-[#94A8C7] hover:text-[#FB7185] hover:bg-[#F43F5E]/15 text-xs font-medium flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg text-[#A3AFBF] hover:text-[#FF5263] hover:bg-[#FF5263]/15 text-xs font-medium flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                             >
                               <UserMinus className="w-3.5 h-3.5" />
                               Remove
@@ -512,12 +509,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
 
       {/* FRIENDS LIST */}
       {section === 'friends' && (
-        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1E3A63]/65">
+        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1C2935]/65">
           {acceptedFriends.length === 0 ? (
             <div className="py-10 text-center space-y-3">
-              <Users className="w-7 h-7 text-[#00D9FF] mx-auto" />
-              <p className="text-sm font-semibold text-[#F2F7FF]">No friends added yet</p>
-              <p className="text-xs text-[#94A8C7]">
+              <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
+              <p className="text-sm font-semibold text-[#F5F7FA]">No friends added yet</p>
+              <p className="text-xs text-[#A3AFBF]">
                 Use Discover Players to find active champions and send a friend request.
               </p>
               <button
@@ -543,7 +540,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     <img
                       src={getRpgAvatarForClass(f.champion.characterClass)}
                       alt={f.champion.username}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1677FF]/60"
+                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1C2935]"
                     />
                   </button>
                   <div className="min-w-0">
@@ -557,7 +554,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                       <button
                         type="button"
                         onClick={() => openPublicProfile(f.champion.id)}
-                        className="text-sm font-bold text-[#F2F7FF] hover:text-[#00D9FF] truncate block transition-colors cursor-pointer"
+                        className="text-sm font-bold text-[#F5F7FA] hover:text-[#00E5FF] truncate block transition-colors cursor-pointer"
                       >
                         {f.champion.username}
                       </button>
@@ -568,7 +565,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                         size="xs"
                       />
                     </div>
-                    <p className="text-xs text-[#94A8C7] tabular-nums">
+                    <p className="text-xs text-[#A3AFBF] tabular-nums">
                       Lv.{f.champion.level} · {f.champion.characterClass} · {f.champion.currentStreak}d streak
                       {(() => {
                         const liveP = getPlayerPresence(f.champion.id);
@@ -599,7 +596,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                         username: f.champion.username,
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg text-[#94A8C7] hover:text-[#FB7185] hover:bg-[#F43F5E]/15 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-[#A3AFBF] hover:text-[#FF5263] hover:bg-[#FF5263]/15 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors"
                   >
                     Remove
                   </button>
@@ -612,7 +609,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                         username: f.champion.username,
                       })
                     }
-                    className="p-1.5 rounded-lg text-[#94A8C7] hover:text-[#FB7185] hover:bg-[#F43F5E]/15 cursor-pointer transition-colors"
+                    className="p-1.5 rounded-lg text-[#A3AFBF] hover:text-[#FF5263] hover:bg-[#FF5263]/15 cursor-pointer transition-colors"
                     title="Block user"
                     aria-label={`Block ${f.champion.username}`}
                   >
@@ -627,12 +624,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
 
       {/* RECEIVED REQUESTS */}
       {section === 'received' && (
-        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1E3A63]/65">
+        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1C2935]/65">
           {pendingIncoming.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <Inbox className="w-7 h-7 text-[#00D9FF] mx-auto" />
-              <p className="text-sm font-semibold text-[#F2F7FF]">No incoming friend requests</p>
-              <p className="text-xs text-[#94A8C7]">
+              <Inbox className="w-7 h-7 text-[#00E5FF] mx-auto" />
+              <p className="text-sm font-semibold text-[#F5F7FA]">No incoming friend requests</p>
+              <p className="text-xs text-[#A3AFBF]">
                 When another player sends you a request, it will appear here.
               </p>
             </div>
@@ -651,7 +648,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     <img
                       src={getRpgAvatarForClass(req.champion.characterClass)}
                       alt={req.champion.username}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1677FF]/60"
+                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1C2935]"
                     />
                   </button>
                   <div className="min-w-0">
@@ -659,7 +656,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                       <button
                         type="button"
                         onClick={() => openPublicProfile(req.champion.id)}
-                        className="text-sm font-bold text-[#F2F7FF] hover:text-[#00D9FF] truncate block transition-colors cursor-pointer"
+                        className="text-sm font-bold text-[#F5F7FA] hover:text-[#00E5FF] truncate block transition-colors cursor-pointer"
                       >
                         {req.champion.username}
                       </button>
@@ -670,7 +667,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                         size="xs"
                       />
                     </div>
-                    <p className="text-xs text-[#38D9F5] tabular-nums">
+                    <p className="text-xs text-[#00E5FF] tabular-nums">
                       Lv.{req.champion.level} · {req.champion.characterClass} · Wants to connect
                     </p>
                   </div>
@@ -680,7 +677,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     type="button"
                     disabled={busyId === req.friendshipId}
                     onClick={() => handleRespond(req.friendshipId, true, req.champion.username)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:brightness-110 text-[#061225] text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#A3FF12] hover:brightness-110 text-[#050609] text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     Accept
@@ -703,12 +700,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
 
       {/* SENT REQUESTS */}
       {section === 'sent' && (
-        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1E3A63]/65">
+        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1C2935]/65">
           {pendingOutgoing.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <Clock className="w-7 h-7 text-[#00D9FF] mx-auto" />
-              <p className="text-sm font-semibold text-[#F2F7FF]">No pending sent requests</p>
-              <p className="text-xs text-[#94A8C7]">
+              <Clock className="w-7 h-7 text-[#00E5FF] mx-auto" />
+              <p className="text-sm font-semibold text-[#F5F7FA]">No pending sent requests</p>
+              <p className="text-xs text-[#A3AFBF]">
                 Requests you send to other champions appear here until accepted or cancelled.
               </p>
             </div>
@@ -727,7 +724,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     <img
                       src={getRpgAvatarForClass(req.champion.characterClass)}
                       alt={req.champion.username}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1677FF]/60"
+                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1C2935]"
                     />
                   </button>
                   <div className="min-w-0">
@@ -735,7 +732,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                       <button
                         type="button"
                         onClick={() => openPublicProfile(req.champion.id)}
-                        className="text-sm font-bold text-[#F2F7FF] hover:text-[#00D9FF] truncate block transition-colors cursor-pointer"
+                        className="text-sm font-bold text-[#F5F7FA] hover:text-[#00E5FF] truncate block transition-colors cursor-pointer"
                       >
                         {req.champion.username}
                       </button>
@@ -746,7 +743,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                         size="xs"
                       />
                     </div>
-                    <p className="text-xs text-[#94A8C7] tabular-nums">
+                    <p className="text-xs text-[#A3AFBF] tabular-nums">
                       Lv.{req.champion.level} · {req.champion.characterClass} · Awaiting response
                     </p>
                   </div>
@@ -767,12 +764,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
 
       {/* BLOCKED USERS */}
       {section === 'blocked' && (
-        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1E3A63]/65">
+        <div className="lq-surface rounded-2xl p-5 divide-y divide-[#1C2935]/65">
           {blockedUsers.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <Ban className="w-7 h-7 text-[#00D9FF] mx-auto" />
-              <p className="text-sm font-semibold text-[#F2F7FF]">No blocked users</p>
-              <p className="text-xs text-[#94A8C7]">
+              <Ban className="w-7 h-7 text-[#00E5FF] mx-auto" />
+              <p className="text-sm font-semibold text-[#F5F7FA]">No blocked users</p>
+              <p className="text-xs text-[#A3AFBF]">
                 Players you block cannot send you friend requests, chat whispers, or view your profile.
               </p>
             </div>
@@ -786,11 +783,11 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                   <img
                     src={getRpgAvatarForClass(b.characterClass)}
                     alt={b.username}
-                    className="w-10 h-10 rounded-xl object-cover object-top border border-[#1E3A63] grayscale"
+                    className="w-10 h-10 rounded-xl object-cover object-top border border-[#1C2935] grayscale"
                   />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#F2F7FF] truncate">{b.username}</p>
-                    <p className="text-xs text-[#94A8C7] tabular-nums">
+                    <p className="text-sm font-bold text-[#F5F7FA] truncate">{b.username}</p>
+                    <p className="text-xs text-[#A3AFBF] tabular-nums">
                       Lv.{b.level} · {b.characterClass}
                     </p>
                   </div>
@@ -816,14 +813,14 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
         panelClassName="w-full max-w-sm"
       >
         {pendingConfirm && (
-          <div className="lq-surface-elevated border border-[#F43F5E]/50 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center gap-2.5 text-[#FB7185]">
+          <div className="lq-surface-elevated border border-[#FF5263]/50 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2.5 text-[#FF5263]">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h3 className="font-['Cinzel'] font-bold text-base">
+              <h3 className="font-['Space_Grotesk'] font-bold text-base">
                 {pendingConfirm.kind === 'block' ? 'Block Player?' : 'Remove Friend?'}
               </h3>
             </div>
-            <p className="text-xs text-[#94A8C7] leading-relaxed">
+            <p className="text-xs text-[#A3AFBF] leading-relaxed">
               {pendingConfirm.kind === 'block'
                 ? `Block ${pendingConfirm.username}? Existing friendship links will be removed and neither of you will see each other in discovery or leaderboards.`
                 : `Remove ${pendingConfirm.username} from your friends list? You can send a new friend request later if you change your mind.`}
@@ -840,7 +837,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                 type="button"
                 disabled={busyId === pendingConfirm.targetUserId}
                 onClick={executeConfirmedAction}
-                className="px-4 py-2 rounded-xl bg-[#F43F5E] hover:brightness-110 text-[#061225] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#FF5263] hover:brightness-110 text-[#050609] text-xs font-bold cursor-pointer"
               >
                 {pendingConfirm.kind === 'block' ? 'Block User' : 'Remove Friend'}
               </button>

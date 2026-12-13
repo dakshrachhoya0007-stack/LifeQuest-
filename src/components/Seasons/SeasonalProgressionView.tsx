@@ -64,31 +64,31 @@ const getRewardVisualMeta = (rewardType?: string) => {
     return {
       label,
       icon: Coins,
-      accentHex: '#FBBF24',
-      bgTint: 'from-[#F59E0B]/20 via-[#102440] to-[#061225]',
+      accentHex: '#FFB547',
+      bgTint: 'from-[#FFB547]/20 via-[#111A24] to-[#050609]',
     };
   }
   if (label === 'Title') {
     return {
       label,
       icon: Award,
-      accentHex: '#60A5FA',
-      bgTint: 'from-[#1677FF]/25 via-[#102440] to-[#061225]',
+      accentHex: '#FF3CAC',
+      bgTint: 'from-[#FF3CAC]/20 via-[#111A24] to-[#050609]',
     };
   }
   if (label === 'Collectible Card' || label === 'Collectible') {
     return {
       label,
       icon: Layers,
-      accentHex: '#34D399',
-      bgTint: 'from-[#10B981]/20 via-[#102440] to-[#061225]',
+      accentHex: '#A3FF12',
+      bgTint: 'from-[#A3FF12]/20 via-[#111A24] to-[#050609]',
     };
   }
   return {
     label,
     icon: Crown,
-    accentHex: '#00D9FF',
-    bgTint: 'from-[#00D9FF]/20 via-[#1677FF]/15 to-[#061225]',
+    accentHex: '#00E5FF',
+    bgTint: 'from-[#00E5FF]/20 via-[#111A24] to-[#050609]',
   };
 };
 
@@ -274,8 +274,8 @@ export const SeasonalProgressionView: React.FC = () => {
 
   if (seasonLoading && !seasonState) {
     return (
-      <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#94A8C7] text-xs">
-        <Loader2 className="w-6 h-6 animate-spin text-[#00D9FF]" />
+      <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#A3AFBF] text-xs">
+        <Loader2 className="w-6 h-6 animate-spin text-[#00E5FF]" />
         <span>Loading 50-Level Battle Pass...</span>
       </div>
     );
@@ -284,8 +284,8 @@ export const SeasonalProgressionView: React.FC = () => {
   if (!seasonState) {
     return (
       <div className="lq-surface rounded-2xl p-8 text-center space-y-3">
-        <Calendar className="w-7 h-7 text-[#00D9FF] mx-auto" />
-        <p className="text-sm font-semibold text-[#F2F7FF]">Battle Pass unavailable right now.</p>
+        <Calendar className="w-7 h-7 text-[#00E5FF] mx-auto" />
+        <p className="text-sm font-semibold text-[#F5F7FA]">Battle Pass unavailable right now.</p>
         <button
           type="button"
           onClick={() => void refreshSeasonState(1)}
@@ -345,7 +345,7 @@ export const SeasonalProgressionView: React.FC = () => {
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
             backgroundImage:
-              'repeating-linear-gradient(125deg, rgba(0,217,255,0.08) 0px, rgba(0,217,255,0.08) 1px, transparent 1px, transparent 28px)',
+              'repeating-linear-gradient(125deg, rgba(0,229,255,0.08) 0px, rgba(0,229,255,0.08) 1px, transparent 1px, transparent 28px)',
             maskImage: 'radial-gradient(ellipse 85% 90% at 90% 10%, #000 10%, transparent 75%)',
             WebkitMaskImage:
               'radial-gradient(ellipse 85% 90% at 90% 10%, #000 10%, transparent 75%)',
@@ -358,54 +358,54 @@ export const SeasonalProgressionView: React.FC = () => {
             <div
               className={`w-18 h-18 sm:w-22 sm:h-22 rounded-2xl p-[2px] shrink-0 ${
                 eliteUnlocked
-                  ? 'bg-gradient-to-br from-[#FBBF24] via-[#00D9FF] to-[#1677FF] shadow-[0_0_26px_rgba(251,191,36,0.3)]'
-                  : 'bg-gradient-to-br from-[#00D9FF] to-[#1677FF] shadow-[0_0_26px_rgba(0,217,255,0.28)]'
+                  ? 'bg-gradient-to-br from-[#FFB547] via-[#00E5FF] to-[#FF3CAC] shadow-[0_0_26px_rgba(255,181,71,0.3)]'
+                  : 'bg-gradient-to-br from-[#00E5FF] to-[#15202B] shadow-[0_0_26px_rgba(0,229,255,0.28)]'
               }`}
             >
-              <div className="w-full h-full rounded-[14px] bg-[#061225] flex flex-col items-center justify-center relative overflow-hidden">
-                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#38D9F5]">
+              <div className="w-full h-full rounded-[14px] bg-[#050609] flex flex-col items-center justify-center relative overflow-hidden">
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#00E5FF]">
                   Tier
                 </span>
-                <span className="font-['Cinzel'] font-black text-2xl sm:text-3xl text-[#F2F7FF] tabular-nums leading-none mt-0.5">
+                <span className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F5F7FA] tabular-nums leading-none mt-0.5">
                   <AnimatedCounter
                     value={playerProgress.currentTier}
                     format={v => String(Math.round(v)).padStart(2, '0')}
                   />
                 </span>
-                <span className="text-[9px] font-mono text-[#647A9E] mt-0.5">/ {totalTiers}</span>
+                <span className="text-[9px] font-mono text-[#687586] mt-0.5">/ {totalTiers}</span>
               </div>
             </div>
 
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-['Cinzel'] font-bold uppercase tracking-widest text-[#00D9FF]">
+                <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
                   Season {season.seasonNumber} · Battle Pass
                 </span>
-                <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                <span className="text-[#F2F7FF] font-medium">{season.theme}</span>
-                <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                <span className="text-[#38D9F5] font-mono inline-flex items-center gap-1 tabular-nums">
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="text-[#F5F7FA] font-medium">{season.theme}</span>
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="text-[#00E5FF] font-mono inline-flex items-center gap-1 tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   {formatCountdown(season.endsAt)}
                 </span>
               </div>
-              <h2 className="text-xl sm:text-3xl font-black font-['Cinzel'] text-[#F2F7FF]">
+              <h2 className="text-xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA]">
                 {season.name}
               </h2>
-              <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl leading-relaxed">
                 {season.description}
               </p>
             </div>
           </div>
 
           {/* Season XP & Daily Cap Telemetry */}
-          <div className="lg:w-[340px] shrink-0 space-y-3 lg:pl-6 lg:border-l lg:border-[#1E3A63]">
+          <div className="lg:w-[340px] shrink-0 space-y-3 lg:pl-6 lg:border-l lg:border-[#1C2935]">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-mono tabular-nums">
-                <span className="text-[#00D9FF] font-bold">
+                <span className="text-[#00E5FF] font-bold">
                   <AnimatedCounter value={playerProgress.seasonXp} /> Season XP
                 </span>
-                <span className="text-[#94A8C7]">
+                <span className="text-[#A3AFBF]">
                   {nextMilestone
                     ? `Next: ${nextMilestone.requiredSeasonXp.toLocaleString()} XP`
                     : 'Max Tier Reached'}
@@ -413,29 +413,29 @@ export const SeasonalProgressionView: React.FC = () => {
               </div>
               <AnimatedProgressBar
                 percentage={Math.min(100, playerProgress.completionPercent)}
-                barClassName="bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#FBBF24]"
+                barClassName="bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]"
               />
-              <div className="flex items-center justify-between text-[11px] text-[#94A8C7] tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-[#A3AFBF] tabular-nums">
                 <span>
                   Tier {playerProgress.currentTier} / {totalTiers}
                 </span>
-                <span className="text-[#38D9F5] font-semibold">
+                <span className="text-[#00E5FF] font-semibold">
                   {playerProgress.completionPercent}% Pass Complete
                 </span>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-[#1E3A63] space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[#94A8C7] tabular-nums">
+            <div className="pt-2 border-t border-[#1C2935] space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-mono text-[#A3AFBF] tabular-nums">
                 <span>Daily Season XP Cap</span>
-                <span className="text-[#34D399] font-semibold">
+                <span className="text-[#A3FF12] font-semibold">
                   {dailyXpToday} / {dailyXpCap} XP
                 </span>
               </div>
               <AnimatedProgressBar
                 percentage={dailyCapPct}
-                className="w-full h-1.5 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
-                barClassName="bg-[#10B981]"
+                className="w-full h-1.5 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
+                barClassName="bg-[#A3FF12]"
                 shimmer={false}
               />
             </div>
@@ -443,9 +443,9 @@ export const SeasonalProgressionView: React.FC = () => {
         </div>
 
         {/* Fair Play Guarantee + Action Strip */}
-        <div className="relative z-10 mt-5 pt-4 border-t border-[#1E3A63] flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <p className="text-xs text-[#94A8C7] flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[#00D9FF] shrink-0" />
+        <div className="relative z-10 mt-5 pt-4 border-t border-[#1C2935] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <p className="text-xs text-[#A3AFBF] flex items-center gap-2">
+            <Shield className="w-4 h-4 text-[#00E5FF] shrink-0" />
             Fair-Play Pass: Free &amp; Premium tracks award Cosmetics, Collectible Cards, Titles, and Gold.
           </p>
 
@@ -457,7 +457,7 @@ export const SeasonalProgressionView: React.FC = () => {
                 onClick={() => void handleClaimAllReady()}
                 className="lq-btn lq-btn-primary px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 text-[#00D9FF]" />
+                <Zap className="w-3.5 h-3.5 text-[#050609]" />
                 {busyId === 'claim-all'
                   ? 'Claiming...'
                   : `Claim All Ready (${readyClaims.length})`}
@@ -468,11 +468,11 @@ export const SeasonalProgressionView: React.FC = () => {
               onClick={() => setShowElitePreview(true)}
               className="lq-btn lq-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 text-[#00D9FF]" />
+              <Eye className="w-3.5 h-3.5 text-[#00E5FF]" />
               Preview Premium Track
             </button>
             {eliteUnlocked ? (
-              <span className="px-3.5 py-2 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/50 text-xs font-bold text-[#FBBF24] inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="px-3.5 py-2 rounded-xl bg-[#FFB547]/15 border border-[#FFB547]/50 text-xs font-bold text-[#FFB547] inline-flex items-center gap-1.5 whitespace-nowrap">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Premium Pass Active
               </span>
@@ -483,7 +483,7 @@ export const SeasonalProgressionView: React.FC = () => {
                   setCheckoutError(null);
                   setShowPremiumUnlockModal(true);
                 }}
-                className="lq-btn lq-btn-gold px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-black tracking-wider whitespace-nowrap cursor-pointer"
+                className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-110 px-4 py-2 rounded-xl text-xs font-['Space_Grotesk'] font-black tracking-wider whitespace-nowrap cursor-pointer"
               >
                 Unlock Premium Track (Lv.35 Free)
               </button>
@@ -493,19 +493,19 @@ export const SeasonalProgressionView: React.FC = () => {
       </FeatureBanner>
 
       {/* Single LIFEQUEST — Founding Member ₹99 Pre-Registration Callout */}
-      <div className="rounded-2xl border border-[#F59E0B]/35 bg-gradient-to-r from-[#130D2E] via-[#0A1733] to-[#061225] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#FFB547]/35 bg-[#111A24] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-['Cinzel'] font-bold uppercase tracking-wider">
-            <span className="text-[#FBBF24] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
+          <div className="flex flex-wrap items-center gap-2 text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider">
+            <span className="text-[#FFB547] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#FFB547]" />
               LIFEQUEST — Founding Member (₹99)
             </span>
-            <span className="text-[#647A9E]">·</span>
-            <span className="text-[#C084FC] tabular-nums">
+            <span className="text-[#687586]">·</span>
+            <span className="text-[#00E5FF] tabular-nums">
               {(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} Pre-Registered
             </span>
           </div>
-          <p className="text-xs text-[#94A8C7]">
+          <p className="text-xs text-[#A3AFBF]">
             Seasonal Battle Pass tracks remain free through Level 35 progression. Reserve your Founding Member status (₹99, ₹0 charged today) for early access and profile recognition.
           </p>
         </div>
@@ -520,7 +520,7 @@ export const SeasonalProgressionView: React.FC = () => {
           {myPremiumPreReg &&
           (myPremiumPreReg.status === 'registered' ||
             myPremiumPreReg.status === 'converted_to_paid') ? (
-            <span className="px-3 py-2 rounded-xl bg-[#10B981]/15 border border-[#10B981]/45 text-xs font-bold text-[#10B981] whitespace-nowrap">
+            <span className="px-3 py-2 rounded-xl bg-[#A3FF12]/15 border border-[#A3FF12]/45 text-xs font-bold text-[#A3FF12] whitespace-nowrap">
               Registered
             </span>
           ) : (
@@ -529,7 +529,7 @@ export const SeasonalProgressionView: React.FC = () => {
               onClick={() =>
                 requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
               }
-              className="lq-btn lq-btn-gold px-4 py-2 rounded-xl text-xs font-['Cinzel'] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer"
+              className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-110 px-4 py-2 rounded-xl text-xs font-['Space_Grotesk'] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer"
             >
               Pre-Register Free
             </button>
@@ -541,8 +541,8 @@ export const SeasonalProgressionView: React.FC = () => {
         <div
           className={`p-3.5 rounded-xl border text-xs text-center font-medium ${
             notice.type === 'error'
-              ? 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#FB7185]'
-              : 'bg-[#10B981]/12 border-[#10B981]/45 text-[#34D399]'
+              ? 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
+              : 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#A3FF12]'
           }`}
         >
           {notice.text}
@@ -553,18 +553,18 @@ export const SeasonalProgressionView: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div>
-            <h3 className="font-['Cinzel'] font-bold text-lg text-[#F2F7FF] flex items-center gap-2">
-              <Crown className="w-5 h-5 text-[#FBBF24]" />
+            <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] flex items-center gap-2">
+              <Crown className="w-5 h-5 text-[#FFB547]" />
               50-Level Reward Track
             </h3>
-            <p className="text-xs text-[#94A8C7] tabular-nums mt-0.5">
+            <p className="text-xs text-[#A3AFBF] tabular-nums mt-0.5">
               Free Pass Claimed:{' '}
-              <span className="text-[#00D9FF] font-semibold">
+              <span className="text-[#00E5FF] font-semibold">
                 {claimedFreeCount}/{totalTiers}
               </span>
-              <span className="mx-2 text-[#647A9E]" aria-hidden="true">·</span>
+              <span className="mx-2 text-[#687586]" aria-hidden="true">·</span>
               Elite Pass Claimed:{' '}
-              <span className="text-[#FBBF24] font-semibold">
+              <span className="text-[#FFB547] font-semibold">
                 {claimedEliteCount}/{totalTiers}
               </span>
             </p>
@@ -572,7 +572,7 @@ export const SeasonalProgressionView: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Range Filter Controls */}
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#061225] border border-[#1E3A63]">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#050609] border border-[#1C2935]">
               {(
                 [
                   { id: 'all', label: 'All (1–50)' },
@@ -588,8 +588,8 @@ export const SeasonalProgressionView: React.FC = () => {
                   onClick={() => setTierFilter(f.id)}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     tierFilter === f.id
-                      ? 'bg-[#1677FF] text-[#F2F7FF] font-bold border border-[#00D9FF]/45 shadow-[0_2px_10px_rgba(22,119,255,0.45)]'
-                      : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                      ? 'bg-[#00E5FF] text-[#050609] font-bold border border-[#00E5FF] shadow-[0_2px_10px_rgba(0,229,255,0.3)]'
+                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                   }`}
                 >
                   {f.label}
@@ -605,7 +605,7 @@ export const SeasonalProgressionView: React.FC = () => {
                 onClick={() => scrollRailBy(-440)}
                 className="lq-btn lq-btn-secondary p-2 rounded-lg cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4 text-[#00D9FF]" />
+                <ChevronLeft className="w-4 h-4 text-[#00E5FF]" />
               </button>
               <button
                 type="button"
@@ -613,7 +613,7 @@ export const SeasonalProgressionView: React.FC = () => {
                 onClick={() => scrollRailBy(440)}
                 className="lq-btn lq-btn-secondary p-2 rounded-lg cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4 text-[#00D9FF]" />
+                <ChevronRight className="w-4 h-4 text-[#00E5FF]" />
               </button>
             </div>
           </div>
@@ -621,7 +621,7 @@ export const SeasonalProgressionView: React.FC = () => {
 
         {/* Landmark Quick-Jump Rail */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A8C7] shrink-0">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[#A3AFBF] shrink-0">
             Milestones:
           </span>
           {landmarks.map(tier => {
@@ -634,10 +634,10 @@ export const SeasonalProgressionView: React.FC = () => {
                 onClick={() => jumpToTier(tier)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold tabular-nums transition-all cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[#00D9FF] text-[#061225] shadow-[0_0_12px_rgba(0,217,255,0.4)]'
+                    ? 'bg-[#00E5FF] text-[#050609] shadow-[0_0_12px_rgba(0,229,255,0.4)]'
                     : reached
-                    ? 'bg-[#102440] border border-[#1677FF] text-[#38D9F5]'
-                    : 'bg-[#0A1930] border border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                    ? 'bg-[#111A24] border border-[#00E5FF]/60 text-[#00E5FF]'
+                    : 'bg-[#0B1018] border border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA]'
                 }`}
               >
                 T{tier}
@@ -648,44 +648,44 @@ export const SeasonalProgressionView: React.FC = () => {
 
         {/* Selected Tier Interactive Reward Spotlight */}
         {activePreviewMilestone && (
-          <div className="lq-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-[#00D9FF]/35">
+          <div className="lq-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-[#00E5FF]/35">
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                <span className="text-[#00D9FF] font-bold uppercase">
+                <span className="text-[#00E5FF] font-bold uppercase">
                   Tier {String(activePreviewMilestone.tier).padStart(2, '0')} Spotlight
                 </span>
-                <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                <span className="text-[#94A8C7] tabular-nums">
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="text-[#A3AFBF] tabular-nums">
                   {activePreviewMilestone.requiredSeasonXp.toLocaleString()} Season XP Required
                 </span>
-                <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                <span className={previewUnlocked ? 'text-[#34D399] font-semibold' : 'text-[#94A8C7]'}>
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className={previewUnlocked ? 'text-[#A3FF12] font-semibold' : 'text-[#A3AFBF]'}>
                   {previewUnlocked ? 'Unlocked' : 'Locked'}
                 </span>
               </div>
-              <h4 className="font-['Cinzel'] font-bold text-base sm:text-lg text-[#F2F7FF] truncate">
+              <h4 className="font-['Space_Grotesk'] font-bold text-base sm:text-lg text-[#F5F7FA] truncate">
                 {activePreviewMilestone.title}
               </h4>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] rounded-xl bg-[#061225]/80 border border-[#1E3A63] overflow-hidden shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center divide-y sm:divide-y-0 sm:divide-x divide-[#1C2935] rounded-xl bg-[#050609]/80 border border-[#1C2935] overflow-hidden shrink-0">
               {/* Free Preview Summary */}
               <div className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#102440] border border-[#00D9FF]/35 flex items-center justify-center shrink-0">
-                    <FreePreviewIcon className="w-4 h-4 text-[#00D9FF]" />
+                  <div className="w-8 h-8 rounded-lg bg-[#111A24] border border-[#00E5FF]/35 flex items-center justify-center shrink-0">
+                    <FreePreviewIcon className="w-4 h-4 text-[#00E5FF]" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-mono uppercase text-[#38D9F5] block">
+                    <span className="text-[10px] font-mono uppercase text-[#00E5FF] block">
                       Free · {FreePreviewMeta.label}
                     </span>
-                    <span className="text-xs font-semibold text-[#F2F7FF] truncate block max-w-[190px]">
+                    <span className="text-xs font-semibold text-[#F5F7FA] truncate block max-w-[190px]">
                       {activePreviewMilestone.rewardLabel}
                     </span>
                   </div>
                 </div>
                 {previewFreeClaimed ? (
-                  <span className="text-[11px] font-semibold text-[#34D399] shrink-0">Claimed</span>
+                  <span className="text-[11px] font-semibold text-[#A3FF12] shrink-0">Claimed</span>
                 ) : previewUnlocked ? (
                   <button
                     type="button"
@@ -696,39 +696,39 @@ export const SeasonalProgressionView: React.FC = () => {
                     Claim Free
                   </button>
                 ) : (
-                  <Lock className="w-3.5 h-3.5 text-[#647A9E] shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-[#687586] shrink-0" />
                 )}
               </div>
 
               {/* Elite Preview Summary */}
               {activePreviewMilestone.eliteRewardLabel && (
-                <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#F59E0B]/[0.05]">
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#FFB547]/[0.05]">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#102440] border border-[#F59E0B]/40 flex items-center justify-center shrink-0">
-                      <ElitePreviewIcon className="w-4 h-4 text-[#FBBF24]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#111A24] border border-[#FFB547]/40 flex items-center justify-center shrink-0">
+                      <ElitePreviewIcon className="w-4 h-4 text-[#FFB547]" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] font-mono uppercase text-[#FBBF24] block">
+                      <span className="text-[10px] font-mono uppercase text-[#FFB547] block">
                         Elite · {ElitePreviewMeta.label}
                       </span>
-                      <span className="text-xs font-semibold text-[#F2F7FF] truncate block max-w-[190px]">
+                      <span className="text-xs font-semibold text-[#F5F7FA] truncate block max-w-[190px]">
                         {activePreviewMilestone.eliteRewardLabel}
                       </span>
                     </div>
                   </div>
                   {previewEliteClaimed ? (
-                    <span className="text-[11px] font-semibold text-[#34D399] shrink-0">Claimed</span>
+                    <span className="text-[11px] font-semibold text-[#A3FF12] shrink-0">Claimed</span>
                   ) : previewUnlocked && eliteUnlocked ? (
                     <button
                       type="button"
                       disabled={busyId === `${activePreviewMilestone.id}-elite`}
                       onClick={() => void handleClaimMilestone(activePreviewMilestone.id, 'elite')}
-                      className="lq-btn lq-btn-gold px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer"
+                      className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-110 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer"
                     >
                       Claim Elite
                     </button>
                   ) : (
-                    <Lock className="w-3.5 h-3.5 text-[#F59E0B]/60 shrink-0" />
+                    <Lock className="w-3.5 h-3.5 text-[#FFB547]/60 shrink-0" />
                   )}
                 </div>
               )}
@@ -738,35 +738,35 @@ export const SeasonalProgressionView: React.FC = () => {
 
         {/* Horizontal Dual-Track Battle Pass Matrix */}
         {filteredMilestones.length === 0 ? (
-          <div className="lq-surface rounded-2xl py-10 text-center text-xs text-[#94A8C7]">
+          <div className="lq-surface rounded-2xl py-10 text-center text-xs text-[#A3AFBF]">
             No Battle Pass tiers match this filter right now.
           </div>
         ) : (
-          <div className="lq-surface rounded-2xl overflow-hidden flex border-[#1E3A63]">
+          <div className="lq-surface rounded-2xl overflow-hidden flex border-[#1C2935]">
             {/* Pinned Track Legend Column */}
-            <div className="hidden md:flex flex-col w-38 shrink-0 bg-[#0A1930] border-r border-[#1E3A63] z-10">
-              <div className="h-[78px] px-4 flex flex-col justify-center border-b border-[#1E3A63]">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#94A8C7]">
+            <div className="hidden md:flex flex-col w-38 shrink-0 bg-[#0B1018] border-r border-[#1C2935] z-10">
+              <div className="h-[78px] px-4 flex flex-col justify-center border-b border-[#1C2935]">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#A3AFBF]">
                   Level Rail
                 </span>
-                <span className="font-['Cinzel'] font-bold text-xs text-[#F2F7FF]">
+                <span className="font-['Space_Grotesk'] font-bold text-xs text-[#F5F7FA]">
                   Tier &amp; XP
                 </span>
               </div>
-              <div className="h-[164px] px-4 flex flex-col justify-center border-b border-[#1E3A63] bg-gradient-to-r from-[#1677FF]/[0.12] to-transparent">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#00D9FF] font-bold">
+              <div className="h-[164px] px-4 flex flex-col justify-center border-b border-[#1C2935] bg-gradient-to-r from-[#00E5FF]/[0.10] to-transparent">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF] font-bold">
                   Free Track
                 </span>
-                <span className="text-[11px] text-[#94A8C7] mt-1">
+                <span className="text-[11px] text-[#A3AFBF] mt-1">
                   Open to all champions
                 </span>
               </div>
-              <div className="h-[164px] px-4 flex flex-col justify-center bg-gradient-to-r from-[#F59E0B]/[0.10] to-transparent">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#FBBF24] font-bold flex items-center gap-1">
+              <div className="h-[164px] px-4 flex flex-col justify-center bg-gradient-to-r from-[#FFB547]/[0.10] to-transparent">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#FFB547] font-bold flex items-center gap-1">
                   <Crown className="w-3 h-3" />
                   Elite Pass
                 </span>
-                <span className="text-[11px] text-[#94A8C7] mt-1">
+                <span className="text-[11px] text-[#A3AFBF] mt-1">
                   {eliteUnlocked ? 'Pass Active' : 'Earned Unlock'}
                 </span>
               </div>
@@ -775,7 +775,7 @@ export const SeasonalProgressionView: React.FC = () => {
             {/* Scrollable Horizontal Tier Columns */}
             <div
               ref={railRef}
-              className="flex-1 overflow-x-auto flex divide-x divide-[#1E3A63] scroll-smooth bg-[#061225]"
+              className="flex-1 overflow-x-auto flex divide-x divide-[#1C2935] scroll-smooth bg-[#050609]"
             >
               {filteredMilestones.map(ms => {
                 const unlocked = playerProgress.seasonXp >= ms.requiredSeasonXp;
@@ -797,33 +797,33 @@ export const SeasonalProgressionView: React.FC = () => {
                     data-bp-tier={ms.tier}
                     onClick={() => setSelectedTier(ms.tier)}
                     className={`w-[202px] sm:w-[216px] shrink-0 flex flex-col transition-colors cursor-pointer ${
-                      isSelected ? 'bg-[#102440]/90' : 'hover:bg-[#0A1930]'
+                      isSelected ? 'bg-[#111A24]/90' : 'hover:bg-[#0B1018]'
                     }`}
                   >
                     {/* Top Row: Numbered Tier Node + XP Progress Beam */}
-                    <div className="h-[78px] px-3 flex flex-col justify-center items-center relative border-b border-[#1E3A63]">
+                    <div className="h-[78px] px-3 flex flex-col justify-center items-center relative border-b border-[#1C2935]">
                       <div
                         aria-hidden="true"
                         className={`absolute left-0 right-0 top-[28px] h-[3px] ${
                           unlocked
-                            ? 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]'
-                            : 'bg-[#1E3A63]'
+                            ? 'bg-[#00E5FF]'
+                            : 'bg-[#1C2935]'
                         }`}
                       />
                       <div
                         className={`relative z-10 w-9 h-9 rounded-xl flex items-center justify-center font-mono text-xs font-black tabular-nums border transition-all ${
                           isCurrentTier
-                            ? 'bg-gradient-to-br from-[#00D9FF] to-[#1677FF] text-[#061225] border-[#F2F7FF] shadow-[0_0_18px_rgba(0,217,255,0.55)] scale-105'
+                            ? 'bg-[#00E5FF] text-[#050609] border-[#F5F7FA] shadow-[0_0_18px_rgba(0,229,255,0.55)] scale-105'
                             : unlocked
-                            ? 'bg-gradient-to-br from-[#1677FF] to-[#0099FF] text-[#F2F7FF] border-[#00D9FF]/60'
+                            ? 'bg-[#15202B] text-[#00E5FF] border-[#00E5FF]/60'
                             : isLandmark
-                            ? 'bg-[#102440] text-[#F2F7FF] border-[#1677FF]'
-                            : 'bg-[#0A1930] text-[#94A8C7] border-[#1E3A63]'
+                            ? 'bg-[#111A24] text-[#F5F7FA] border-[#FF3CAC]/60'
+                            : 'bg-[#0B1018] text-[#A3AFBF] border-[#1C2935]'
                         }`}
                       >
                         {String(ms.tier).padStart(2, '0')}
                       </div>
-                      <span className="mt-1 text-[10px] font-mono text-[#94A8C7] tabular-nums">
+                      <span className="mt-1 text-[10px] font-mono text-[#A3AFBF] tabular-nums">
                         {isCurrentTier ? 'CURRENT · ' : ''}
                         {ms.requiredSeasonXp.toLocaleString()} XP
                       </span>
@@ -831,15 +831,15 @@ export const SeasonalProgressionView: React.FC = () => {
 
                     {/* Middle Row: Free Pass Reward Cell */}
                     <div
-                      className={`h-[156px] p-3.5 border-b border-[#1E3A63] flex flex-col justify-between transition-colors ${
+                      className={`h-[156px] p-3.5 border-b border-[#1C2935] flex flex-col justify-between transition-colors ${
                         unlocked && !freeClaimed
-                          ? 'bg-gradient-to-b from-[#1677FF]/18 to-transparent'
+                          ? 'bg-gradient-to-b from-[#00E5FF]/15 to-transparent'
                           : ''
                       }`}
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono uppercase font-bold text-[#38D9F5] truncate">
+                          <span className="text-[10px] font-mono uppercase font-bold text-[#00E5FF] truncate">
                             {freeMeta.label}
                           </span>
                           <FreeIcon
@@ -847,13 +847,13 @@ export const SeasonalProgressionView: React.FC = () => {
                             style={{ color: freeMeta.accentHex }}
                           />
                         </div>
-                        <p className="text-xs font-semibold text-[#F2F7FF] leading-snug line-clamp-2 min-h-[32px]">
+                        <p className="text-xs font-semibold text-[#F5F7FA] leading-snug line-clamp-2 min-h-[32px]">
                           {ms.rewardLabel}
                         </p>
                       </div>
 
                       {freeClaimed ? (
-                        <div className="py-1.5 px-2.5 rounded-lg bg-[#10B981]/12 border border-[#10B981]/40 text-[11px] font-semibold text-[#34D399] flex items-center justify-center gap-1">
+                        <div className="py-1.5 px-2.5 rounded-lg bg-[#A3FF12]/12 border border-[#A3FF12]/40 text-[11px] font-semibold text-[#A3FF12] flex items-center justify-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Claimed
                         </div>
@@ -870,7 +870,7 @@ export const SeasonalProgressionView: React.FC = () => {
                           {freeBusy ? '...' : 'Claim Free'}
                         </button>
                       ) : (
-                        <div className="py-1.5 text-[10px] font-mono text-[#647A9E] flex items-center justify-center gap-1">
+                        <div className="py-1.5 text-[10px] font-mono text-[#687586] flex items-center justify-center gap-1">
                           <Lock className="w-3 h-3" />
                           Tier {ms.tier}
                         </div>
@@ -881,26 +881,26 @@ export const SeasonalProgressionView: React.FC = () => {
                     <div
                       className={`h-[156px] p-3.5 flex flex-col justify-between transition-colors ${
                         unlocked && eliteUnlocked && !eliteClaimed
-                          ? 'bg-gradient-to-b from-[#F59E0B]/18 to-[#F59E0B]/[0.03]'
-                          : 'bg-gradient-to-b from-[#F59E0B]/[0.05] to-transparent'
+                          ? 'bg-gradient-to-b from-[#FFB547]/18 to-[#FFB547]/[0.03]'
+                          : 'bg-gradient-to-b from-[#FFB547]/[0.05] to-transparent'
                       }`}
                     >
                       {ms.eliteRewardLabel ? (
                         <>
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-mono uppercase font-bold text-[#FBBF24] truncate">
+                              <span className="text-[10px] font-mono uppercase font-bold text-[#FFB547] truncate">
                                 {eliteMeta.label}
                               </span>
-                              <EliteIcon className="w-4 h-4 text-[#FBBF24] shrink-0" />
+                              <EliteIcon className="w-4 h-4 text-[#FFB547] shrink-0" />
                             </div>
-                            <p className="text-xs font-semibold text-[#F2F7FF] leading-snug line-clamp-2 min-h-[32px]">
+                            <p className="text-xs font-semibold text-[#F5F7FA] leading-snug line-clamp-2 min-h-[32px]">
                               {ms.eliteRewardLabel}
                             </p>
                           </div>
 
                           {eliteClaimed ? (
-                            <div className="py-1.5 px-2.5 rounded-lg bg-[#10B981]/12 border border-[#10B981]/40 text-[11px] font-semibold text-[#34D399] flex items-center justify-center gap-1">
+                            <div className="py-1.5 px-2.5 rounded-lg bg-[#A3FF12]/12 border border-[#A3FF12]/40 text-[11px] font-semibold text-[#A3FF12] flex items-center justify-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Claimed
                             </div>
@@ -912,19 +912,19 @@ export const SeasonalProgressionView: React.FC = () => {
                                 e.stopPropagation();
                                 void handleClaimMilestone(ms.id, 'elite');
                               }}
-                              className="lq-btn lq-btn-gold w-full py-1.5 px-3 rounded-lg text-[11px] font-bold cursor-pointer"
+                              className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-110 w-full py-1.5 px-3 rounded-lg text-[11px] font-bold cursor-pointer"
                             >
                               {eliteBusy ? '...' : 'Claim Elite'}
                             </button>
                           ) : (
-                            <div className="py-1.5 text-[10px] font-mono text-[#FBBF24]/75 flex items-center justify-center gap-1">
+                            <div className="py-1.5 text-[10px] font-mono text-[#FFB547]/75 flex items-center justify-center gap-1">
                               <Lock className="w-3 h-3" />
                               {eliteUnlocked ? `Tier ${ms.tier}` : 'Elite Pass'}
                             </div>
                           )}
                         </>
                       ) : (
-                        <div className="m-auto text-[11px] text-[#647A9E] font-mono">
+                        <div className="m-auto text-[11px] text-[#687586] font-mono">
                           Free Tier Only
                         </div>
                       )}
@@ -942,15 +942,15 @@ export const SeasonalProgressionView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Seasonal Missions */}
           <section className="lg:col-span-6 space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#1E3A63]">
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                <Flame className="w-4 h-4 text-[#00D9FF]" />
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#1C2935]">
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                <Flame className="w-4 h-4 text-[#00E5FF]" />
                 Seasonal Missions
               </h3>
-              <span className="text-xs text-[#94A8C7]">Earn Battle Pass XP</span>
+              <span className="text-xs text-[#A3AFBF]">Earn Battle Pass XP</span>
             </div>
 
-            <div className="lq-surface rounded-2xl divide-y divide-[#1E3A63]">
+            <div className="lq-surface rounded-2xl divide-y divide-[#1C2935]">
               {challenges.map(ch => {
                 const chProg = playerProgress.challengeProgress?.[ch.id] || {
                   current: 0,
@@ -965,20 +965,20 @@ export const SeasonalProgressionView: React.FC = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className="uppercase tracking-wider font-bold text-[#38D9F5]">
+                          <span className="uppercase tracking-wider font-bold text-[#00E5FF]">
                             {ch.cadence === 'weekly' ? 'Weekly Mission' : 'Season Objective'}
                           </span>
-                          <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                          <span className="font-mono text-[#00D9FF] tabular-nums font-semibold">
+                          <span className="text-[#687586]" aria-hidden="true">·</span>
+                          <span className="font-mono text-[#00E5FF] tabular-nums font-semibold">
                             +{ch.seasonalXpReward} Season XP
                           </span>
                         </div>
-                        <h4 className="text-sm font-bold text-[#F2F7FF] mt-0.5">{ch.title}</h4>
-                        <p className="text-xs text-[#94A8C7] mt-0.5">{ch.description}</p>
+                        <h4 className="text-sm font-bold text-[#F5F7FA] mt-0.5">{ch.title}</h4>
+                        <p className="text-xs text-[#A3AFBF] mt-0.5">{ch.description}</p>
                       </div>
 
                       {chProg.claimed ? (
-                        <span className="text-[11px] font-semibold text-[#34D399] flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <span className="text-[11px] font-semibold text-[#A3FF12] flex items-center gap-1 whitespace-nowrap shrink-0">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Claimed
                         </span>
@@ -987,7 +987,7 @@ export const SeasonalProgressionView: React.FC = () => {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleClaimChallenge(ch.id, ch.title)}
-                          className="lq-btn lq-btn-gold px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                          className="lq-btn lq-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           {isBusy ? 'Claiming...' : 'Claim XP'}
                         </button>
@@ -995,7 +995,7 @@ export const SeasonalProgressionView: React.FC = () => {
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono text-[#94A8C7] tabular-nums">
+                      <div className="flex justify-between text-[11px] font-mono text-[#A3AFBF] tabular-nums">
                         <span>Progress</span>
                         <span>
                           {Math.min(chProg.current, chProg.target)} / {chProg.target} ({pct}%)
@@ -1003,11 +1003,11 @@ export const SeasonalProgressionView: React.FC = () => {
                       </div>
                       <AnimatedProgressBar
                         percentage={pct}
-                        className="w-full h-2 rounded-full bg-[#061225] overflow-hidden border border-[#1E3A63]"
+                        className="w-full h-2 rounded-full bg-[#050609] overflow-hidden border border-[#1C2935]"
                         barClassName={
                           chProg.completed
-                            ? 'bg-[#10B981]'
-                            : 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]'
+                            ? 'bg-[#A3FF12]'
+                            : 'bg-[#00E5FF]'
                         }
                         shimmer={false}
                       />
@@ -1021,22 +1021,22 @@ export const SeasonalProgressionView: React.FC = () => {
           {/* Season Standings & Past Seasons */}
           <section className="lg:col-span-6 space-y-6">
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#1E3A63]">
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-[#00D9FF]" />
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#1C2935]">
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-[#00E5FF]" />
                   Season Standings
                 </h3>
-                <span className="text-xs text-[#94A8C7] tabular-nums font-mono">
+                <span className="text-xs text-[#A3AFBF] tabular-nums font-mono">
                   Page {leaderboardPage} / {leaderboardTotalPages}
                 </span>
               </div>
 
               {leaderboard.length === 0 ? (
-                <div className="lq-surface rounded-2xl py-8 px-4 text-center text-xs text-[#94A8C7]">
+                <div className="lq-surface rounded-2xl py-8 px-4 text-center text-xs text-[#A3AFBF]">
                   Complete verified workouts, habits, or boss strikes to enter Season {season.seasonNumber} standings.
                 </div>
               ) : (
-                <div className="lq-surface rounded-2xl divide-y divide-[#1E3A63] overflow-hidden">
+                <div className="lq-surface rounded-2xl divide-y divide-[#1C2935] overflow-hidden">
                   {leaderboard.map(row => {
                     const isCurrent = Boolean(user && row.userId === user.id);
                     return (
@@ -1045,30 +1045,30 @@ export const SeasonalProgressionView: React.FC = () => {
                         type="button"
                         onClick={() => openPublicProfile(row.userId)}
                         className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                          isCurrent ? 'bg-[#102440]' : 'hover:bg-[#102440]/60'
+                          isCurrent ? 'bg-[#111A24]' : 'hover:bg-[#111A24]/60'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 text-center font-mono font-bold text-xs text-[#00D9FF] tabular-nums shrink-0">
+                          <span className="w-7 text-center font-mono font-bold text-xs text-[#00E5FF] tabular-nums shrink-0">
                             #{row.rank}
                           </span>
                           <img
                             src={getRpgAvatarForClass(row.characterClass || 'Warrior')}
                             alt={row.username}
                             referrerPolicy="no-referrer"
-                            className="w-8 h-8 rounded-full object-cover object-top border border-[#1677FF] shrink-0"
+                            className="w-8 h-8 rounded-full object-cover object-top border border-[#1C2935] shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#F2F7FF] truncate">
+                            <p className="text-xs font-bold text-[#F5F7FA] truncate">
                               {row.username}
                               {isCurrent ? ' (You)' : ''}
                             </p>
-                            <p className="text-[11px] text-[#94A8C7] truncate tabular-nums">
+                            <p className="text-[11px] text-[#A3AFBF] truncate tabular-nums">
                               Tier {row.currentTier} · {row.completionPercent}% complete
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-xs text-[#38D9F5] tabular-nums shrink-0">
+                        <span className="font-mono font-bold text-xs text-[#00E5FF] tabular-nums shrink-0">
                           {row.seasonXp.toLocaleString()} XP
                         </span>
                       </button>
@@ -1103,24 +1103,24 @@ export const SeasonalProgressionView: React.FC = () => {
 
             {history.length > 0 && (
               <div className="space-y-3">
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2 pb-2 border-b border-[#1E3A63]">
-                  <History className="w-4 h-4 text-[#00D9FF]" />
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2 pb-2 border-b border-[#1C2935]">
+                  <History className="w-4 h-4 text-[#00E5FF]" />
                   Season History Archive
                 </h3>
-                <div className="lq-surface rounded-2xl divide-y divide-[#1E3A63]">
+                <div className="lq-surface rounded-2xl divide-y divide-[#1C2935]">
                   {history.map(arch => (
                     <div key={arch.seasonId} className="p-4 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-['Cinzel'] font-bold text-xs text-[#38D9F5]">
+                        <span className="font-['Space_Grotesk'] font-bold text-xs text-[#00E5FF]">
                           {arch.name}
                         </span>
                         {arch.playerSummary && (
-                          <span className="text-[11px] font-mono text-[#F2F7FF] tabular-nums">
+                          <span className="text-[11px] font-mono text-[#F5F7FA] tabular-nums">
                             Tier {arch.playerSummary.tierReached} · {arch.playerSummary.seasonXp.toLocaleString()} XP
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                      <p className="text-[11px] text-[#A3AFBF] tabular-nums">
                         {arch.playerSummary?.rank ? `Final Rank #${arch.playerSummary.rank} · ` : ''}
                         {arch.totalParticipants} participants · Champion: {arch.topPlayers?.[0]?.username || 'Realm Vanguard'}
                       </p>
@@ -1137,13 +1137,13 @@ export const SeasonalProgressionView: React.FC = () => {
       {seasonalRecap && (
         <RpgScrollReveal delay={0.05}>
           <section className="lq-card rounded-2xl p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E3A63]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1C2935]">
               <div>
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#00E5FF]" />
                   Seasonal Performance Recap
                 </h3>
-                <p className="text-xs text-[#94A8C7] mt-0.5">
+                <p className="text-xs text-[#A3AFBF] mt-0.5">
                   {seasonalRecap.seasonName} · Verified progression chronicle
                 </p>
               </div>
@@ -1152,7 +1152,7 @@ export const SeasonalProgressionView: React.FC = () => {
                 onClick={() => void handleCopyRecapSummary()}
                 className="lq-btn lq-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto cursor-pointer"
               >
-                <Copy className="w-3.5 h-3.5 text-[#00D9FF]" />
+                <Copy className="w-3.5 h-3.5 text-[#00E5FF]" />
                 Copy Share Card
               </button>
             </div>
@@ -1160,26 +1160,26 @@ export const SeasonalProgressionView: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-6 font-mono tabular-nums">
               {seasonalRecap.visibility.workouts && (
                 <div>
-                  <span className="text-[10px] uppercase text-[#94A8C7] block">Verified Workouts</span>
-                  <span className="text-xl font-black text-[#F2F7FF]">{seasonalRecap.verifiedWorkouts}</span>
+                  <span className="text-[10px] uppercase text-[#A3AFBF] block">Verified Workouts</span>
+                  <span className="text-xl font-black text-[#F5F7FA]">{seasonalRecap.verifiedWorkouts}</span>
                 </div>
               )}
               {seasonalRecap.visibility.activeDays && (
                 <div>
-                  <span className="text-[10px] uppercase text-[#94A8C7] block">Active Days</span>
-                  <span className="text-xl font-black text-[#34D399]">{seasonalRecap.activeDays}</span>
+                  <span className="text-[10px] uppercase text-[#A3AFBF] block">Active Days</span>
+                  <span className="text-xl font-black text-[#A3FF12]">{seasonalRecap.activeDays}</span>
                 </div>
               )}
               {seasonalRecap.visibility.personalRecords && (
                 <div>
-                  <span className="text-[10px] uppercase text-[#94A8C7] block">Personal Records</span>
-                  <span className="text-xl font-black text-[#FBBF24]">{seasonalRecap.personalRecordsSet}</span>
+                  <span className="text-[10px] uppercase text-[#A3AFBF] block">Personal Records</span>
+                  <span className="text-xl font-black text-[#FFB547]">{seasonalRecap.personalRecordsSet}</span>
                 </div>
               )}
               {seasonalRecap.visibility.xpAndLevels && (
                 <div>
-                  <span className="text-[10px] uppercase text-[#94A8C7] block">Season XP · Tier</span>
-                  <span className="text-xl font-black text-[#00D9FF]">
+                  <span className="text-[10px] uppercase text-[#A3AFBF] block">Season XP · Tier</span>
+                  <span className="text-xl font-black text-[#00E5FF]">
                     T{seasonalRecap.tierReached} · {seasonalRecap.seasonXpGained.toLocaleString()}
                   </span>
                 </div>
@@ -1196,23 +1196,23 @@ export const SeasonalProgressionView: React.FC = () => {
         panelClassName="w-full max-w-2xl"
       >
         <div className="lq-surface-elevated rounded-2xl max-h-[85vh] overflow-y-auto p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1C2935]">
             <div className="flex items-center gap-2">
-              <Crown className="w-5 h-5 text-[#FBBF24]" />
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+              <Crown className="w-5 h-5 text-[#FFB547]" />
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                 Elite Battle Pass Track Preview
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setShowElitePreview(false)}
-              className="text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+              className="text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
               aria-label="Close Elite Preview"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-xs text-[#94A8C7]">
+          <p className="text-xs text-[#A3AFBF]">
             All Premium Battle Pass rewards are cosmetics, collectible cards, titles, and Gold—zero competitive pay-to-win stats.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1221,17 +1221,17 @@ export const SeasonalProgressionView: React.FC = () => {
               .map(ms => (
                 <div
                   key={`prev-${ms.id}`}
-                  className="p-3 rounded-xl bg-[#061225] border border-[#F59E0B]/35 flex items-center justify-between gap-2 text-xs"
+                  className="p-3 rounded-xl bg-[#050609] border border-[#FFB547]/35 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <span className="text-[10px] font-mono text-[#FBBF24] block">
+                    <span className="text-[10px] font-mono text-[#FFB547] block">
                       Tier {ms.tier}
                     </span>
-                    <span className="font-bold text-[#F2F7FF] truncate block">
+                    <span className="font-bold text-[#F5F7FA] truncate block">
                       {ms.eliteRewardLabel}
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#38D9F5] shrink-0">
+                  <span className="text-[10px] text-[#00E5FF] shrink-0">
                     {REWARD_TYPE_LABELS[ms.eliteRewardType || 'cosmetic_crest'] || ms.eliteRewardType}
                   </span>
                 </div>
@@ -1246,18 +1246,18 @@ export const SeasonalProgressionView: React.FC = () => {
         onClose={() => setShowPremiumUnlockModal(false)}
         panelClassName="w-full max-w-lg"
       >
-        <div className="lq-surface-elevated rounded-2xl p-6 space-y-5 border border-[#1E3A63]">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+        <div className="lq-surface-elevated rounded-2xl p-6 space-y-5 border border-[#1C2935]">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1C2935]">
             <div className="flex items-center gap-2">
-              <Crown className="w-5 h-5 text-[#FBBF24]" />
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+              <Crown className="w-5 h-5 text-[#FFB547]" />
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                 Unlock Premium Battle Pass
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setShowPremiumUnlockModal(false)}
-              className="text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+              className="text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
               aria-label="Close Premium Unlock modal"
             >
               <X className="w-4 h-4" />
@@ -1265,22 +1265,22 @@ export const SeasonalProgressionView: React.FC = () => {
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-xl bg-[#061225] border border-[#1E3A63] p-4 space-y-3">
+            <div className="rounded-xl bg-[#050609] border border-[#1C2935] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#38D9F5] font-bold">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#00E5FF] font-bold">
                   Earned Through Gameplay
                 </span>
-                <span className="text-xs font-mono text-[#F2F7FF] tabular-nums">
+                <span className="text-xs font-mono text-[#F5F7FA] tabular-nums">
                   Tier {playerProgress.currentTier} / 35
                 </span>
               </div>
-              <p className="text-xs text-[#94A8C7]">
-                Reach <strong className="text-[#F2F7FF]">Normal Battle Pass Level 35</strong> through verified workouts, quests, and dungeon runs to unlock the Elite Cosmetic Track free.
+              <p className="text-xs text-[#A3AFBF]">
+                Reach <strong className="text-[#F5F7FA]">Normal Battle Pass Level 35</strong> through verified workouts, quests, and dungeon runs to unlock the Elite Cosmetic Track free.
               </p>
               <AnimatedProgressBar
                 percentage={Math.min(100, Math.round((playerProgress.currentTier / 35) * 100))}
-                className="w-full h-2 rounded-full bg-[#0A1930] border border-[#1E3A63] overflow-hidden"
-                barClassName="bg-gradient-to-r from-[#1677FF] to-[#00D9FF]"
+                className="w-full h-2 rounded-full bg-[#0B1018] border border-[#1C2935] overflow-hidden"
+                barClassName="bg-[#00E5FF]"
                 shimmer={false}
               />
               <button
@@ -1298,7 +1298,7 @@ export const SeasonalProgressionView: React.FC = () => {
             </div>
 
             {checkoutError && (
-              <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 p-3 text-xs text-[#FB7185]">
+              <div className="rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/45 p-3 text-xs text-[#FF5263]">
                 {checkoutError}
               </div>
             )}

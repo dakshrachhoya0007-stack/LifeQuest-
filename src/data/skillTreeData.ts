@@ -649,7 +649,7 @@ export const SKILL_TREE_ATTRIBUTES: SkillTreeAttributeDefinition[] = [
       'Mindfulness & reading habit completions',
       'Intellectual Daily Quest evidence submissions',
     ],
-    accentHex: '#00D9FF',
+    accentHex: '#00E5FF',
     dailySafetyCapXp: DAILY_ATTRIBUTE_XP_CAPS.focus,
     branches: [
       {

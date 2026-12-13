@@ -11,13 +11,12 @@ interface AetheriaAtmosphericBackdropProps {
 }
 
 /**
- * Cyberpunk + Dark-Fantasy Atmospheric Lighting Layer:
- * Floating neon purple, electric blue & cyan radial nebulas, subtle cyber-grid,
- * and lightweight floating neon particles. Respects prefers-reduced-motion.
+ * Restrained Black Neon Atmospheric Layer:
+ * Fine sci-fi grid texture with ultra-subtle ambient cyan edge illumination.
  */
 export const AetheriaAtmosphericBackdrop: React.FC<AetheriaAtmosphericBackdropProps> = ({
-  primaryRgb = '168, 85, 247',
-  secondaryRgb = '0, 217, 255',
+  primaryRgb = '0, 229, 255',
+  secondaryRgb = '163, 255, 18',
 }) => {
   const prefersReduced = useReducedMotion();
 
@@ -26,48 +25,39 @@ export const AetheriaAtmosphericBackdrop: React.FC<AetheriaAtmosphericBackdropPr
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none overflow-hidden z-0"
     >
-      {/* Subtle Cyberpunk Grid Overlay */}
+      {/* Subtle Futuristic Grid Texture */}
       <div
-        className="absolute inset-0 cyber-grid-backdrop opacity-[0.22]"
+        className="absolute inset-0 cyber-grid-backdrop opacity-[0.16]"
         style={{
-          maskImage: 'radial-gradient(ellipse 85% 75% at 50% 25%, #000 10%, transparent 82%)',
+          maskImage: 'radial-gradient(ellipse 80% 70% at 50% 20%, #000 5%, transparent 80%)',
           WebkitMaskImage:
-            'radial-gradient(ellipse 85% 75% at 50% 25%, #000 10%, transparent 82%)',
+            'radial-gradient(ellipse 80% 70% at 50% 20%, #000 5%, transparent 80%)',
         }}
       />
 
-      {/* Primary Neon Purple / Feature Nebula Cloud */}
+      {/* Primary Restrained Cyan Ambient Glow */}
       <div
-        className={`absolute -top-40 left-1/5 w-[64vw] max-w-[880px] h-[52vh] rounded-full blur-[115px] transition-colors duration-700 ${
+        className={`absolute -top-44 left-1/4 w-[60vw] max-w-[820px] h-[48vh] rounded-full blur-[140px] transition-colors duration-700 ${
           prefersReduced ? '' : 'lq-aurora-drift'
         }`}
         style={{
-          background: `radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.16) 0%, rgba(${primaryRgb}, 0.10) 44%, transparent 76%)`,
+          background: `radial-gradient(circle at 50% 50%, rgba(${primaryRgb}, 0.08) 0%, rgba(0, 229, 255, 0.03) 48%, transparent 76%)`,
         }}
       />
 
-      {/* Secondary Electric Cyan Ambient Glow */}
+      {/* Secondary Restrained Edge Glow */}
       <div
-        className={`absolute top-1/3 -right-24 w-[48vw] max-w-[660px] h-[46vh] rounded-full blur-[120px] transition-colors duration-700 ${
+        className={`absolute top-1/3 -right-28 w-[46vw] max-w-[620px] h-[44vh] rounded-full blur-[140px] transition-colors duration-700 ${
           prefersReduced ? '' : 'lq-aurora-drift-slow'
         }`}
         style={{
-          background: `radial-gradient(circle at 50% 50%, rgba(${secondaryRgb}, 0.12) 0%, rgba(22, 119, 255, 0.08) 50%, transparent 76%)`,
+          background: `radial-gradient(circle at 50% 50%, rgba(${secondaryRgb}, 0.05) 0%, rgba(0, 229, 255, 0.03) 52%, transparent 76%)`,
         }}
       />
 
-      {/* Lower Left Electric Blue Counter-Glow */}
-      <div
-        className="absolute -bottom-32 -left-24 w-[40vw] max-w-[560px] h-[40vh] rounded-full blur-[120px]"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 50%, rgba(22, 119, 255, 0.11) 0%, rgba(139, 92, 246, 0.06) 55%, transparent 78%)',
-        }}
-      />
-
-      {/* Floating Neon Particles */}
+      {/* Subtle Telemetry Dust */}
       {!prefersReduced && (
-        <div className="absolute inset-0 opacity-55">
+        <div className="absolute inset-0 opacity-25">
           <AtmosphereParticlesCanvas qualityMode="eco" reducedMotion={false} />
         </div>
       )}
@@ -79,9 +69,6 @@ interface CyberRouteProgressBarProps {
   routeKey: string;
 }
 
-/**
- * Sleek Discord/Cyberpunk top-viewport loading & route-transition beam.
- */
 export const CyberRouteProgressBar: React.FC<CyberRouteProgressBarProps> = ({ routeKey }) => {
   const prefersReduced = useReducedMotion();
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -97,7 +84,7 @@ export const CyberRouteProgressBar: React.FC<CyberRouteProgressBarProps> = ({ ro
         {
           scaleX: 1,
           opacity: 0,
-          duration: 0.45,
+          duration: 0.35,
           ease: 'power3.out',
         }
       );
@@ -110,11 +97,11 @@ export const CyberRouteProgressBar: React.FC<CyberRouteProgressBarProps> = ({ ro
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 left-0 right-0 z-50 h-[2.5px] pointer-events-none overflow-hidden"
+      className="fixed top-0 left-0 right-0 z-50 h-[2px] pointer-events-none overflow-hidden"
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-left opacity-0 bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF] shadow-[0_0_12px_rgba(0,217,255,0.85)]"
+        className="h-full w-full origin-left opacity-0 bg-gradient-to-r from-[#00E5FF] via-[#A3FF12] to-[#FF3CAC]"
       />
     </div>
   );
@@ -139,10 +126,10 @@ export const RpgPageTransition: React.FC<RpgPageTransitionProps> = ({
     <AnimatePresence mode="wait">
       <motion.div
         key={routeKey}
-        initial={{ opacity: 0, y: 10, scale: 0.995 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -6, scale: 0.995 }}
-        transition={{ duration: 0.22, ease: LQ_EASE }}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.18, ease: LQ_EASE }}
       >
         {children}
       </motion.div>
@@ -171,10 +158,10 @@ export const RpgSubTabTransition: React.FC<RpgSubTabTransitionProps> = ({
     <AnimatePresence mode="wait">
       <motion.div
         key={tabKey}
-        initial={{ opacity: 0, y: 7 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -5 }}
-        transition={{ duration: 0.17, ease: LQ_EASE }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.15, ease: LQ_EASE }}
         className={className}
       >
         {children}
@@ -194,7 +181,7 @@ export const RpgScrollReveal: React.FC<RpgScrollRevealProps> = ({
   children,
   className = '',
   delay = 0,
-  yOffset = 16,
+  yOffset = 12,
 }) => {
   const prefersReduced = useReducedMotion();
 
@@ -206,8 +193,8 @@ export const RpgScrollReveal: React.FC<RpgScrollRevealProps> = ({
     <motion.div
       initial={{ opacity: 0, y: yOffset }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.38, delay, ease: LQ_EASE }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.32, delay, ease: LQ_EASE }}
       className={className}
     >
       {children}
@@ -224,7 +211,7 @@ interface RpgStaggerGridProps {
 export const RpgStaggerGrid: React.FC<RpgStaggerGridProps> = ({
   children,
   className = '',
-  stagger = 0.04,
+  stagger = 0.035,
 }) => {
   const prefersReduced = useReducedMotion();
 
@@ -269,12 +256,11 @@ export const RpgStaggerItem: React.FC<RpgStaggerItemProps> = ({
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 12, scale: 0.985 },
+        hidden: { opacity: 0, y: 10 },
         visible: {
           opacity: 1,
           y: 0,
-          scale: 1,
-          transition: { duration: 0.3, ease: LQ_EASE },
+          transition: { duration: 0.24, ease: LQ_EASE },
         },
       }}
       className={className}
@@ -294,18 +280,14 @@ interface AnimatedProgressBarProps {
   glowTip?: boolean;
 }
 
-/**
- * GPU-composited progress bar using scaleX from origin-left with optional
- * Cyberpunk energy spark pulse when percentage increases.
- */
 export const AnimatedProgressBar: React.FC<AnimatedProgressBarProps> = ({
   percentage,
-  className = 'w-full h-2.5 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden',
-  barClassName = 'bg-gradient-to-r from-[#8B5CF6] via-[#1677FF] to-[#00D9FF]',
+  className = 'w-full h-2.5 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden',
+  barClassName = 'bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]',
   barStyle,
   shimmer = true,
-  delay = 0.06,
-  glowTip = true,
+  delay = 0.05,
+  glowTip = false,
 }) => {
   const prefersReduced = useReducedMotion();
   const clamped = Math.max(0, Math.min(100, Number.isFinite(percentage) ? percentage : 0));
@@ -322,8 +304,8 @@ export const AnimatedProgressBar: React.FC<AnimatedProgressBarProps> = ({
       const ctx = gsap.context(() => {
         gsap.fromTo(
           barWrapperRef.current,
-          { filter: 'brightness(1.5)' },
-          { filter: 'brightness(1)', duration: 0.55, ease: 'power2.out' }
+          { filter: 'brightness(1.25)' },
+          { filter: 'brightness(1)', duration: 0.45, ease: 'power2.out' }
         );
       }, barWrapperRef);
       prevPctRef.current = clamped;
@@ -348,15 +330,15 @@ export const AnimatedProgressBar: React.FC<AnimatedProgressBarProps> = ({
       <motion.div
         initial={{ scaleX: 0 }}
         animate={{ scaleX: targetScale }}
-        transition={{ duration: 0.65, delay, ease: LQ_EASE }}
+        transition={{ duration: 0.55, delay, ease: LQ_EASE }}
         className={`relative h-full w-full origin-left rounded-full ${shimmer ? 'lq-shimmer-bar' : ''} ${barClassName}`}
         style={barStyle}
       />
       {glowTip && clamped > 3 && clamped < 100 && (
         <span
           aria-hidden="true"
-          className="cyber-xp-spark pointer-events-none absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#F2F7FF] shadow-[0_0_8px_2px_rgba(0,217,255,0.95)]"
-          style={{ left: `calc(${clamped}% - 4px)` }}
+          className="cyber-xp-spark pointer-events-none absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#F5F7FA] shadow-[0_0_8px_rgba(0,229,255,0.85)]"
+          style={{ left: `calc(${clamped}% - 3px)` }}
         />
       )}
     </div>
@@ -372,7 +354,7 @@ interface AnimatedCounterProps {
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   value,
-  durationMs = 650,
+  durationMs = 550,
   className = '',
   format = n => Math.round(n).toLocaleString(),
 }) => {
@@ -432,7 +414,7 @@ export const RpgModalWrapper: React.FC<RpgModalWrapperProps> = ({
   onClose,
   children,
   zIndexClass = 'z-50',
-  backdropClassName = 'bg-[#050816]/85 backdrop-blur-md',
+  backdropClassName = 'bg-[#050609]/85 backdrop-blur-md',
   panelClassName = 'w-full max-w-lg',
 }) => {
   const prefersReduced = useReducedMotion();
@@ -444,7 +426,7 @@ export const RpgModalWrapper: React.FC<RpgModalWrapperProps> = ({
           initial={prefersReduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={prefersReduced ? undefined : { opacity: 0 }}
-          transition={{ duration: 0.18, ease: LQ_EASE }}
+          transition={{ duration: 0.16, ease: LQ_EASE }}
           onClick={e => {
             if (onClose && e.target === e.currentTarget) {
               onClose();
@@ -453,10 +435,10 @@ export const RpgModalWrapper: React.FC<RpgModalWrapperProps> = ({
           className={`fixed inset-0 ${zIndexClass} ${backdropClassName} flex items-center justify-center p-4 overflow-y-auto`}
         >
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.95, y: 12 }}
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.24, ease: LQ_EASE }}
+            exit={prefersReduced ? undefined : { opacity: 0, scale: 0.97, y: 6 }}
+            transition={{ duration: 0.2, ease: LQ_EASE }}
             className={panelClassName}
           >
             {children}
@@ -484,10 +466,10 @@ export const RpgDropdown: React.FC<RpgDropdownProps> = ({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: -8, scale: 0.96 }}
+          initial={prefersReduced ? false : { opacity: 0, y: -6, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={prefersReduced ? undefined : { opacity: 0, y: -5, scale: 0.96 }}
-          transition={{ duration: 0.18, ease: LQ_EASE }}
+          exit={prefersReduced ? undefined : { opacity: 0, y: -4, scale: 0.97 }}
+          transition={{ duration: 0.16, ease: LQ_EASE }}
           className={className}
         >
           {children}

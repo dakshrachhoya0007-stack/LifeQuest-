@@ -382,39 +382,39 @@ function drawCapsuleLimb(
 function getBiomePalette(mode: 'dungeon' | 'rivals', tier: number, phase2: boolean) {
   if (phase2) {
     return {
-      skyTop: '#070D20',
-      skyMid: '#1C1138',
-      skyBot: '#040814',
-      halo: 'rgba(245, 158, 11, 0.30)',
-      rim: 'rgba(251, 191, 36, 0.42)',
-      floorTop: '#161B38',
-      floorBot: '#040813',
-      moonColor: 'rgba(251, 191, 36, 0.22)',
+      skyTop: '#050609',
+      skyMid: '#15202B',
+      skyBot: '#050609',
+      halo: 'rgba(255, 181, 71, 0.28)',
+      rim: 'rgba(255, 181, 71, 0.42)',
+      floorTop: '#111A24',
+      floorBot: '#050609',
+      moonColor: 'rgba(255, 181, 71, 0.22)',
     };
   }
   if (mode === 'rivals') {
     return {
-      skyTop: '#051126',
-      skyMid: '#0D2650',
-      skyBot: '#040B19',
-      halo: 'rgba(0, 217, 255, 0.22)',
-      rim: 'rgba(56, 217, 245, 0.32)',
-      floorTop: '#0B2347',
-      floorBot: '#030915',
-      moonColor: 'rgba(56, 217, 245, 0.15)',
+      skyTop: '#050609',
+      skyMid: '#0B1018',
+      skyBot: '#050609',
+      halo: 'rgba(0, 229, 255, 0.22)',
+      rim: 'rgba(0, 229, 255, 0.34)',
+      floorTop: '#111A24',
+      floorBot: '#050609',
+      moonColor: 'rgba(0, 229, 255, 0.16)',
     };
   }
   const palettes: Record<number, { skyTop: string; skyMid: string; skyBot: string; halo: string; rim: string; floorTop: string; floorBot: string; moonColor: string }> = {
-    1: { skyTop: '#041222', skyMid: '#0A2738', skyBot: '#030B14', halo: 'rgba(16, 185, 129, 0.20)', rim: 'rgba(56, 217, 245, 0.28)', floorTop: '#0A2538', floorBot: '#030A14', moonColor: 'rgba(110, 231, 183, 0.16)' },
-    2: { skyTop: '#0A1022', skyMid: '#1D1B38', skyBot: '#050814', halo: 'rgba(249, 115, 22, 0.22)', rim: 'rgba(251, 146, 60, 0.32)', floorTop: '#161C34', floorBot: '#050812', moonColor: 'rgba(251, 146, 60, 0.18)' },
-    3: { skyTop: '#031226', skyMid: '#082E4C', skyBot: '#020B18', halo: 'rgba(34, 211, 238, 0.24)', rim: 'rgba(34, 211, 238, 0.34)', floorTop: '#082B47', floorBot: '#030B16', moonColor: 'rgba(34, 211, 238, 0.18)' },
-    4: { skyTop: '#0C1426', skyMid: '#1F2138', skyBot: '#070B16', halo: 'rgba(251, 191, 36, 0.22)', rim: 'rgba(251, 191, 36, 0.30)', floorTop: '#1A2136', floorBot: '#060A14', moonColor: 'rgba(252, 211, 77, 0.18)' },
-    5: { skyTop: '#050E22', skyMid: '#10244E', skyBot: '#030816', halo: 'rgba(22, 119, 255, 0.26)', rim: 'rgba(56, 217, 245, 0.35)', floorTop: '#0C2147', floorBot: '#030816', moonColor: 'rgba(96, 165, 250, 0.18)' },
-    6: { skyTop: '#040C1D', skyMid: '#0D1E3F', skyBot: '#020711', halo: 'rgba(56, 217, 245, 0.22)', rim: 'rgba(56, 217, 245, 0.30)', floorTop: '#0B1D3B', floorBot: '#030812', moonColor: 'rgba(56, 217, 245, 0.16)' },
-    7: { skyTop: '#090F20', skyMid: '#1F1A36', skyBot: '#040712', halo: 'rgba(245, 158, 11, 0.24)', rim: 'rgba(245, 158, 11, 0.34)', floorTop: '#161C34', floorBot: '#040712', moonColor: 'rgba(251, 191, 36, 0.18)' },
-    8: { skyTop: '#020E20', skyMid: '#072448', skyBot: '#020813', halo: 'rgba(0, 217, 255, 0.26)', rim: 'rgba(0, 217, 255, 0.35)', floorTop: '#082242', floorBot: '#020813', moonColor: 'rgba(0, 217, 255, 0.18)' },
-    9: { skyTop: '#091326', skyMid: '#18244A', skyBot: '#040A16', halo: 'rgba(251, 191, 36, 0.25)', rim: 'rgba(56, 217, 245, 0.34)', floorTop: '#122242', floorBot: '#040915', moonColor: 'rgba(251, 191, 36, 0.20)' },
-    10: { skyTop: '#050B1C', skyMid: '#141A44', skyBot: '#030612', halo: 'rgba(56, 217, 245, 0.28)', rim: 'rgba(0, 217, 255, 0.42)', floorTop: '#0F1C40', floorBot: '#030612', moonColor: 'rgba(0, 217, 255, 0.20)' },
+    1: { skyTop: '#050609', skyMid: '#0B1018', skyBot: '#050609', halo: 'rgba(163, 255, 18, 0.20)', rim: 'rgba(0, 229, 255, 0.28)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(163, 255, 18, 0.16)' },
+    2: { skyTop: '#050609', skyMid: '#15202B', skyBot: '#050609', halo: 'rgba(255, 181, 71, 0.22)', rim: 'rgba(255, 181, 71, 0.32)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(255, 181, 71, 0.18)' },
+    3: { skyTop: '#050609', skyMid: '#0B1018', skyBot: '#050609', halo: 'rgba(0, 229, 255, 0.24)', rim: 'rgba(0, 229, 255, 0.34)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(0, 229, 255, 0.18)' },
+    4: { skyTop: '#050609', skyMid: '#15202B', skyBot: '#050609', halo: 'rgba(255, 181, 71, 0.22)', rim: 'rgba(255, 181, 71, 0.30)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(255, 181, 71, 0.18)' },
+    5: { skyTop: '#050609', skyMid: '#0B1018', skyBot: '#050609', halo: 'rgba(0, 229, 255, 0.26)', rim: 'rgba(0, 229, 255, 0.35)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(0, 229, 255, 0.18)' },
+    6: { skyTop: '#050609', skyMid: '#0B1018', skyBot: '#050609', halo: 'rgba(0, 229, 255, 0.22)', rim: 'rgba(0, 229, 255, 0.30)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(0, 229, 255, 0.16)' },
+    7: { skyTop: '#050609', skyMid: '#15202B', skyBot: '#050609', halo: 'rgba(255, 181, 71, 0.24)', rim: 'rgba(255, 181, 71, 0.34)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(255, 181, 71, 0.18)' },
+    8: { skyTop: '#050609', skyMid: '#0B1018', skyBot: '#050609', halo: 'rgba(0, 229, 255, 0.26)', rim: 'rgba(0, 229, 255, 0.35)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(0, 229, 255, 0.18)' },
+    9: { skyTop: '#050609', skyMid: '#15202B', skyBot: '#050609', halo: 'rgba(255, 60, 172, 0.25)', rim: 'rgba(0, 229, 255, 0.34)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(255, 60, 172, 0.20)' },
+    10: { skyTop: '#050609', skyMid: '#15202B', skyBot: '#050609', halo: 'rgba(255, 60, 172, 0.28)', rim: 'rgba(0, 229, 255, 0.42)', floorTop: '#111A24', floorBot: '#050609', moonColor: 'rgba(0, 229, 255, 0.20)' },
   };
   return palettes[tier] || palettes[1];
 }
@@ -518,7 +518,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           y: midY - 28,
           vy: -0.95,
           text: `COUNTER -${lastOutcome.playerDamage}`,
-          color: '#FCD34D',
+          color: '#FFB547',
           alpha: 1,
           scale: 1.18,
         });
@@ -528,7 +528,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           radius: 10,
           maxRadius: 76,
           alpha: 0.9,
-          color: '#38D9F5',
+          color: '#00E5FF',
         });
       }
       vfxRef.current.texts.push({
@@ -536,7 +536,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         y: midY - 18,
         vy: -0.75,
         text: lastOutcome.bossDamage > 0 ? `GUARD -${lastOutcome.bossDamage}` : 'EVADED!',
-        color: '#38D9F5',
+        color: '#00E5FF',
         alpha: 1,
         scale: 1.0,
       });
@@ -546,7 +546,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         radius: 14,
         maxRadius: 62,
         alpha: 0.88,
-        color: '#00D9FF',
+        color: '#00E5FF',
       });
     } else {
       if (lastOutcome.playerDamage > 0) {
@@ -570,12 +570,12 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           vy: -0.95,
           text: `${labelPrefix}-${lastOutcome.playerDamage}`,
           color: lastOutcome.guardBroken
-            ? '#34D399'
+            ? '#A3FF12'
             : lastOutcome.bossBlocked
-            ? '#94A3B8'
+            ? '#A3AFBF'
             : lastOutcome.isCrit
-            ? '#FBBF24'
-            : '#38D9F5',
+            ? '#FFB547'
+            : '#00E5FF',
           alpha: 1,
           scale: lastOutcome.guardBroken || lastOutcome.isCrit ? 1.24 : 1.05,
         });
@@ -585,7 +585,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           radius: 8,
           maxRadius: lastOutcome.guardBroken || lastOutcome.isCrit ? 90 : 58,
           alpha: 0.95,
-          color: lastOutcome.guardBroken ? '#34D399' : lastOutcome.isCrit ? '#FBBF24' : '#00D9FF',
+          color: lastOutcome.guardBroken ? '#A3FF12' : lastOutcome.isCrit ? '#FFB547' : '#00E5FF',
         });
 
         if (!reducedMotion) {
@@ -602,7 +602,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
               radius: 1.8 + Math.random() * 2.5,
               alpha: 1,
               decay: 0.032 + Math.random() * 0.02,
-              color: lastOutcome.guardBroken ? '#34D399' : lastOutcome.isCrit ? '#FCD34D' : '#38D9F5',
+              color: lastOutcome.guardBroken ? '#A3FF12' : lastOutcome.isCrit ? '#FFB547' : '#00E5FF',
             });
           }
         }
@@ -622,7 +622,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           y: midY - 12,
           vy: -0.85,
           text: `${lastOutcome.isSpecialAttack ? 'SPECIAL! ' : ''}-${lastOutcome.bossDamage}`,
-          color: lastOutcome.isSpecialAttack ? '#F59E0B' : '#FB7185',
+          color: lastOutcome.isSpecialAttack ? '#FFB547' : '#FF5263',
           alpha: 1,
           scale: lastOutcome.isSpecialAttack ? 1.2 : 1.05,
         });
@@ -640,7 +640,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
               radius: 1.6 + Math.random() * 2.4,
               alpha: 1,
               decay: 0.032,
-              color: lastOutcome.isSpecialAttack || propsRef.current.bossPhase === 2 ? '#F59E0B' : '#FB7185',
+              color: lastOutcome.isSpecialAttack || propsRef.current.bossPhase === 2 ? '#FFB547' : '#FF5263',
             });
           }
         }
@@ -745,7 +745,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         const footAngle = hipAngle + kneeAngle;
         const footX = kneeX + Math.sin(footAngle) * shinLen;
         const footY = kneeY + Math.cos(footAngle) * shinLen;
-        const shade = hitFlash > 0.45 ? '#1E3A5F' : isFront ? bodyColor : '#030812';
+        const shade = hitFlash > 0.45 ? '#15202B' : isFront ? bodyColor : '#050609';
         const rim = isFront ? activeRim : undefined;
         drawCapsuleLimb(ctx, hipX, hipY, kneeX, kneeY, isBoss ? 14.5 : 12, shade, rim);
         drawCapsuleLimb(ctx, kneeX, kneeY, footX, footY, isBoss ? 12 : 10, shade, rim);
@@ -766,7 +766,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         const handAngle = shoulderAngle + elbowAngle;
         const handX = elbowX + Math.sin(handAngle) * foreLen;
         const handY = elbowY + Math.cos(handAngle) * foreLen;
-        const shade = hitFlash > 0.45 ? '#1E3A5F' : isFront ? bodyColor : '#030812';
+        const shade = hitFlash > 0.45 ? '#15202B' : isFront ? bodyColor : '#050609';
         const rim = isFront ? activeRim : undefined;
         drawCapsuleLimb(ctx, shoulderX, shoulderY, elbowX, elbowY, isBoss ? 12.5 : 10, shade, rim);
         drawCapsuleLimb(ctx, elbowX, elbowY, handX, handY, isBoss ? 11 : 9, shade, rim);
@@ -780,12 +780,12 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           ctx.fill();
 
           if (isBoss) {
-            ctx.strokeStyle = phase2 ? '#FBBF24' : activeRim;
+            ctx.strokeStyle = phase2 ? '#FFB547' : activeRim;
             ctx.lineWidth = isLevel100 ? 4 : 3;
             ctx.lineCap = 'round';
             if (bossArtworkKey === 'mountain_titan') {
               // Heavy basalt war-fist / mallet silhouette
-              ctx.fillStyle = '#111827';
+              ctx.fillStyle = '#111A24';
               ctx.strokeStyle = activeRim;
               ctx.fillRect(handX - 6, handY - 8, 16, 16);
               ctx.strokeRect(handX - 6, handY - 8, 16, 16);
@@ -817,7 +817,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
             }
           } else if (heroCls.toLowerCase().includes('assassin') || heroCls.toLowerCase().includes('shadow')) {
             // Subtle cyan wrist-blade for Shadowblade/Assassin
-            ctx.strokeStyle = '#38D9F5';
+            ctx.strokeStyle = '#00E5FF';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.moveTo(handX, handY);
@@ -841,7 +841,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       if (isBoss && isLevel100) {
         ctx.save();
         const wingWave = reducedMotion ? 0 : Math.sin(breathPhase * 1.8) * 6;
-        ctx.strokeStyle = phase2 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(56, 217, 245, 0.65)';
+        ctx.strokeStyle = phase2 ? 'rgba(255, 181, 71, 0.72)' : 'rgba(0, 229, 255, 0.65)';
         ctx.lineWidth = 2.5;
         for (let wIdx = 0; wIdx < 3; wIdx += 1) {
           ctx.beginPath();
@@ -877,7 +877,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         shoulderX,
         shoulderY,
         isBoss && bossArtworkKey === 'mountain_titan' ? 26 : isBoss ? 22 : 18,
-        hitFlash > 0.45 ? '#1E3A5F' : bodyColor,
+        hitFlash > 0.45 ? '#15202B' : bodyColor,
         activeRim
       );
 
@@ -885,7 +885,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       const headX = shoulderX + Math.sin(joints.torsoLean + joints.headTilt) * 18;
       const headY = shoulderY - Math.cos(joints.torsoLean + joints.headTilt) * 18;
       ctx.save();
-      ctx.fillStyle = hitFlash > 0.45 ? '#1E3A5F' : bodyColor;
+      ctx.fillStyle = hitFlash > 0.45 ? '#15202B' : bodyColor;
       ctx.strokeStyle = activeRim;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -894,7 +894,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       ctx.stroke();
 
       if (isBoss) {
-        ctx.fillStyle = phase2 ? '#F59E0B' : activeRim;
+        ctx.fillStyle = phase2 ? '#FFB547' : activeRim;
         if (bossArtworkKey === 'void_sovereign') {
           // Crowned Sovereign / Level 100 Eclipse Halo
           ctx.beginPath();
@@ -907,7 +907,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           ctx.lineTo(headX + 9, headY - 10);
           ctx.fill();
           if (isLevel100) {
-            ctx.strokeStyle = phase2 ? '#FBBF24' : '#38D9F5';
+            ctx.strokeStyle = phase2 ? '#FFB547' : '#00E5FF';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.arc(headX, headY - 4, 24, 0, Math.PI * 2);
@@ -959,11 +959,11 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       // Active Defence Shield Barrier (for either Player Defence OR Boss/Rival Guard Stance)
       if ((!isBoss && pose === 'defence') || (isBoss && (pose === 'defence' || isGuarding))) {
         ctx.save();
-        const shieldColor = isBoss ? 'rgba(251, 146, 60, 0.55)' : 'rgba(0, 217, 255, 0.55)';
-        const shieldStroke = isBoss ? '#F59E0B' : '#38D9F5';
+        const shieldColor = isBoss ? 'rgba(255, 181, 71, 0.55)' : 'rgba(0, 229, 255, 0.55)';
+        const shieldStroke = isBoss ? '#FFB547' : '#00E5FF';
         const shieldGrad = ctx.createLinearGradient(12, -110, 48, -20);
         shieldGrad.addColorStop(0, shieldColor);
-        shieldGrad.addColorStop(0.5, isBoss ? 'rgba(244, 63, 94, 0.22)' : 'rgba(22, 119, 255, 0.25)');
+        shieldGrad.addColorStop(0.5, isBoss ? 'rgba(255, 82, 99, 0.22)' : 'rgba(0, 229, 255, 0.25)');
         shieldGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.strokeStyle = shieldStroke;
         ctx.lineWidth = 3;
@@ -1058,8 +1058,8 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       const moonY = h * 0.28;
       const haloGrad = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, h * 0.45);
       haloGrad.addColorStop(0, palette.halo);
-      haloGrad.addColorStop(0.5, 'rgba(22, 119, 255, 0.08)');
-      haloGrad.addColorStop(1, 'rgba(6, 18, 37, 0)');
+      haloGrad.addColorStop(0.5, 'rgba(0, 229, 255, 0.08)');
+      haloGrad.addColorStop(1, 'rgba(5, 6, 9, 0)');
       ctx.fillStyle = haloGrad;
       ctx.fillRect(0, 0, w, h);
 
@@ -1070,7 +1070,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       ctx.fill();
       if (isLevel100) {
         // Rotating eclipse celestial ring behind Final Boss Throne
-        ctx.strokeStyle = activePhase === 2 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(56, 217, 245, 0.35)';
+        ctx.strokeStyle = activePhase === 2 ? 'rgba(255, 181, 71, 0.45)' : 'rgba(0, 229, 255, 0.35)';
         ctx.lineWidth = 2;
         ctx.setLineDash([12, 8]);
         ctx.beginPath();
@@ -1084,7 +1084,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
 
       // 2. Biome-Distinct Background Silhouettes (10 Dungeon Stages + Level 100 Throne + Rivals Coliseum)
       ctx.save();
-      ctx.fillStyle = 'rgba(3, 10, 22, 0.76)';
+      ctx.fillStyle = 'rgba(5, 6, 9, 0.78)';
       if (activeMode === 'rivals') {
         // Rivals Cyber-Coliseum Arches & Spectator Silhouettes
         const archCount = 5;
@@ -1092,7 +1092,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         for (let i = 0; i < archCount; i += 1) {
           const ax = i * archWidth;
           ctx.fillRect(ax, floorY - h * 0.54, 14, h * 0.54);
-          ctx.strokeStyle = 'rgba(56, 217, 245, 0.14)';
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(ax + archWidth * 0.5, floorY - h * 0.35, archWidth * 0.34, Math.PI, 0);
@@ -1125,7 +1125,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       } else if (theme === 'abyssal_hydra') {
         // Sunken Trench / Leviathan Rib Arches
         [0.14, 0.35, 0.65, 0.86].forEach((pxR, i) => {
-          ctx.strokeStyle = 'rgba(4, 14, 28, 0.85)';
+          ctx.strokeStyle = 'rgba(5, 6, 9, 0.85)';
           ctx.lineWidth = 14;
           ctx.beginPath();
           ctx.arc(w * pxR, floorY + 12, h * (0.34 + (i % 2) * 0.1), Math.PI, Math.PI * 1.72);
@@ -1174,10 +1174,10 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         ctx.closePath();
         ctx.fill();
       };
-      drawSpotlight(w * 0.29, 'rgba(0, 217, 255, 0.10)');
+      drawSpotlight(w * 0.29, 'rgba(0, 229, 255, 0.10)');
       drawSpotlight(
         w * 0.71,
-        activePhase === 2 ? 'rgba(245, 158, 11, 0.16)' : 'rgba(244, 63, 94, 0.10)'
+        activePhase === 2 ? 'rgba(255, 181, 71, 0.16)' : 'rgba(255, 82, 99, 0.10)'
       );
 
       // 3. Arena Reflective Perspective Floor
@@ -1194,7 +1194,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       ctx.lineTo(w, floorY);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(56, 217, 245, 0.10)';
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.10)';
       ctx.lineWidth = 1;
       for (let i = -4; i <= 4; i += 1) {
         const topX = w * 0.5 + i * (w * 0.09);
@@ -1220,8 +1220,8 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           floorY - 72 * fighterScale,
           90 * fighterScale
         );
-        aura.addColorStop(0, `rgba(251, 191, 36, ${pulse})`);
-        aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        aura.addColorStop(0, `rgba(255, 181, 71, ${pulse})`);
+        aura.addColorStop(1, 'rgba(255, 181, 71, 0)');
         ctx.fillStyle = aura;
         ctx.beginPath();
         ctx.arc(oppBaseX, floorY - 72 * fighterScale, 90 * fighterScale, 0, Math.PI * 2);
@@ -1238,16 +1238,16 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           radius: 1.5 + Math.random() * 2,
           alpha: 0.85,
           decay: 0.018,
-          color: activePhase === 2 ? '#F59E0B' : '#38D9F5',
+          color: activePhase === 2 ? '#FFB547' : '#00E5FF',
         });
       }
 
       // 4. Draw Player Fighter (Left, Facing Right)
       drawFighter(playerBaseX, floorY, fighterScale, 1, currentPlayerJoints, {
-        bodyColor: '#050E1E',
-        rimColor: '#38D9F5',
-        eyeColor: '#00D9FF',
-        scarfColor: '#1677FF',
+        bodyColor: '#0B1018',
+        rimColor: '#00E5FF',
+        eyeColor: '#00E5FF',
+        scarfColor: '#00E5FF',
         isBoss: false,
         playerClass: heroCls,
         phase2: false,
@@ -1260,17 +1260,17 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
       // 5. Draw Opponent / Boss Fighter (Right, Facing Left)
       const isDungeonBoss = activeMode === 'dungeon';
       const bossColorMap: Record<string, string> = {
-        void_stalker: '#FB7185',
-        mountain_titan: '#F59E0B',
-        abyssal_hydra: '#22D3EE',
-        dune_sovereign: '#FBBF24',
-        void_sovereign: '#F43F5E',
+        void_stalker: '#FF5263',
+        mountain_titan: '#FFB547',
+        abyssal_hydra: '#00E5FF',
+        dune_sovereign: '#FFB547',
+        void_sovereign: '#FF3CAC',
       };
       const oppRim = isDungeonBoss
         ? activePhase === 2
-          ? '#FBBF24'
-          : bossColorMap[theme] || '#FB7185'
-        : '#38D9F5';
+          ? '#FFB547'
+          : bossColorMap[theme] || '#FF5263'
+        : '#00E5FF';
 
       drawFighter(
         oppBaseX,
@@ -1279,10 +1279,10 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
         -1,
         currentOppJoints,
         {
-          bodyColor: '#070914',
+          bodyColor: '#050609',
           rimColor: oppRim,
-          eyeColor: activePhase === 2 ? '#FBBF24' : isDungeonBoss ? '#FB7185' : '#00D9FF',
-          scarfColor: activePhase === 2 ? '#F59E0B' : isDungeonBoss ? '#E11D48' : '#1677FF',
+          eyeColor: activePhase === 2 ? '#FFB547' : isDungeonBoss ? '#FF5263' : '#00E5FF',
+          scarfColor: activePhase === 2 ? '#FFB547' : isDungeonBoss ? '#FF3CAC' : '#00E5FF',
           isBoss: isDungeonBoss,
           bossArtworkKey: theme,
           isLevel100,
@@ -1306,8 +1306,8 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
           const cy = floorY - (s.type === 'leg' ? 88 : 74) * fighterScale;
           ctx.strokeStyle =
             s.type === 'boss_special'
-              ? `rgba(251, 191, 36, ${1 - s.progress})`
-              : `rgba(56, 217, 245, ${1 - s.progress})`;
+              ? `rgba(255, 181, 71, ${1 - s.progress})`
+              : `rgba(0, 229, 255, ${1 - s.progress})`;
           ctx.lineWidth = (1 - s.progress) * (s.type === 'boss_special' ? 12 : 9);
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -1406,10 +1406,10 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
 
       {/* Clean Ground-Aligned Fighter Identity Text (Zero Pill Clutter) */}
       <div className="pointer-events-none absolute inset-x-4 bottom-2.5 flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider">
-        <span className="text-cyan-300/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+        <span className="text-[#00E5FF]/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
           {playerName} · {playerClass}
         </span>
-        <span className="text-rose-300/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+        <span className="text-[#FF5263]/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
           {opponentName}
           {bossPhase === 2 ? ' · PHASE 2 ENRAGE' : ''}
         </span>
@@ -1417,7 +1417,7 @@ export const UnifiedFightCanvas: React.FC<UnifiedFightCanvasProps> = ({
 
       {/* Subtle Combat Status Callouts (No Floating Pill Clutter) */}
       {status === 'active' && (adaptedStrike || bossGuarding) && (
-        <div className="pointer-events-none absolute right-4 top-3 text-right font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-none absolute right-4 top-3 text-right font-mono text-[10px] font-bold uppercase tracking-wider text-[#FFB547] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
           {bossGuarding ? 'GUARD STANCE — LEG ATTACK TO BREAK' : ''}
           {bossGuarding && adaptedStrike ? ' · ' : ''}
           {adaptedStrike ? `ADAPTED VS ${adaptedStrike === 'leg_attack' ? 'LEG' : 'PUNCH'}` : ''}

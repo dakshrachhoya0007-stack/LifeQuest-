@@ -60,16 +60,16 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
     <section
       data-tutorial-id="castle-courtyard"
       aria-label="Sanctuary and Champion"
-      className="relative w-full h-[500px] sm:h-[550px] lg:h-[600px] rounded-2xl overflow-hidden border border-[#1677FF]/40 bg-[#061225] shadow-2xl select-none"
+      className="relative w-full h-[500px] sm:h-[550px] lg:h-[600px] rounded-2xl overflow-hidden border border-[#1C2935] bg-[#050609] shadow-2xl select-none"
     >
       {/* Citadel Backdrop & Atmospheric Particles */}
-      <div className="absolute inset-0 bg-[#061225]">
+      <div className="absolute inset-0 bg-[#050609]">
         <img
           src={aetheriaCitadelKingdomImg}
-          alt="Aetheria Citadel Sanctuary"
+          alt="LifeQuest Command Arena"
           referrerPolicy="no-referrer"
           className={`w-full h-full object-cover object-center transition-all duration-700 ${
-            focusMode === 'hero' ? 'opacity-35 scale-105 filter blur-[2px]' : 'opacity-60 scale-100'
+            focusMode === 'hero' ? 'opacity-25 scale-105 filter blur-[2px]' : 'opacity-45 scale-100'
           }`}
         />
         <div
@@ -77,8 +77,8 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
           style={{
             background:
               focusMode === 'hero'
-                ? `radial-gradient(circle at 50% 42%, ${heroDef.accentHex}28 0%, rgba(10,25,48, 0.88) 62%, #061225 100%)`
-                : 'radial-gradient(circle at 50% 46%, rgba(16,36,64, 0.35) 0%, rgba(4,12,28, 0.84) 68%, #061225 100%)',
+                ? `radial-gradient(circle at 50% 42%, ${heroDef.accentHex}24 0%, rgba(11,16,24, 0.9) 62%, #050609 100%)`
+                : 'radial-gradient(circle at 50% 46%, rgba(17,26,36, 0.35) 0%, rgba(5,6,9, 0.88) 68%, #050609 100%)',
           }}
         />
         <AtmosphereParticlesCanvas qualityMode="rich" reducedMotion={false} />
@@ -91,9 +91,9 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
             focusMode === 'hero'
               ? 'w-56 sm:w-64 lg:w-72 aspect-[3/4]'
               : 'w-44 sm:w-52 lg:w-60 aspect-[3/4]'
-          } rounded-2xl overflow-hidden border border-[#FFD978]/50 bg-[#0A1930] shadow-2xl`}
+          } rounded-2xl overflow-hidden border border-[#00E5FF]/45 bg-[#0B1018] shadow-2xl`}
           style={{
-            boxShadow: `0 24px 60px -12px rgba(4,12,28, 0.92), 0 0 36px -10px ${heroDef.accentHex}55`,
+            boxShadow: `0 24px 60px -12px rgba(5,6,9, 0.92), 0 0 32px -10px ${heroDef.accentHex}45`,
           }}
         >
           <img
@@ -102,7 +102,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-top"
           />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#061225] via-[#061225]/65 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#050609] via-[#050609]/65 to-transparent" />
           <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
             <div className="min-w-0">
               <span
@@ -111,11 +111,11 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
               >
                 {heroDef.archetype}
               </span>
-              <span className="font-['Cinzel'] font-black text-xs sm:text-sm text-[#F2F7FF] block truncate">
+              <span className="font-['Space_Grotesk'] font-black text-xs sm:text-sm text-[#F5F7FA] block truncate">
                 {heroDef.name}
               </span>
             </div>
-            <span className="text-[9px] font-mono text-[#FFD978] shrink-0">
+            <span className="text-[9px] font-mono text-[#FFB547] shrink-0">
               {stats.aetherRank}
             </span>
           </div>
@@ -125,63 +125,63 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
       {/* TOP HUD: Champion Identity & Sanctuary View Controls */}
       <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 sm:top-4 sm:left-5 sm:right-5 z-20 flex flex-wrap items-start justify-between gap-3">
         {!hudHidden ? (
-          <div className="pointer-events-auto flex items-center gap-3.5 px-4 py-2.5 rounded-xl bg-[#102440]/90 backdrop-blur-md border border-[#1677FF]/40 shadow-xl max-w-full sm:max-w-lg">
+          <div className="pointer-events-auto flex items-center gap-3.5 px-4 py-2.5 rounded-xl bg-[#111A24]/95 border border-[#1C2935] shadow-xl max-w-full sm:max-w-lg">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-sm sm:text-lg font-bold font-['Cinzel'] text-[#F2F7FF] tracking-wide truncate">
+                <h1 className="text-sm sm:text-lg font-bold font-['Space_Grotesk'] text-[#F5F7FA] tracking-wide truncate">
                   {user?.characterName || user?.username || heroDef.name}
                 </h1>
-                <span className="text-[11px] font-mono font-bold text-[#FFD978] bg-[#0A1930] border border-[#E7B94F]/45 px-2 py-0.5 rounded tabular-nums">
+                <span className="text-[11px] font-mono font-bold text-[#00E5FF] bg-[#0B1018] border border-[#00E5FF]/40 px-2 py-0.5 rounded tabular-nums">
                   Lv.{stats.level}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-[#00D9FF] font-medium truncate mt-0.5">
+              <p className="text-[11px] sm:text-xs text-[#00E5FF] font-medium truncate mt-0.5">
                 {heroDef.name} · {heroDef.mappedClass} Class · {stats.aetherRank}
               </p>
-              <p className="text-[10px] sm:text-[11px] text-[#94A8C7] truncate mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-[#A3AFBF] truncate mt-0.5">
                 Sector:{' '}
                 <button
                   type="button"
                   onClick={() => onNavigate('boss-battles')}
-                  className="text-[#FFD978] hover:text-white font-semibold transition-colors"
+                  className="text-[#FFB547] hover:text-[#F5F7FA] font-semibold transition-colors"
                 >
                   {currentKingdom.name}
                 </button>
-                <span className="hidden sm:inline text-[#94A8C7]/75">
+                <span className="hidden sm:inline text-[#A3AFBF]/75">
                   {' '}
-                  · Citadel Restored {restorationPercent}% · {unlockedKingdomsCount} Tiers Open
+                  · Restored {restorationPercent}% · {unlockedKingdomsCount} Tiers Open
                 </span>
               </p>
             </div>
           </div>
         ) : (
-          <div className="pointer-events-auto px-3.5 py-1.5 rounded-lg bg-[#102440]/90 backdrop-blur-md border border-[#FFD978]/35 text-xs font-['Cinzel'] font-bold text-[#FFD978] tracking-widest">
+          <div className="pointer-events-auto px-3.5 py-1.5 rounded-lg bg-[#111A24]/95 border border-[#00E5FF]/35 text-xs font-['Space_Grotesk'] font-bold text-[#00E5FF] tracking-widest">
             {heroDef.name.toUpperCase()} · {currentKingdom.name.toUpperCase()}
           </div>
         )}
 
         {/* Sanctuary Framing Switcher & Zen Toggle */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#102440]/90 backdrop-blur-md border border-[#1677FF]/40 shadow-xl">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#111A24]/95 border border-[#1C2935] shadow-xl">
           {!hudHidden && (
             <>
               <button
                 type="button"
                 onClick={() => setFocusMode('courtyard')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   focusMode === 'courtyard'
-                    ? 'bg-[#1677FF] text-white border border-[#FFD978]/45 shadow-[0_0_12px_rgba(0,217,255,0.4)]'
-                    : 'text-[#94A8C7] hover:text-white hover:bg-[#0A1930] border border-transparent'
+                    ? 'bg-[#00E5FF] text-[#050609]'
+                    : 'text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-[#0B1018]'
                 }`}
               >
-                Citadel Vista
+                Arena View
               </button>
               <button
                 type="button"
                 onClick={() => setFocusMode('hero')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   focusMode === 'hero'
-                    ? 'bg-[#1677FF] text-white border border-[#FFD978]/45 shadow-[0_0_12px_rgba(0,217,255,0.4)]'
-                    : 'text-[#94A8C7] hover:text-white hover:bg-[#0A1930] border border-transparent'
+                    ? 'bg-[#00E5FF] text-[#050609]'
+                    : 'text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-[#0B1018]'
                 }`}
               >
                 Hero Spotlight
@@ -189,11 +189,11 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
 
               {!heroLocked && (
                 <>
-                  <span className="w-px h-4 bg-[#1677FF]/35 mx-0.5" />
+                  <span className="w-px h-4 bg-[#1C2935] mx-0.5" />
                   <button
                     type="button"
                     onClick={onOpenHeroSelect}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold font-['Cinzel'] bg-[#0A1930] hover:bg-[#1677FF]/30 text-[#FFD978] border border-[#FFD978]/45 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold font-['Space_Grotesk'] bg-[#0B1018] hover:bg-[#15202B] text-[#FFB547] border border-[#FFB547]/45 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                   >
                     <Users className="w-3 h-3" />
                     Choose Hero
@@ -206,8 +206,8 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
           <button
             type="button"
             onClick={() => setHudHidden(h => !h)}
-            title={hudHidden ? 'Show HUD controls' : 'Hide HUD to admire citadel artwork'}
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#94A8C7] hover:text-[#FFD978] hover:bg-[#0A1930] flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+            title={hudHidden ? 'Show HUD controls' : 'Hide HUD'}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#A3AFBF] hover:text-[#00E5FF] hover:bg-[#0B1018] flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             {hudHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{hudHidden ? 'Show HUD' : 'Zen'}</span>
@@ -218,34 +218,34 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
       {/* BOTTOM COMMAND BAR: XP, Currencies & Navigation */}
       {!hudHidden && (
         <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 sm:bottom-4 sm:left-5 sm:right-5 z-20">
-          <div className="pointer-events-auto rounded-xl bg-[#102440]/92 backdrop-blur-md border border-[#1677FF]/40 px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="pointer-events-auto rounded-xl bg-[#111A24]/95 border border-[#1C2935] px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* Hero XP & Active Buffs */}
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2.5">
-                  <span className="font-['Cinzel'] font-bold text-[#FFD978] uppercase tracking-wider text-[11px]">
-                    Ascension Progress
+                  <span className="font-['Space_Grotesk'] font-bold text-[#00E5FF] uppercase tracking-wider text-[11px]">
+                    Progression
                   </span>
-                  <span className="text-[#94A8C7]/40">·</span>
-                  <span className="font-mono font-semibold text-[#F2F7FF] tabular-nums">
+                  <span className="text-[#687586]">·</span>
+                  <span className="font-mono font-semibold text-[#F5F7FA] tabular-nums">
                     {stats.playerXP.toLocaleString()} / {stats.playerXPNextLevel.toLocaleString()} XP
                   </span>
-                  <span className="text-[11px] font-mono text-[#00D9FF] tabular-nums">
+                  <span className="text-[11px] font-mono text-[#A3FF12] tabular-nums">
                     ({xpPercent}%)
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3 text-[11px] font-mono text-[#FFAA45]">
+                <div className="flex items-center gap-3 text-[11px] font-mono text-[#FFB547]">
                   <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Flame className="w-3.5 h-3.5 text-[#FFAA45]" />
+                    <Flame className="w-3.5 h-3.5 text-[#FFB547]" />
                     {stats.currentStreak}d Streak
                   </span>
                 </div>
               </div>
 
-              <div className="w-full h-2 rounded-full bg-[#061225] border border-[#1677FF]/35 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#FFD978] transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-[#00E5FF] to-[#A3FF12] transition-all duration-300"
                   style={{ width: `${xpPercent}%` }}
                 />
               </div>
@@ -257,31 +257,31 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                       key={b.id}
                       type="button"
                       onClick={() => onNavigate('character')}
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#0A1930] border border-[#FFAA45]/40 text-[#F2F7FF] hover:border-[#FFD978]/70 flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#0B1018] border border-[#00E5FF]/40 text-[#F5F7FA] hover:border-[#00E5FF] flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <Sparkles className="w-2.5 h-2.5 text-[#FFAA45]" />
+                      <Sparkles className="w-2.5 h-2.5 text-[#00E5FF]" />
                       {b.name} (+{b.effectValue}%)
                     </button>
                   ))
                 ) : (
-                  <span className="text-[11px] text-[#94A8C7] flex items-center gap-1.5">
-                    {heroLocked && <Lock className="w-3 h-3 text-[#FFD978]" />}
+                  <span className="text-[11px] text-[#A3AFBF] flex items-center gap-1.5">
+                    {heroLocked && <Lock className="w-3 h-3 text-[#00E5FF]" />}
                     {heroDef.name} bound · Complete quests &amp; dungeon trials to advance.
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="hidden lg:block w-px h-12 bg-[#1677FF]/30 shrink-0" />
+            <div className="hidden lg:block w-px h-12 bg-[#1C2935] shrink-0" />
 
             {/* Currencies & Sanctuary Actions */}
             <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 shrink-0">
               <div className="flex items-center gap-4">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-[#E7B94F] uppercase tracking-widest font-semibold flex items-center gap-1">
+                  <span className="text-[10px] text-[#FFB547] uppercase tracking-widest font-semibold flex items-center gap-1">
                     <Coins className="w-3 h-3" /> Gold
                   </span>
-                  <span className="font-mono text-base sm:text-lg font-bold text-[#FFD978] tabular-nums">
+                  <span className="font-mono text-base sm:text-lg font-bold text-[#FFB547] tabular-nums">
                     {stats.gold.toLocaleString()}
                   </span>
                 </div>
@@ -291,7 +291,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('boss-battles')}
-                  className="px-3.5 py-2 text-xs font-bold font-['Cinzel'] rounded-lg bg-gradient-to-r from-[#1677FF] to-[#0099FF] hover:brightness-110 border border-[#FFD978]/45 text-white shadow-[0_0_18px_rgba(0,217,255,0.38)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="lq-btn lq-btn-primary px-3.5 py-2 text-xs font-bold font-['Space_Grotesk'] rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Flame className="w-3.5 h-3.5" />
                   Dungeons
@@ -299,9 +299,9 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('progression')}
-                  className="hidden sm:flex px-3.5 py-2 text-xs font-bold font-['Cinzel'] rounded-lg bg-[#0A1930] hover:bg-[#102440] text-[#F2F7FF] border border-[#1677FF]/40 hover:border-[#FFD978]/50 transition-all items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="lq-btn lq-btn-secondary hidden sm:flex px-3.5 py-2 text-xs font-bold font-['Space_Grotesk'] rounded-lg items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Compass className="w-3.5 h-3.5 text-[#FFD978]" />
+                  <Compass className="w-3.5 h-3.5 text-[#00E5FF]" />
                   Quests
                 </button>
               </div>

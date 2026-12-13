@@ -62,11 +62,10 @@ type FitnessMainTab = 'today' | 'progress' | 'coach';
 const FITNESS_TABS: Array<{
   id: FitnessMainTab;
   label: string;
-  subtitle: string;
 }> = [
-  { id: 'today', label: "Today's Training", subtitle: 'Daily workout & 1-click log' },
-  { id: 'progress', label: 'My Progress', subtitle: 'Attributes, gains & history' },
-  { id: 'coach', label: 'AI Coach', subtitle: 'Personalized Gemini guidance' },
+  { id: 'today', label: "Today's Training" },
+  { id: 'progress', label: 'My Progress' },
+  { id: 'coach', label: 'AI Coach' },
 ];
 
 const METRIC_LABELS: Record<FitnessPrMetricType, string> = {
@@ -152,6 +151,7 @@ export const FitnessIntelligenceView: React.FC = () => {
   const [statusInput, setStatusInput] = useState<StructuredWorkoutStatus>('completed');
   const [performedDateInput, setPerformedDateInput] = useState('');
   const [submittingWorkout, setSubmittingWorkout] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // --- Audit Trail Modal State ---
   const [auditModalWorkout, setAuditModalWorkout] = useState<StructuredWorkoutEntry | null>(null);
@@ -447,6 +447,7 @@ export const FitnessIntelligenceView: React.FC = () => {
     setNotesInput('');
     setStatusInput('completed');
     setPerformedDateInput(new Date().toISOString().slice(0, 16));
+    setFormError(null);
     setLoggerOpen(true);
   };
 
@@ -482,12 +483,28 @@ export const FitnessIntelligenceView: React.FC = () => {
     setNotesInput(w.notes || '');
     setStatusInput(w.status);
     setPerformedDateInput(new Date(w.performedAt).toISOString().slice(0, 16));
+    setFormError(null);
     setLoggerOpen(true);
   };
 
   const handleSubmitWorkout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingWorkout) return;
+    setFormError(null);
+
+    const durMinsCheck = Number(durationMinutesInput || 0);
+    const durSecsCheck = Number(durationSecondsExtra || 0);
+    const totalDurCheck = Math.max(0, durMinsCheck) * 60 + Math.max(0, durSecsCheck);
+    const totalRepsCheck = activeExMeta.supportsReps
+      ? formSets.reduce((acc, row) => acc + Math.max(0, Number(row.reps || 0)), 0)
+      : 0;
+    const distCheck = activeExMeta.supportsDistance ? Math.max(0, Number(distanceInput || 0)) : 0;
+
+    if (statusInput === 'completed' && totalDurCheck <= 0 && totalRepsCheck <= 0 && distCheck <= 0) {
+      setFormError('Enter at least one rep, distance, or duration before logging a completed workout.');
+      return;
+    }
+
     setSubmittingWorkout(true);
     try {
       const setsPayload: StructuredWorkoutSet[] = activeExMeta.supportsReps
@@ -712,8 +729,8 @@ export const FitnessIntelligenceView: React.FC = () => {
       levelLabel: `Lv.${unified?.strengthLevel ?? skillTreeState.attributes.strength.level ?? 1}`,
       pct: skillTreeState.attributes.strength.progressPercent,
       subtitle: 'Weighted lifts, bodyweight squats, push-ups & resistance training',
-      accent: 'from-[#F59E0B] to-[#D97706]',
-      textAccent: 'text-[#FBBF24]',
+      accent: 'from-[#FFB547] to-[#FF3CAC]',
+      textAccent: 'text-[#FFB547]',
       icon: Dumbbell,
     },
     {
@@ -723,8 +740,8 @@ export const FitnessIntelligenceView: React.FC = () => {
       levelLabel: `Lv.${unified?.enduranceLevel ?? skillTreeState.attributes.endurance.level ?? 1}`,
       pct: skillTreeState.attributes.endurance.progressPercent,
       subtitle: 'Cardio pace, stamina intervals, distance & sustained conditioning',
-      accent: 'from-[#38D9F5] to-[#1677FF]',
-      textAccent: 'text-[#38D9F5]',
+      accent: 'from-[#00E5FF] to-[#00E5FF]/60',
+      textAccent: 'text-[#00E5FF]',
       icon: Wind,
     },
     {
@@ -734,8 +751,8 @@ export const FitnessIntelligenceView: React.FC = () => {
       levelLabel: `Lv.${unified?.disciplineLevel ?? skillTreeState.attributes.discipline.level ?? 1}`,
       pct: skillTreeState.attributes.discipline.progressPercent,
       subtitle: 'Completed daily habits, quests & structured follow-through',
-      accent: 'from-[#A855F7] to-[#7C3AED]',
-      textAccent: 'text-[#C084FC]',
+      accent: 'from-[#FF3CAC] to-[#00E5FF]',
+      textAccent: 'text-[#FF3CAC]',
       icon: Target,
     },
     {
@@ -745,8 +762,8 @@ export const FitnessIntelligenceView: React.FC = () => {
       levelLabel: `${Math.max(stats.currentStreak, analytics?.currentStreakDays || 0)}d streak`,
       pct: consistencyPct,
       subtitle: 'Active training days over the past 30 days & unbroken streaks',
-      accent: 'from-[#10B981] to-[#059669]',
-      textAccent: 'text-[#34D399]',
+      accent: 'from-[#A3FF12] to-[#00E5FF]',
+      textAccent: 'text-[#A3FF12]',
       icon: Flame,
     },
   ];
@@ -760,24 +777,21 @@ export const FitnessIntelligenceView: React.FC = () => {
       {/* Header Banner */}
       <FeatureBanner themeId="fitness">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#070B1E] border border-[#A855F7]/50 flex items-center justify-center shrink-0">
-              <Activity className="w-6 h-6 text-[#FBBF24]" />
+          <div className="flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-[#0B1018] border border-[#1C2935] flex items-center justify-center shrink-0">
+              <Activity className="w-5 h-5 text-[#00E5FF]" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#FBBF24] font-semibold uppercase tracking-widest">
-                <span className="font-['Cinzel']">Fitness Intelligence</span>
-                <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                <span className="text-[#94A8C7] normal-case tracking-normal font-medium font-mono tabular-nums">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#00E5FF] font-semibold uppercase tracking-widest">
+                <span className="font-['Space_Grotesk']">Fitness</span>
+                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="text-[#A3AFBF] normal-case tracking-normal font-medium font-mono tabular-nums">
                   {analytics?.totalWorkouts || workouts.length} workouts · {Math.max(stats.currentStreak, analytics?.currentStreakDays || 0)}d streak
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#F2F7FF] mt-0.5">
-                Your Daily Fitness Companion
+              <h1 className="text-xl sm:text-2xl font-bold font-['Space_Grotesk'] text-[#F5F7FA] mt-0.5">
+                Training &amp; Progress
               </h1>
-              <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1 leading-relaxed">
-                Clear guidance for today, honest progress across Strength, Endurance, Discipline, and Consistency, plus on-demand AI coaching.
-              </p>
             </div>
           </div>
 
@@ -785,24 +799,24 @@ export const FitnessIntelligenceView: React.FC = () => {
             <button
               type="button"
               onClick={() => openNewWorkoutModal()}
-              className="lq-btn lq-btn-gold min-h-[44px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-gold min-h-[42px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Log Custom Workout</span>
+              <span>Log Workout</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('vision-training')}
-              className="lq-btn lq-btn-secondary min-h-[44px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-secondary min-h-[42px] px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Camera className="w-4 h-4 text-[#C084FC]" />
-              <span>Camera Tracking</span>
+              <Camera className="w-4 h-4 text-[#00E5FF]" />
+              <span>Camera Verify</span>
             </button>
           </div>
         </div>
 
         {/* Clean 3-Tab Switcher */}
-        <div className="mt-5 pt-4 border-t border-[#A855F7]/25 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="mt-4 pt-3 border-t border-[#1C2935] grid grid-cols-3 gap-2">
           {FITNESS_TABS.map(tab => {
             const active = activeSubTab === tab.id;
             return (
@@ -810,17 +824,13 @@ export const FitnessIntelligenceView: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSubTab(tab.id)}
-                className={`min-h-[54px] px-4 py-2.5 rounded-xl text-left transition-all cursor-pointer border ${
+                className={`min-h-[44px] px-3 py-2 rounded-xl text-center transition-all cursor-pointer border ${
                   active
-                    ? 'bg-gradient-to-r from-[#7C3AED]/30 via-[#A855F7]/20 to-[#F59E0B]/15 border-[#F59E0B]/65 text-[#F2F7FF] shadow-[0_8px_24px_-10px_rgba(245,158,11,0.45)]'
-                    : 'bg-[#070B1E]/65 border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF] hover:border-[#A855F7]/45'
+                    ? 'bg-[#00E5FF]/12 border-[#00E5FF]/60 text-[#00E5FF]'
+                    : 'bg-[#0B1018] border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA] hover:border-[#00E5FF]/35'
                 }`}
               >
-                <div className="text-xs sm:text-sm font-['Cinzel'] font-bold flex items-center justify-between gap-2">
-                  <span>{tab.label}</span>
-                  {active && <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />}
-                </div>
-                <p className="text-[11px] text-[#94A8C7] mt-0.5 truncate">{tab.subtitle}</p>
+                <span className="text-xs sm:text-sm font-['Space_Grotesk'] font-bold">{tab.label}</span>
               </button>
             );
           })}
@@ -832,8 +842,8 @@ export const FitnessIntelligenceView: React.FC = () => {
           role="status"
           className={`rounded-xl px-4 py-3 text-xs border flex items-center justify-between gap-3 ${
             bannerMsg.type === 'error'
-              ? 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#FB7185]'
-              : 'bg-[#10B981]/12 border-[#10B981]/45 text-[#34D399]'
+              ? 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
+              : 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#A3FF12]'
           }`}
         >
           <span className="flex items-center gap-2">
@@ -847,7 +857,7 @@ export const FitnessIntelligenceView: React.FC = () => {
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+            className="text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
             aria-label="Dismiss notification"
           >
             <X className="w-4 h-4" />
@@ -859,23 +869,17 @@ export const FitnessIntelligenceView: React.FC = () => {
       {activeSubTab === 'today' && (
         <div className="space-y-6">
           {/* Today's Action Card */}
-          <div className="lq-card rounded-2xl p-6 space-y-5 border border-[#A855F7]/35">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1E3A63] pb-4">
-              <div className="space-y-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#FBBF24] font-bold">
-                  Recommended For You Today ·{' '}
-                  {mentorWorkoutRec?.estimatedMinutes || profile?.targetSessionMinutes || 25} min
+          <div className="lq-card rounded-2xl p-5 sm:p-6 space-y-4 border border-[#1C2935]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#1C2935] pb-4">
+              <div>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#00E5FF] font-bold">
+                  Today · {mentorWorkoutRec?.estimatedMinutes || profile?.targetSessionMinutes || 25} min
                 </span>
-                <h2 className="text-xl font-['Cinzel'] font-bold text-[#F2F7FF]">
+                <h2 className="text-lg sm:text-xl font-['Space_Grotesk'] font-bold text-[#F5F7FA] mt-0.5">
                   {mentorWorkoutRec?.title ||
                     todayPlanSession?.title ||
-                    'Balanced Starter Strength & Core Session'}
+                    'Starter Strength & Core'}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
-                  {mentorWorkoutRec?.rationale ||
-                    todayPlanSession?.rationale ||
-                    'Designed for steady progress without joint strain. Complete the exercises below at your own pace.'}
-                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -883,16 +887,16 @@ export const FitnessIntelligenceView: React.FC = () => {
                   type="button"
                   disabled={mentorLoading}
                   onClick={() => void requestMentorWorkoutRecommendation()}
-                  className="lq-btn lq-btn-secondary min-h-[42px] px-3.5 py-2 text-xs cursor-pointer disabled:opacity-50"
+                  className="lq-btn lq-btn-secondary min-h-[40px] px-3.5 py-2 text-xs cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${mentorLoading ? 'animate-spin' : ''}`} />
-                  <span>{mentorLoading ? 'Refreshing...' : 'Refresh Plan'}</span>
+                  <span>{mentorLoading ? 'Refreshing...' : 'Refresh'}</span>
                 </button>
                 <button
                   type="button"
                   disabled={completingToday}
                   onClick={() => void handleCompleteFullTodayWorkout()}
-                  className="lq-btn lq-btn-gold min-h-[42px] px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="lq-btn lq-btn-gold min-h-[40px] px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{completingToday ? 'Saving...' : "Complete Today's Workout"}</span>
@@ -900,17 +904,15 @@ export const FitnessIntelligenceView: React.FC = () => {
               </div>
             </div>
 
-            {/* Warmup & Form Reminder */}
-            <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] px-4 py-3 text-xs text-[#94A8C7] flex items-start gap-2.5">
-              <Shield className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="text-[#F2F7FF] font-semibold">Quick Beginner Warm-up (3 minutes)</p>
-                <p>
-                  {mentorWorkoutRec?.warmup?.length
-                    ? mentorWorkoutRec.warmup.join(' · ')
-                    : 'Roll shoulders backward 10 times, march in place for 60 seconds, and take 3 slow deep breaths before your first set.'}
-                </p>
-              </div>
+            {/* Concise Warmup & Safety Cue */}
+            <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] px-3.5 py-2.5 text-xs text-[#A3AFBF] flex items-center gap-2">
+              <Shield className="w-4 h-4 text-[#A3FF12] shrink-0" />
+              <span>
+                <strong className="text-[#F5F7FA]">Warmup (3m): </strong>
+                {mentorWorkoutRec?.warmup?.length
+                  ? mentorWorkoutRec.warmup.join(' · ')
+                  : 'Shoulder rolls ×10, march 60s, 3 deep breaths.'}
+              </span>
             </div>
 
             {/* Step-by-Step Exercises */}
@@ -922,34 +924,33 @@ export const FitnessIntelligenceView: React.FC = () => {
                     key={`${ex.exerciseId}-${idx}`}
                     className={`rounded-xl p-4 border transition-colors ${
                       done
-                        ? 'bg-[#10B981]/10 border-[#10B981]/45'
-                        : 'bg-[#061225]/90 border-[#1E3A63]'
+                        ? 'bg-[#A3FF12]/10 border-[#A3FF12]/45'
+                        : 'bg-[#050609]/90 border-[#1C2935]'
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-[#FBBF24]">
+                          <span className="font-mono text-xs font-bold text-[#00E5FF]">
                             0{idx + 1}
                           </span>
-                          <h3 className="text-sm sm:text-base font-bold text-[#F2F7FF]">
+                          <h3 className="text-sm sm:text-base font-bold text-[#F5F7FA]">
                             {ex.exerciseName}
                           </h3>
-                          <span className="font-mono text-xs text-[#38D9F5] tabular-nums">
+                          <span className="font-mono text-xs text-[#00E5FF] tabular-nums">
                             {ex.sets} sets × {ex.repsLabel} · Rest {ex.restSeconds}s
                           </span>
                         </div>
-                        <p className="text-xs text-[#E2E8F0] leading-relaxed">{ex.howTo}</p>
-                        <p className="text-[11px] text-[#94A8C7]">Why it helps: {ex.cue}</p>
+                        <p className="text-xs text-[#A3AFBF] leading-relaxed">{ex.howTo}</p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => openNewWorkoutModal(ex.exerciseId)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#1E3A63] text-xs text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#1C2935] text-xs text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
                         >
-                          Customize
+                          Edit Sets
                         </button>
                         <button
                           type="button"
@@ -957,7 +958,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                           onClick={() => void handleCompleteSingleRecommendedExercise(ex)}
                           className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
                             done
-                              ? 'bg-[#10B981]/20 border border-[#10B981]/50 text-[#34D399] cursor-default'
+                              ? 'bg-[#A3FF12]/15 border border-[#A3FF12]/50 text-[#A3FF12] cursor-default'
                               : 'lq-btn lq-btn-primary'
                           }`}
                         >
@@ -972,7 +973,7 @@ export const FitnessIntelligenceView: React.FC = () => {
             </div>
 
             {/* Cooldown + Weekly Schedule Action */}
-            <div className="pt-2 border-t border-[#1E3A63] flex flex-wrap items-center justify-between gap-3 text-xs text-[#94A8C7]">
+            <div className="pt-2 border-t border-[#1C2935] flex flex-wrap items-center justify-between gap-3 text-xs text-[#A3AFBF]">
               <span>
                 {mentorWorkoutRec?.cooldown?.length
                   ? `Cooldown: ${mentorWorkoutRec.cooldown.join(' · ')}`
@@ -982,7 +983,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 type="button"
                 disabled={generatingPlan}
                 onClick={() => void handleGenerateWeeklyPlan()}
-                className="text-[#C084FC] hover:text-[#F2F7FF] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="text-[#00E5FF] hover:text-[#F5F7FA] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{generatingPlan ? 'Updating Weekly Plan...' : 'Build 7-Day Weekly Plan'}</span>
@@ -991,39 +992,39 @@ export const FitnessIntelligenceView: React.FC = () => {
           </div>
 
           {/* Collapsible Training Preferences */}
-          <div className="lq-card rounded-2xl overflow-hidden border border-[#1E3A63]">
+          <div className="lq-card rounded-2xl overflow-hidden border border-[#1C2935]">
             <button
               type="button"
               onClick={() => setShowPreferences(s => !s)}
-              className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#10183A]/50 transition-colors cursor-pointer"
+              className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#111A24] transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <SlidersHorizontal className="w-4 h-4 text-[#FBBF24]" />
+                <SlidersHorizontal className="w-4 h-4 text-[#00E5FF]" />
                 <div>
-                  <p className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
+                  <p className="text-sm font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
                     Training Preferences &amp; Equipment
                   </p>
-                  <p className="text-[11px] text-[#94A8C7] capitalize">
+                  <p className="text-[11px] text-[#A3AFBF] capitalize">
                     {expDraft} level · {freqDraft} days/week · {durDraft} min/session ·{' '}
                     {equipDraft.map(e => FITNESS_EQUIPMENT_LABELS[e]).slice(0, 2).join(', ')}
                   </p>
                 </div>
               </div>
               {showPreferences ? (
-                <ChevronUp className="w-4 h-4 text-[#94A8C7]" />
+                <ChevronUp className="w-4 h-4 text-[#A3AFBF]" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-[#94A8C7]" />
+                <ChevronDown className="w-4 h-4 text-[#A3AFBF]" />
               )}
             </button>
 
             {showPreferences && (
               <form
                 onSubmit={handleSaveProfile}
-                className="px-5 pb-6 pt-4 border-t border-[#1E3A63] space-y-5"
+                className="px-5 pb-6 pt-4 border-t border-[#1C2935] space-y-5"
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <label className="space-y-1.5">
-                    <span className="text-[#94A8C7] font-semibold">Experience Level</span>
+                    <span className="text-[#A3AFBF] font-semibold">Experience Level</span>
                     <select
                       value={expDraft}
                       onChange={e => setExpDraft(e.target.value as ExperienceLevel)}
@@ -1036,7 +1037,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                   </label>
 
                   <label className="space-y-1.5">
-                    <span className="text-[#94A8C7] font-semibold">Workouts / Week</span>
+                    <span className="text-[#A3AFBF] font-semibold">Workouts / Week</span>
                     <input
                       type="number"
                       min={1}
@@ -1050,7 +1051,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                   </label>
 
                   <label className="space-y-1.5">
-                    <span className="text-[#94A8C7] font-semibold">Minutes / Session</span>
+                    <span className="text-[#A3AFBF] font-semibold">Minutes / Session</span>
                     <input
                       type="number"
                       min={10}
@@ -1066,7 +1067,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <label className="space-y-1.5">
-                    <span className="text-[#94A8C7] font-semibold">Weight Unit</span>
+                    <span className="text-[#A3AFBF] font-semibold">Weight Unit</span>
                     <select
                       value={weightUnitDraft}
                       onChange={e => setWeightUnitDraft(e.target.value as 'kg' | 'lbs')}
@@ -1078,7 +1079,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                   </label>
 
                   <label className="space-y-1.5">
-                    <span className="text-[#94A8C7] font-semibold">Distance Unit</span>
+                    <span className="text-[#A3AFBF] font-semibold">Distance Unit</span>
                     <select
                       value={distUnitDraft}
                       onChange={e => setDistUnitDraft(e.target.value as 'km' | 'mi')}
@@ -1090,7 +1091,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                   </label>
 
                   <label className="space-y-1.5">
-                    <span className="text-[#94A8C7] font-semibold">Recovery Pace</span>
+                    <span className="text-[#A3AFBF] font-semibold">Recovery Pace</span>
                     <select
                       value={recPrefDraft}
                       onChange={e => setRecPrefDraft(e.target.value as FitnessRecoveryPreference)}
@@ -1104,7 +1105,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[#94A8C7]">Your Primary Goals</p>
+                  <p className="text-xs font-semibold text-[#A3AFBF]">Your Primary Goals</p>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(FITNESS_GOAL_LABELS) as FitnessGoalType[]).map(g => {
                       const active = goalsDraft.includes(g);
@@ -1115,8 +1116,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                           onClick={() => toggleGoal(g)}
                           className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
                             active
-                              ? 'bg-[#8B5CF6]/25 border-[#A855F7] text-[#F2F7FF]'
-                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
+                              ? 'bg-[#00E5FF]/15 border-[#00E5FF] text-[#00E5FF]'
+                              : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF]'
                           }`}
                         >
                           {FITNESS_GOAL_LABELS[g]}
@@ -1127,7 +1128,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[#94A8C7]">Preferred Training Types</p>
+                  <p className="text-xs font-semibold text-[#A3AFBF]">Preferred Training Types</p>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(FITNESS_CATEGORY_LABELS) as FitnessExerciseCategory[]).map(c => {
                       const active = catsDraft.includes(c);
@@ -1138,8 +1139,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                           onClick={() => toggleCategory(c)}
                           className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
                             active
-                              ? 'bg-[#1677FF]/25 border-[#38D9F5] text-[#F2F7FF]'
-                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
+                              ? 'bg-[#00E5FF]/15 border-[#00E5FF] text-[#00E5FF]'
+                              : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF]'
                           }`}
                         >
                           {FITNESS_CATEGORY_LABELS[c]}
@@ -1150,7 +1151,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[#94A8C7]">Available Equipment</p>
+                  <p className="text-xs font-semibold text-[#A3AFBF]">Available Equipment</p>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(FITNESS_EQUIPMENT_LABELS) as FitnessEquipmentTag[]).map(eq => {
                       const active = equipDraft.includes(eq);
@@ -1161,8 +1162,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                           onClick={() => toggleEquipment(eq)}
                           className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
                             active
-                              ? 'bg-[#10B981]/20 border-[#10B981] text-[#34D399]'
-                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7]'
+                              ? 'bg-[#A3FF12]/15 border-[#A3FF12] text-[#A3FF12]'
+                              : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF]'
                           }`}
                         >
                           {FITNESS_EQUIPMENT_LABELS[eq]}
@@ -1173,7 +1174,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 </div>
 
                 <label className="block space-y-1.5 text-xs">
-                  <span className="text-[#94A8C7] font-semibold">
+                  <span className="text-[#A3AFBF] font-semibold">
                     Injuries or Limitations (Optional)
                   </span>
                   <input
@@ -1208,9 +1209,9 @@ export const FitnessIntelligenceView: React.FC = () => {
             {coreAttributeCards.map(card => {
               const Icon = card.icon;
               return (
-                <div key={card.id} className="lq-card rounded-2xl p-5 space-y-3 border border-[#1E3A63]">
+                <div key={card.id} className="lq-card rounded-2xl p-4 space-y-2.5 border border-[#1C2935]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#F2F7FF] flex items-center gap-2">
+                    <span className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#F5F7FA] flex items-center gap-2">
                       <Icon className={`w-4 h-4 ${card.textAccent}`} />
                       {card.label}
                     </span>
@@ -1218,59 +1219,58 @@ export const FitnessIntelligenceView: React.FC = () => {
                       {card.levelLabel}
                     </span>
                   </div>
-                  <p className={`text-2xl font-black font-mono tabular-nums ${card.textAccent}`}>
+                  <p className={`text-xl font-black font-mono tabular-nums ${card.textAccent}`}>
                     {card.valueText}
                   </p>
-                  <div className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden">
                     <div
                       className={`h-full bg-gradient-to-r ${card.accent} transition-all`}
                       style={{ width: `${Math.max(4, Math.min(100, card.pct))}%` }}
                     />
                   </div>
-                  <p className="text-[11px] text-[#94A8C7] leading-snug">{card.subtitle}</p>
                 </div>
               );
             })}
           </div>
 
           {/* Secondary RPG Attributes Strip synced with Skill Tree */}
-          <div className="lq-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-[#1E3A63]">
+          <div className="lq-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-[#1C2935]">
             <div>
-              <p className="text-xs font-['Cinzel'] font-bold text-[#F2F7FF]">
+              <p className="text-xs font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
                 Additional Skill Tree Attributes &amp; Player XP
               </p>
-              <p className="text-[11px] text-[#94A8C7]">
+              <p className="text-[11px] text-[#A3AFBF]">
                 Player Level {stats.level} ({stats.playerXP.toLocaleString()} /{' '}
                 {stats.playerXPNextLevel.toLocaleString()} XP) · Synced across Skill Tree &amp; Profile
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-5 font-mono text-xs tabular-nums">
               <div>
-                <span className="text-[#94A8C7] block text-[10px]">AGILITY</span>
-                <span className="text-[#F2F7FF] font-bold">{unified?.agility ?? 0} XP</span>
+                <span className="text-[#A3AFBF] block text-[10px]">AGILITY</span>
+                <span className="text-[#F5F7FA] font-bold">{unified?.agility ?? 0} XP</span>
               </div>
               <div>
-                <span className="text-[#94A8C7] block text-[10px]">FOCUS / INT</span>
-                <span className="text-[#F2F7FF] font-bold">
+                <span className="text-[#A3AFBF] block text-[10px]">FOCUS / INT</span>
+                <span className="text-[#F5F7FA] font-bold">
                   {unified?.intelligence ?? skillTreeState.attributes.focus.xp} XP
                 </span>
               </div>
               <div>
-                <span className="text-[#94A8C7] block text-[10px]">VITALITY</span>
-                <span className="text-[#F2F7FF] font-bold">
+                <span className="text-[#A3AFBF] block text-[10px]">VITALITY</span>
+                <span className="text-[#F5F7FA] font-bold">
                   {unified?.vitality ?? skillTreeState.attributes.vitality.xp} XP
                 </span>
               </div>
               <div>
-                <span className="text-[#94A8C7] block text-[10px]">RESILIENCE</span>
-                <span className="text-[#F2F7FF] font-bold">
+                <span className="text-[#A3AFBF] block text-[10px]">RESILIENCE</span>
+                <span className="text-[#F5F7FA] font-bold">
                   {unified?.resilience ?? skillTreeState.attributes.resilience.xp} XP
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('skill-tree')}
-                className="text-xs font-sans font-semibold text-[#C084FC] hover:text-[#F2F7FF] cursor-pointer"
+                className="text-xs font-sans font-semibold text-[#00E5FF] hover:text-[#F5F7FA] cursor-pointer"
               >
                 Open Skill Tree →
               </button>
@@ -1281,11 +1281,11 @@ export const FitnessIntelligenceView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-5 lq-card rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#34D399]" />
+                <h2 className="text-sm font-['Space_Grotesk'] font-bold text-[#F5F7FA] flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-[#A3FF12]" />
                   <span>Weekly &amp; Monthly Gains</span>
                 </h2>
-                <div className="flex items-center gap-1 bg-[#061225] border border-[#1E3A63] p-1 rounded-lg">
+                <div className="flex items-center gap-1 bg-[#050609] border border-[#1C2935] p-1 rounded-lg">
                   {(['7d', '30d', '90d'] as FitnessTimeframeFilter[]).map(tf => (
                     <button
                       key={tf}
@@ -1294,8 +1294,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                       onClick={() => void refreshFitnessIntelligence(tf)}
                       className={`px-2 py-1 rounded text-[10px] font-mono uppercase font-bold cursor-pointer ${
                         fitnessTimeframe === tf
-                          ? 'bg-[#7C3AED] text-[#F2F7FF]'
-                          : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                          ? 'bg-[#00E5FF] text-[#050609]'
+                          : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                       }`}
                     >
                       {tf}
@@ -1305,26 +1305,26 @@ export const FitnessIntelligenceView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] p-3.5 space-y-1">
-                  <span className="text-[#94A8C7]">This Week</span>
-                  <p className="text-xl font-black font-mono text-[#F2F7FF] tabular-nums">
+                <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-3.5 space-y-1">
+                  <span className="text-[#A3AFBF]">This Week</span>
+                  <p className="text-xl font-black font-mono text-[#F5F7FA] tabular-nums">
                     {analytics?.weeklySummary.workoutCount || 0} sessions
                   </p>
                   <p
                     className={`text-[11px] font-mono tabular-nums ${
-                      weeklySessionDelta >= 0 ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                      weeklySessionDelta >= 0 ? 'text-[#A3FF12]' : 'text-[#FFB547]'
                     }`}
                   >
                     {weeklySessionDelta >= 0 ? `+${weeklySessionDelta}` : weeklySessionDelta} vs
                     prior week
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#070B1E] border border-[#1E3A63] p-3.5 space-y-1">
-                  <span className="text-[#94A8C7]">Last 30 Days</span>
-                  <p className="text-xl font-black font-mono text-[#F2F7FF] tabular-nums">
+                <div className="rounded-xl bg-[#0B1018] border border-[#1C2935] p-3.5 space-y-1">
+                  <span className="text-[#A3AFBF]">Last 30 Days</span>
+                  <p className="text-xl font-black font-mono text-[#F5F7FA] tabular-nums">
                     {analytics?.monthlySummary.workoutCount || 0} sessions
                   </p>
-                  <p className="text-[11px] font-mono text-[#38D9F5] tabular-nums">
+                  <p className="text-[11px] font-mono text-[#00E5FF] tabular-nums">
                     {analytics?.monthlySummary.totalDurationMinutes || 0} min ·{' '}
                     {analytics?.monthlySummary.totalReps || 0} reps
                   </p>
@@ -1336,31 +1336,31 @@ export const FitnessIntelligenceView: React.FC = () => {
                 <div className="space-y-2.5 pt-1 text-xs">
                   <div className="space-y-1">
                     <div className="flex justify-between">
-                      <span className="text-[#94A8C7]">Weekly Session Goal</span>
-                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                      <span className="text-[#A3AFBF]">Weekly Session Goal</span>
+                      <span className="font-mono font-bold text-[#F5F7FA] tabular-nums">
                         {analytics.goalCompletion.weeklyFrequencyActual} /{' '}
                         {analytics.goalCompletion.weeklyFrequencyTarget} (
                         {analytics.goalCompletion.weeklyFrequencyPercent}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#F59E0B]"
+                        className="h-full bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]"
                         style={{ width: `${analytics.goalCompletion.weeklyFrequencyPercent}%` }}
                       />
                     </div>
                   </div>
                   <div className="space-y-1">
                     <div className="flex justify-between">
-                      <span className="text-[#94A8C7]">Weekly Active Time</span>
-                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                      <span className="text-[#A3AFBF]">Weekly Active Time</span>
+                      <span className="font-mono font-bold text-[#F5F7FA] tabular-nums">
                         {analytics.goalCompletion.weeklyDurationActualMinutes} /{' '}
                         {analytics.goalCompletion.weeklyDurationTargetMinutes} min
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#10B981] to-[#38D9F5]"
+                        className="h-full bg-gradient-to-r from-[#A3FF12] to-[#00E5FF]"
                         style={{ width: `${analytics.goalCompletion.weeklyDurationPercent}%` }}
                       />
                     </div>
@@ -1372,15 +1372,10 @@ export const FitnessIntelligenceView: React.FC = () => {
             {/* Daily Training Visualization */}
             <div className="lg:col-span-7 lq-card rounded-2xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                    Training Activity Over Time
-                  </h2>
-                  <p className="text-[11px] text-[#94A8C7]">
-                    Simple visual timeline of your logged workouts
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 bg-[#061225] p-1 rounded-lg border border-[#1E3A63]">
+                <h2 className="text-sm font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
+                  Activity Timeline
+                </h2>
+                <div className="flex items-center gap-1 bg-[#050609] p-1 rounded-lg border border-[#1C2935]">
                   {(
                     [
                       { id: 'duration', label: 'Minutes' },
@@ -1394,8 +1389,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                       onClick={() => setDailyMetricView(m.id)}
                       className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
                         dailyMetricView === m.id
-                          ? 'bg-[#7C3AED] text-[#F2F7FF]'
-                          : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                          ? 'bg-[#00E5FF] text-[#050609]'
+                          : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
                       }`}
                     >
                       {m.label}
@@ -1406,8 +1401,8 @@ export const FitnessIntelligenceView: React.FC = () => {
 
               {!analytics || analytics.isEmpty ? (
                 <div className="py-10 text-center space-y-3">
-                  <Activity className="w-7 h-7 text-[#C084FC] mx-auto" />
-                  <p className="text-xs text-[#94A8C7] max-w-md mx-auto">
+                  <Activity className="w-7 h-7 text-[#00E5FF] mx-auto" />
+                  <p className="text-xs text-[#A3AFBF] max-w-md mx-auto">
                     Complete your first workout from Today&apos;s Training or Log Custom Workout to see your real timeline chart.
                   </p>
                 </div>
@@ -1446,7 +1441,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                             width={colW}
                             height={Math.max(barH, rawVal > 0 ? 4 : 2)}
                             rx={3}
-                            fill={rawVal > 0 ? '#FBBF24' : '#1E3A63'}
+                            fill={rawVal > 0 ? '#00E5FF' : '#1C2935'}
                             opacity={rawVal > 0 ? 0.92 : 0.45}
                           >
                             <title>
@@ -1462,7 +1457,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                               y={136}
                               textAnchor="middle"
                               fontSize="9"
-                              fill="#94A8C7"
+                              fill="#A3AFBF"
                             >
                               {pt.label}
                             </text>
@@ -1479,20 +1474,20 @@ export const FitnessIntelligenceView: React.FC = () => {
           {/* Personal Records Highlights */}
           <div className="lq-card rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#FBBF24]" />
+              <h2 className="text-sm font-['Space_Grotesk'] font-bold text-[#F5F7FA] flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#FFB547]" />
                 <span>Personal Records ({personalRecords.length})</span>
               </h2>
               <button
                 type="button"
                 onClick={() => setActiveTab('museum')}
-                className="text-xs font-semibold text-[#FBBF24] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#00E5FF] hover:underline cursor-pointer"
               >
                 Records Museum →
               </button>
             </div>
             {personalRecords.length === 0 ? (
-              <p className="text-xs text-[#94A8C7]">
+              <p className="text-xs text-[#A3AFBF]">
                 Your best lifts, rep counts, durations, and streaks will automatically appear here as you log workouts.
               </p>
             ) : (
@@ -1500,18 +1495,18 @@ export const FitnessIntelligenceView: React.FC = () => {
                 {personalRecords.slice(0, 6).map(pr => (
                   <div
                     key={pr.recordKey}
-                    className="rounded-xl bg-[#070B1E] border border-[#F59E0B]/30 p-3.5 space-y-1"
+                    className="rounded-xl bg-[#0B1018] border border-[#FFB547]/35 p-3.5 space-y-1"
                   >
                     <div className="flex items-center justify-between text-[10px] font-mono uppercase">
-                      <span className="text-[#FBBF24] font-bold">
+                      <span className="text-[#FFB547] font-bold">
                         {METRIC_LABELS[pr.metricType]}
                       </span>
-                      <span className="text-[#94A8C7]">
+                      <span className="text-[#A3AFBF]">
                         {new Date(pr.achievedAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="text-xs font-bold text-[#F2F7FF]">{pr.exerciseName}</p>
-                    <p className="text-lg font-black font-mono text-[#FBBF24] tabular-nums">
+                    <p className="text-xs font-bold text-[#F5F7FA]">{pr.exerciseName}</p>
+                    <p className="text-lg font-black font-mono text-[#FFB547] tabular-nums">
                       {pr.displayValue}
                     </p>
                   </div>
@@ -1521,16 +1516,11 @@ export const FitnessIntelligenceView: React.FC = () => {
           </div>
 
           {/* Workout History + Edit / Audit / Delete */}
-          <div className="lq-card rounded-2xl overflow-hidden border border-[#1E3A63]">
-            <div className="px-5 py-4 border-b border-[#1E3A63] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-['Cinzel'] font-bold text-[#F2F7FF]">
-                  Workout History ({workouts.length})
-                </h2>
-                <p className="text-[11px] text-[#94A8C7]">
-                  Edit any workout to recalculate records &amp; preserve an immutable audit trail.
-                </p>
-              </div>
+          <div className="lq-card rounded-2xl overflow-hidden border border-[#1C2935]">
+            <div className="px-5 py-4 border-b border-[#1C2935] flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
+                Workout History ({workouts.length})
+              </h2>
               <button
                 type="button"
                 onClick={() => openNewWorkoutModal()}
@@ -1542,11 +1532,11 @@ export const FitnessIntelligenceView: React.FC = () => {
             </div>
 
             {workouts.length === 0 ? (
-              <p className="p-6 text-xs text-[#94A8C7] text-center">
+              <p className="p-6 text-xs text-[#A3AFBF] text-center">
                 No workouts logged yet. Complete a session in Today&apos;s Training to begin!
               </p>
             ) : (
-              <div className="divide-y divide-[#1E3A63]">
+              <div className="divide-y divide-[#1C2935]">
                 {workouts.slice(0, 20).map(w => (
                   <div
                     key={w.id}
@@ -1554,22 +1544,22 @@ export const FitnessIntelligenceView: React.FC = () => {
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-[#F2F7FF]">{w.exerciseName}</span>
-                        <span className="text-[11px] text-[#C084FC]">
+                        <span className="text-sm font-bold text-[#F5F7FA]">{w.exerciseName}</span>
+                        <span className="text-[11px] text-[#00E5FF]">
                           · {FITNESS_CATEGORY_LABELS[w.category]}
                         </span>
                         {w.editCount > 0 && (
-                          <span className="text-[11px] font-mono text-[#FBBF24]">
+                          <span className="text-[11px] font-mono text-[#FFB547]">
                             · Edited {w.editCount}x
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[#94A8C7] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[#A3AFBF] tabular-nums">
                         <span>{new Date(w.performedAt).toLocaleString()}</span>
                         {w.setsCount > 0 && <span>{w.setsCount} sets</span>}
                         {w.totalReps > 0 && <span>{w.totalReps} reps</span>}
                         {w.maxWeightKg > 0 && (
-                          <span className="text-[#FBBF24]">
+                          <span className="text-[#FFB547]">
                             {formatWeightForUnit(w.maxWeightKg, weightUnit)}
                           </span>
                         )}
@@ -1596,13 +1586,13 @@ export const FitnessIntelligenceView: React.FC = () => {
                         onClick={() => void handleOpenAuditTrail(w)}
                         className="lq-btn lq-btn-secondary min-h-[36px] px-3 py-1.5 text-xs cursor-pointer"
                       >
-                        <History className="w-3.5 h-3.5 text-[#38D9F5]" />
+                        <History className="w-3.5 h-3.5 text-[#00E5FF]" />
                         <span>Audit</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleDeleteWorkout(w)}
-                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#F43F5E]/35 text-[#FB7185] hover:bg-[#F43F5E]/15 text-xs cursor-pointer"
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#FF5263]/35 text-[#FF5263] hover:bg-[#FF5263]/15 text-xs cursor-pointer"
                         aria-label={`Delete ${w.exerciseName}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1620,16 +1610,11 @@ export const FitnessIntelligenceView: React.FC = () => {
       {activeSubTab === 'coach' && (
         <div className="space-y-6">
           {/* Quick Insight Generators */}
-          <div className="lq-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#A855F7]/35">
-            <div className="space-y-1">
-              <h2 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#FBBF24]" />
-                <span>Master Eldric · Personal AI Coach</span>
-              </h2>
-              <p className="text-xs text-[#94A8C7]">
-                Grounded strictly in your {workouts.length} logged workouts, {expDraft} profile level, and recovery preferences.
-              </p>
-            </div>
+          <div className="lq-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#1C2935]">
+            <h2 className="text-base font-['Space_Grotesk'] font-bold text-[#F5F7FA] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#00E5FF]" />
+              <span>AI Coach · {workouts.length} workouts synced</span>
+            </h2>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -1651,11 +1636,11 @@ export const FitnessIntelligenceView: React.FC = () => {
           </div>
 
           {mentorError && (
-            <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 px-4 py-3 text-xs text-[#FB7185] flex items-start gap-2.5">
+            <div className="rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/45 px-4 py-3 text-xs text-[#FF5263] flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">{mentorError}</p>
-                <p className="text-[11px] text-[#94A8C7] mt-0.5">
+                <p className="text-[11px] text-[#A3AFBF] mt-0.5">
                   AI chat responses require a configured server Gemini API key. Workout logging, progress tracking, and deterministic guidance continue working normally.
                 </p>
               </div>
@@ -1665,54 +1650,54 @@ export const FitnessIntelligenceView: React.FC = () => {
           {(mentorDailyGuidance || mentorProgressAnalysis) && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {mentorDailyGuidance && (
-                <div className="lq-card rounded-2xl p-5 space-y-2 border border-[#1E3A63]">
+                <div className="lq-card rounded-2xl p-5 space-y-2 border border-[#1C2935]">
                   <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-[#38D9F5] font-bold uppercase">Daily Check-in</span>
+                    <span className="text-[#00E5FF] font-bold uppercase">Daily Check-in</span>
                     <span
                       className={
-                        mentorDailyGuidance.aiMeta.aiAvailable ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                        mentorDailyGuidance.aiMeta.aiAvailable ? 'text-[#A3FF12]' : 'text-[#FFB547]'
                       }
                     >
                       {mentorDailyGuidance.aiMeta.aiAvailable ? 'Gemini AI' : 'Smart Summary'}
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#F2F7FF]">
+                  <h3 className="text-sm font-bold text-[#F5F7FA]">
                     {mentorDailyGuidance.guidanceTitle}
                   </h3>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed">
                     {mentorDailyGuidance.message}
                   </p>
-                  <p className="text-xs text-[#34D399]">
+                  <p className="text-xs text-[#A3FF12]">
                     Next Step: {mentorDailyGuidance.recommendedAction}
                   </p>
-                  <p className="text-xs text-[#FBBF24]">
+                  <p className="text-xs text-[#FFB547]">
                     Light Alternative: {mentorDailyGuidance.alternativeOption}
                   </p>
                 </div>
               )}
 
               {mentorProgressAnalysis && (
-                <div className="lq-card rounded-2xl p-5 space-y-2 border border-[#1E3A63]">
+                <div className="lq-card rounded-2xl p-5 space-y-2 border border-[#1C2935]">
                   <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-[#C084FC] font-bold uppercase">Progress Insights</span>
+                    <span className="text-[#FF3CAC] font-bold uppercase">Progress Insights</span>
                     <span
                       className={
                         mentorProgressAnalysis.aiMeta.aiAvailable
-                          ? 'text-[#34D399]'
-                          : 'text-[#FBBF24]'
+                          ? 'text-[#A3FF12]'
+                          : 'text-[#FFB547]'
                       }
                     >
                       {mentorProgressAnalysis.aiMeta.aiAvailable ? 'Gemini AI' : 'Smart Summary'}
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#F2F7FF]">
+                  <h3 className="text-sm font-bold text-[#F5F7FA]">
                     {mentorProgressAnalysis.headline}
                   </h3>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed">
                     {mentorProgressAnalysis.summary}
                   </p>
                   {mentorProgressAnalysis.nextStepRecommendations.length > 0 && (
-                    <ul className="list-disc pl-4 text-xs text-[#38D9F5] space-y-1">
+                    <ul className="list-disc pl-4 text-xs text-[#00E5FF] space-y-1">
                       {mentorProgressAnalysis.nextStepRecommendations.map((s, idx) => (
                         <li key={idx}>{s}</li>
                       ))}
@@ -1724,12 +1709,12 @@ export const FitnessIntelligenceView: React.FC = () => {
           )}
 
           {questFeedback && (
-            <div className="rounded-xl bg-[#10B981]/12 border border-[#10B981]/45 px-4 py-3 text-xs text-[#34D399] flex items-center justify-between">
+            <div className="rounded-xl bg-[#A3FF12]/12 border border-[#A3FF12]/45 px-4 py-3 text-xs text-[#A3FF12] flex items-center justify-between">
               <span>{questFeedback}</span>
               <button
                 type="button"
                 onClick={() => setActiveTab('quests')}
-                className="font-semibold text-[#FBBF24] hover:underline cursor-pointer"
+                className="font-semibold text-[#00E5FF] hover:underline cursor-pointer"
               >
                 Open Quests →
               </button>
@@ -1737,25 +1722,25 @@ export const FitnessIntelligenceView: React.FC = () => {
           )}
 
           {/* Interactive Chat Area */}
-          <div className="lq-card rounded-2xl overflow-hidden border border-[#1E3A63] flex flex-col">
-            <div className="px-5 py-3.5 border-b border-[#1E3A63] bg-[#061225] flex items-center justify-between text-xs">
-              <span className="font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#C084FC]" />
+          <div className="lq-card rounded-2xl overflow-hidden border border-[#1C2935] flex flex-col">
+            <div className="px-5 py-3.5 border-b border-[#1C2935] bg-[#050609] flex items-center justify-between text-xs">
+              <span className="font-['Space_Grotesk'] font-bold text-[#F5F7FA] flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#00E5FF]" />
                 Coaching Conversation ({mentorMessages.length})
               </span>
               <button
                 type="button"
                 onClick={() => setActiveTab('mentor')}
-                className="text-[#94A8C7] hover:text-[#FBBF24] cursor-pointer"
+                className="text-[#A3AFBF] hover:text-[#00E5FF] cursor-pointer"
               >
-                Full Mentor Sanctuary →
+                Full Mentor Hub →
               </button>
             </div>
 
             <div className="p-5 space-y-4 max-h-[420px] overflow-y-auto">
               {mentorMessages.length === 0 ? (
                 <div className="py-6 text-center space-y-4">
-                  <p className="text-sm font-semibold text-[#F2F7FF]">
+                  <p className="text-sm font-semibold text-[#F5F7FA]">
                     Ask anything about workouts, exercise form, recovery, or weekly planning.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto">
@@ -1765,7 +1750,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                         type="button"
                         disabled={mentorLoading}
                         onClick={() => void handleSendCoachPrompt(prompt)}
-                        className="text-left p-3 rounded-xl bg-[#070B1E] hover:bg-[#102440] border border-[#1E3A63] hover:border-[#F59E0B]/55 text-xs text-[#F2F7FF] transition-colors cursor-pointer disabled:opacity-50"
+                        className="text-left p-3 rounded-xl bg-[#0B1018] hover:bg-[#15202B] border border-[#1C2935] hover:border-[#00E5FF]/55 text-xs text-[#F5F7FA] transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {prompt}
                       </button>
@@ -1781,8 +1766,8 @@ export const FitnessIntelligenceView: React.FC = () => {
                     <div
                       className={`max-w-[88%] rounded-2xl px-4 py-3 text-xs sm:text-sm space-y-2 ${
                         msg.role === 'user'
-                          ? 'bg-[#7C3AED]/25 border border-[#A855F7]/50 text-[#F2F7FF]'
-                          : 'bg-[#061225] border border-[#1E3A63] text-[#E2E8F0]'
+                          ? 'bg-[#00E5FF]/15 border border-[#00E5FF]/45 text-[#F5F7FA]'
+                          : 'bg-[#050609] border border-[#1C2935] text-[#F5F7FA]'
                       }`}
                     >
                       <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
@@ -1792,7 +1777,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                           msg.recommendedQuest;
                         return (
                           <div className="pt-2 border-t border-white/10 space-y-1.5 text-xs">
-                            <p className="font-bold text-[#FBBF24]">
+                            <p className="font-bold text-[#FFB547]">
                               Suggested Quest: {syncedQuest.title}
                             </p>
                             <button
@@ -1816,7 +1801,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 ))
               )}
               {mentorLoading && (
-                <p className="text-xs font-mono text-[#C084FC]">Thinking through your training data...</p>
+                <p className="text-xs font-mono text-[#00E5FF]">Thinking through your training data...</p>
               )}
             </div>
 
@@ -1825,7 +1810,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 e.preventDefault();
                 void handleSendCoachPrompt();
               }}
-              className="p-4 border-t border-[#1E3A63] bg-[#061225] flex items-center gap-2.5"
+              className="p-4 border-t border-[#1C2935] bg-[#050609] flex items-center gap-2.5"
             >
               <input
                 type="text"
@@ -1857,28 +1842,38 @@ export const FitnessIntelligenceView: React.FC = () => {
           onSubmit={handleSubmitWorkout}
           className="lq-card rounded-2xl p-6 space-y-4 max-h-[88vh] overflow-y-auto"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-[#1E3A63] pb-3">
+          <div className="flex items-start justify-between gap-3 border-b border-[#1C2935] pb-3">
             <div>
-              <h3 className="text-lg font-['Cinzel'] font-bold text-[#F2F7FF]">
+              <h3 className="text-lg font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
                 {editingWorkout ? 'Edit Workout Entry' : 'Log Custom Workout'}
               </h3>
-              <p className="text-[11px] text-[#94A8C7]">
+              <p className="text-[11px] text-[#A3AFBF]">
                 Automatically updates your Strength, Endurance, Personal Records, and Skill Tree attributes.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setLoggerOpen(false)}
-              className="p-2 rounded-lg text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+              className="p-2 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
               aria-label="Close workout modal"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/45 px-3.5 py-2.5 text-xs text-[#FF5263] flex items-center gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Search Exercise</span>
+              <span className="text-[#A3AFBF] font-semibold">Search Exercise</span>
               <input
                 type="text"
                 value={exSearch}
@@ -1888,7 +1883,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               />
             </label>
             <label className="space-y-1 text-xs">
-              <span className="text-[#94A8C7] font-semibold">Exercise</span>
+              <span className="text-[#A3AFBF] font-semibold">Exercise</span>
               <select
                 value={selectedExId}
                 onChange={e => {
@@ -1919,7 +1914,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Custom Title (Optional)</span>
+              <span className="text-[#A3AFBF] font-semibold">Custom Title (Optional)</span>
               <input
                 type="text"
                 value={customExName}
@@ -1929,7 +1924,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Date &amp; Time</span>
+              <span className="text-[#A3AFBF] font-semibold">Date &amp; Time</span>
               <input
                 type="datetime-local"
                 value={performedDateInput}
@@ -1942,7 +1937,7 @@ export const FitnessIntelligenceView: React.FC = () => {
           {activeExMeta.supportsReps && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#F2F7FF]">
+                <span className="text-xs font-semibold text-[#F5F7FA]">
                   Sets ({formSets.length})
                 </span>
                 <button
@@ -1953,7 +1948,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                       prev[prev.length - 1] || { reps: '10', weight: '0', restSeconds: '60', rpe: '8' },
                     ])
                   }
-                  className="text-xs font-bold text-[#FBBF24] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#00E5FF] hover:underline cursor-pointer"
                 >
                   + Add Set
                 </button>
@@ -1962,11 +1957,11 @@ export const FitnessIntelligenceView: React.FC = () => {
                 {formSets.map((row, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-12 gap-2 items-center bg-[#061225] border border-[#1E3A63] rounded-xl p-2 text-xs"
+                    className="grid grid-cols-12 gap-2 items-center bg-[#050609] border border-[#1C2935] rounded-xl p-2 text-xs"
                   >
-                    <span className="col-span-2 font-mono text-[#94A8C7] pl-1">#{idx + 1}</span>
+                    <span className="col-span-2 font-mono text-[#A3AFBF] pl-1">#{idx + 1}</span>
                     <label className="col-span-3">
-                      <span className="block text-[10px] text-[#647A9E]">Reps</span>
+                      <span className="block text-[10px] text-[#687586]">Reps</span>
                       <input
                         type="number"
                         min={0}
@@ -1981,7 +1976,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                     </label>
                     {activeExMeta.supportsWeight && (
                       <label className="col-span-3">
-                        <span className="block text-[10px] text-[#647A9E]">Weight ({weightUnit})</span>
+                        <span className="block text-[10px] text-[#687586]">Weight ({weightUnit})</span>
                         <input
                           type="number"
                           min={0}
@@ -1997,7 +1992,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                       </label>
                     )}
                     <label className={activeExMeta.supportsWeight ? 'col-span-3' : 'col-span-5'}>
-                      <span className="block text-[10px] text-[#647A9E]">Rest (s)</span>
+                      <span className="block text-[10px] text-[#687586]">Rest (s)</span>
                       <input
                         type="number"
                         min={0}
@@ -2016,7 +2011,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setFormSets(prev => prev.filter((_, i) => i !== idx))}
-                        className="col-span-1 text-[#FB7185] hover:text-[#F43F5E] cursor-pointer text-center"
+                        className="col-span-1 text-[#FF5263] hover:text-[#FF5263] cursor-pointer text-center"
                         aria-label={`Remove set ${idx + 1}`}
                       >
                         <X className="w-3.5 h-3.5 mx-auto" />
@@ -2030,7 +2025,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Duration (min)</span>
+              <span className="text-[#A3AFBF] font-semibold">Duration (min)</span>
               <input
                 type="number"
                 min={0}
@@ -2040,7 +2035,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Extra Sec</span>
+              <span className="text-[#A3AFBF] font-semibold">Extra Sec</span>
               <input
                 type="number"
                 min={0}
@@ -2052,7 +2047,7 @@ export const FitnessIntelligenceView: React.FC = () => {
             </label>
             {activeExMeta.supportsDistance && (
               <label className="space-y-1">
-                <span className="text-[#94A8C7] font-semibold">Distance ({distanceUnit})</span>
+                <span className="text-[#A3AFBF] font-semibold">Distance ({distanceUnit})</span>
                 <input
                   type="number"
                   min={0}
@@ -2064,7 +2059,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               </label>
             )}
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Effort (1-10)</span>
+              <span className="text-[#A3AFBF] font-semibold">Effort (1-10)</span>
               <input
                 type="number"
                 min={1}
@@ -2079,7 +2074,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Status</span>
+              <span className="text-[#A3AFBF] font-semibold">Status</span>
               <select
                 value={statusInput}
                 onChange={e => setStatusInput(e.target.value as StructuredWorkoutStatus)}
@@ -2091,7 +2086,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               </select>
             </label>
             <label className="space-y-1">
-              <span className="text-[#94A8C7] font-semibold">Notes</span>
+              <span className="text-[#A3AFBF] font-semibold">Notes</span>
               <input
                 type="text"
                 value={notesInput}
@@ -2104,7 +2099,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
           {editingWorkout && (
             <label className="block space-y-1 text-xs">
-              <span className="text-[#FBBF24] font-semibold">Reason for Edit</span>
+              <span className="text-[#FFB547] font-semibold">Reason for Edit</span>
               <input
                 type="text"
                 value={editReason}
@@ -2115,7 +2110,7 @@ export const FitnessIntelligenceView: React.FC = () => {
             </label>
           )}
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-[#1E3A63]">
+          <div className="flex justify-end gap-3 pt-2 border-t border-[#1C2935]">
             <button
               type="button"
               onClick={() => setLoggerOpen(false)}
@@ -2149,41 +2144,41 @@ export const FitnessIntelligenceView: React.FC = () => {
       >
         {auditModalWorkout && (
           <div className="lq-card rounded-2xl p-6 space-y-4 max-h-[82vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-[#1E3A63] pb-3">
+            <div className="flex items-start justify-between gap-3 border-b border-[#1C2935] pb-3">
               <div>
-                <h3 className="text-base font-['Cinzel'] font-bold text-[#F2F7FF]">
+                <h3 className="text-base font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
                   Workout Audit Log · {auditModalWorkout.exerciseName}
                 </h3>
-                <p className="text-[11px] font-mono text-[#94A8C7]">
+                <p className="text-[11px] font-mono text-[#A3AFBF]">
                   ID: {auditModalWorkout.id}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAuditModalWorkout(null)}
-                className="p-1.5 text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+                className="p-1.5 text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {auditLoading ? (
-              <p className="text-xs text-[#94A8C7] py-4">Loading audit trail...</p>
+              <p className="text-xs text-[#A3AFBF] py-4">Loading audit trail...</p>
             ) : auditLogs.length === 0 ? (
-              <p className="text-xs text-[#94A8C7] py-4">No audit events recorded.</p>
+              <p className="text-xs text-[#A3AFBF] py-4">No audit events recorded.</p>
             ) : (
-              <div className="divide-y divide-[#1E3A63] text-xs">
+              <div className="divide-y divide-[#1C2935] text-xs">
                 {auditLogs.map(log => (
                   <div key={log.id} className="py-3 space-y-1">
                     <div className="flex items-center justify-between font-mono">
-                      <span className="uppercase font-bold text-[#38D9F5]">{log.action}</span>
-                      <span className="text-[#647A9E]">
+                      <span className="uppercase font-bold text-[#00E5FF]">{log.action}</span>
+                      <span className="text-[#687586]">
                         {new Date(log.createdAt).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-[#F2F7FF]">{log.editReason}</p>
+                    <p className="text-[#F5F7FA]">{log.editReason}</p>
                     {log.previousSnapshot && log.newSnapshot && (
-                      <p className="text-[11px] font-mono text-[#94A8C7] tabular-nums">
+                      <p className="text-[11px] font-mono text-[#A3AFBF] tabular-nums">
                         {log.previousSnapshot.maxWeightKg || 0}kg / {log.previousSnapshot.totalReps || 0} reps →{' '}
                         {log.newSnapshot.maxWeightKg || 0}kg / {log.newSnapshot.totalReps || 0} reps
                       </p>

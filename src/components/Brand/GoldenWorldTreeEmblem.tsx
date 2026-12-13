@@ -11,42 +11,39 @@ export const GoldenWorldTreeEmblem: React.FC<{ className?: string }> = ({
     aria-hidden="true"
   >
     <defs>
-      <linearGradient id="lqTreeGoldGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#F2F7FF" />
-        <stop offset="45%" stopColor="#FBBF24" />
-        <stop offset="100%" stopColor="#F59E0B" />
+      <linearGradient id="lqPrismCoreGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#00E5FF" />
+        <stop offset="55%" stopColor="#F5F7FA" />
+        <stop offset="100%" stopColor="#A3FF12" />
       </linearGradient>
-      <radialGradient id="lqTreeHalo" cx="50%" cy="42%" r="48%">
-        <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.38" />
-        <stop offset="65%" stopColor="#1677FF" stopOpacity="0.32" />
-        <stop offset="100%" stopColor="#061225" stopOpacity="0" />
+      <radialGradient id="lqCoreGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.28" />
+        <stop offset="70%" stopColor="#111A24" stopOpacity="0.35" />
+        <stop offset="100%" stopColor="#050609" stopOpacity="0" />
       </radialGradient>
     </defs>
 
-    <circle cx="32" cy="32" r="29" fill="url(#lqTreeHalo)" stroke="#FBBF24" strokeOpacity="0.48" strokeWidth="1" />
-    <circle cx="32" cy="32" r="25" stroke="#00D9FF" strokeOpacity="0.58" strokeWidth="0.9" strokeDasharray="3 3" />
+    <circle cx="32" cy="32" r="28" fill="url(#lqCoreGlow)" stroke="#1C2935" strokeWidth="1.25" />
+    <circle cx="32" cy="32" r="23" stroke="#00E5FF" strokeOpacity="0.45" strokeWidth="1" strokeDasharray="4 4" />
 
-    <path
-      d="M32 52C32 45 32 39 32 31M32 46C28 49 23 51 17 52M32 46C36 49 41 51 47 52M32 50C30 53 27 55 24 56M32 50C34 53 37 55 40 56"
-      stroke="url(#lqTreeGoldGrad)"
-      strokeWidth="2.2"
-      strokeLinecap="round"
+    {/* Geometric Performance Octagon / Vector Pulse */}
+    <polygon
+      points="32,12 49,22 49,42 32,52 15,42 15,22"
+      fill="#0B1018"
+      fillOpacity="0.75"
+      stroke="url(#lqPrismCoreGrad)"
+      strokeWidth="2"
+      strokeLinejoin="round"
     />
     <path
-      d="M32 32C28 28 24 26 20 25M32 30C36 26 40 24 44 23M32 28C30 22 27 18 23 15M32 28C34 22 37 18 41 15M32 25V12"
-      stroke="url(#lqTreeGoldGrad)"
-      strokeWidth="1.9"
+      d="M21 34L27 28L31 35L38 22L43 30"
+      stroke="#00E5FF"
+      strokeWidth="2.4"
       strokeLinecap="round"
+      strokeLinejoin="round"
     />
-
-    <circle cx="32" cy="11" r="2.2" fill="#F2F7FF" />
-    <circle cx="22" cy="15" r="2.1" fill="#FBBF24" />
-    <circle cx="42" cy="15" r="2.1" fill="#FBBF24" />
-    <circle cx="17" cy="24" r="2" fill="#F59E0B" />
-    <circle cx="47" cy="23" r="2" fill="#F59E0B" />
-    <circle cx="26" cy="20" r="1.6" fill="#F2F7FF" />
-    <circle cx="38" cy="20" r="1.6" fill="#F2F7FF" />
-    <circle cx="20" cy="30" r="1.5" fill="#FBBF24" />
-    <circle cx="44" cy="29" r="1.5" fill="#FBBF24" />
+    <circle cx="38" cy="22" r="2.2" fill="#A3FF12" />
+    <circle cx="32" cy="12" r="1.8" fill="#00E5FF" />
+    <circle cx="32" cy="52" r="1.8" fill="#00E5FF" />
   </svg>
 );

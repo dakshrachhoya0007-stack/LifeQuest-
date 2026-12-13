@@ -326,10 +326,10 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       speed: 0.008 + (i % 5) * 0.004,
       color:
         i % 7 === 0
-          ? 'rgba(214, 168, 75,'
+          ? 'rgba(0, 229, 255,'
           : i % 5 === 0
-          ? 'rgba(139, 92, 246,'
-          : 'rgba(226, 232, 240,',
+          ? 'rgba(163, 255, 18,'
+          : 'rgba(245, 247, 250,',
     }));
 
     const resize = () => {
@@ -405,16 +405,16 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
       onPointerCancel={handlePointerUpOrCancel}
-      className="relative w-full h-full min-h-[520px] rounded-2xl overflow-hidden bg-[#090910] border border-[#2C2446] shadow-[0_28px_80px_rgba(3,3,12,0.92)] select-none touch-none cursor-grab active:cursor-grabbing"
+      className="relative w-full h-full min-h-[520px] rounded-2xl overflow-hidden bg-[#050609] border border-[#1C2935] shadow-2xl select-none touch-none cursor-grab active:cursor-grabbing"
     >
-      {/* Layer 1: Mystical Celestial Backdrop Image + Ambient Starfield Canvas */}
+      {/* Layer 1: Backdrop Image + Ambient Starfield Canvas */}
       {!backdropFailed && (
         <img
           src={CELESTIAL_BACKDROP_IMAGE_PATH}
           alt=""
           referrerPolicy="no-referrer"
           onError={() => setBackdropFailed(true)}
-          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-55"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-40"
         />
       )}
       <div
@@ -422,7 +422,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(109, 40, 217, 0.14), rgba(9, 9, 16, 0.72) 72%)',
+            'radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.08), rgba(5, 6, 9, 0.84) 72%)',
         }}
       />
       <canvas
@@ -463,7 +463,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             </filter>
           </defs>
 
-          {/* Subtle Astrolabe Rings */}
+          {/* Subtle Concentric Telemetry Rings */}
           {[280, 540, 820, 1120].map((r, idx) => (
             <circle
               key={r}
@@ -471,7 +471,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
               cy={CONSTELLATION_NEXUS_CENTER.y}
               r={r}
               fill="none"
-              stroke={idx % 2 === 0 ? 'rgba(214, 168, 75, 0.12)' : 'rgba(139, 92, 246, 0.14)'}
+              stroke={idx % 2 === 0 ? 'rgba(0, 229, 255, 0.14)' : 'rgba(163, 255, 18, 0.1)'}
               strokeWidth="1.2"
               strokeDasharray={idx === 1 ? '6 10' : undefined}
             />
@@ -483,7 +483,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             y1="150"
             x2="2400"
             y2="1650"
-            stroke="rgba(214, 168, 75, 0.08)"
+            stroke="rgba(0, 229, 255, 0.08)"
             strokeWidth="1"
           />
           <line
@@ -491,15 +491,15 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             y1="150"
             x2="200"
             y2="1650"
-            stroke="rgba(139, 92, 246, 0.08)"
+            stroke="rgba(163, 255, 18, 0.08)"
             strokeWidth="1"
           />
 
-          {/* 4 Branch Nebula Glows */}
+          {/* 4 Branch Glows */}
           {CONSTELLATION_BRANCHES.map(b => (
             <radialGradient key={`grad-${b.id}`} id={`nebula-${b.id}`}>
-              <stop offset="0%" stopColor={b.primaryHex} stopOpacity="0.24" />
-              <stop offset="55%" stopColor={b.primaryHex} stopOpacity="0.06" />
+              <stop offset="0%" stopColor={b.primaryHex} stopOpacity="0.2" />
+              <stop offset="55%" stopColor={b.primaryHex} stopOpacity="0.05" />
               <stop offset="100%" stopColor={b.primaryHex} stopOpacity="0" />
             </radialGradient>
           ))}
@@ -538,7 +538,6 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             const midY = (fromPt.y + toNode.y) / 2;
             const dx = toNode.x - fromPt.x;
             const dy = toNode.y - fromPt.y;
-            // Subtle organic curvature perpendicular to path
             const curveFactor = conn.isConvergence ? 0.08 : 0.11;
             const ctrlX = midX - dy * curveFactor;
             const ctrlY = midY + dx * curveFactor;
@@ -551,7 +550,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                   key={conn.id}
                   d={d}
                   fill="none"
-                  stroke={bothUnlocked ? '#D6A84B' : 'rgba(139, 92, 246, 0.22)'}
+                  stroke={bothUnlocked ? '#00E5FF' : 'rgba(163, 175, 191, 0.2)'}
                   strokeWidth={bothUnlocked ? 2.2 : 1.2}
                   strokeDasharray={bothUnlocked ? '8 8' : '4 8'}
                   opacity={bothUnlocked ? 0.72 : 0.45}
@@ -560,12 +559,12 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             }
 
             const baseStroke = toUnlocked
-              ? '#D6A84B'
+              ? '#A3FF12'
               : toAvailable
-              ? '#FBBF24'
+              ? '#00E5FF'
               : fromUnlocked
               ? branch.primaryHex
-              : 'rgba(130, 120, 175, 0.25)';
+              : 'rgba(104, 117, 134, 0.28)';
 
             return (
               <g key={conn.id}>
@@ -574,7 +573,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                   <path
                     d={d}
                     fill="none"
-                    stroke={toUnlocked ? branch.primaryHex : '#D6A84B'}
+                    stroke={toUnlocked ? branch.primaryHex : '#00E5FF'}
                     strokeWidth={isJustSurged ? 11 : isFocusedEdge ? 8 : 6}
                     opacity={isJustSurged ? 0.55 : toUnlocked ? 0.28 : 0.2}
                     filter="url(#constellation-glow)"
@@ -596,7 +595,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                   <path
                     d={d}
                     fill="none"
-                    stroke={toUnlocked ? '#FFF1C2' : '#D6A84B'}
+                    stroke={toUnlocked ? '#F5F7FA' : '#00E5FF'}
                     strokeWidth={toUnlocked ? 2.2 : 1.8}
                     strokeDasharray="10 18"
                     strokeLinecap="round"
@@ -631,10 +630,10 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
               className="pointer-events-none absolute flex items-center gap-3.5"
             >
               <div
-                className="w-16 h-16 rounded-2xl shrink-0 overflow-hidden border bg-[#0E0C1A]"
+                className="w-16 h-16 rounded-2xl shrink-0 overflow-hidden border bg-[#0B1018]"
                 style={{
                   borderColor: `${branch.primaryHex}66`,
-                  boxShadow: `0 0 28px rgba(${branch.glowRgba}, 0.25)`,
+                  boxShadow: `0 0 24px rgba(${branch.glowRgba}, 0.22)`,
                 }}
               >
                 <img
@@ -647,23 +646,23 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
               </div>
               <div className="min-w-0">
                 <div
-                  className="text-[11px] font-['Cinzel'] font-bold uppercase tracking-[0.2em]"
+                  className="text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.2em]"
                   style={{ color: branch.primaryHex }}
                 >
                   {branch.name}
                 </div>
-                <div className="font-['Cinzel'] font-bold text-lg text-[#F6F4FC] leading-tight">
+                <div className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] leading-tight">
                   {branch.regionTitle}
                 </div>
-                <div className="text-xs font-mono tabular-nums text-[#B4AED0] mt-0.5">
-                  {bp.unlockedCount}/{bp.totalCount} Stars · {bp.completionPercent}% Mastery
+                <div className="text-xs font-mono tabular-nums text-[#A3AFBF] mt-0.5">
+                  {bp.unlockedCount}/{bp.totalCount} Nodes · {bp.completionPercent}% Mastery
                 </div>
               </div>
             </div>
           );
         })}
 
-        {/* Central Astral Nexus Hub */}
+        {/* Central Core Nexus Hub */}
         <div
           style={{
             left: CONSTELLATION_NEXUS_CENTER.x - 68,
@@ -671,11 +670,11 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             width: 136,
             height: 136,
           }}
-          className="pointer-events-none absolute flex flex-col items-center justify-center rounded-full bg-[#100D1D]/95 border-2 border-[#D6A84B]/70 shadow-[0_0_54px_rgba(139,92,246,0.45)]"
+          className="pointer-events-none absolute flex flex-col items-center justify-center rounded-full bg-[#111A24]/95 border-2 border-[#00E5FF]/70 shadow-[0_0_48px_rgba(0,229,255,0.28)]"
         >
           <GoldenWorldTreeEmblem className="w-12 h-12" />
-          <span className="font-['Cinzel'] font-bold text-[10px] uppercase tracking-[0.18em] text-[#D6A84B] mt-1">
-            Astral Nexus
+          <span className="font-['Space_Grotesk'] font-bold text-[10px] uppercase tracking-[0.18em] text-[#00E5FF] mt-1">
+            Core Nexus
           </span>
         </div>
 
@@ -697,22 +696,22 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
           const isDiscovered = state === 'discovered';
 
           const frameBorder = isMaxed
-            ? '#D6A84B'
+            ? '#FFB547'
             : isUnlocked
             ? branch.primaryHex
             : isAvailable
-            ? '#FBBF24'
+            ? '#00E5FF'
             : isDiscovered
             ? `${branch.primaryHex}88`
-            : '#322B4F';
+            : '#1C2935';
 
           const frameBg = isMaxed
-            ? 'radial-gradient(circle, rgba(214,168,75,0.28) 0%, #151022 72%)'
+            ? 'radial-gradient(circle, rgba(255,181,71,0.22) 0%, #111A24 72%)'
             : isUnlocked
-            ? `radial-gradient(circle, rgba(${branch.glowRgba}, 0.28) 0%, #141124 72%)`
+            ? `radial-gradient(circle, rgba(${branch.glowRgba}, 0.24) 0%, #111A24 72%)`
             : isAvailable
-            ? 'radial-gradient(circle, rgba(251,191,36,0.22) 0%, #161326 74%)'
-            : '#0F0D1B';
+            ? 'radial-gradient(circle, rgba(0,229,255,0.2) 0%, #15202B 74%)'
+            : '#111A24';
 
           return (
             <div
@@ -732,7 +731,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                   className={`pointer-events-none absolute -inset-3 rounded-full border-2 border-dashed ${
                     !prefersReducedMotion ? 'animate-[spin_14s_linear_infinite]' : ''
                   }`}
-                  style={{ borderColor: '#D6A84B' }}
+                  style={{ borderColor: '#00E5FF' }}
                 />
               )}
 
@@ -741,7 +740,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -inset-4 rounded-full border-2 animate-ping"
-                  style={{ borderColor: '#D6A84B' }}
+                  style={{ borderColor: '#A3FF12' }}
                 />
               )}
 
@@ -749,7 +748,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
               {isAvailable && !prefersReducedMotion && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-1.5 rounded-full border border-[#FBBF24]/60 animate-pulse"
+                  className="pointer-events-none absolute -inset-1.5 rounded-full border border-[#00E5FF]/60 animate-pulse"
                 />
               )}
 
@@ -759,21 +758,21 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                 onMouseEnter={() => setHoveredNodeId(node.id)}
                 onMouseLeave={() => setHoveredNodeId(prev => (prev === node.id ? null : prev))}
                 aria-label={`${node.name} (${branch.name} Tier ${node.tier}, Rank ${evalData.currentLevel} of ${node.maxLevel}, ${state})`}
-                className={`relative w-full h-full flex items-center justify-center transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6A84B] ${
+                className={`relative w-full h-full flex items-center justify-center transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                   node.isMilestone ? 'rounded-2xl rotate-45' : 'rounded-full'
                 } ${isSelected ? 'scale-110' : isHovered ? 'scale-105' : 'scale-100'}`}
                 style={{
                   background: frameBg,
                   border: `2px solid ${frameBorder}`,
-                  opacity: state === 'locked' && !isSelected && !isHovered ? 0.62 : 1,
+                  opacity: state === 'locked' && !isSelected && !isHovered ? 0.65 : 1,
                   boxShadow: isMaxed
-                    ? '0 0 34px rgba(214, 168, 75, 0.55), inset 0 0 18px rgba(214,168,75,0.22)'
+                    ? '0 0 28px rgba(255, 181, 71, 0.45), inset 0 0 14px rgba(255,181,71,0.18)'
                     : isUnlocked
-                    ? `0 0 26px rgba(${branch.glowRgba}, 0.48)`
+                    ? `0 0 22px rgba(${branch.glowRgba}, 0.42)`
                     : isAvailable
-                    ? '0 0 24px rgba(251, 191, 36, 0.42)'
+                    ? '0 0 22px rgba(0, 229, 255, 0.36)'
                     : isSelected
-                    ? '0 0 26px rgba(139, 92, 246, 0.5)'
+                    ? '0 0 24px rgba(0, 229, 255, 0.45)'
                     : '0 6px 18px rgba(0, 0, 0, 0.65)',
                 }}
               >
@@ -781,14 +780,14 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                   className={node.isMilestone ? '-rotate-45 flex items-center justify-center' : 'flex items-center justify-center'}
                   style={{
                     color: isMaxed
-                      ? '#FDE68A'
+                      ? '#FFB547'
                       : isUnlocked
                       ? branch.primaryHex
                       : isAvailable
-                      ? '#FBBF24'
+                      ? '#00E5FF'
                       : isDiscovered
-                      ? '#C5BFE3'
-                      : '#6E688E',
+                      ? '#A3AFBF'
+                      : '#687586',
                   }}
                 >
                   {evalData.isHiddenMystery ? (
@@ -804,7 +803,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                 {/* Corner Crown for Maxed Nodes */}
                 {isMaxed && (
                   <span
-                    className={`absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#171324] border border-[#D6A84B] flex items-center justify-center text-[#D6A84B] shadow ${
+                    className={`absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#0B1018] border border-[#FFB547] flex items-center justify-center text-[#FFB547] shadow ${
                       node.isMilestone ? '-rotate-45' : ''
                     }`}
                   >
@@ -816,12 +815,12 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
               {/* Node Label & Rank Dots Underneath */}
               <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 w-36 text-center">
                 <div
-                  className="text-[11px] font-['Cinzel'] font-bold leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] truncate"
+                  className="text-[11px] font-['Space_Grotesk'] font-bold leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] truncate"
                   style={{
-                    color: isSelected || isUnlocked || isAvailable ? '#F8F7FC' : '#9B94BE',
+                    color: isSelected || isUnlocked || isAvailable ? '#F5F7FA' : '#687586',
                   }}
                 >
-                  {evalData.isHiddenMystery ? 'Veiled Star' : node.name}
+                  {evalData.isHiddenMystery ? 'Locked Node' : node.name}
                 </div>
                 <div className="flex items-center justify-center gap-1 mt-1">
                   {Array.from({ length: node.maxLevel }).map((_, i) => (
@@ -832,11 +831,11 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                         backgroundColor:
                           i < evalData.currentLevel
                             ? isMaxed
-                              ? '#D6A84B'
+                              ? '#FFB547'
                               : branch.primaryHex
                             : isAvailable && i === 0
-                            ? 'rgba(251, 191, 36, 0.5)'
-                            : 'rgba(166, 160, 196, 0.25)',
+                            ? 'rgba(0, 229, 255, 0.5)'
+                            : 'rgba(163, 175, 191, 0.22)',
                       }}
                     />
                   ))}
@@ -851,19 +850,19 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       {/* Top-Left Branch Quick Navigation */}
       <div
         data-hud-control="true"
-        className="absolute top-3 left-3 right-3 sm:right-auto z-20 flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#0B0A14]/88 backdrop-blur-md border border-[#2C2545]"
+        className="absolute top-3 left-3 right-3 sm:right-auto z-20 flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#0B1018]/90 backdrop-blur-md border border-[#1C2935]"
       >
         <button
           type="button"
           onClick={handleResetCamera}
           className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
             activeRegion === 'cosmos'
-              ? 'bg-[#6D28D9] text-white'
-              : 'text-[#BDB7DC] hover:text-white hover:bg-white/5'
+              ? 'bg-[#00E5FF] text-[#050609] font-bold'
+              : 'text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/5'
           }`}
         >
           <Compass className="w-3.5 h-3.5" />
-          All Cosmos
+          All Nodes
         </button>
         {CONSTELLATION_BRANCHES.map(b => {
           const isAct = activeRegion === b.id;
@@ -874,8 +873,8 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
               onClick={() => handleFocusBranch(b.id)}
               className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 isAct
-                  ? 'text-[#090910] font-bold'
-                  : 'text-[#BDB7DC] hover:text-white hover:bg-white/5'
+                  ? 'text-[#050609] font-bold'
+                  : 'text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/5'
               }`}
               style={isAct ? { backgroundColor: b.primaryHex } : undefined}
             >
@@ -900,7 +899,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
           );
         }}
         title="Click minimap to jump camera"
-        className="hidden sm:block absolute bottom-3 left-3 z-20 w-40 h-28 rounded-xl bg-[#0B0A14]/90 backdrop-blur-md border border-[#2C2545] overflow-hidden cursor-pointer shadow-lg"
+        className="hidden sm:block absolute bottom-3 left-3 z-20 w-40 h-28 rounded-xl bg-[#0B1018]/92 backdrop-blur-md border border-[#1C2935] overflow-hidden cursor-pointer shadow-lg"
       >
         <svg
           viewBox={`0 0 ${CONSTELLATION_MAP_WIDTH} ${CONSTELLATION_MAP_HEIGHT}`}
@@ -910,7 +909,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
             cx={CONSTELLATION_NEXUS_CENTER.x}
             cy={CONSTELLATION_NEXUS_CENTER.y}
             r="55"
-            fill="#D6A84B"
+            fill="#00E5FF"
           />
           {CONSTELLATION_NODES.map(n => {
             const b = CONSTELLATION_BRANCH_MAP[n.branchId];
@@ -921,8 +920,8 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                 cx={n.x}
                 cy={n.y}
                 r={n.isMilestone ? 42 : 28}
-                fill={unlocked ? b.primaryHex : '#4A4369'}
-                opacity={unlocked ? 1 : 0.6}
+                fill={unlocked ? b.primaryHex : '#1C2935'}
+                opacity={unlocked ? 1 : 0.75}
               />
             );
           })}
@@ -932,14 +931,14 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       {/* Bottom-Right Zoom, Reset & Audio Controls */}
       <div
         data-hud-control="true"
-        className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 p-1.5 rounded-xl bg-[#0B0A14]/90 backdrop-blur-md border border-[#2C2545]"
+        className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 p-1.5 rounded-xl bg-[#0B1018]/92 backdrop-blur-md border border-[#1C2935]"
       >
         <button
           type="button"
           onClick={() => zoomAroundViewportCenter(1.22)}
           aria-label="Zoom in"
           title="Zoom in"
-          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#D8D3EE] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/10 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -948,11 +947,11 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
           onClick={() => zoomAroundViewportCenter(0.82)}
           aria-label="Zoom out"
           title="Zoom out"
-          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#D8D3EE] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-white/10 transition-colors cursor-pointer"
         >
           <Minus className="w-4 h-4" />
         </button>
-        <span className="px-2 text-xs font-mono tabular-nums text-[#A6A0C4] hidden sm:inline">
+        <span className="px-2 text-xs font-mono tabular-nums text-[#A3AFBF] hidden sm:inline">
           {Math.round(camera.zoom * 100)}%
         </span>
         <button
@@ -960,7 +959,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
           onClick={handleResetCamera}
           aria-label="Reset camera"
           title="Reset camera"
-          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#D8D3EE] hover:text-[#D6A84B] hover:bg-white/10 transition-colors cursor-pointer"
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#A3AFBF] hover:text-[#00E5FF] hover:bg-white/10 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -969,17 +968,17 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
           onClick={onToggleSound}
           aria-label={soundMuted ? 'Enable sound effects' : 'Mute sound effects'}
           title={soundMuted ? 'Enable sound effects' : 'Mute sound effects'}
-          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#D8D3EE] hover:text-[#D6A84B] hover:bg-white/10 transition-colors cursor-pointer"
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-[#A3AFBF] hover:text-[#00E5FF] hover:bg-white/10 transition-colors cursor-pointer"
         >
-          {soundMuted ? <VolumeX className="w-4 h-4 text-[#FB7185]" /> : <Volume2 className="w-4 h-4 text-[#D6A84B]" />}
+          {soundMuted ? <VolumeX className="w-4 h-4 text-[#FF5263]" /> : <Volume2 className="w-4 h-4 text-[#00E5FF]" />}
         </button>
       </div>
 
       {/* Subtle Bottom-Center Interaction Hint (when no node selected on desktop) */}
       {!selectedNodeId && (
-        <div className="pointer-events-none hidden md:flex items-center gap-2 absolute bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-[#0B0A14]/82 border border-[#2C2545] text-xs text-[#B5AFD1]">
-          <Maximize2 className="w-3.5 h-3.5 text-[#D6A84B]" />
-          Drag to explore the cosmos · Scroll to zoom · Select any star to inspect
+        <div className="pointer-events-none hidden md:flex items-center gap-2 absolute bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-[#0B1018]/85 border border-[#1C2935] text-xs text-[#A3AFBF]">
+          <Maximize2 className="w-3.5 h-3.5 text-[#00E5FF]" />
+          Drag to pan · Scroll to zoom · Select any node to inspect
         </div>
       )}
     </div>

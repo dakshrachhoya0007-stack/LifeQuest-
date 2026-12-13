@@ -88,16 +88,16 @@ export const StorylineView: React.FC = () => {
       <FeatureBanner themeId="quests" className="space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <span className="font-['Cinzel'] font-bold text-[11px] uppercase tracking-widest text-[#38D9F5] block mb-1">
+            <span className="font-['Space_Grotesk'] font-bold text-[11px] uppercase tracking-widest text-[#00E5FF] block mb-1">
               Main Story Campaign · The Fallen Knight: Rise of Aetheria
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black font-['Cinzel'] text-[#F2F7FF]">
+            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA]">
               The Great Fall &amp; The Chronicles of Aetheria
             </h1>
           </div>
 
           {heroLocked ? (
-            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#061225] border border-[#F59E0B]/45 text-xs font-bold font-['Cinzel'] text-[#FBBF24] shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#050609] border border-[#FFB547]/45 text-xs font-bold font-['Space_Grotesk'] text-[#FFB547] shrink-0">
               <Lock className="w-3.5 h-3.5" />
               Hero Oath: {heroDef.name}
             </span>
@@ -105,7 +105,7 @@ export const StorylineView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowHeroSelectModal(true)}
-              className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-bold font-['Cinzel'] text-[#FBBF24] shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-bold font-['Space_Grotesk'] text-[#FFB547] shrink-0 cursor-pointer"
             >
               Hero Path: {heroDef.name}
             </button>
@@ -113,21 +113,21 @@ export const StorylineView: React.FC = () => {
         </div>
 
         {/* Canonical Great Fall Opening Quote */}
-        <blockquote className="p-4 sm:p-5 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs sm:text-sm text-[#94A8C7] leading-relaxed whitespace-pre-line font-serif italic">
+        <blockquote className="p-4 sm:p-5 rounded-xl bg-[#050609] border border-[#1C2935] text-xs sm:text-sm text-[#A3AFBF] leading-relaxed whitespace-pre-line italic">
           {FALLEN_KNIGHT_OPENING_MONOLOGUE}
         </blockquote>
 
         {/* Selected Hero's Personal Origin Thread */}
         <div className="lq-surface p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-widest text-[#38D9F5] font-bold block">
+            <span className="text-[10px] uppercase tracking-widest text-[#00E5FF] font-bold block">
               Your Hero Origin · {heroDef.name} ({heroDef.title})
             </span>
-            <p className="text-xs text-[#94A8C7] leading-relaxed">
+            <p className="text-xs text-[#A3AFBF] leading-relaxed">
               {heroDef.greatFallOrigin}
             </p>
           </div>
-          <span className="font-mono text-xs text-[#38D9F5] shrink-0 tabular-nums">
+          <span className="font-mono text-xs text-[#00E5FF] shrink-0 tabular-nums">
             {campaignProgress.claimedChapterIds.length} / {CAMPAIGN_CHAPTERS.length} Chapters Complete
           </span>
         </div>
@@ -137,8 +137,8 @@ export const StorylineView: React.FC = () => {
         <div
           className={`p-3.5 rounded-xl border text-xs ${
             chapterFeedback.type === 'error'
-              ? 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F43F5E]'
-              : 'bg-[#10B981]/10 border-[#10B981]/45 text-[#10B981]'
+              ? 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
+              : 'bg-[#A3FF12]/10 border-[#A3FF12]/45 text-[#A3FF12]'
           }`}
         >
           {chapterFeedback.text}
@@ -148,24 +148,24 @@ export const StorylineView: React.FC = () => {
       {!reclaimHonorQuest.claimed && (
         <section
           aria-label="Reclaim Your Honor Introductory Quest"
-          className="lq-card-gold rounded-2xl p-5 sm:p-6 space-y-4"
+          className="lq-card border border-[#FFB547]/45 rounded-2xl p-5 sm:p-6 space-y-4"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1E3A63] pb-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1C2935] pb-3.5">
             <div>
-              <span className="text-[10px] font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5] block">
+              <span className="text-[10px] font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF] block">
                 Starter Story Trial · Awakening Chapter
               </span>
-              <h2 className="font-['Cinzel'] font-black text-lg text-[#F2F7FF] flex items-center gap-2 mt-0.5">
-                <Shield className="w-4 h-4 text-[#F59E0B]" />
+              <h2 className="font-['Space_Grotesk'] font-black text-lg text-[#F5F7FA] flex items-center gap-2 mt-0.5">
+                <Shield className="w-4 h-4 text-[#FFB547]" />
                 Reclaim Your Honor
               </h2>
-              <p className="text-xs text-[#94A8C7] mt-0.5">
+              <p className="text-xs text-[#A3AFBF] mt-0.5">
                 Complete each genuine realm action below to awaken your citadel oath and unlock your starter reward.
               </p>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <span className="font-mono text-xs font-bold text-[#38D9F5] tabular-nums">
+              <span className="font-mono text-xs font-bold text-[#00E5FF] tabular-nums">
                 {honorDoneCount} / {honorTotalCount} Complete
               </span>
               {reclaimHonorQuest.completed && (
@@ -173,7 +173,7 @@ export const StorylineView: React.FC = () => {
                   type="button"
                   disabled={claimingHonor}
                   onClick={handleClaimHonor}
-                  className="lq-btn lq-btn-gold px-4 py-2 rounded-xl font-['Cinzel'] font-black text-xs tracking-wider cursor-pointer"
+                  className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-105 px-4 py-2 rounded-xl font-['Space_Grotesk'] font-black text-xs tracking-wider cursor-pointer"
                 >
                   {claimingHonor ? 'CLAIMING...' : 'CLAIM STARTER REWARD'}
                 </button>
@@ -191,20 +191,20 @@ export const StorylineView: React.FC = () => {
                   onClick={() => setActiveTab(obj.targetTab)}
                   className={`p-3 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${
                     done
-                      ? 'bg-[#10B981]/10 border-[#10B981]/45 text-[#F2F7FF]'
-                      : 'lq-surface hover:border-[#00D9FF]/55 text-[#F2F7FF]'
+                      ? 'bg-[#A3FF12]/10 border-[#A3FF12]/45 text-[#F5F7FA]'
+                      : 'lq-surface hover:border-[#00E5FF]/55 text-[#F5F7FA]'
                   }`}
                 >
                   {done ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0 mt-0.5" />
                   ) : (
-                    <Circle className="w-4 h-4 text-[#38D9F5] shrink-0 mt-0.5" />
+                    <Circle className="w-4 h-4 text-[#00E5FF] shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0">
-                    <span className={`text-xs font-bold block ${done ? 'line-through text-[#94A8C7]' : 'text-[#F2F7FF]'}`}>
+                    <span className={`text-xs font-bold block ${done ? 'line-through text-[#A3AFBF]' : 'text-[#F5F7FA]'}`}>
                       {obj.label}
                     </span>
-                    <span className="text-[10px] text-[#94A8C7] block mt-0.5 leading-snug">
+                    <span className="text-[10px] text-[#A3AFBF] block mt-0.5 leading-snug">
                       {obj.hint}
                     </span>
                   </div>
@@ -213,12 +213,12 @@ export const StorylineView: React.FC = () => {
             })}
 
             <div className="lq-surface p-3 rounded-xl flex flex-col justify-between">
-              <span className="text-[10px] uppercase tracking-wider text-[#F59E0B] font-bold flex items-center gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#FFB547] font-bold flex items-center gap-1">
                 <Award className="w-3 h-3" /> Completion Reward
               </span>
-              <div className="text-xs font-mono text-[#F2F7FF] mt-1 space-y-0.5 tabular-nums">
+              <div className="text-xs font-mono text-[#F5F7FA] mt-1 space-y-0.5 tabular-nums">
                 <div>+120 Player XP · +100 Gold</div>
-                <div className="text-[#38D9F5]">+2 DIS · +1 RES</div>
+                <div className="text-[#00E5FF]">+2 DIS · +1 RES</div>
               </div>
             </div>
           </div>
@@ -229,18 +229,18 @@ export const StorylineView: React.FC = () => {
       <section data-tutorial-id="story-campaign" className="space-y-4">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-['Cinzel'] font-black text-lg sm:text-xl text-[#F2F7FF] flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#38D9F5]" />
+            <h2 className="font-['Space_Grotesk'] font-black text-lg sm:text-xl text-[#F5F7FA] flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-[#00E5FF]" />
               Campaign Chapters (Rise of Aetheria)
             </h2>
-            <span className="text-xs font-mono text-[#38D9F5] tabular-nums">
+            <span className="text-xs font-mono text-[#00E5FF] tabular-nums">
               Citadel Restoration: {restorationPercent}%
             </span>
           </div>
           <AnimatedProgressBar
             percentage={restorationPercent}
-            className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
-            barClassName="bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#38D9F5]"
+            className="h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
+            barClassName="bg-gradient-to-r from-[#00E5FF] via-[#00E5FF] to-[#A3FF12]"
           />
         </div>
 
@@ -257,7 +257,7 @@ export const StorylineView: React.FC = () => {
                 key={ch.id}
                 className={`rounded-2xl p-5 sm:p-6 ${
                   isClaimed
-                    ? 'lq-card border border-[#10B981]/45'
+                    ? 'lq-card border border-[#A3FF12]/45'
                     : isUnlocked
                     ? 'lq-card'
                     : 'lq-surface opacity-70'
@@ -265,26 +265,26 @@ export const StorylineView: React.FC = () => {
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                   <div>
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#38D9F5] block">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF] block">
                       Chapter {ch.number} of 5 · +{ch.rewards.restorationPercent}% Restoration Target
                     </span>
-                    <h3 className="font-['Cinzel'] font-black text-lg text-[#F2F7FF]">
+                    <h3 className="font-['Space_Grotesk'] font-black text-lg text-[#F5F7FA]">
                       {ch.title} — {ch.subtitle}
                     </h3>
                   </div>
 
                   {isClaimed ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#10B981] self-start">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A3FF12] self-start">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Chapter Completed
                     </span>
                   ) : isUnlocked ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#38D9F5] self-start">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00E5FF] self-start">
                       <Compass className="w-3.5 h-3.5" />
                       Active Chapter
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#94A8C7] self-start">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A3AFBF] self-start">
                       <Lock className="w-3.5 h-3.5" />
                       Complete Chapter {ch.number - 1} First
                     </span>
@@ -292,51 +292,51 @@ export const StorylineView: React.FC = () => {
                 </div>
 
                 {/* Chapter Narrative & NPC Dialogue */}
-                <p className="text-xs sm:text-sm text-[#94A8C7] leading-relaxed mb-3">
+                <p className="text-xs sm:text-sm text-[#A3AFBF] leading-relaxed mb-3">
                   {ch.narrationIntro}
                 </p>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
                   <div className="lq-surface p-3.5 rounded-xl space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-[#38D9F5] font-bold flex items-center gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold flex items-center gap-1.5">
                       <MessageSquareQuote className="w-3.5 h-3.5" />
                       {ch.npcSpeaker} · {ch.npcRole}
                     </span>
-                    <p className="text-xs italic text-[#F2F7FF] leading-relaxed">
+                    <p className="text-xs italic text-[#F5F7FA] leading-relaxed">
                       {ch.npcDialogue}
                     </p>
                   </div>
 
                   <div className="lq-surface p-3.5 rounded-xl space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-[#38D9F5] font-bold flex items-center gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
                       Lore Discovery
                     </span>
-                    <p className="text-xs text-[#94A8C7] leading-relaxed">
+                    <p className="text-xs text-[#A3AFBF] leading-relaxed">
                       {ch.loreDiscovery}
                     </p>
                   </div>
                 </div>
 
                 {/* Real-Life Connected Mission & Milestone Action */}
-                <div className="p-4 rounded-xl bg-[#061225] border border-[#1E3A63] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="p-4 rounded-xl bg-[#050609] border border-[#1C2935] flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Shield className="w-3.5 h-3.5 text-[#38D9F5]" />
-                      <span className="text-xs font-bold text-[#F2F7FF]">
+                      <Shield className="w-3.5 h-3.5 text-[#00E5FF]" />
+                      <span className="text-xs font-bold text-[#F5F7FA]">
                         Mission: {ch.missionTitle}
                       </span>
                     </div>
-                    <p className="text-xs text-[#94A8C7]">{ch.missionSummary}</p>
+                    <p className="text-xs text-[#A3AFBF]">{ch.missionSummary}</p>
 
                     {!isClaimed && isUnlocked && reqEval.missing.length > 0 && (
-                      <p className="text-[11px] text-[#38D9F5] pt-1">
+                      <p className="text-[11px] text-[#00E5FF] pt-1">
                         Remaining: {reqEval.missing.join(' · ')}
                       </p>
                     )}
 
-                    <div className="text-[11px] font-mono text-[#38D9F5] pt-1 tabular-nums">
-                      Reward: +{ch.rewards.playerXp} Player XP · <span className="text-[#FBBF24]">+{ch.rewards.gold} Gold</span>
+                    <div className="text-[11px] font-mono text-[#00E5FF] pt-1 tabular-nums">
+                      Reward: +{ch.rewards.playerXp} Player XP · <span className="text-[#FFB547]">+{ch.rewards.gold} Gold</span>
                     </div>
                   </div>
 
@@ -345,9 +345,9 @@ export const StorylineView: React.FC = () => {
                       type="button"
                       disabled={!reqEval.met || claimingId === ch.id}
                       onClick={() => handleClaimChapter(ch.id)}
-                      className={`lq-btn px-5 py-2.5 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider shrink-0 ${
+                      className={`lq-btn px-5 py-2.5 rounded-xl font-['Space_Grotesk'] font-bold text-xs tracking-wider shrink-0 ${
                         reqEval.met
-                          ? 'lq-btn-gold cursor-pointer'
+                          ? 'bg-[#FFB547] text-[#050609] hover:brightness-105 cursor-pointer'
                           : 'lq-btn-secondary opacity-50 cursor-not-allowed'
                       }`}
                     >
@@ -368,11 +368,11 @@ export const StorylineView: React.FC = () => {
       {/* 3. The Five Corrupted Kingdoms & Boss Liberation */}
       <section data-tutorial-id="kingdom-restoration" className="space-y-4">
         <div>
-          <h2 className="font-['Cinzel'] font-black text-lg sm:text-xl text-[#F2F7FF] flex items-center gap-2">
-            <Crown className="w-5 h-5 text-[#F59E0B]" />
+          <h2 className="font-['Space_Grotesk'] font-black text-lg sm:text-xl text-[#F5F7FA] flex items-center gap-2">
+            <Crown className="w-5 h-5 text-[#FFB547]" />
             The Five Corrupted Kingdoms
           </h2>
-          <p className="text-xs sm:text-sm text-[#94A8C7] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#A3AFBF] mt-0.5">
             Push back the Void corruption across every province to liberate Aetheria and defeat each Void Sovereign.
           </p>
         </div>
@@ -387,7 +387,7 @@ export const StorylineView: React.FC = () => {
                 key={kingdom.id}
                 className={`rounded-2xl overflow-hidden ${
                   isCleared
-                    ? 'lq-card border border-[#10B981]/45'
+                    ? 'lq-card border border-[#A3FF12]/45'
                     : isUnlocked
                     ? 'lq-card lq-card-interactive'
                     : 'lq-surface opacity-75'
@@ -401,8 +401,8 @@ export const StorylineView: React.FC = () => {
                       referrerPolicy="no-referrer"
                       className={`w-full h-full object-cover filter ${isUnlocked ? 'brightness-90' : 'grayscale brightness-50'}`}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#061225] via-transparent to-transparent" />
-                    <div className="absolute top-3 left-3 bg-[#061225]/90 px-2.5 py-1 rounded text-[11px] font-bold text-[#38D9F5] border border-[#00D9FF]/40">
+                    <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#050609] via-transparent to-transparent" />
+                    <div className="absolute top-3 left-3 bg-[#050609]/90 px-2.5 py-1 rounded text-[11px] font-bold text-[#00E5FF] border border-[#00E5FF]/40">
                       Kingdom {idx + 1} of 5
                     </div>
                   </div>
@@ -410,53 +410,53 @@ export const StorylineView: React.FC = () => {
                   <div className="md:col-span-8 p-6 flex flex-col justify-between space-y-4">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-[#38D9F5]">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-[#00E5FF]">
                           Theme: {kingdom.theme}
                         </span>
                         {isCleared ? (
-                          <span className="text-xs font-bold text-[#10B981] flex items-center gap-1">
+                          <span className="text-xs font-bold text-[#A3FF12] flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" /> CLEARED
                           </span>
                         ) : isUnlocked ? (
-                          <span className="text-xs font-bold text-[#38D9F5]">
+                          <span className="text-xs font-bold text-[#00E5FF]">
                             UNLOCKED
                           </span>
                         ) : (
-                          <span className="text-xs font-bold text-[#94A8C7] flex items-center gap-1">
+                          <span className="text-xs font-bold text-[#A3AFBF] flex items-center gap-1">
                             <Lock className="w-3.5 h-3.5" /> LOCKED
                           </span>
                         )}
                       </div>
 
-                      <h3 className="font-['Cinzel'] font-black text-xl text-[#F2F7FF]">{kingdom.name}</h3>
-                      <p className="text-xs text-[#38D9F5] font-medium mb-3">{kingdom.subtitle}</p>
+                      <h3 className="font-['Space_Grotesk'] font-black text-xl text-[#F5F7FA]">{kingdom.name}</h3>
+                      <p className="text-xs text-[#00E5FF] font-medium mb-3">{kingdom.subtitle}</p>
 
-                      <p className="text-xs text-[#94A8C7] leading-relaxed mb-3">
+                      <p className="text-xs text-[#A3AFBF] leading-relaxed mb-3">
                         {kingdom.description}
                       </p>
 
-                      <div className="lq-surface p-3 rounded-xl text-xs italic text-[#94A8C7] leading-relaxed">
+                      <div className="lq-surface p-3 rounded-xl text-xs italic text-[#A3AFBF] leading-relaxed">
                         &ldquo;{kingdom.loreIntro}&rdquo;
                       </div>
                     </div>
 
                     <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                       <div className="text-xs">
-                        <span className="text-[#94A8C7]">Boss Sovereign: </span>
-                        <strong className="text-[#F2F7FF]">{kingdom.boss.name}</strong>
+                        <span className="text-[#A3AFBF]">Boss Sovereign: </span>
+                        <strong className="text-[#F5F7FA]">{kingdom.boss.name}</strong>
                       </div>
 
                       {isUnlocked ? (
                         <button
                           type="button"
                           onClick={() => setActiveTab('boss-battles')}
-                          className="lq-btn lq-btn-gold px-5 py-2 rounded-xl font-['Cinzel'] font-bold text-xs tracking-wider flex items-center gap-1.5 cursor-pointer"
+                          className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-105 px-5 py-2 rounded-xl font-['Space_Grotesk'] font-bold text-xs tracking-wider flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Dumbbell className="w-3.5 h-3.5" />
+                          <Dumbbell className="w-3.5 h-3.5 text-[#050609]" />
                           Challenge Boss
                         </button>
                       ) : (
-                        <span className="text-xs text-[#647A9E]">Defeat previous kingdom boss to unlock</span>
+                        <span className="text-xs text-[#687586]">Defeat previous kingdom boss to unlock</span>
                       )}
                     </div>
                   </div>

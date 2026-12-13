@@ -96,35 +96,32 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
       {/* Banner / Progress Toolbar */}
       <div
         data-tutorial-id="achievements-rewards"
-        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#A855F7]/40 shadow-[0_16px_40px_-14px_rgba(168,85,247,0.28)] rounded-2xl ${
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#FF3CAC]/35 shadow-[0_16px_40px_-14px_rgba(255,60,172,0.18)] rounded-2xl ${
           embedded
-            ? 'bg-gradient-to-r from-[#0E0B26] via-[#091432] to-[#070B1E] p-4 sm:p-5'
-            : 'bg-gradient-to-r from-[#130C33] via-[#0B1536] to-[#070B1E] p-6'
+            ? 'bg-[#0B1018] p-4 sm:p-5'
+            : 'bg-[#111A24] p-6'
         }`}
       >
         <div>
-          <span className="font-['Cinzel'] font-bold text-[11px] uppercase tracking-widest text-[#C084FC] block mb-1">
-            Heroic Milestones · Nitro Honors
+          <span className="font-['Space_Grotesk'] font-bold text-[11px] uppercase tracking-widest text-[#FF3CAC] block mb-0.5">
+            Milestones
           </span>
-          <h2 className={`${embedded ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'} font-black font-['Cinzel'] text-[#F2F7FF]`}>
+          <h2 className={`${embedded ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'} font-black font-['Space_Grotesk'] text-[#F5F7FA]`}>
             ACHIEVEMENTS &amp; REWARDS
           </h2>
-          <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1">
-            Conquer permanent milestones across habits, training, and exploration to earn trophy XP bounties.
-          </p>
         </div>
 
         <div className="flex items-center gap-4 text-xs tabular-nums shrink-0">
           <div className="text-right">
-            <span className="text-[11px] text-[#94A8C7] block">Unlocked</span>
-            <span className="font-mono font-bold text-[#FBBF24]">
+            <span className="text-[11px] text-[#A3AFBF] block">Unlocked</span>
+            <span className="font-mono font-bold text-[#FFB547]">
               <AnimatedCounter value={unlockedCount} /> / {achievements.length}
             </span>
           </div>
-          <div className="w-px h-7 bg-[#1E3A63]" />
+          <div className="w-px h-7 bg-[#1C2935]" />
           <div className="text-right">
-            <span className="text-[11px] text-[#94A8C7] block">Claimed</span>
-            <span className="font-mono font-bold text-[#00D9FF]">
+            <span className="text-[11px] text-[#A3AFBF] block">Claimed</span>
+            <span className="font-mono font-bold text-[#00E5FF]">
               <AnimatedCounter value={claimedCount} /> / {achievements.length}
             </span>
           </div>
@@ -140,22 +137,22 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: LQ_EASE }}
-            className="rounded-2xl border border-[#FFD978]/70 bg-gradient-to-r from-[#24133D]/95 via-[#101B42]/95 to-[#071128]/95 p-4 flex items-center justify-between gap-4 shadow-[0_14px_38px_-10px_rgba(168,85,247,0.55)]"
+            className="rounded-2xl border border-[#FFB547]/70 bg-[#111A24] p-4 flex items-center justify-between gap-4 shadow-[0_14px_38px_-10px_rgba(255,60,172,0.28)]"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#FFD978]/15 border border-[#FFD978]/65 flex items-center justify-center text-[#FFD978] nitro-rarity-pulse shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FFB547]/15 border border-[#FFB547]/65 flex items-center justify-center text-[#FFB547] nitro-rarity-pulse shrink-0">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-mono uppercase tracking-wider text-[#FFD978] font-bold">
-                  Trophy Bounty Credited
+                <p className="text-[10px] font-mono uppercase tracking-wider text-[#FFB547] font-bold">
+                  Milestone Reward Credited
                 </p>
-                <p className="text-sm font-['Cinzel'] font-black text-[#F2F7FF] truncate">
+                <p className="text-sm font-['Space_Grotesk'] font-black text-[#F5F7FA] truncate">
                   {justClaimed.name}
                 </p>
               </div>
             </div>
-            <span className="px-3 py-1 rounded-xl bg-[#050816] border border-[#00D9FF]/60 font-mono font-black text-sm text-[#00D9FF] tabular-nums shrink-0 shadow-[0_0_16px_rgba(0,217,255,0.35)]">
+            <span className="px-3 py-1 rounded-xl bg-[#050609] border border-[#00E5FF]/60 font-mono font-black text-sm text-[#00E5FF] tabular-nums shrink-0 shadow-[0_0_16px_rgba(0,229,255,0.25)]">
               +{justClaimed.xp.toLocaleString()} XP
             </span>
           </motion.div>
@@ -163,8 +160,8 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
       </AnimatePresence>
 
       {claimError && (
-        <div className="rounded-xl border border-[#F43F5E]/45 bg-[#F43F5E]/10 p-3.5 flex items-center gap-2 text-xs text-[#F2F7FF]">
-          <AlertCircle className="w-4 h-4 text-[#F43F5E] shrink-0" />
+        <div className="rounded-xl border border-[#FF5263]/45 bg-[#FF5263]/10 p-3.5 flex items-center gap-2 text-xs text-[#F5F7FA]">
+          <AlertCircle className="w-4 h-4 text-[#FF5263] shrink-0" />
           <span>{claimError}</span>
         </div>
       )}
@@ -184,18 +181,18 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
               <div
                 className={`cyber-card-hover h-full p-5 rounded-2xl border flex flex-col justify-between transition-all ${
                   isClaimed
-                    ? 'bg-[#070B1E]/88 border-[#1E3A63] text-[#94A8C7]'
+                    ? 'bg-[#0B1018]/88 border-[#1C2935] text-[#A3AFBF]'
                     : isUnlocked
-                    ? `nitro-holo-card bg-gradient-to-b from-[#161038] to-[#080E27] ${
+                    ? `nitro-holo-card bg-[#111A24] ${
                         isLegendaryTier
-                          ? 'border-[#FBBF24]/80 shadow-[0_0_28px_rgba(251,191,36,0.28)]'
-                          : 'border-[#A855F7]/75 shadow-[0_0_28px_rgba(168,85,247,0.32)]'
+                          ? 'border-[#FFB547]/80 shadow-[0_0_24px_rgba(255,181,71,0.22)]'
+                          : 'border-[#FF3CAC]/75 shadow-[0_0_24px_rgba(255,60,172,0.22)]'
                       }`
                     : isLegendaryTier
-                    ? 'bg-[#080D24] border-[#F59E0B]/40 hover:border-[#FBBF24]/75'
+                    ? 'bg-[#0B1018] border-[#FFB547]/40 hover:border-[#FFB547]/75'
                     : isRareTier
-                    ? 'bg-[#080D24] border-[#A855F7]/35 hover:border-[#00D9FF]/75'
-                    : 'bg-[#070B1E] border-[#1E3A63] hover:border-[#00D9FF]/70'
+                    ? 'bg-[#0B1018] border-[#FF3CAC]/35 hover:border-[#00E5FF]/75'
+                    : 'bg-[#0B1018] border-[#1C2935] hover:border-[#00E5FF]/70'
                 }`}
               >
                 <div>
@@ -204,9 +201,9 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
                       className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-transform duration-300 ${
                         isUnlocked
                           ? isLegendaryTier
-                            ? 'bg-[#1D1308] border-[#FBBF24]/70 text-[#FFD978] nitro-rarity-pulse shadow-[0_0_18px_rgba(251,191,36,0.35)]'
-                            : 'bg-[#140E33] border-[#A855F7]/70 text-[#E879F9] nitro-rarity-pulse shadow-[0_0_18px_rgba(168,85,247,0.35)]'
-                          : 'bg-[#050816] border-[#1E3A63] text-[#647A9E]'
+                            ? 'bg-[#15202B] border-[#FFB547]/70 text-[#FFB547] nitro-rarity-pulse shadow-[0_0_18px_rgba(255,181,71,0.25)]'
+                            : 'bg-[#15202B] border-[#FF3CAC]/70 text-[#FF3CAC] nitro-rarity-pulse shadow-[0_0_18px_rgba(255,60,172,0.25)]'
+                          : 'bg-[#050609] border-[#1C2935] text-[#687586]'
                       }`}
                     >
                       <Icon className="w-6 h-6" />
@@ -216,10 +213,10 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
                       <span
                         className={`text-[11px] font-mono font-bold uppercase tracking-wider block ${
                           isClaimed
-                            ? 'text-[#10B981]'
+                            ? 'text-[#A3FF12]'
                             : isUnlocked
-                            ? 'text-[#FFD978]'
-                            : 'text-[#647A9E]'
+                            ? 'text-[#FFB547]'
+                            : 'text-[#687586]'
                         }`}
                       >
                         {isClaimed ? 'Claimed' : isUnlocked ? 'Unlocked' : 'In Progress'}
@@ -227,23 +224,23 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
                       {(isLegendaryTier || isRareTier) && (
                         <span
                           className={`text-[9px] font-mono uppercase tracking-widest ${
-                            isLegendaryTier ? 'text-[#FBBF24]' : 'text-[#C084FC]'
+                            isLegendaryTier ? 'text-[#FFB547]' : 'text-[#FF3CAC]'
                           }`}
                         >
-                          {isLegendaryTier ? 'Legendary Tier' : 'Rare Tier'}
+                          {isLegendaryTier ? 'Legendary' : 'Rare'}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] mb-1">{ach.name}</h3>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed mb-4">{ach.description}</p>
+                  <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] mb-1">{ach.name}</h3>
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed mb-4">{ach.description}</p>
                 </div>
 
-                <div className="pt-3 border-t border-[#1E3A63] space-y-3">
+                <div className="pt-3 border-t border-[#1C2935] space-y-3">
                   <div className="flex items-center justify-between text-xs font-mono tabular-nums">
-                    <span className="text-[#38D9F5] font-semibold">+{ach.rewardPlayerXp} Player XP</span>
-                    <span className="text-[#94A8C7] font-semibold">
+                    <span className="text-[#00E5FF] font-semibold">+{ach.rewardPlayerXp} XP</span>
+                    <span className="text-[#A3AFBF] font-semibold">
                       {ach.progress} / {ach.maxProgress}
                     </span>
                   </div>
@@ -253,23 +250,25 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
                       type="button"
                       disabled={claimingId === ach.id}
                       onClick={() => handleClaim(ach.id)}
-                      className="cyber-btn lq-btn lq-btn-gold w-full py-2.5 font-['Cinzel'] font-bold text-xs tracking-wider"
+                      className="cyber-btn lq-btn lq-btn-gold w-full py-2.5 font-['Space_Grotesk'] font-bold text-xs tracking-wider"
                     >
-                      {claimingId === ach.id ? 'CLAIMING...' : 'CLAIM TROPHY BOUNTY'}
+                      {claimingId === ach.id ? 'CLAIMING...' : 'CLAIM REWARD'}
                     </button>
                   ) : isClaimed ? (
-                    <div className="text-center py-1.5 text-xs font-semibold text-[#10B981] flex items-center justify-center gap-1">
+                    <div className="text-center py-1.5 text-xs font-semibold text-[#A3FF12] flex items-center justify-center gap-1">
                       <CheckCircle2 className="w-4 h-4" />
-                      Bounty Claimed
+                      Claimed
                     </div>
                   ) : (
                     <AnimatedProgressBar
                       percentage={pct}
-                      className="w-full bg-[#050816] h-2 rounded-full overflow-hidden border border-[#1E3A63]"
+                      className="w-full bg-[#050609] h-2 rounded-full overflow-hidden border border-[#1C2935]"
                       barClassName={
                         isLegendaryTier
-                          ? 'bg-gradient-to-r from-[#F59E0B] via-[#FFD978] to-[#A855F7]'
-                          : 'bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]'
+                          ? 'bg-gradient-to-r from-[#FFB547] to-[#FF3CAC]'
+                          : isRareTier
+                          ? 'bg-gradient-to-r from-[#FF3CAC] to-[#00E5FF]'
+                          : 'bg-[#00E5FF]'
                       }
                     />
                   )}

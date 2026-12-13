@@ -96,7 +96,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setSuccessMessage(null);
 
     if (!email.trim() || !email.includes('@')) {
-      setError('Please provide a valid realm email address.');
+      setError('Please provide a valid email address.');
       return;
     }
 
@@ -107,7 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setIsSubmitting(false);
         if (res.success) {
           setSuccessMessage(
-            'Password reset link has been dispatched to your email! Please check your inbox and follow the instructions to restore your account.'
+            'Password reset link has been dispatched to your email. Check your inbox to restore access.'
           );
         } else {
           setError(
@@ -129,7 +129,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (mode === 'register') {
       if (!username.trim()) {
-        setError('Please choose a hero username for your champion.');
+        setError('Please choose a username.');
         return;
       }
       if (password !== confirmPassword) {
@@ -137,7 +137,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
       if (!agreeTerms) {
-        setError('Please accept the Realm Terms and Privacy Charter to proceed.');
+        setError('Please accept the Terms and Privacy Notice to proceed.');
         return;
       }
 
@@ -153,7 +153,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (res.success) {
           if (res.requiresEmailConfirmation) {
             setSuccessMessage(
-              'Your FITNESSFIGHT account was created! An email verification link has been sent to ' +
+              'Your LIFEQUEST account was created! An email verification link has been sent to ' +
                 email +
                 '. Confirm your email to finalize activation, or log in if confirmation is disabled.'
             );
@@ -179,7 +179,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (res.success) {
           onClose();
         } else {
-          setError(res.error || 'Invalid realm email or password.');
+          setError(res.error || 'Invalid email or password.');
         }
       } catch (err: any) {
         setIsSubmitting(false);
@@ -198,14 +198,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        className="relative w-full lq-card-gold p-6 sm:p-8 max-h-[92vh] overflow-y-auto"
+        className="relative w-full lq-card p-6 sm:p-8 max-h-[92vh] overflow-y-auto rounded-2xl border border-[#1C2935]"
       >
         {canClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close authentication modal"
-            className="absolute top-4 right-4 p-2 text-[#94A8C7] hover:text-[#F2F7FF] rounded-lg hover:bg-[#102440] transition-colors"
+            className="absolute top-4 right-4 p-2 text-[#A3AFBF] hover:text-[#F5F7FA] rounded-lg hover:bg-[#15202B] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -213,37 +213,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Brand & Title */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-2 text-[#38D9F5] text-[11px] font-semibold uppercase tracking-widest mb-3">
+          <div className="inline-flex items-center gap-2 text-[#00E5FF] text-[11px] font-semibold uppercase tracking-widest mb-3">
             <GoldenWorldTreeEmblem className="w-4 h-4" />
-            <span className="font-['Cinzel'] text-[#F2F7FF]">FITNESSFIGHT</span>
-            <span aria-hidden="true" className="text-[#647A9E]">·</span>
-            <span>World of Aetheria</span>
+            <span className="font-['Space_Grotesk'] text-[#F5F7FA]">LIFEQUEST</span>
+            <span aria-hidden="true" className="text-[#687586]">·</span>
+            <span>Performance Access</span>
           </div>
-          <div className="w-12 h-12 mx-auto rounded-xl bg-[#1677FF]/25 border border-[#00D9FF]/50 flex items-center justify-center text-[#38D9F5] mb-3 shadow-[0_8px_20px_rgba(22,119,255,0.3)]">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-[#00E5FF]/12 border border-[#00E5FF]/45 flex items-center justify-center text-[#00E5FF] mb-3">
             <Shield className="w-6 h-6" />
           </div>
           <h2
             id="auth-modal-title"
-            className="text-xl sm:text-2xl font-bold font-['Cinzel'] text-[#F2F7FF]"
+            className="text-xl sm:text-2xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]"
           >
             {mode === 'login'
-              ? 'Sign In to FITNESSFIGHT'
+              ? 'Sign In to LIFEQUEST'
               : mode === 'register'
-              ? 'Enlist in Aetheria'
-              : 'Restore Passkey'}
+              ? 'Create Your Account'
+              : 'Reset Passkey'}
           </h2>
-          <p className="text-xs text-[#94A8C7] mt-1 max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-[#A3AFBF] mt-1 max-w-xs mx-auto leading-relaxed">
             {mode === 'login'
-              ? 'Authenticate to access your training, habits, and quest progress.'
+              ? 'Sign in to access your workouts, quests, and telemetry.'
               : mode === 'register'
-              ? 'Create your adventurer account to save habits, workouts, and realm progress.'
-              : 'Enter your account email to receive a password recovery dispatch.'}
+              ? 'Create an account to save workouts, nutrition, and progression.'
+              : 'Enter your email to receive a password recovery link.'}
           </p>
         </div>
 
         {/* Tab switch for Login / Register */}
         {mode !== 'forgot_password' && (
-          <div className="flex p-1 mb-5 bg-[#061225] rounded-xl border border-[#1E3A63]">
+          <div className="flex p-1 mb-5 bg-[#050609] rounded-xl border border-[#1C2935]">
             <button
               type="button"
               onClick={() => {
@@ -251,10 +251,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setError(null);
                 setSuccessMessage(null);
               }}
-              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-[#1677FF] text-[#F2F7FF] border border-[#00D9FF]/35 shadow-[0_4px_12px_rgba(22,119,255,0.4)]'
-                  : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                  ? 'bg-[#00E5FF] text-[#050609]'
+                  : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
               }`}
             >
               Sign In
@@ -266,10 +266,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setError(null);
                 setSuccessMessage(null);
               }}
-              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-[#1677FF] text-[#F2F7FF] border border-[#00D9FF]/35 shadow-[0_4px_12px_rgba(22,119,255,0.4)]'
-                  : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                  ? 'bg-[#00E5FF] text-[#050609]'
+                  : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
               }`}
             >
               Create Account
@@ -279,17 +279,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Success Banner */}
         {successMessage && (
-          <div className="p-3.5 mb-4 text-xs text-[#10B981] bg-[#10B981]/12 border border-[#10B981]/45 rounded-xl flex items-start gap-2.5">
+          <div className="p-3.5 mb-4 text-xs text-[#A3FF12] bg-[#A3FF12]/10 border border-[#A3FF12]/40 rounded-xl flex items-start gap-2.5">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="leading-relaxed text-[#F2F7FF]">{successMessage}</div>
+            <div className="leading-relaxed text-[#F5F7FA]">{successMessage}</div>
           </div>
         )}
 
         {/* Error Banner */}
         {error && (
-          <div className="p-3.5 mb-4 text-xs text-[#F43F5E] bg-[#F43F5E]/12 border border-[#F43F5E]/45 rounded-xl flex items-start gap-2.5">
+          <div className="p-3.5 mb-4 text-xs text-[#FF5263] bg-[#FF5263]/10 border border-[#FF5263]/40 rounded-xl flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="leading-relaxed text-[#F2F7FF]">{error}</div>
+            <div className="leading-relaxed text-[#F5F7FA]">{error}</div>
           </div>
         )}
 
@@ -300,11 +300,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isGoogleLoading || isSubmitting}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#F2F7FF] hover:bg-white disabled:opacity-60 text-[#061225] font-semibold text-sm shadow-md flex items-center justify-center gap-2.5 transition-all whitespace-nowrap"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#F5F7FA] hover:bg-white disabled:opacity-60 text-[#050609] font-semibold text-sm shadow-md flex items-center justify-center gap-2.5 transition-all whitespace-nowrap cursor-pointer"
             >
               {isGoogleLoading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-[#061225]" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#050609]" />
                   <span>Redirecting to Google...</span>
                 </>
               ) : (
@@ -333,17 +333,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
 
             {isInIframe && (
-              <p className="text-[11px] text-[#38D9F5]/85 text-center leading-snug">
+              <p className="text-[11px] text-[#00E5FF]/85 text-center leading-snug">
                 Tip: If Google sign-in is blocked in this frame, open the app in a full browser tab.
               </p>
             )}
 
             <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-[#1E3A63]" />
-              <span className="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-[#94A8C7]">
+              <div className="flex-grow border-t border-[#1C2935]" />
+              <span className="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-[#A3AFBF]">
                 or continue with email
               </span>
-              <div className="flex-grow border-t border-[#1E3A63]" />
+              <div className="flex-grow border-t border-[#1C2935]" />
             </div>
           </div>
         )}
@@ -352,36 +352,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
             <div>
-              <label className="block text-xs font-medium text-[#94A8C7] mb-1">
-                Hero Username
+              <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
+                Username
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#647A9E] absolute left-3 top-3" />
+                <User className="w-4 h-4 text-[#687586] absolute left-3 top-3" />
                 <input
                   type="text"
                   required
                   value={username}
                   onChange={e => setUsername(e.target.value)}
-                  placeholder="e.g. IronVanguard"
-                  className="lq-input pl-9"
+                  placeholder="e.g. CyberRunner"
+                  className="lq-input w-full pl-9 pr-3 py-2.5 text-sm"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#94A8C7] mb-1">
+            <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#647A9E] absolute left-3 top-3" />
+              <Mail className="w-4 h-4 text-[#687586] absolute left-3 top-3" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="champion@aetheria.realm"
-                className="lq-input pl-9"
+                placeholder="operator@lifequest.app"
+                className="lq-input w-full pl-9 pr-3 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -389,7 +389,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {mode !== 'forgot_password' && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-[#94A8C7]">Password</label>
+                <label className="text-xs font-medium text-[#A3AFBF]">Password</label>
                 {mode === 'login' && (
                   <button
                     type="button"
@@ -398,26 +398,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setError(null);
                       setSuccessMessage(null);
                     }}
-                    className="text-[11px] text-[#38D9F5] hover:text-[#F2F7FF] transition-colors"
+                    className="text-[11px] text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
                   >
                     Forgot password?
                   </button>
                 )}
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#647A9E] absolute left-3 top-3" />
+                <Lock className="w-4 h-4 text-[#687586] absolute left-3 top-3" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="lq-input pl-9 pr-10"
+                  className="lq-input w-full pl-9 pr-10 py-2.5 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-[#647A9E] hover:text-[#F2F7FF] focus:outline-none"
+                  className="absolute right-3 top-3 text-[#687586] hover:text-[#F5F7FA] focus:outline-none cursor-pointer"
                   tabIndex={-1}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
@@ -429,23 +429,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {mode === 'register' && (
             <div>
-              <label className="block text-xs font-medium text-[#94A8C7] mb-1">
+              <label className="block text-xs font-medium text-[#A3AFBF] mb-1">
                 Confirm Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#647A9E] absolute left-3 top-3" />
+                <Lock className="w-4 h-4 text-[#687586] absolute left-3 top-3" />
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   required
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="lq-input pl-9 pr-10"
+                  className="lq-input w-full pl-9 pr-10 py-2.5 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-3 text-[#647A9E] hover:text-[#F2F7FF] focus:outline-none"
+                  className="absolute right-3 top-3 text-[#687586] hover:text-[#F5F7FA] focus:outline-none cursor-pointer"
                   tabIndex={-1}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                 >
@@ -463,11 +463,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   id="auth-terms"
                   checked={agreeTerms}
                   onChange={e => setAgreeTerms(e.target.checked)}
-                  className="mt-1 accent-[#1677FF] rounded"
+                  className="mt-1 accent-[#00E5FF] rounded"
                 />
-                <label htmlFor="auth-terms" className="text-[11px] text-[#94A8C7] leading-tight">
-                  I agree to the Realm Terms &amp; Privacy Charter (camera video processed strictly
-                  locally on-device).
+                <label htmlFor="auth-terms" className="text-[11px] text-[#A3AFBF] leading-tight">
+                  I agree to the Terms &amp; Privacy Notice (camera video processed strictly locally on-device).
                 </label>
               </div>
             </div>
@@ -476,7 +475,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="lq-btn lq-btn-gold w-full py-3 px-4 text-sm font-['Cinzel'] tracking-wider"
+            className="lq-btn lq-btn-primary w-full py-3 px-4 rounded-xl text-sm font-['Space_Grotesk'] font-bold tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (
               <>
@@ -484,9 +483,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>Connecting...</span>
               </>
             ) : mode === 'login' ? (
-              'Enter the Realm'
+              'Sign In'
             ) : mode === 'register' ? (
-              'Start Character Creation'
+              'Continue Setup'
             ) : (
               'Send Reset Link'
             )}
@@ -500,7 +499,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setError(null);
                 setSuccessMessage(null);
               }}
-              className="w-full py-2 text-xs text-[#38D9F5] hover:text-[#F2F7FF] flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full py-2 text-xs text-[#00E5FF] hover:text-[#F5F7FA] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Sign In</span>

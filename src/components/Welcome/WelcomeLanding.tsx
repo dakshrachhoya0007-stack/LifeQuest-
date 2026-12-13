@@ -15,20 +15,20 @@ import { useGame } from '../../context/GameContext';
 import { PREMIUM_BENEFITS_CATALOG } from '../../data/premiumPricingData';
 import { PremiumCounterBanner } from '../Premium/PremiumCounterBanner';
 import {
+  Activity,
   ArrowDown,
   Award,
   Camera,
   Check,
   Compass,
-  Crown,
   Dumbbell,
   Flag,
   Flame,
   Menu,
-  Sparkles,
   Trophy,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 
 import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
@@ -46,7 +46,6 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
   const {
     premiumCampaign,
     premiumLoading,
-    setPremiumCountryCode,
     refreshPremiumCampaign,
     requestPreRegisterFlow,
   } = useGame();
@@ -66,9 +65,9 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#061225] text-[#F2F7FF] selection:bg-[#1677FF] selection:text-[#F2F7FF]">
-      {/* Sticky Single-Row Top Bar (Strict 3-Zone Contract) */}
-      <header className="sticky top-0 z-40 w-full bg-[#0A1930]/92 backdrop-blur-md border-b border-[#1E3A63] shadow-[0_6px_30px_rgba(2,8,20,0.7)]">
+    <div className="min-h-screen bg-[#050609] text-[#F5F7FA] selection:bg-[#00E5FF] selection:text-[#050609]">
+      {/* Sticky Single-Row Top Bar */}
+      <header className="sticky top-0 z-40 w-full bg-[#0B1018]/94 backdrop-blur-md border-b border-[#1C2935] shadow-[0_6px_30px_rgba(0,0,0,0.75)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-6">
           {/* Zone 1: Brand Emblem + Wordmark */}
           <a
@@ -81,33 +80,33 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           >
             <GoldenWorldTreeEmblem className="w-9 h-9 transition-transform duration-300 group-hover:scale-105" />
             <div className="flex flex-col">
-              <span className="font-['Cinzel'] font-black tracking-[0.18em] text-base sm:text-lg text-[#F2F7FF] group-hover:text-[#38D9F5] transition-colors whitespace-nowrap leading-none">
-                FITNESSFIGHT
+              <span className="font-['Space_Grotesk'] font-bold tracking-[0.16em] text-base sm:text-lg text-[#F5F7FA] group-hover:text-[#00E5FF] transition-colors whitespace-nowrap leading-none">
+                LIFEQUEST
               </span>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-[#94A8C7] font-semibold whitespace-nowrap mt-1">
-                World of Aetheria
+              <span className="text-[10px] uppercase tracking-[0.18em] text-[#687586] font-semibold whitespace-nowrap mt-1">
+                Performance RPG System
               </span>
             </div>
           </a>
 
           {/* Zone 2: Section Nav Links */}
           <nav
-            aria-label="Explore FITNESSFIGHT sections"
-            className="hidden md:flex items-center gap-7 text-xs font-['Cinzel'] font-bold tracking-widest uppercase text-[#94A8C7]"
+            aria-label="Explore LIFEQUEST sections"
+            className="hidden md:flex items-center gap-7 text-xs font-['Space_Grotesk'] font-semibold tracking-wider uppercase text-[#A3AFBF]"
           >
             {[
-              { id: 'world', label: 'The World' },
-              { id: 'heroes', label: 'Heroes' },
-              { id: 'quests', label: 'Quests' },
-              { id: 'progression', label: 'Progression' },
-              { id: 'social', label: 'Social' },
+              { id: 'world', label: 'System' },
+              { id: 'heroes', label: 'Operatives' },
+              { id: 'quests', label: 'Training' },
+              { id: 'progression', label: 'Telemetry' },
+              { id: 'social', label: 'Network' },
               { id: 'premium', label: 'Premium' },
             ].map(link => (
               <button
                 key={link.id}
                 type="button"
                 onClick={() => scrollToSection(link.id)}
-                className="whitespace-nowrap shrink-0 hover:text-[#38D9F5] transition-colors cursor-pointer"
+                className="whitespace-nowrap shrink-0 hover:text-[#00E5FF] transition-colors cursor-pointer"
               >
                 {link.label}
               </button>
@@ -119,21 +118,21 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
             <button
               type="button"
               onClick={onReturningPlayer}
-              className="lq-btn lq-btn-secondary hidden sm:inline-block px-3.5 py-2 rounded-lg text-xs font-['Cinzel'] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-secondary hidden sm:inline-block px-3.5 py-2 rounded-lg text-xs font-['Space_Grotesk'] font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={onStartJourney}
-              className="lq-btn lq-btn-gold px-4 sm:px-5 py-2.5 rounded-lg font-['Cinzel'] font-black text-xs tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-primary px-4 sm:px-5 py-2.5 rounded-lg font-['Space_Grotesk'] font-bold text-xs tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
             >
-              ENTER THE WORLD
+              Launch System
             </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(v => !v)}
-              className="md:hidden p-2 rounded-lg bg-[#102440] border border-[#1E3A63] text-[#38D9F5] cursor-pointer"
+              className="md:hidden p-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#00E5FF] cursor-pointer"
               aria-label="Toggle section menu"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -143,20 +142,20 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#1E3A63] bg-[#0A1930] px-4 py-4 flex flex-col gap-3">
+          <div className="md:hidden border-t border-[#1C2935] bg-[#0B1018] px-4 py-4 flex flex-col gap-3">
             {[
-              { id: 'world', label: 'The World' },
-              { id: 'heroes', label: 'Heroes' },
-              { id: 'quests', label: 'Quests' },
-              { id: 'progression', label: 'Progression' },
-              { id: 'social', label: 'Social' },
+              { id: 'world', label: 'System' },
+              { id: 'heroes', label: 'Operatives' },
+              { id: 'quests', label: 'Training' },
+              { id: 'progression', label: 'Telemetry' },
+              { id: 'social', label: 'Network' },
               { id: 'premium', label: 'Premium' },
             ].map(link => (
               <button
                 key={link.id}
                 type="button"
                 onClick={() => scrollToSection(link.id)}
-                className="text-left text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#F2F7FF] hover:text-[#38D9F5] py-1 cursor-pointer"
+                className="text-left text-xs font-['Space_Grotesk'] font-semibold uppercase tracking-widest text-[#F5F7FA] hover:text-[#00E5FF] py-1 cursor-pointer"
               >
                 {link.label}
               </button>
@@ -164,7 +163,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
             <button
               type="button"
               onClick={onReturningPlayer}
-              className="text-left text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5] pt-2 border-t border-[#1E3A63] cursor-pointer"
+              className="text-left text-xs font-['Space_Grotesk'] font-semibold uppercase tracking-widest text-[#00E5FF] pt-2 border-t border-[#1C2935] cursor-pointer"
             >
               Sign In to Existing Account
             </button>
@@ -172,134 +171,129 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         )}
       </header>
 
-      {/* 1. CINEMATIC HERO SECTION */}
+      {/* 1. FUTURISTIC HERO SECTION */}
       <section
         id="top"
-        className="relative min-h-[88vh] flex items-center justify-center overflow-hidden border-b border-[#1E3A63]"
+        className="relative min-h-[86vh] flex items-center justify-center overflow-hidden border-b border-[#1C2935]"
       >
-        {/* Background Fantasy Artwork + Atmospheric Particles + Midnight Navy Scrim */}
-        <div className="absolute inset-0 bg-[#061225]">
+        <div className="absolute inset-0 bg-[#050609]">
           <img
             src={aetheriaCitadelKingdomImg}
-            alt="The Shattered Citadel of Aetheria"
+            alt="LIFEQUEST Cyber Performance Grid"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center opacity-45 scale-[1.03]"
+            className="w-full h-full object-cover object-center opacity-30 scale-[1.03] saturate-50"
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(circle at 50% 38%, rgba(22, 119, 255, 0.34) 0%, rgba(10, 25, 48, 0.84) 60%, #061225 100%)',
+                'radial-gradient(circle at 50% 35%, rgba(0, 229, 255, 0.14) 0%, rgba(11, 16, 24, 0.90) 56%, #050609 100%)',
             }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#061225] to-transparent" />
+          <div className="absolute inset-0 cyber-grid-backdrop opacity-25" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#050609] to-transparent" />
           <AtmosphereParticlesCanvas qualityMode="rich" reducedMotion={Boolean(prefersReduced)} />
         </div>
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-20 sm:py-28 text-center flex flex-col items-center">
           <div className="mb-6 flex flex-col items-center gap-3">
-            <GoldenWorldTreeEmblem className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-[0_0_26px_rgba(0,217,255,0.4)]" />
-            <p className="text-[11px] sm:text-xs font-['Cinzel'] font-bold uppercase tracking-[0.28em] text-[#38D9F5]">
-              Fitness RPG Progression · Chronicles of Aetheria
+            <GoldenWorldTreeEmblem className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-[0_0_22px_rgba(0,229,255,0.35)]" />
+            <p className="text-[11px] sm:text-xs font-mono font-semibold uppercase tracking-[0.26em] text-[#00E5FF]">
+              Future Performance Platform · Fitness RPG Engine
             </p>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-['Cinzel'] font-black tracking-tight text-[#F2F7FF] leading-[1.06] max-w-4xl">
-            FORGE REAL-LIFE DISCIPLINE INTO{' '}
-            <span className="bg-gradient-to-r from-[#F2F7FF] via-[#38D9F5] to-[#1677FF] bg-clip-text text-transparent">
-              HEROIC LEGEND
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-['Space_Grotesk'] font-bold tracking-tight text-[#F5F7FA] leading-[1.05] max-w-4xl">
+            UPGRADE REAL-WORLD FITNESS INTO{' '}
+            <span className="bg-gradient-to-r from-[#00E5FF] via-[#F5F7FA] to-[#A3FF12] bg-clip-text text-transparent">
+              MEASURED POWER
             </span>
           </h1>
 
-          <p className="mt-6 text-base sm:text-xl text-[#94A8C7] max-w-2xl leading-relaxed font-normal">
-            Transform everyday workouts, daily habits, and nourishing meals into character
-            progression, bodyweight strength through exercise (hands &amp; legs), and epic kingdom
-            victories across the fallen realm of Aetheria.
+          <p className="mt-5 text-base sm:text-lg text-[#A3AFBF] max-w-xl leading-relaxed font-normal">
+            Convert workouts, AI camera reps, and nutrition discipline into live XP, skill progression, and competitive combat.
           </p>
 
-          {/* Primary Public CTAs */}
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
             <button
               type="button"
               onClick={onStartJourney}
-              className="lq-btn lq-btn-gold w-full sm:w-auto px-8 py-4 rounded-xl font-['Cinzel'] font-black text-sm sm:text-base tracking-widest uppercase hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+              className="lq-btn lq-btn-primary w-full sm:w-auto px-8 py-4 rounded-xl font-['Space_Grotesk'] font-bold text-sm sm:text-base tracking-wider uppercase hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
             >
-              ENTER THE WORLD
+              Start Training
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('world')}
-              className="lq-btn lq-btn-secondary w-full sm:w-auto px-8 py-4 rounded-xl font-['Cinzel'] font-bold text-sm sm:text-base tracking-widest uppercase flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+              className="lq-btn lq-btn-secondary w-full sm:w-auto px-8 py-4 rounded-xl font-['Space_Grotesk'] font-semibold text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
-              EXPLORE FITNESSFIGHT
-              <ArrowDown className="w-4 h-4 text-[#38D9F5]" />
+              Explore Platform
+              <ArrowDown className="w-4 h-4 text-[#00E5FF]" />
             </button>
           </div>
 
-          <p className="mt-6 text-xs text-[#94A8C7]/85 font-medium tracking-wide">
-            5 Playable Heroes · Camera Rep Verification · 5 Corrupted Kingdoms · Private by Design
+          <p className="mt-6 text-xs text-[#687586] font-mono tracking-wide">
+            5 Operatives · On-Device Vision AI · 100-Floor Combat Trials · Zero Mock Data
           </p>
         </div>
       </section>
 
-      {/* 2. THE WORLD SECTION */}
+      {/* 2. SYSTEM OVERVIEW SECTION */}
       <section
         id="world"
-        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1E3A63]"
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1C2935]"
       >
         <RpgScrollReveal>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#38D9F5] block">
-                01 · The World
+              <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#00E5FF] block">
+                01 · Core Architecture
               </span>
-              <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF] leading-tight">
-                REBUILD AETHERIA AFTER THE GREAT FALL
+              <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA] leading-tight">
+                REAL EFFORT DRIVES EVERY SYSTEM
               </h2>
-              <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-                Once crowned by spires of eternal wisdom and strength, Aetheria fractured
-                beneath Void corruption. Its five realms now lie shadowed by forgotten titans—and
-                only through steady daily discipline can its citadel be restored stone by stone.
+              <p className="text-sm sm:text-base text-[#A3AFBF] leading-relaxed">
+                Every verified set, meal log, and daily protocol upgrades your attributes, unlocks skill nodes, and scales combat output.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="lq-card lq-card-interactive p-4 rounded-xl space-y-1.5">
-                  <Compass className="w-4 h-4 text-[#38D9F5]" />
-                  <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
-                    Five Story Chapters
+                <div className="lq-card lq-card-interactive p-4 rounded-xl space-y-1">
+                  <Compass className="w-4 h-4 text-[#00E5FF]" />
+                  <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+                    5 Sector Campaigns
                   </h3>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">
-                    Awaken in the shattered Keep and progress through five narrative chapters that physically restore the citadel.
+                  <p className="text-xs text-[#A3AFBF]">
+                    Advance through five structured tiers powered by daily consistency.
                   </p>
                 </div>
-                <div className="lq-card lq-card-interactive p-4 rounded-xl space-y-1.5">
-                  <Crown className="w-4 h-4 text-[#FBBF24]" />
-                  <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
-                    Five Void Kingdoms
+                <div className="lq-card lq-card-interactive p-4 rounded-xl space-y-1">
+                  <Activity className="w-4 h-4 text-[#A3FF12]" />
+                  <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+                    Live Telemetry Loop
                   </h3>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">
-                    Liberate forest, mountain, ocean, desert, and citadel realms in tactical turn-based boss encounters.
+                  <p className="text-xs text-[#A3AFBF]">
+                    Clear boss sectors, track personal records, and climb global rankings.
                   </p>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="relative rounded-2xl overflow-hidden border border-[#1677FF]/45 bg-[#0A1930] shadow-[0_20px_50px_rgba(2,8,20,0.85)] aspect-[16/10]">
+              <div className="relative rounded-2xl overflow-hidden border border-[#1C2935] bg-[#0B1018] shadow-[0_20px_50px_rgba(0,0,0,0.88)] aspect-[16/10]">
                 <img
                   src={heroAetheriaWorldImg}
-                  alt="Ruins and glowing citadel towers of Aetheria"
+                  alt="LIFEQUEST System Sector"
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover saturate-75"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#061225] via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050609] via-transparent to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-4">
                   <div>
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#38D9F5] block">
-                      The Citadel Sanctuary
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF] block">
+                      Performance Sector
                     </span>
-                    <p className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                      Every Real-Life Effort Restores the Realm
+                    <p className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                      Verified Real-World Progression
                     </p>
                   </div>
                 </div>
@@ -309,35 +303,33 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         </RpgScrollReveal>
       </section>
 
-      {/* 3. HEROES SECTION */}
+      {/* 3. OPERATIVES / HEROES SECTION */}
       <section
         id="heroes"
-        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1E3A63] space-y-10"
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1C2935] space-y-10"
       >
         <RpgScrollReveal className="space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
-              <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#38D9F5] block">
-                02 · Playable Heroes
+              <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#00E5FF] block">
+                02 · Playable Operatives
               </span>
-              <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF]">
-                CHOOSE YOUR OATH — ONCE AND FOR ALL
+              <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
+                SELECT YOUR COMBAT ARCHETYPE
               </h2>
-              <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-                Five distinct champions survived The Great Fall. Preview their abilities,
-                virtues, and bodyweight combat disciplines below before binding one permanently to your account.
+              <p className="text-sm sm:text-base text-[#A3AFBF]">
+                Inspect all five operatives before locking your permanent profile build.
               </p>
             </div>
             <button
               type="button"
               onClick={onStartJourney}
-              className="lq-btn lq-btn-secondary self-start md:self-auto px-5 py-2.5 rounded-xl text-xs font-['Cinzel'] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer"
+              className="lq-btn lq-btn-secondary self-start md:self-auto px-5 py-2.5 rounded-xl text-xs font-['Space_Grotesk'] font-semibold uppercase tracking-wider whitespace-nowrap cursor-pointer"
             >
-              Claim Your Champion
+              Claim Operative
             </button>
           </div>
 
-          {/* 5 Hero Portrait Selector Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             {PLAYABLE_HEROES.map(hero => {
               const isSelected = hero.id === previewHero.id;
@@ -346,25 +338,25 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                   key={hero.id}
                   type="button"
                   onClick={() => setSelectedPreviewHeroId(hero.id)}
-                  className={`group rounded-2xl overflow-hidden border text-left transition-all bg-[#0A1930] cursor-pointer ${
+                  className={`group rounded-2xl overflow-hidden border text-left transition-all bg-[#0B1018] cursor-pointer ${
                     isSelected
-                      ? 'border-[#00D9FF] ring-1 ring-[#00D9FF]/50 -translate-y-1 shadow-[0_12px_32px_rgba(0,217,255,0.28)]'
-                      : 'border-[#1E3A63] hover:border-[#00D9FF]/60'
+                      ? 'border-[#00E5FF] ring-1 ring-[#00E5FF]/50 -translate-y-1 shadow-[0_12px_28px_rgba(0,229,255,0.2)]'
+                      : 'border-[#1C2935] hover:border-[#00E5FF]/55'
                   }`}
                 >
-                  <div className="relative aspect-[3/4] overflow-hidden bg-[#061225]">
+                  <div className="relative aspect-[3/4] overflow-hidden bg-[#050609]">
                     <img
                       src={getHeroArtwork(hero.id)}
                       alt={`${hero.name} — ${hero.archetype}`}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#061225] via-[#061225]/75 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050609] via-[#050609]/80 to-transparent" />
                     <div className="absolute bottom-2.5 left-3 right-3">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#38D9F5] block">
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#00E5FF] block">
                         {hero.mappedClass}
                       </span>
-                      <span className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] block truncate">
+                      <span className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] block truncate">
                         {hero.name}
                       </span>
                     </div>
@@ -374,10 +366,9 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
             })}
           </div>
 
-          {/* Interactive Selected Hero Feature Spotlight */}
           <div className="lq-card rounded-2xl p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-4 flex justify-center">
-              <div className="relative w-full max-w-[300px] aspect-[3/4] rounded-2xl overflow-hidden border border-[#00D9FF]/45 bg-[#061225] shadow-2xl">
+              <div className="relative w-full max-w-[300px] aspect-[3/4] rounded-2xl overflow-hidden border border-[#1C2935] bg-[#050609] shadow-2xl">
                 <img
                   key={previewHero.id}
                   src={getHeroArtwork(previewHero.id)}
@@ -385,26 +376,26 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover object-top"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#061225] to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050609] to-transparent" />
               </div>
             </div>
 
             <div className="lg:col-span-8 space-y-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#1E3A63] pb-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#1C2935] pb-3.5">
                 <div>
-                  <h3 className="font-['Cinzel'] font-black text-2xl sm:text-3xl text-[#F2F7FF]">
+                  <h3 className="font-['Space_Grotesk'] font-bold text-2xl sm:text-3xl text-[#F5F7FA]">
                     {previewHero.name}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#38D9F5] font-medium mt-0.5">
+                  <p className="text-xs sm:text-sm text-[#00E5FF] font-medium mt-0.5">
                     {previewHero.title} · {previewHero.archetype}
                   </p>
                 </div>
-                <span className="text-xs font-mono uppercase tracking-widest text-[#38D9F5]">
+                <span className="text-xs font-mono uppercase tracking-widest text-[#A3AFBF]">
                   Class: {previewHero.mappedClass}
                 </span>
               </div>
 
-              <p className="text-sm text-[#94A8C7] leading-relaxed">
+              <p className="text-sm text-[#A3AFBF] leading-relaxed">
                 {previewHero.greatFallOrigin}
               </p>
 
@@ -412,41 +403,41 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                 {previewHero.abilities.map(ab => (
                   <div
                     key={ab.name}
-                    className="p-3.5 rounded-xl bg-[#061225] border border-[#1E3A63] space-y-1"
+                    className="p-3.5 rounded-xl bg-[#0B1018] border border-[#1C2935] space-y-1"
                   >
-                    <span className="text-xs font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#00D9FF]" />
+                    <span className="text-xs font-['Space_Grotesk'] font-bold text-[#F5F7FA] flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-[#00E5FF]" />
                       {ab.name}
                     </span>
-                    <p className="text-xs text-[#94A8C7] leading-relaxed">{ab.description}</p>
+                    <p className="text-xs text-[#A3AFBF] leading-relaxed">{ab.description}</p>
                   </div>
                 ))}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 text-xs">
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#38D9F5] block">
-                    Champion Strengths
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF] block">
+                    Strengths
                   </span>
                   {previewHero.strengths.map(str => (
-                    <p key={str} className="text-[#94A8C7] flex items-start gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
+                    <p key={str} className="text-[#A3AFBF] flex items-start gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-[#A3FF12] shrink-0 mt-0.5" />
                       <span>{str}</span>
                     </p>
                   ))}
                 </div>
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#38D9F5] block">
-                    Bodyweight Combat &amp; Focus
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF] block">
+                    Bodyweight Focus
                   </span>
-                  <p className="text-[#94A8C7]">
-                    Hands: {previewHero.bodyweightDisciplines.handsFocus}
+                  <p className="text-[#A3AFBF]">
+                    Upper: {previewHero.bodyweightDisciplines.handsFocus}
                   </p>
-                  <p className="text-[#94A8C7]">
-                    Legs: {previewHero.bodyweightDisciplines.legsFocus}
+                  <p className="text-[#A3AFBF]">
+                    Lower: {previewHero.bodyweightDisciplines.legsFocus}
                   </p>
-                  <p className="text-[#38D9F5] font-mono">
-                    Virtues:{' '}
+                  <p className="text-[#00E5FF] font-mono">
+                    Core Stats:{' '}
                     {previewHero.attributeFocus
                       .map(k => RPG_ATTRIBUTE_META.find(m => m.key === k)?.label || k)
                       .join(' · ')}
@@ -458,89 +449,86 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         </RpgScrollReveal>
       </section>
 
-      {/* 4. QUESTS & REAL-LIFE ADVENTURE SECTION */}
+      {/* 4. TRAINING & MISSIONS SECTION */}
       <section
         id="quests"
-        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1E3A63] space-y-10"
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1C2935] space-y-10"
       >
         <RpgScrollReveal className="space-y-10">
           <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#38D9F5] block">
-              03 · Quests &amp; Battles
+            <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#00E5FF] block">
+              03 · Training &amp; Combat
             </span>
-            <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF]">
-              YOUR DAILY GOALS BECOME EPIC QUESTS
+            <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
+              EVERY WORKOUT FUELS YOUR PROGRESSION
             </h2>
-            <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-              Every rep verified, balanced meal logged, and daily routine honored strengthens your champion and opens corrupted gates across Aetheria.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <article className="lq-card lq-card-interactive rounded-2xl border border-[#10B981]/35 hover:border-[#10B981]/70 overflow-hidden flex flex-col">
-              <div className="h-44 overflow-hidden bg-[#061225] relative">
+            <article className="lq-card lq-card-interactive rounded-2xl border border-[#1C2935] hover:border-[#A3FF12]/60 overflow-hidden flex flex-col">
+              <div className="h-44 overflow-hidden bg-[#050609] relative">
                 <img
                   src={aetheriaForegroundTerraceImg}
-                  alt="Aetheria bodyweight training terrace"
+                  alt="Bodyweight training vision scanner"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover opacity-75 saturate-75"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1018] to-transparent" />
+                <Camera className="w-5 h-5 text-[#A3FF12] absolute bottom-3 left-4" />
+              </div>
+              <div className="p-5 space-y-1.5 flex-1">
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                  Vision Training
+                </h3>
+                <p className="text-xs text-[#A3AFBF]">
+                  On-device pose detection counts real reps and awards verified XP.
+                </p>
+              </div>
+            </article>
+
+            <article className="lq-card lq-card-interactive rounded-2xl border border-[#1C2935] hover:border-[#00E5FF]/60 overflow-hidden flex flex-col">
+              <div className="h-44 overflow-hidden bg-[#050609] relative flex items-center justify-center p-6">
+                <div className="grid grid-cols-2 gap-2.5 w-full text-xs">
+                  <div className="p-2.5 rounded-lg bg-[#0B1018] border border-[#00E5FF]/40">
+                    <Flame className="w-3.5 h-3.5 text-[#00E5FF] mb-1" />
+                    <span className="font-semibold text-[#F5F7FA] block">Daily Targets</span>
+                    <span className="text-[10px] text-[#A3AFBF]">+25 Player XP</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0B1018] border border-[#FF3CAC]/45">
+                    <Compass className="w-3.5 h-3.5 text-[#FF3CAC] mb-1" />
+                    <span className="font-semibold text-[#F5F7FA] block">Weekly Ops</span>
+                    <span className="text-[10px] text-[#A3AFBF]">Timed Cycles</span>
+                  </div>
+                </div>
+                <Check className="w-5 h-5 text-[#A3FF12] absolute bottom-3 left-4" />
+              </div>
+              <div className="p-5 space-y-1.5 flex-1">
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                  Habit &amp; Quest Boards
+                </h3>
+                <p className="text-xs text-[#A3AFBF]">
+                  Track hydration, sleep, and workouts as structured daily objectives.
+                </p>
+              </div>
+            </article>
+
+            <article className="lq-card lq-card-interactive rounded-2xl border border-[#1C2935] hover:border-[#FF5263]/60 overflow-hidden flex flex-col">
+              <div className="h-44 overflow-hidden bg-[#050609] relative">
+                <img
+                  src={bossVoidStalkerImg}
+                  alt="Boss combat simulation"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover opacity-80"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A1930] to-transparent" />
-                <Camera className="w-5 h-5 text-[#10B981] absolute bottom-3 left-4" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1018] to-transparent" />
+                <Dumbbell className="w-5 h-5 text-[#FF5263] absolute bottom-3 left-4" />
               </div>
-              <div className="p-5 space-y-2 flex-1">
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                  Vision Training
+              <div className="p-5 space-y-1.5 flex-1">
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                  Dungeon Boss Trials
                 </h3>
-                <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  Private on-device camera motion tracking verifies squats, push-ups, lunges, and meal scans to award genuine Player XP and bodyweight combat strength.
-                </p>
-              </div>
-            </article>
-
-            <article className="lq-card lq-card-interactive rounded-2xl border border-[#00D9FF]/35 hover:border-[#38D9F5]/70 overflow-hidden flex flex-col">
-              <div className="h-44 overflow-hidden bg-[#061225] relative flex items-center justify-center p-6">
-                <div className="grid grid-cols-2 gap-2.5 w-full text-xs">
-                  <div className="p-2.5 rounded-lg bg-[#0A1930] border border-[#00D9FF]/40">
-                    <Flame className="w-3.5 h-3.5 text-[#38D9F5] mb-1" />
-                    <span className="font-semibold text-[#F2F7FF] block">Daily Rituals</span>
-                    <span className="text-[10px] text-[#94A8C7]">+25 Player XP</span>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[#0A1930] border border-[#1677FF]/50">
-                    <Compass className="w-3.5 h-3.5 text-[#00D9FF] mb-1" />
-                    <span className="font-semibold text-[#F2F7FF] block">Weekly Bounties</span>
-                    <span className="text-[10px] text-[#94A8C7]">Timed Reset Cycles</span>
-                  </div>
-                </div>
-                <Check className="w-5 h-5 text-[#10B981] absolute bottom-3 left-4" />
-              </div>
-              <div className="p-5 space-y-2 flex-1">
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                  Habit &amp; Quest Boards
-                </h3>
-                <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  Turn hydration, sleep recovery, mindfulness, and workouts into structured daily and weekly quests with streak multipliers and buff blessings.
-                </p>
-              </div>
-            </article>
-
-            <article className="lq-card lq-card-interactive rounded-2xl border border-[#F43F5E]/35 hover:border-[#F43F5E]/70 overflow-hidden flex flex-col">
-              <div className="h-44 overflow-hidden bg-[#061225] relative">
-                <img
-                  src={bossVoidStalkerImg}
-                  alt="Void Sovereign boss encounter"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover opacity-85"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A1930] to-transparent" />
-                <Dumbbell className="w-5 h-5 text-[#F43F5E] absolute bottom-3 left-4" />
-              </div>
-              <div className="p-5 space-y-2 flex-1">
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                  Tactical Boss Encounters
-                </h3>
-                <p className="text-xs text-[#94A8C7] leading-relaxed">
-                  Read boss telegraphs, strike with trained hands and legs, trigger active wellness buffs, and conquer multi-phase Void Sovereigns across five kingdoms.
+                <p className="text-xs text-[#A3AFBF]">
+                  Clear 100-floor boss gauntlets scaled directly by your fitness stats.
                 </p>
               </div>
             </article>
@@ -551,48 +539,47 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
       {/* 5. PROGRESSION SECTION */}
       <section
         id="progression"
-        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1E3A63] space-y-10"
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-b border-[#1C2935] space-y-10"
       >
         <RpgScrollReveal>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#38D9F5] block">
-                04 · Progression &amp; Mastery
+              <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#00E5FF] block">
+                04 · Telemetry &amp; Attributes
               </span>
-              <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF]">
-                LEVELS, CONDITIONING &amp; SIX VIRTUES
+              <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
+                SIX CORE PERFORMANCE METRICS
               </h2>
-              <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-                Watch real-world consistency evolve every system in your character sheet—without shortcuts or artificial bloat.
+              <p className="text-sm sm:text-base text-[#A3AFBF] leading-relaxed">
+                Consistent training levels up all six core attributes without artificial shortcuts.
               </p>
 
               <div className="space-y-3 pt-2">
                 <div className="lq-card p-4 rounded-xl flex items-start gap-3">
-                  <Dumbbell className="w-5 h-5 text-[#00D9FF] shrink-0 mt-0.5" />
+                  <Dumbbell className="w-5 h-5 text-[#00E5FF] shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
-                      Hands &amp; Legs Bodyweight Combat
+                    <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+                      Bodyweight Combat Output
                     </h3>
-                    <p className="text-xs text-[#94A8C7] mt-1">
-                      Build combat strength naturally through bodyweight exercises—delivering strikes, guard stances, and agile footwork using only hands and legs.
+                    <p className="text-xs text-[#A3AFBF] mt-1">
+                      Build physical output naturally through verified upper and lower-body training sessions.
                     </p>
                   </div>
                 </div>
                 <div className="lq-card p-4 rounded-xl flex items-start gap-3">
-                  <Award className="w-5 h-5 text-[#FBBF24] shrink-0 mt-0.5" />
+                  <Award className="w-5 h-5 text-[#FF3CAC] shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
-                      Achievements &amp; Aether Ranks
+                    <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+                      Rankings &amp; Rare Honors
                     </h3>
-                    <p className="text-xs text-[#94A8C7] mt-1">
-                      Earn milestone trophies, Gold Coins, and Aether Rank promotions as your streaks and combat prowess mature.
+                    <p className="text-xs text-[#A3AFBF] mt-1">
+                      Earn achievement milestones, Gold Credits, and division promotions as your streaks grow.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Six Realm Virtues Grid */}
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {RPG_ATTRIBUTE_META.map(attr => (
                 <div
@@ -600,21 +587,18 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                   className="lq-card lq-card-interactive p-4 rounded-2xl space-y-2"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
+                    <span className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
                       {attr.label}
                     </span>
-                    <span
-                      className="font-mono text-xs font-black tracking-wider"
-                      style={{ color: attr.accentHex }}
-                    >
+                    <span className="font-mono text-xs font-bold tracking-wider text-[#00E5FF]">
                       {attr.shortLabel}
                     </span>
                   </div>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed">
                     {attr.description}
                   </p>
-                  <p className="text-[11px] text-[#38D9F5]/90 pt-1 border-t border-[#1E3A63]">
-                    Built through: {attr.realLifeSource}
+                  <p className="text-[11px] text-[#687586] pt-1 border-t border-[#1C2935]">
+                    Trained via: {attr.realLifeSource}
                   </p>
                 </div>
               ))}
@@ -623,7 +607,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         </RpgScrollReveal>
       </section>
 
-      {/* 6. SOCIAL FELLOWSHIP SECTION */}
+      {/* 6. SOCIAL NETWORK SECTION */}
       <section
         id="social"
         className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 space-y-10"
@@ -631,94 +615,90 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         <RpgScrollReveal className="space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
-              <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#00D9FF] block">
-                05 · Fellowship &amp; Community
+              <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#00E5FF] block">
+                05 · Competitive Network
               </span>
-              <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF]">
-                RISE TOGETHER IN GUILDS &amp; STANDINGS
+              <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
+                SQUADS, RIVALS &amp; LEADERBOARDS
               </h2>
-              <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-                Connect with fellow adventurers through supportive guild challenges, friend fellowships, tavern chat, and consistency leaderboards.
-              </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="lq-card lq-card-interactive p-6 rounded-2xl space-y-3">
-              <Trophy className="w-6 h-6 text-[#FBBF24]" />
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                Realm Leaderboards
+            <div className="lq-card lq-card-interactive p-5 rounded-2xl space-y-2">
+              <Trophy className="w-5 h-5 text-[#FFB547]" />
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                Global Leaderboards
               </h3>
-              <p className="text-xs text-[#94A8C7] leading-relaxed">
-                Track global, weekly, monthly, guild, and friend rankings built around positive habit consistency and quest victories.
+              <p className="text-xs text-[#A3AFBF]">
+                Live global, weekly, squad, and friend rankings.
               </p>
             </div>
 
-            <div className="lq-card lq-card-interactive p-6 rounded-2xl space-y-3">
-              <Users className="w-6 h-6 text-[#00D9FF]" />
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                Friends &amp; Tavern Chat
+            <div className="lq-card lq-card-interactive p-5 rounded-2xl space-y-2">
+              <Users className="w-5 h-5 text-[#00E5FF]" />
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                1v1 Rival Duels
               </h3>
-              <p className="text-xs text-[#94A8C7] leading-relaxed">
-                Add allies, celebrate milestone achievements, inspect public champion profiles with granular privacy controls, and coordinate in real time.
+              <p className="text-xs text-[#A3AFBF]">
+                Challenge rivals in live exercise battles and workout parties.
               </p>
             </div>
 
-            <div className="lq-card lq-card-interactive p-6 rounded-2xl space-y-3">
-              <Flag className="w-6 h-6 text-[#38D9F5]" />
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                Guild Halls &amp; Raids
+            <div className="lq-card lq-card-interactive p-5 rounded-2xl space-y-2">
+              <Flag className="w-5 h-5 text-[#A3FF12]" />
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                Guild Raids
               </h3>
-              <p className="text-xs text-[#94A8C7] leading-relaxed">
-                Found or join a guild, complete shared weekly quests, and build lasting accountability with companions on the same path.
+              <p className="text-xs text-[#A3AFBF]">
+                Join a guild and coordinate strikes against weekly boss targets.
               </p>
             </div>
           </div>
 
-          {/* Closing Call to Action Banner */}
           <div className="lq-card rounded-2xl p-8 sm:p-10 text-center space-y-5">
             <GoldenWorldTreeEmblem className="w-12 h-12 mx-auto" />
-            <h3 className="font-['Cinzel'] font-black text-2xl sm:text-3xl text-[#F2F7FF]">
-              AETHERIA AWAITS YOUR FIRST OATH
+            <h3 className="font-['Space_Grotesk'] font-bold text-2xl sm:text-3xl text-[#F5F7FA]">
+              READY TO START YOUR PROTOCOL?
             </h3>
-            <p className="text-sm text-[#94A8C7] max-w-xl mx-auto leading-relaxed">
-              Create your account or sign back in to choose your permanent champion and begin restoring the citadel.
+            <p className="text-sm text-[#A3AFBF] max-w-xl mx-auto leading-relaxed">
+              Create your account or sign back in to track workouts, earn XP, and climb the ranks.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={onStartJourney}
-                className="lq-btn lq-btn-gold w-full sm:w-auto px-8 py-3.5 rounded-xl font-['Cinzel'] font-black text-sm tracking-widest uppercase whitespace-nowrap cursor-pointer"
+                className="lq-btn lq-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-xl font-['Space_Grotesk'] font-bold text-sm tracking-wider uppercase whitespace-nowrap cursor-pointer"
               >
-                ENTER THE WORLD
+                Create Account
               </button>
               <button
                 type="button"
                 onClick={onReturningPlayer}
-                className="lq-btn lq-btn-secondary w-full sm:w-auto px-8 py-3.5 rounded-xl font-['Cinzel'] font-bold text-sm tracking-widest uppercase whitespace-nowrap cursor-pointer"
+                className="lq-btn lq-btn-secondary w-full sm:w-auto px-8 py-3.5 rounded-xl font-['Space_Grotesk'] font-semibold text-sm tracking-wider uppercase whitespace-nowrap cursor-pointer"
               >
-                RETURNING PLAYER
+                Sign In
               </button>
             </div>
           </div>
         </RpgScrollReveal>
       </section>
 
-      {/* 7. GLOBAL FOUNDING MEMBER PRE-REGISTRATION & LIVE COUNTER SECTION */}
+      {/* 7. GLOBAL FOUNDING MEMBER PRE-REGISTRATION SECTION */}
       <section
         id="premium"
-        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-t border-[#1E3A63] space-y-8"
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-24 border-t border-[#1C2935] space-y-8"
       >
         <RpgScrollReveal className="space-y-8">
           <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-['Cinzel'] font-bold uppercase tracking-[0.24em] text-[#FBBF24] block">
+            <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#FF3CAC] block">
               06 · Founding Member Pre-Registration
             </span>
-            <h2 className="text-3xl sm:text-4xl font-['Cinzel'] font-black text-[#F2F7FF]">
+            <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
               RESERVE LIFEQUEST — FOUNDING MEMBER (₹99)
             </h2>
-            <p className="text-sm sm:text-base text-[#94A8C7] leading-relaxed">
-              One straightforward Founding Member pass at ₹99. Pre-register free today with ₹0 charged until official launch.
+            <p className="text-sm sm:text-base text-[#A3AFBF] leading-relaxed">
+              Reserve Founding Member access at ₹99. Pre-register free today with ₹0 charged until launch.
             </p>
           </div>
 
@@ -733,18 +713,18 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
             {PREMIUM_BENEFITS_CATALOG.map(item => (
               <div
                 key={item.id}
-                className="lq-card rounded-2xl p-5 border border-[#2D225A] flex items-start justify-between gap-4"
+                className="lq-card rounded-2xl p-5 border border-[#1C2935] flex items-start justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-[11px] font-mono">
-                    <span className="text-[#FBBF24]">Founding Benefit</span>
-                    <span className="text-[#647A9E]">·</span>
-                    <span className="text-[#94A8C7]">{item.connectedSystem}</span>
+                    <span className="text-[#FF3CAC]">Founding Benefit</span>
+                    <span className="text-[#687586]">·</span>
+                    <span className="text-[#A3AFBF]">{item.connectedSystem}</span>
                   </div>
-                  <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">
+                  <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
                     {item.title}
                   </h3>
-                  <p className="text-xs text-[#94A8C7] leading-relaxed">{item.description}</p>
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -752,9 +732,8 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
         </RpgScrollReveal>
       </section>
 
-      {/* Public Footer */}
-      <footer className="border-t border-[#1E3A63] bg-[#0A1930]/70 py-7 px-4 sm:px-6 text-center text-xs text-[#647A9E]">
-        <p>FITNESSFIGHT · World of Aetheria · Real-life habits, workouts &amp; nutrition forged into an RPG adventure.</p>
+      <footer className="border-t border-[#1C2935] bg-[#0B1018] py-7 px-4 sm:px-6 text-center text-xs text-[#687586]">
+        <p>LIFEQUEST · Future Performance &amp; Fitness RPG Platform.</p>
       </footer>
     </div>
   );

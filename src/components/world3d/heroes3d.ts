@@ -114,23 +114,23 @@ export function buildHero3DModel(heroId: PlayableHeroId): Hero3DInstance {
         ? '#20422d'
         : heroId === 'paladin'
         ? '#f0ece1'
-        : '#102440',
-      '#061225',
-      '#F59E0B'
+        : '#0B1018',
+      '#050609',
+      '#00E5FF'
     )
   );
   const leatherTex = track(
     createLeatherTexture(
-      heroId === 'ranger' ? '#3a2a1d' : '#0A1930',
-      '#061225'
+      heroId === 'ranger' ? '#3a2a1d' : '#0B1018',
+      '#050609'
     )
   );
-  const arcaneTex = track(createArcaneClothTexture('#102440', '#1677FF'));
+  const arcaneTex = track(createArcaneClothTexture('#0B1018', '#00E5FF'));
 
   // Materials
   const steelMat = track(
     new THREE.MeshStandardMaterial({
-      color: heroId === 'paladin' ? 0xd9dee8 : heroId === 'shadowblade' ? 0x2a1f45 : 0x8991a2,
+      color: heroId === 'paladin' ? 0xd9dee8 : heroId === 'shadowblade' ? 0x15202b : 0x8991a2,
       map: steelTex.colorMap,
       roughnessMap: steelTex.roughnessMap,
       bumpMap: steelTex.bumpMap,
@@ -143,7 +143,7 @@ export function buildHero3DModel(heroId: PlayableHeroId): Hero3DInstance {
 
   const darkIronMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x24143d,
+      color: 0x111a24,
       roughnessMap: steelTex.roughnessMap,
       metalness: 0.78,
       roughness: 0.48,
@@ -162,7 +162,7 @@ export function buildHero3DModel(heroId: PlayableHeroId): Hero3DInstance {
 
   const leatherMat = track(
     new THREE.MeshStandardMaterial({
-      color: heroId === 'ranger' ? 0x4b3826 : 0x24143d,
+      color: heroId === 'ranger' ? 0x4b3826 : 0x15202b,
       map: leatherTex.colorMap,
       metalness: 0.14,
       roughness: 0.76,

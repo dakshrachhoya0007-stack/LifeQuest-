@@ -42,6 +42,7 @@ export const WorkoutPartiesView: React.FC = () => {
   const [inviteFriendMap, setInviteFriendMap] = useState<Record<string, string>>({});
   const [chatDrafts, setChatDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showArchive, setShowArchive] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -118,18 +119,15 @@ export const WorkoutPartiesView: React.FC = () => {
           className="lg:col-span-7 lq-surface rounded-2xl p-5 space-y-4"
         >
           <div>
-            <h2 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#00D9FF]" />
-              Host Real-Time Workout Party
+            <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#00E5FF]" />
+              Host Workout Party
             </h2>
-            <p className="text-xs text-[#94A8C7] mt-0.5">
-              Train alongside companions in real time. Verified completions automatically award mutual Friendship XP.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#94A8C7] mb-1">Challenge Preset</label>
+              <label className="block text-xs text-[#A3AFBF] mb-1">Challenge Preset</label>
               <select
                 value={challengeId}
                 onChange={e => setChallengeId(e.target.value)}
@@ -143,7 +141,7 @@ export const WorkoutPartiesView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#94A8C7] mb-1">Room Visibility</label>
+              <label className="block text-xs text-[#A3AFBF] mb-1">Room Visibility</label>
               <select
                 value={visibility}
                 onChange={e => setVisibility(e.target.value as 'friends' | 'private' | 'public')}
@@ -182,10 +180,8 @@ export const WorkoutPartiesView: React.FC = () => {
           className="lg:col-span-5 lq-surface rounded-2xl p-5 flex flex-col justify-between gap-4"
         >
           <div>
-            <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">Join by Room Code</h3>
-            <p className="text-xs text-[#94A8C7] mt-0.5">
-              Enter a 6-character code shared by another adventurer to join their lobby.
-            </p>
+            <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">Join by Room Code</h3>
+            <p className="text-xs text-[#A3AFBF] mt-0.5">Enter 6-character code</p>
           </div>
           <div className="flex gap-2">
             <input
@@ -199,7 +195,7 @@ export const WorkoutPartiesView: React.FC = () => {
             <button
               type="submit"
               disabled={busyId === 'join-code'}
-              className="lq-btn lq-btn-secondary py-2 px-4 rounded-xl text-xs text-[#38D9F5] whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-secondary py-2 px-4 rounded-xl text-xs text-[#00E5FF] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Join Room
             </button>
@@ -211,8 +207,8 @@ export const WorkoutPartiesView: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 text-xs border ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/15 border-[#F43F5E]/45 text-[#FB7185]'
+              ? 'bg-[#A3FF12]/15 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/15 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
@@ -222,11 +218,11 @@ export const WorkoutPartiesView: React.FC = () => {
       {/* Active Parties */}
       <div className="space-y-4">
         {partiesLoading && workoutParties.length === 0 ? (
-          <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#94A8C7]">
+          <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#A3AFBF]">
             Loading live workout parties...
           </div>
         ) : workoutParties.length === 0 ? (
-          <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#94A8C7]">
+          <div className="lq-surface rounded-2xl p-8 text-center text-xs text-[#A3AFBF]">
             No active workout parties. Host one above or enter a room code.
           </div>
         ) : (
@@ -240,16 +236,16 @@ export const WorkoutPartiesView: React.FC = () => {
                 key={party.id}
                 className="lq-card rounded-2xl p-5 space-y-5"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E3A63]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1C2935]">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#38D9F5]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#00E5FF]">
                       <span className="font-mono font-bold">Room {party.roomCode}</span>
-                      <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                      <span className="capitalize text-[#94A8C7]">{party.status}</span>
-                      <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                      <span className="text-[#94A8C7]">Host: {party.hostUsername}</span>
+                      <span className="text-[#687586]" aria-hidden="true">·</span>
+                      <span className="capitalize text-[#A3AFBF]">{party.status}</span>
+                      <span className="text-[#687586]" aria-hidden="true">·</span>
+                      <span className="text-[#A3AFBF]">Host: {party.hostUsername}</span>
                     </div>
-                    <h3 className="font-['Cinzel'] font-bold text-lg text-[#F2F7FF] mt-0.5">
+                    <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] mt-0.5">
                       {party.title} — {party.challengeName}
                     </h3>
                   </div>
@@ -259,7 +255,7 @@ export const WorkoutPartiesView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void startWorkoutParty(party.id)}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#10B981] hover:brightness-110 text-[#061225] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-[#A3FF12] hover:brightness-110 text-[#050609] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Play className="w-3.5 h-3.5" />
                         Start Session
@@ -277,7 +273,7 @@ export const WorkoutPartiesView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void leaveWorkoutParty(party.id)}
-                      className="px-3 py-1.5 rounded-xl bg-[#061225] hover:bg-[#F43F5E]/15 border border-[#1E3A63] hover:border-[#F43F5E]/50 text-xs text-[#94A8C7] hover:text-[#FB7185] flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      className="px-3 py-1.5 rounded-xl bg-[#050609] hover:bg-[#FF5263]/15 border border-[#1C2935] hover:border-[#FF5263]/50 text-xs text-[#A3AFBF] hover:text-[#FF5263] flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Leave
@@ -288,25 +284,25 @@ export const WorkoutPartiesView: React.FC = () => {
                 {/* Combined Target Progress */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs tabular-nums">
-                    <span className="text-[#94A8C7]">Group Goal Progress</span>
-                    <span className="font-mono font-bold text-[#00D9FF]">
+                    <span className="text-[#A3AFBF]">Group Goal Progress</span>
+                    <span className="font-mono font-bold text-[#00E5FF]">
                       {totalProgress} / {party.targetValue} {party.targetUnit} ({pct}%)
                     </span>
                   </div>
                   <AnimatedProgressBar
                     percentage={pct}
-                    className="h-2.5 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
-                    barClassName="bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#10B981]"
+                    className="h-2.5 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
+                    barClassName="bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]"
                   />
                 </div>
 
                 {/* Party Members + Invite */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[#1E3A63]/60">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[#1C2935]/60">
                   <div className="space-y-2.5">
-                    <h4 className="text-xs font-semibold text-[#38D9F5]">
+                    <h4 className="text-xs font-semibold text-[#00E5FF]">
                       Party Roster ({party.members.length})
                     </h4>
-                    <div className="divide-y divide-[#1E3A63]/60">
+                    <div className="divide-y divide-[#1C2935]/60">
                       {party.members.map(m => (
                         <div
                           key={m.userId}
@@ -320,18 +316,18 @@ export const WorkoutPartiesView: React.FC = () => {
                               presenceStatus={getPlayerPresence(m.userId).status}
                             />
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#F2F7FF] truncate">{m.username}</p>
-                              <p className="text-[11px] text-[#94A8C7] capitalize">
+                              <p className="text-xs font-bold text-[#F5F7FA] truncate">{m.username}</p>
+                              <p className="text-[11px] text-[#A3AFBF] capitalize">
                                 Lv.{m.level} · {m.connectionStatus}
                               </p>
                             </div>
                           </div>
                           <div className="text-right font-mono text-xs tabular-nums shrink-0">
-                            <span className="text-[#38D9F5] font-bold">
+                            <span className="text-[#00E5FF] font-bold">
                               {m.progressValue} {party.targetUnit}
                             </span>
                             {m.completed && (
-                              <span className="block text-[10px] text-[#10B981]">Goal Met</span>
+                              <span className="block text-[10px] text-[#A3FF12]">Goal Met</span>
                             )}
                           </div>
                         </div>
@@ -362,7 +358,7 @@ export const WorkoutPartiesView: React.FC = () => {
                           }}
                           className="lq-btn lq-btn-secondary py-1.5 px-3 rounded-lg text-xs flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <UserPlus className="w-3.5 h-3.5 text-[#00D9FF]" />
+                          <UserPlus className="w-3.5 h-3.5 text-[#00E5FF]" />
                           Invite
                         </button>
                       </div>
@@ -370,14 +366,14 @@ export const WorkoutPartiesView: React.FC = () => {
                   </div>
 
                   {/* Verified Workout Submission & Party Chat */}
-                  <div className="space-y-4 md:border-l md:border-[#1E3A63]/60 md:pl-5">
+                  <div className="space-y-4 md:border-l md:border-[#1C2935]/60 md:pl-5">
                     <div className="space-y-2.5">
-                      <h4 className="text-xs font-semibold text-[#F2F7FF] flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                      <h4 className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#A3FF12]" />
                         Submit Verified Workout Session
                       </h4>
                       {fitnessSessions.length === 0 ? (
-                        <p className="text-xs text-[#94A8C7]">
+                        <p className="text-xs text-[#A3AFBF]">
                           Complete a workout in Vision Training to submit verified progress here.
                         </p>
                       ) : (
@@ -405,16 +401,16 @@ export const WorkoutPartiesView: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="pt-3 border-t border-[#1E3A63]/60 space-y-2">
+                    <div className="pt-3 border-t border-[#1C2935]/60 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#94A8C7]">Party Chat</span>
+                        <span className="text-xs font-semibold text-[#A3AFBF]">Party Chat</span>
                         <div className="flex gap-1">
                           {['🔥', '💪', '⚔️'].map(emoji => (
                             <button
                               key={emoji}
                               type="button"
                               onClick={() => void sendWorkoutPartyMessage(party.id, emoji, 'reaction')}
-                              className="px-2 py-0.5 rounded bg-[#061225] hover:bg-[#1677FF]/30 border border-[#1E3A63] text-xs cursor-pointer transition-colors"
+                              className="px-2 py-0.5 rounded bg-[#050609] hover:bg-[#00E5FF]/20 border border-[#1C2935] hover:border-[#00E5FF]/50 text-xs cursor-pointer transition-colors"
                             >
                               {emoji}
                             </button>
@@ -424,8 +420,8 @@ export const WorkoutPartiesView: React.FC = () => {
                       <div className="max-h-28 overflow-y-auto space-y-1 text-xs">
                         {party.messages.slice(-8).map(msg => (
                           <div key={msg.id}>
-                            <span className="font-semibold text-[#38D9F5]">{msg.senderUsername}: </span>
-                            <span className="text-[#94A8C7]">{msg.content}</span>
+                            <span className="font-semibold text-[#00E5FF]">{msg.senderUsername}: </span>
+                            <span className="text-[#A3AFBF]">{msg.content}</span>
                           </div>
                         ))}
                       </div>
@@ -448,7 +444,7 @@ export const WorkoutPartiesView: React.FC = () => {
                             setChatDrafts(prev => ({ ...prev, [party.id]: '' }));
                           }}
                           aria-label="Send party message"
-                          className="lq-btn lq-btn-secondary py-1.5 px-3 rounded-lg text-[#00D9FF] text-xs cursor-pointer"
+                          className="lq-btn lq-btn-secondary py-1.5 px-3 rounded-lg text-[#00E5FF] text-xs cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
                         </button>
@@ -462,24 +458,36 @@ export const WorkoutPartiesView: React.FC = () => {
         )}
       </div>
 
-      {/* Past Party History */}
+      {/* Past Party History (Collapsible) */}
       {workoutPartyHistory.length > 0 && (
-        <div className="lq-surface rounded-2xl p-5 space-y-3">
-          <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-            <History className="w-4 h-4 text-[#00D9FF]" />
-            Completed Workout Party Archive
-          </h3>
-          <div className="divide-y divide-[#1E3A63] text-xs">
-            {workoutPartyHistory.slice(0, 8).map(h => (
-              <div key={h.id} className="py-2 flex items-center justify-between gap-2 tabular-nums">
-                <span className="text-[#F2F7FF] font-semibold">{h.challengeName}</span>
-                <span className="text-[#94A8C7] font-mono">
-                  {h.groupTotal}/{h.targetValue} {h.targetUnit} · Your part: {h.userProgress} ·{' '}
-                  {new Date(h.completedAt).toLocaleDateString()}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="lq-surface rounded-2xl p-4">
+          <button
+            type="button"
+            onClick={() => setShowArchive(v => !v)}
+            aria-expanded={showArchive}
+            className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+          >
+            <span className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
+              <History className="w-4 h-4 text-[#00E5FF]" />
+              <span>Completed Parties ({workoutPartyHistory.length})</span>
+            </span>
+            <span className="text-xs font-semibold text-[#00E5FF]">
+              {showArchive ? 'Hide' : 'Show'}
+            </span>
+          </button>
+          {showArchive && (
+            <div className="mt-3 pt-3 border-t border-[#1C2935] divide-y divide-[#1C2935] text-xs">
+              {workoutPartyHistory.slice(0, 8).map(h => (
+                <div key={h.id} className="py-2 flex items-center justify-between gap-2 tabular-nums">
+                  <span className="text-[#F5F7FA] font-semibold">{h.challengeName}</span>
+                  <span className="text-[#A3AFBF] font-mono">
+                    {h.groupTotal}/{h.targetValue} {h.targetUnit} · You: {h.userProgress} ·{' '}
+                    {new Date(h.completedAt).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

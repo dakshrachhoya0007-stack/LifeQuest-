@@ -63,7 +63,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
   });
 
   return (
-    <div className="flex select-none items-center justify-between gap-3 border-t border-white/10 bg-[#070B18]/95 px-3 py-3 touch-none">
+    <div className="flex select-none items-center justify-between gap-3 border-t border-[#1C2935] bg-[#050609]/95 px-3 py-3 touch-none">
       {/* Left Virtual Joystick + Jump/Crouch */}
       <div className="flex items-center gap-3">
         <div
@@ -85,12 +85,12 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
             }
           }}
           onPointerCancel={resetJoystick}
-          className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-purple-400/35 bg-[#0D152B] shadow-inner"
+          className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#00E5FF]/35 bg-[#0B1018] shadow-inner"
           aria-label="Movement Joystick"
         >
-          <div className="pointer-events-none h-10 w-10 rounded-full border border-white/10 bg-white/5" />
+          <div className="pointer-events-none h-10 w-10 rounded-full border border-[#1C2935] bg-[#111A24]" />
           <div
-            className="pointer-events-none absolute h-10 w-10 rounded-full border border-purple-300/60 bg-gradient-to-br from-purple-500/80 to-indigo-600/80 shadow-lg"
+            className="pointer-events-none absolute h-10 w-10 rounded-full border border-[#00E5FF]/65 bg-[#00E5FF]/80 shadow-lg"
             style={{
               transform: `translate(${knobOffset.x}px, ${knobOffset.y}px)`,
             }}
@@ -101,7 +101,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           <button
             type="button"
             {...bindHoldButton('jump')}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-[#0F1B33] text-cyan-200 active:scale-95"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#00E5FF]/35 bg-[#111A24] text-[#00E5FF] active:scale-95"
             aria-label="Jump"
           >
             <ArrowUp className="h-4 w-4" />
@@ -109,7 +109,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           <button
             type="button"
             {...bindHoldButton('crouch')}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-500/35 bg-[#0F1B33] text-slate-300 active:scale-95"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1C2935] bg-[#111A24] text-[#A3AFBF] active:scale-95"
             aria-label="Crouch"
           >
             <ArrowDown className="h-4 w-4" />
@@ -122,7 +122,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
         <button
           type="button"
           {...bindHoldButton('lightAttack')}
-          className="flex h-12 w-14 flex-col items-center justify-center rounded-xl border border-cyan-400/45 bg-cyan-500/15 text-[10px] font-bold text-cyan-200 active:scale-95"
+          className="flex h-12 w-14 flex-col items-center justify-center rounded-xl border border-[#00E5FF]/45 bg-[#00E5FF]/15 text-[10px] font-bold text-[#00E5FF] active:scale-95"
         >
           <Swords className="h-4 w-4 mb-0.5" />
           LIGHT
@@ -131,7 +131,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
         <button
           type="button"
           {...bindHoldButton('heavyAttack')}
-          className="flex h-12 w-14 flex-col items-center justify-center rounded-xl border border-amber-400/45 bg-amber-500/15 text-[10px] font-bold text-amber-200 active:scale-95"
+          className="flex h-12 w-14 flex-col items-center justify-center rounded-xl border border-[#FFB547]/45 bg-[#FFB547]/15 text-[10px] font-bold text-[#FFB547] active:scale-95"
         >
           <Flame className="h-4 w-4 mb-0.5" />
           HEAVY
@@ -142,8 +142,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {...bindHoldButton('specialAttack')}
           className={`flex h-12 w-14 flex-col items-center justify-center rounded-xl border text-[10px] font-bold active:scale-95 ${
             specialReady
-              ? 'border-purple-400/60 bg-purple-500/25 text-purple-100'
-              : 'border-white/10 bg-slate-900/70 text-slate-400'
+              ? 'border-[#FF3CAC]/60 bg-[#FF3CAC]/20 text-[#FF3CAC]'
+              : 'border-[#1C2935] bg-[#0B1018] text-[#687586]'
           }`}
         >
           <Sparkles className="h-4 w-4 mb-0.5" />
@@ -153,7 +153,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
         <button
           type="button"
           {...bindHoldButton('block')}
-          className="flex h-11 w-14 flex-col items-center justify-center rounded-xl border border-sky-400/40 bg-sky-500/15 text-[10px] font-bold text-sky-200 active:scale-95"
+          className="flex h-11 w-14 flex-col items-center justify-center rounded-xl border border-[#00E5FF]/40 bg-[#00E5FF]/15 text-[10px] font-bold text-[#00E5FF] active:scale-95"
         >
           <Shield className="h-4 w-4 mb-0.5" />
           BLOCK
@@ -162,7 +162,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
         <button
           type="button"
           {...bindHoldButton('dodge')}
-          className="col-span-2 flex h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-[11px] font-bold text-emerald-200 active:scale-95"
+          className="col-span-2 flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#A3FF12]/40 bg-[#A3FF12]/15 text-[11px] font-bold text-[#A3FF12] active:scale-95"
         >
           <Wind className="h-4 w-4" />
           DODGE

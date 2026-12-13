@@ -46,7 +46,7 @@ export const AETHER_RANK_STAGES: {
     nextPoints: 350,
     description: 'Steady habit streaks awaken explosive upper- and lower-body strength.',
     perk: '+15% Bodyweight Strike Power and sharper hand/leg form.',
-    glow: 'from-[#1677FF] to-[#102440]',
+    glow: 'from-[#00E5FF] to-[#111A24]',
     symbol: 'ᚱ',
   },
   {
@@ -55,7 +55,7 @@ export const AETHER_RANK_STAGES: {
     nextPoints: 650,
     description: 'Infused with stamina and athleticism from consistent physical training.',
     perk: '+30% Attack/Defense, +10% Critical strike chance in bodyweight combat.',
-    glow: 'from-cyan-500 to-blue-900',
+    glow: 'from-[#A3FF12] to-[#111A24]',
     symbol: 'ᛏ',
   },
   {
@@ -64,7 +64,7 @@ export const AETHER_RANK_STAGES: {
     nextPoints: 1000,
     description: 'Pulsing with peak conditioning from verified Aether Vision exercise sessions.',
     perk: '+50% Attack/Defense and empowered hand/leg bodyweight techniques.',
-    glow: 'from-amber-500 to-yellow-800',
+    glow: 'from-[#FFB547] to-[#15202B]',
     symbol: 'ᛟ',
   },
   {
@@ -73,7 +73,7 @@ export const AETHER_RANK_STAGES: {
     nextPoints: 2000,
     description: 'The supreme pinnacle of holistic wellness and unarmed bodyweight mastery.',
     perk: '+80% All Combat Statistics and peak bodyweight conditioning.',
-    glow: 'from-[#38D9F5] via-[#00D9FF] to-[#FFD978]',
+    glow: 'from-[#00E5FF] via-[#FF3CAC] to-[#FFB547]',
     symbol: 'ᛞ',
   },
 ];
@@ -82,36 +82,36 @@ export const getEvolutionVisual = (stage: AetherRankStage) => {
   switch (stage) {
     case 'Awakened':
       return {
-        glowColor: '#00D9FF',
-        auraStyle: 'border-[#00D9FF] shadow-[#1677FF]/70 shadow-xl ring-2 ring-[#00D9FF]/50',
+        glowColor: '#00E5FF',
+        auraStyle: 'border-[#00E5FF] shadow-[#00E5FF]/35 shadow-xl ring-2 ring-[#00E5FF]/50',
         runeSymbol: 'ᚱ',
         titlePrefix: 'Awakened',
       };
     case 'Ascended':
       return {
-        glowColor: '#38D9F5',
-        auraStyle: 'border-[#38D9F5] shadow-[#16364A]/70 shadow-xl ring-2 ring-[#38D9F5]/50',
+        glowColor: '#A3FF12',
+        auraStyle: 'border-[#A3FF12] shadow-[#A3FF12]/35 shadow-xl ring-2 ring-[#A3FF12]/50',
         runeSymbol: 'ᛏ',
         titlePrefix: 'Ascended',
       };
     case 'Mythic':
       return {
-        glowColor: '#E7B94F',
-        auraStyle: 'border-[#E7B94F] shadow-amber-950/80 shadow-2xl ring-2 ring-[#FFD978]/75',
+        glowColor: '#FFB547',
+        auraStyle: 'border-[#FFB547] shadow-[#FFB547]/40 shadow-2xl ring-2 ring-[#FFB547]/70',
         runeSymbol: 'ᛟ',
         titlePrefix: 'Mythic',
       };
     case 'Transcendent':
       return {
-        glowColor: '#FFD978',
-        auraStyle: 'border-[#FFD978] shadow-[#1677FF]/90 shadow-2xl ring-4 ring-[#00D9FF]/70',
+        glowColor: '#FF3CAC',
+        auraStyle: 'border-[#FF3CAC] shadow-[#FF3CAC]/45 shadow-2xl ring-4 ring-[#00E5FF]/70',
         runeSymbol: 'ᛞ',
         titlePrefix: 'Transcendent',
       };
     default:
       return {
-        glowColor: '#9CA3AF',
-        auraStyle: 'border-[#1677FF]/40',
+        glowColor: '#A3AFBF',
+        auraStyle: 'border-[#1C2935]',
         runeSymbol: 'ᚠ',
         titlePrefix: 'Dormant',
       };
@@ -378,7 +378,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
     unlocked: true,
     cleared: false,
     loreIntro: 'Warden Sylas greets you at the Verdant Gate: "Hero, our forest withers when routines falter. Reclaim the rhythm of your days, and the ancient canopy will shield your strikes."',
-    colorGradient: 'from-[#0E3328] via-[#0A1930] to-[#061225]',
+    colorGradient: 'from-[#0B1018] via-[#111A24] to-[#050609]',
     boss: {
       id: 'boss-void-stalker',
       name: 'Void Beast Mal’Drak',
@@ -458,7 +458,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
     unlocked: false,
     cleared: false,
     loreIntro: 'High Trainer Torin bellows from the High Foundry: "The mountain tests every muscle. Lift your heart rate, power your legs and fists, and the stones will bow to your iron will."',
-    colorGradient: 'from-[#3A2210] via-[#102440] to-[#061225]',
+    colorGradient: 'from-[#15202B] via-[#111A24] to-[#050609]',
     boss: {
       id: 'boss-mountain-titan',
       name: 'Titan Ignar-Golgoth',
@@ -540,7 +540,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
     unlocked: false,
     cleared: false,
     loreIntro: 'High Priestess Coralina whispers: "The tides do not rush; they nourish. Feed your temple wholesome foods, drink deep from pure waters, and your vitality will never empty."',
-    colorGradient: 'from-[#0F2C3D] via-[#102440] to-[#061225]',
+    colorGradient: 'from-[#0B1018] via-[#111A24] to-[#050609]',
     boss: {
       id: 'boss-abyssal-hydra',
       name: 'Abyssal Hydra Thalassos',
@@ -606,7 +606,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
           thresholdPercent: 0,
           description: 'All heads strike frantically with venomous froth (+50% ATK)!',
           attackMultiplier: 1.5,
-          auraColor: 'text-[#38D9F5]',
+          auraColor: 'text-[#00E5FF]',
         },
       ],
     },
@@ -620,7 +620,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
     unlocked: false,
     cleared: false,
     loreIntro: 'Nomad Sage Zaid remarks: "The desert strips away all pretense. One step after another across the barren expanse. Do not yield to the mirage of quitting."',
-    colorGradient: 'from-orange-950 via-slate-900 to-yellow-950',
+    colorGradient: 'from-[#15202B] via-[#0B1018] to-[#050609]',
     boss: {
       id: 'boss-dune-sovereign',
       name: 'Dune Sovereign Skar’Koth',
@@ -700,7 +700,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
     unlocked: false,
     cleared: false,
     loreIntro: 'High Archon Valerius declares: "You have walked the forest, climbed the crags, braved the tides and endured the dunes. Now take your place among the immortal Champions!"',
-    colorGradient: 'from-[#102440] via-[#16325C] to-[#3B2610]',
+    colorGradient: 'from-[#111A24] via-[#15202B] to-[#050609]',
     boss: {
       id: 'boss-void-sovereign',
       name: 'Void Sovereign Malakor',
@@ -752,7 +752,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
           thresholdPercent: 66,
           description: 'Hurls dark matter orbs and void lances.',
           attackMultiplier: 1.0,
-          auraColor: 'text-[#00D9FF]',
+          auraColor: 'text-[#00E5FF]',
         },
         {
           phaseNumber: 2,
@@ -760,7 +760,7 @@ export const INITIAL_KINGDOMS: Kingdom[] = [
           thresholdPercent: 33,
           description: 'Gravitational rift pulls reality apart. ATK +30%, charges Eclipse Nova!',
           attackMultiplier: 1.3,
-          auraColor: 'text-[#38D9F5]',
+          auraColor: 'text-[#FF3CAC]',
         },
         {
           phaseNumber: 3,

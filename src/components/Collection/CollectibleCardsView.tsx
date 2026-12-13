@@ -31,11 +31,11 @@ import {
 } from '../Motion/RpgMotionPrimitives';
 
 const RARITY_COLORS: Record<CollectibleCardRarity, string> = {
-  Common: 'text-[#94A8C7]',
-  Rare: 'text-[#65A9FF]',
-  Epic: 'text-[#38D9F5]',
-  Legendary: 'text-[#FBBF24]',
-  Mythic: 'text-[#F43F5E]',
+  Common: 'text-[#A3AFBF]',
+  Rare: 'text-[#00E5FF]',
+  Epic: 'text-[#FF3CAC]',
+  Legendary: 'text-[#FFB547]',
+  Mythic: 'text-[#FF5263]',
 };
 
 const CATEGORY_LABELS: Record<CollectibleCardCategory | 'all', string> = {
@@ -160,21 +160,21 @@ export const CollectibleCardsView: React.FC = () => {
         className="flex flex-col xl:flex-row xl:items-center justify-between gap-5"
       >
         <div className="space-y-2">
-          <div className="text-xs font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5]">
+          <div className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
             2D Collectible Chronicle Binder
           </div>
-          <h2 className="text-2xl font-black font-['Cinzel'] text-[#F2F7FF]">
-            Fantasy Card Collection
+          <h2 className="text-2xl font-black font-['Space_Grotesk'] text-[#F5F7FA]">
+            Card Collection
           </h2>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A8C7] tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#A3AFBF] tabular-nums">
             <span>
-              <strong className="text-[#F2F7FF]">
+              <strong className="text-[#F5F7FA]">
                 <AnimatedCounter value={ownedMap.size} />
               </strong>{' '}
               / {COLLECTIBLE_CARDS_CATALOG.length} Cards Owned ({cardsState?.completionPercent || 0}%)
             </span>
-            <span aria-hidden="true" className="text-[#647A9E]">·</span>
-            <span className="text-[#FBBF24] font-mono">
+            <span aria-hidden="true" className="text-[#687586]">·</span>
+            <span className="text-[#FFB547] font-mono">
               <AnimatedCounter value={goldBalance} /> Gold
             </span>
           </div>
@@ -205,8 +205,8 @@ export const CollectibleCardsView: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 text-xs border ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/10 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F43F5E]'
+              ? 'bg-[#A3FF12]/10 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
@@ -220,11 +220,11 @@ export const CollectibleCardsView: React.FC = () => {
             {/* Favorites Showcase Strip */}
             <div className="lq-card rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                  <Heart className="w-4 h-4 text-[#F43F5E]" />
+                <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
+                  <Heart className="w-4 h-4 text-[#FF3CAC]" />
                   Pinned Profile Favorite Cards ({favoriteIds.length} / 3)
                 </h3>
-                <span className="text-xs text-[#94A8C7]">Shown on your Public Champion Profile</span>
+                <span className="text-xs text-[#A3AFBF]">Shown on your Public Champion Profile</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[0, 1, 2].map(slot => {
@@ -233,16 +233,16 @@ export const CollectibleCardsView: React.FC = () => {
                   return card ? (
                     <div
                       key={card.id}
-                      className="lq-surface-gold rounded-xl p-3 flex items-center justify-between gap-3"
+                      className="lq-surface border-[#FFB547]/45 rounded-xl p-3 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <p className={`text-[11px] font-semibold ${RARITY_COLORS[card.rarity]}`}>{card.rarity}</p>
-                        <p className="font-['Cinzel'] font-bold text-xs text-[#F2F7FF] truncate">{card.name}</p>
+                        <p className="font-['Space_Grotesk'] font-bold text-xs text-[#F5F7FA] truncate">{card.name}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleToggleFavorite(card.id)}
-                        className="lq-btn px-2.5 py-1 rounded-lg bg-[#061225] hover:bg-[#F43F5E]/15 border border-[#1E3A63] hover:border-[#F43F5E]/50 text-[11px] text-[#F43F5E] whitespace-nowrap shrink-0 cursor-pointer"
+                        className="lq-btn px-2.5 py-1 rounded-lg bg-[#050609] hover:bg-[#FF5263]/15 border border-[#1C2935] hover:border-[#FF5263]/50 text-[11px] text-[#FF5263] whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Remove
                       </button>
@@ -250,7 +250,7 @@ export const CollectibleCardsView: React.FC = () => {
                   ) : (
                     <div
                       key={slot}
-                      className="rounded-xl bg-[#061225]/70 border border-dashed border-[#1E3A63] p-3 text-xs text-[#647A9E] flex items-center justify-center"
+                      className="rounded-xl bg-[#050609]/70 border border-dashed border-[#1C2935] p-3 text-xs text-[#687586] flex items-center justify-center"
                     >
                       Favorite Slot {slot + 1} Empty
                     </div>
@@ -269,7 +269,7 @@ export const CollectibleCardsView: React.FC = () => {
                       type="button"
                       onClick={() => setCategoryFilter(cat)}
                       className={`lq-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                        categoryFilter === cat ? 'lq-btn-primary' : 'lq-btn-secondary text-[#94A8C7]'
+                        categoryFilter === cat ? 'lq-btn-primary' : 'lq-btn-secondary text-[#A3AFBF]'
                       }`}
                     >
                       {CATEGORY_LABELS[cat]}
@@ -318,7 +318,7 @@ export const CollectibleCardsView: React.FC = () => {
                       className={`${
                         isOwned
                           ? isFav
-                            ? 'lq-card-gold lq-card-interactive'
+                            ? 'lq-card border-[#FFB547]/50 lq-card-interactive'
                             : 'lq-card lq-card-interactive'
                           : 'lq-surface opacity-75'
                       } rounded-2xl p-4 h-full flex flex-col justify-between gap-3`}
@@ -326,7 +326,7 @@ export const CollectibleCardsView: React.FC = () => {
                       <div className="space-y-3">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className={`font-semibold ${RARITY_COLORS[card.rarity]}`}>{card.rarity}</span>
-                          <span className="text-[#94A8C7] font-mono tabular-nums">
+                          <span className="text-[#A3AFBF] font-mono tabular-nums">
                             {isOwned ? `Owned x${qty}` : 'Unowned'}
                           </span>
                         </div>
@@ -334,8 +334,8 @@ export const CollectibleCardsView: React.FC = () => {
                         <CollectibleCardArtwork card={card} size="sm" />
 
                         <div>
-                          <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] truncate">{card.name}</h4>
-                          <p className="text-[11px] text-[#94A8C7] mt-0.5">
+                          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] truncate">{card.name}</h4>
+                          <p className="text-[11px] text-[#A3AFBF] mt-0.5">
                             {card.subtitle}
                             {card.limitedEdition ? ' · Limited' : ''}
                           </p>
@@ -358,8 +358,8 @@ export const CollectibleCardsView: React.FC = () => {
                             onClick={() => void handleToggleFavorite(card.id)}
                             className={`lq-btn py-1.5 px-2.5 rounded-lg text-xs whitespace-nowrap shrink-0 cursor-pointer ${
                               isFav
-                                ? 'bg-[#1677FF]/30 border border-[#00D9FF]/60 text-[#38D9F5]'
-                                : 'lq-btn-secondary text-[#94A8C7]'
+                                ? 'bg-[#00E5FF]/15 border border-[#00E5FF]/60 text-[#00E5FF]'
+                                : 'lq-btn-secondary text-[#A3AFBF]'
                             }`}
                           >
                             {isFav ? 'Pinned' : 'Pin'}
@@ -379,14 +379,14 @@ export const CollectibleCardsView: React.FC = () => {
           <div className="space-y-6">
             <div className="lq-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
                   Transparent Card Packs · Earned Gold Only
                 </h3>
-                <p className="text-xs text-[#94A8C7]">
-                  Every pack displays exact rarity odds summing to 100%. Duplicate draws automatically grant bonus Gold (Common {DUPLICATE_CARD_GOLD_RATES.Common}g, Rare {DUPLICATE_CARD_GOLD_RATES.Rare}g, Epic {DUPLICATE_CARD_GOLD_RATES.Epic}g, Legendary {DUPLICATE_CARD_GOLD_RATES.Legendary}g, Mythic {DUPLICATE_CARD_GOLD_RATES.Mythic}g).
+                <p className="text-xs text-[#A3AFBF]">
+                  Every pack displays exact rarity odds summing to 100%. Duplicate draws grant bonus Gold (Common {DUPLICATE_CARD_GOLD_RATES.Common}g, Rare {DUPLICATE_CARD_GOLD_RATES.Rare}g, Epic {DUPLICATE_CARD_GOLD_RATES.Epic}g, Legendary {DUPLICATE_CARD_GOLD_RATES.Legendary}g, Mythic {DUPLICATE_CARD_GOLD_RATES.Mythic}g).
                 </p>
               </div>
-              <div className="lq-surface-gold rounded-xl px-4 py-2 text-xs font-mono font-bold text-[#FBBF24] flex items-center gap-2 shrink-0 tabular-nums">
+              <div className="lq-surface border-[#FFB547]/45 rounded-xl px-4 py-2 text-xs font-mono font-bold text-[#FFB547] flex items-center gap-2 shrink-0 tabular-nums">
                 <Coins className="w-4 h-4" />
                 <span><AnimatedCounter value={goldBalance} /> Gold</span>
               </div>
@@ -401,19 +401,19 @@ export const CollectibleCardsView: React.FC = () => {
                     <div className="lq-card lq-card-interactive rounded-2xl p-5 h-full flex flex-col justify-between gap-5">
                       <div className="space-y-3">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-[#38D9F5]">{pack.cardCount} Cards Inside</span>
-                          <span className="text-[#94A8C7]">Min {pack.guaranteedMinRarity}</span>
+                          <span className="font-semibold text-[#00E5FF]">{pack.cardCount} Cards Inside</span>
+                          <span className="text-[#A3AFBF]">Min {pack.guaranteedMinRarity}</span>
                         </div>
-                        <h4 className="font-['Cinzel'] font-bold text-lg text-[#F2F7FF]">{pack.name}</h4>
-                        <p className="text-xs text-[#94A8C7] leading-relaxed">{pack.description}</p>
+                        <h4 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA]">{pack.name}</h4>
+                        <p className="text-xs text-[#A3AFBF] leading-relaxed">{pack.description}</p>
 
-                        <div className="pt-2 border-t border-[#1E3A63] space-y-1.5">
-                          <p className="text-[11px] font-semibold text-[#94A8C7]">Disclosed Drop Odds (100%)</p>
+                        <div className="pt-2 border-t border-[#1C2935] space-y-1.5">
+                          <p className="text-[11px] font-semibold text-[#A3AFBF]">Disclosed Drop Odds (100%)</p>
                           <div className="grid grid-cols-2 gap-1 text-[11px] font-mono tabular-nums">
                             {(['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'] as CollectibleCardRarity[]).map(r => (
                               <div key={r} className="flex items-center justify-between pr-2">
                                 <span className={RARITY_COLORS[r]}>{r}</span>
-                                <span className="text-[#F2F7FF]">{pack.dropRates[r]}%</span>
+                                <span className="text-[#F5F7FA]">{pack.dropRates[r]}%</span>
                               </div>
                             ))}
                           </div>
@@ -425,7 +425,7 @@ export const CollectibleCardsView: React.FC = () => {
                         disabled={!canAfford || busyId === `pack-${pack.id}`}
                         onClick={() => void handleOpenPack(pack.id)}
                         className={`lq-btn w-full py-2.5 px-4 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
-                          canAfford ? 'lq-btn-gold' : 'lq-btn-secondary opacity-50'
+                          canAfford ? 'bg-[#FFB547] text-[#050609] hover:brightness-105' : 'lq-btn-secondary opacity-50'
                         }`}
                       >
                         {busyId === `pack-${pack.id}`
@@ -455,10 +455,10 @@ export const CollectibleCardsView: React.FC = () => {
                 <RpgStaggerItem key={ach.id}>
                   <div className="lq-card lq-card-interactive rounded-2xl p-5 flex items-center justify-between gap-4 h-full">
                     <div className="space-y-1">
-                      <h4 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">{ach.title}</h4>
-                      <p className="text-xs text-[#94A8C7]">{ach.description}</p>
-                      <p className="text-xs text-[#38D9F5] font-mono tabular-nums pt-1">
-                        Progress: {Math.min(currentCount, ach.requiredUniqueCards)} / {ach.requiredUniqueCards} · <span className="text-[#FBBF24]">+{ach.rewardGold} Gold</span>
+                      <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">{ach.title}</h4>
+                      <p className="text-xs text-[#A3AFBF]">{ach.description}</p>
+                      <p className="text-xs text-[#00E5FF] font-mono tabular-nums pt-1">
+                        Progress: {Math.min(currentCount, ach.requiredUniqueCards)} / {ach.requiredUniqueCards} · <span className="text-[#FFB547]">+{ach.rewardGold} Gold</span>
                       </p>
                     </div>
                     <button
@@ -467,9 +467,9 @@ export const CollectibleCardsView: React.FC = () => {
                       onClick={() => void handleClaimAchievement(ach.id)}
                       className={`lq-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                         claimed
-                          ? 'bg-[#10B981]/15 border border-[#10B981]/45 text-[#10B981]'
+                          ? 'bg-[#A3FF12]/15 border border-[#A3FF12]/45 text-[#A3FF12]'
                           : eligible
-                          ? 'lq-btn-gold font-bold'
+                          ? 'bg-[#FFB547] text-[#050609] hover:brightness-105 font-bold'
                           : 'lq-btn-secondary opacity-50'
                       }`}
                     >
@@ -494,7 +494,7 @@ export const CollectibleCardsView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label={inspectedCard.name}
-            className="lq-card-gold rounded-2xl p-6 space-y-4"
+            className="lq-card border-[#FFB547]/45 rounded-2xl p-6 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <span className={`text-xs font-bold ${RARITY_COLORS[inspectedCard.rarity]}`}>
@@ -504,20 +504,20 @@ export const CollectibleCardsView: React.FC = () => {
                 type="button"
                 onClick={() => setInspectedCard(null)}
                 aria-label="Close card preview"
-                className="text-[#94A8C7] hover:text-[#F2F7FF] cursor-pointer"
+                className="text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <CollectibleCardArtwork card={inspectedCard} size="lg" />
             <div>
-              <h3 className="font-['Cinzel'] font-black text-xl text-[#F2F7FF]">{inspectedCard.name}</h3>
-              <p className="text-xs text-[#38D9F5] mt-0.5">{inspectedCard.subtitle}</p>
-              <p className="text-xs text-[#94A8C7] mt-3 leading-relaxed">{inspectedCard.lore}</p>
+              <h3 className="font-['Space_Grotesk'] font-black text-xl text-[#F5F7FA]">{inspectedCard.name}</h3>
+              <p className="text-xs text-[#00E5FF] mt-0.5">{inspectedCard.subtitle}</p>
+              <p className="text-xs text-[#A3AFBF] mt-3 leading-relaxed">{inspectedCard.lore}</p>
             </div>
-            <div className="pt-3 border-t border-[#1E3A63] flex items-center justify-between text-xs">
-              <span className="text-[#94A8C7]">{inspectedCard.flavorStatLabel}</span>
-              <span className="font-bold text-[#38D9F5]">{inspectedCard.flavorStatValue}</span>
+            <div className="pt-3 border-t border-[#1C2935] flex items-center justify-between text-xs">
+              <span className="text-[#A3AFBF]">{inspectedCard.flavorStatLabel}</span>
+              <span className="font-bold text-[#00E5FF]">{inspectedCard.flavorStatValue}</span>
             </div>
           </div>
         )}
@@ -534,16 +534,16 @@ export const CollectibleCardsView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Cards Drawn From Pack"
-            className="lq-card-gold rounded-2xl p-6 space-y-5"
+            className="lq-card border-[#FFB547]/45 rounded-2xl p-6 space-y-5"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-['Cinzel'] font-black text-lg text-[#38D9F5]">
+              <h3 className="font-['Space_Grotesk'] font-black text-lg text-[#00E5FF]">
                 Cards Drawn From Pack
               </h3>
               <button
                 type="button"
                 onClick={() => setDrawnModalCards(null)}
-                className="lq-btn lq-btn-gold px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+                className="lq-btn lq-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
               >
                 Done
               </button>
@@ -559,7 +559,7 @@ export const CollectibleCardsView: React.FC = () => {
                     <p className={`text-[11px] font-bold ${RARITY_COLORS[d.card.rarity]}`}>
                       {d.card.rarity} · {d.isNew ? 'New Card' : `+${d.bonusGoldGranted} Bonus Gold`}
                     </p>
-                    <h4 className="font-['Cinzel'] font-bold text-xs text-[#F2F7FF] mt-0.5">
+                    <h4 className="font-['Space_Grotesk'] font-bold text-xs text-[#F5F7FA] mt-0.5">
                       {d.card.name}
                     </h4>
                   </div>

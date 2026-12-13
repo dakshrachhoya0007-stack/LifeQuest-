@@ -516,7 +516,7 @@ export const VisionTrainingView: React.FC = () => {
         particleCount: 75,
         spread: 65,
         origin: { y: 0.6 },
-        colors: ['#1677FF', '#00D9FF', '#10B981', '#F2F7FF'],
+        colors: ['#00E5FF', '#A3FF12', '#FF3CAC', '#F5F7FA'],
       });
     }
 
@@ -640,12 +640,12 @@ export const VisionTrainingView: React.FC = () => {
     if (!lms || lms.length < 29) return;
 
     const strokeColor = output.cameraUnstable
-      ? '#F43F5E'
+      ? '#FF5263'
       : output.phase === 'PEAK'
-      ? '#10B981'
+      ? '#A3FF12'
       : output.landmarksVisible
-      ? '#00D9FF'
-      : '#38D9F5';
+      ? '#00E5FF'
+      : '#00E5FF';
 
     ctx.save();
     ctx.lineCap = 'round';
@@ -690,7 +690,7 @@ export const VisionTrainingView: React.FC = () => {
       const y = lm.y * height;
       ctx.beginPath();
       ctx.arc(x, y, jointRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#061225';
+      ctx.fillStyle = '#050609';
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = strokeColor;
@@ -729,7 +729,7 @@ export const VisionTrainingView: React.FC = () => {
             ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
             ctx.restore();
 
-            ctx.fillStyle = 'rgba(6, 18, 37, 0.18)';
+            ctx.fillStyle = 'rgba(5, 6, 9, 0.22)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             if (!isPausedRef.current && video.currentTime !== lastVideoTimeRef.current && poseLandmarkerRef.current) {
@@ -821,15 +821,15 @@ export const VisionTrainingView: React.FC = () => {
               Math.round((lastOutput.motionIntensity / 100) * (canvas.width - 32))
             );
             ctx.fillStyle = lastOutput.cameraUnstable
-              ? 'rgba(244, 63, 94, 0.85)'
+              ? 'rgba(255, 82, 99, 0.85)'
               : lastOutput.landmarksVisible
-              ? 'rgba(16, 185, 129, 0.85)'
-              : 'rgba(0, 217, 255, 0.75)';
+              ? 'rgba(163, 255, 18, 0.85)'
+              : 'rgba(0, 229, 255, 0.8)';
             ctx.fillRect(16, canvas.height - 14, Math.max(8, barW), 6);
           } else if (sandbox) {
             canvas.width = 640;
             canvas.height = 360;
-            ctx.fillStyle = '#061225';
+            ctx.fillStyle = '#050609';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             phaseRef.current += 0.025 * directionRef.current;
@@ -846,7 +846,7 @@ export const VisionTrainingView: React.FC = () => {
             const dip =
               activeDisplayExerciseId === 'squat' || activeDisplayExerciseId === 'lunge' ? t * 48 : 0;
 
-            ctx.strokeStyle = '#38D9F5';
+            ctx.strokeStyle = '#00E5FF';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.arc(cx, cy - 80 + dip, 18, 0, Math.PI * 2);
@@ -860,7 +860,7 @@ export const VisionTrainingView: React.FC = () => {
             ctx.lineTo(cx + 28, cy + 95);
             ctx.stroke();
 
-            ctx.fillStyle = '#94A8C7';
+            ctx.fillStyle = '#A3AFBF';
             ctx.font = '12px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(
@@ -1369,7 +1369,7 @@ export const VisionTrainingView: React.FC = () => {
         particleCount: 65,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#1677FF', '#00D9FF', '#10B981', '#FBBF24'],
+        colors: ['#00E5FF', '#A3FF12', '#FF3CAC', '#FFB547'],
       });
     }
 
@@ -1389,25 +1389,22 @@ export const VisionTrainingView: React.FC = () => {
       {/* Unified Header Banner */}
       <FeatureBanner themeId="dashboard" data-tutorial-id="fitness-tracker">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
-              <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-widest">
-                Aither Vision AI Sanctuary
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#A3AFBF]">
+              <span className="font-['Space_Grotesk'] font-semibold text-[#00E5FF] uppercase tracking-widest">
+                Aither Vision AI
               </span>
               <span aria-hidden="true">·</span>
-              <span>AI-Verified Training Only · Cap {todayRewardedAiCount} / 12 Today</span>
+              <span className="font-mono tabular-nums">Cap {todayRewardedAiCount} / 12 Today</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-['Cinzel'] text-[#F2F7FF]">
+            <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]">
               Vision Training
             </h1>
-            <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl leading-relaxed">
-              Verify workouts via Workout Media AI or live 33-point BlazePose camera tracking, and analyze meal nutrition. All exercise XP and progression are granted exclusively from AI-verified sessions.
-            </p>
           </div>
         </div>
 
         {/* Mode Switcher (Strictly 3 AI-Verified Modes) */}
-        <div className="mt-5 pt-4 border-t border-[#1E3A63]">
+        <div className="mt-5 pt-4 border-t border-[#1C2935]">
           <FeatureTabBar<VisionTrainingTab>
             themeId="dashboard"
             layoutId="vision-training-mode-pill"
@@ -1434,13 +1431,13 @@ export const VisionTrainingView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left 5 Cols: Upload & Hint */}
             <div className="lg:col-span-5 lq-surface rounded-2xl p-5 space-y-4">
-              <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                <Upload className="w-4 h-4 text-[#00D9FF]" />
+              <h2 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
+                <Upload className="w-4 h-4 text-[#00E5FF]" />
                 <span>Upload Workout Media</span>
               </h2>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#38D9F5] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#00E5FF] mb-1.5">
                   Optional Activity Hint
                 </label>
                 <select
@@ -1456,27 +1453,27 @@ export const VisionTrainingView: React.FC = () => {
                 </select>
               </div>
 
-              <label className="block border-2 border-dashed border-[#1E3A63] hover:border-[#00D9FF] rounded-2xl p-6 text-center cursor-pointer bg-[#061225] transition-colors">
+              <label className="block border-2 border-dashed border-[#1C2935] hover:border-[#00E5FF] rounded-2xl p-6 text-center cursor-pointer bg-[#050609] transition-colors">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
                   onChange={handleWorkoutFileSelect}
                   className="hidden"
                 />
-                <div className="w-12 h-12 rounded-xl bg-[#0A1930] border border-[#1E3A63] flex items-center justify-center mx-auto mb-3 text-[#00D9FF]">
+                <div className="w-12 h-12 rounded-xl bg-[#0B1018] border border-[#1C2935] flex items-center justify-center mx-auto mb-3 text-[#00E5FF]">
                   <ImageIcon className="w-6 h-6" />
                 </div>
-                <p className="text-xs font-bold text-[#F2F7FF]">
+                <p className="text-xs font-bold text-[#F5F7FA]">
                   Choose a Workout Photo or Video Clip
                 </p>
-                <p className="text-[11px] text-[#94A8C7] mt-1">
+                <p className="text-[11px] text-[#A3AFBF] mt-1">
                   Videos verify repetition cycles; photos assess form and posture (max 16 MB).
                 </p>
               </label>
 
               {workoutMediaPreview && (
                 <div className="space-y-3">
-                  <div className="rounded-xl overflow-hidden border border-[#1E3A63] bg-[#061225] aspect-video flex items-center justify-center">
+                  <div className="rounded-xl overflow-hidden border border-[#1C2935] bg-[#050609] aspect-video flex items-center justify-center">
                     {workoutMediaKind === 'video' ? (
                       <video
                         src={workoutMediaPreview}
@@ -1498,7 +1495,7 @@ export const VisionTrainingView: React.FC = () => {
                     disabled={isAnalyzingWorkout}
                     className="lq-btn lq-btn-primary w-full py-3 text-xs disabled:opacity-60"
                   >
-                    <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                    <Sparkles className="w-4 h-4" />
                     <span>
                       {isAnalyzingWorkout ? 'Analyzing Movement...' : 'Analyze with Vision AI'}
                     </span>
@@ -1507,8 +1504,8 @@ export const VisionTrainingView: React.FC = () => {
               )}
 
               {workoutVisionError && (
-                <div className="pt-3 border-t border-[#F43F5E]/40 text-xs text-[#F2F7FF] flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
+                <div className="pt-3 border-t border-[#FF5263]/40 text-xs text-[#F5F7FA] flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-[#FF5263] shrink-0 mt-0.5" />
                   <span>{workoutVisionError}</span>
                 </div>
               )}
@@ -1517,24 +1514,23 @@ export const VisionTrainingView: React.FC = () => {
             {/* Right 7 Cols: Structured Analysis & Review-Before-Save */}
             <div className="lg:col-span-7">
               {!workoutAnalysis ? (
-                <div className="lq-surface rounded-2xl p-8 text-center space-y-3 min-h-[280px] flex flex-col items-center justify-center">
-                  <Sparkles className="w-9 h-9 text-[#00D9FF]" />
-                  <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                    Ready for Movement Analysis
+                <div className="lq-surface rounded-2xl p-8 text-center space-y-2 min-h-[240px] flex flex-col items-center justify-center">
+                  <Sparkles className="w-8 h-8 text-[#00E5FF]" />
+                  <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                    Upload Media to Analyze
                   </h3>
-                  <p className="text-xs text-[#94A8C7] max-w-md leading-relaxed">
-                    Upload a workout photo or short clip on the left to identify the exercise,
-                    inspect form observations, and review details before claiming rewards.
+                  <p className="text-xs text-[#A3AFBF] max-w-sm">
+                    Videos earn verified XP; photos give form feedback.
                   </p>
                 </div>
               ) : (
-                <div className="lq-surface rounded-2xl p-6 space-y-5 border border-[#1677FF]/45">
+                <div className="lq-surface rounded-2xl p-6 space-y-5 border border-[#00E5FF]/35">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="text-[11px] uppercase tracking-widest text-[#38D9F5] font-semibold block">
+                      <span className="text-[11px] uppercase tracking-widest text-[#00E5FF] font-semibold block">
                         {workoutAnalysis.movementCategory} · {workoutAnalysis.mediaKind.toUpperCase()}
                       </span>
-                      <h3 className="font-['Cinzel'] font-bold text-xl text-[#F2F7FF] mt-0.5">
+                      <h3 className="font-['Space_Grotesk'] font-bold text-xl text-[#F5F7FA] mt-0.5">
                         {workoutAnalysis.identified
                           ? workoutAnalysis.exerciseName
                           : 'Needs Your Confirmation'}
@@ -1546,8 +1542,8 @@ export const VisionTrainingView: React.FC = () => {
                         workoutAnalysis.mediaKind === 'video' &&
                         workoutAnalysis.repsSupported &&
                         workoutAnalysis.visionProof
-                          ? 'text-[#10B981]'
-                          : 'text-[#F59E0B]'
+                          ? 'text-[#A3FF12]'
+                          : 'text-[#FFB547]'
                       }`}
                     >
                       {workoutAnalysis.identified
@@ -1561,43 +1557,43 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
 
                   {/* Counting Limitation & Honesty Notice */}
-                  <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF] flex items-start gap-2.5">
-                    <Info className="w-4 h-4 text-[#38D9F5] shrink-0 mt-0.5" />
+                  <div className="pt-4 border-t border-[#1C2935] text-xs text-[#F5F7FA] flex items-start gap-2.5">
+                    <Info className="w-4 h-4 text-[#00E5FF] shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold text-[#38D9F5]">
+                      <p className="font-semibold text-[#00E5FF]">
                         {workoutAnalysis.repsSupported
                           ? `Estimated ${workoutAnalysis.estimatedReps} reps (${workoutAnalysis.estimatedSets} set${workoutAnalysis.estimatedSets > 1 ? 's' : ''}) — verify below`
                           : 'Repetitions Not Auto-Invented'}
                       </p>
-                      <p className="text-[#94A8C7] mt-0.5 leading-relaxed">
+                      <p className="text-[#A3AFBF] mt-0.5 leading-relaxed">
                         {workoutAnalysis.countingLimitation}
                       </p>
                     </div>
                   </div>
 
                   {workoutAnalysis.similarExerciseDistinction && (
-                    <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#94A8C7]">
-                      <span className="font-semibold text-[#38D9F5] block mb-1">
+                    <div className="pt-4 border-t border-[#1C2935] text-xs text-[#A3AFBF]">
+                      <span className="font-semibold text-[#00E5FF] block mb-1">
                         Movement Distinction
                       </span>
                       {workoutAnalysis.similarExerciseDistinction}
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#1E3A63] text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#1C2935] text-xs">
                     <div className="space-y-1.5">
-                      <span className="font-semibold text-[#38D9F5] block">Visual Observations</span>
-                      <ul className="space-y-1 text-[#94A8C7]">
+                      <span className="font-semibold text-[#00E5FF] block">Visual Observations</span>
+                      <ul className="space-y-1 text-[#A3AFBF]">
                         {workoutAnalysis.observations.map((obs, i) => (
                           <li key={i}>• {obs}</li>
                         ))}
                       </ul>
                     </div>
                     <div className="space-y-1.5">
-                      <span className="font-semibold text-[#10B981] block">
+                      <span className="font-semibold text-[#A3FF12] block">
                         Form &amp; Safety Notes
                       </span>
-                      <ul className="space-y-1 text-[#94A8C7]">
+                      <ul className="space-y-1 text-[#A3AFBF]">
                         {workoutAnalysis.safetyAndFormNotes.map((note, i) => (
                           <li key={i}>• {note}</li>
                         ))}
@@ -1606,40 +1602,40 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
 
                   {workoutAnalysis.ageAppropriateGuidance && (
-                    <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF]">
-                      <span className="font-semibold text-[#38D9F5] block mb-0.5">
+                    <div className="pt-4 border-t border-[#1C2935] text-xs text-[#F5F7FA]">
+                      <span className="font-semibold text-[#00E5FF] block mb-0.5">
                         {minorUser ? 'Youth Movement Guidance' : 'Activity Note'}
                       </span>
-                      <span className="text-[#94A8C7]">
+                      <span className="text-[#A3AFBF]">
                         {workoutAnalysis.ageAppropriateGuidance}
                       </span>
                     </div>
                   )}
 
                   {/* User Review & AI Verification Gate Before Saving */}
-                  <div className="pt-4 border-t border-[#1E3A63] space-y-4">
-                    <h4 className="font-['Cinzel'] font-bold text-xs uppercase tracking-wider text-[#00D9FF]">
+                  <div className="pt-4 border-t border-[#1C2935] space-y-4">
+                    <h4 className="font-['Space_Grotesk'] font-bold text-xs uppercase tracking-wider text-[#00E5FF]">
                       Review Verified Details Before Claiming Rewards
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div>
-                        <label className="block text-[#94A8C7] font-medium mb-1">
+                        <label className="block text-[#A3AFBF] font-medium mb-1">
                           Verified Exercise Category
                         </label>
-                        <div className="lq-input flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                        <div className="lq-input flex items-center justify-between bg-[#050609] text-[#F5F7FA]">
                           <span>
                             {EXERCISE_OPTIONS.find(o => o.id === confirmExerciseType)?.name ||
                               workoutAnalysis.exerciseName}
                           </span>
-                          <span className="text-[10px] uppercase tracking-wider text-[#10B981] font-semibold">
+                          <span className="text-[10px] uppercase tracking-wider text-[#A3FF12] font-semibold">
                             Locked by AI
                           </span>
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[#94A8C7] font-medium mb-1">
+                        <label className="block text-[#A3AFBF] font-medium mb-1">
                           Session Title
                         </label>
                         <input
@@ -1651,27 +1647,27 @@ export const VisionTrainingView: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-[#94A8C7] font-medium mb-1">
+                        <label className="block text-[#A3AFBF] font-medium mb-1">
                           Verified Duration (Minutes)
                         </label>
-                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#050609] text-[#F5F7FA]">
                           <span>{confirmDurationMin} min</span>
-                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#38D9F5]">
+                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#00E5FF]">
                             AI Locked
                           </span>
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[#94A8C7] font-medium mb-1">
+                        <label className="block text-[#A3AFBF] font-medium mb-1">
                           Repetitions{' '}
                           {workoutAnalysis.mediaKind === 'image'
                             ? '(Image — 0 Counted)'
                             : '(Locked by Aither Vision)'}
                         </label>
-                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#10B981] font-bold">
+                        <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#050609] text-[#A3FF12] font-bold">
                           <span>{workoutAnalysis.repsSupported ? workoutAnalysis.estimatedReps : 0}</span>
-                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#10B981]">
+                          <span className="text-[10px] font-sans uppercase tracking-wider text-[#A3FF12]">
                             Read-Only
                           </span>
                         </div>
@@ -1679,13 +1675,13 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
 
                     {workoutSaveError && (
-                      <div className="text-xs text-[#F43F5E] font-medium">
+                      <div className="text-xs text-[#FF5263] font-medium">
                         {workoutSaveError}
                       </div>
                     )}
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <span className="text-[11px] text-[#94A8C7]">
+                      <span className="text-[11px] text-[#A3AFBF]">
                         {workoutAnalysis.identified &&
                         workoutAnalysis.mediaKind === 'video' &&
                         workoutAnalysis.repsSupported &&
@@ -1739,10 +1735,10 @@ export const VisionTrainingView: React.FC = () => {
           <div className="space-y-6">
             <div className="lq-surface rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <label className="text-xs font-semibold uppercase tracking-wider text-[#00D9FF]">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#00E5FF]">
                   Select Exercise Protocol
                 </label>
-                <span className="text-[11px] text-[#94A8C7]">
+                <span className="text-[11px] text-[#A3AFBF]">
                   Adaptive 33-Point BlazePose Tracking · Pace &amp; Angle Forgiving
                 </span>
               </div>
@@ -1756,15 +1752,15 @@ export const VisionTrainingView: React.FC = () => {
                   disabled={isCameraActive || isModelLoading}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     selectedCameraProtocol === 'auto'
-                      ? 'bg-[#1677FF]/22 border-[#00D9FF] ring-1 ring-[#00D9FF]/45'
-                      : 'bg-[#061225] border-[#1E3A63] hover:border-[#38D9F5]/55 text-[#94A8C7]'
+                      ? 'bg-[#00E5FF]/15 border-[#00E5FF] ring-1 ring-[#00E5FF]/40'
+                      : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/55 text-[#A3AFBF]'
                   } ${isCameraActive || isModelLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 >
-                  <p className="text-xs font-bold text-[#00D9FF] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#00D9FF]" />
+                  <p className="text-xs font-bold text-[#00E5FF] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#00E5FF]" />
                     <span>Auto-Detect</span>
                   </p>
-                  <p className="text-[10px] text-[#94A8C7] font-mono mt-0.5">
+                  <p className="text-[10px] text-[#A3AFBF] font-mono mt-0.5">
                     Multi-Exercise Classifier
                   </p>
                 </button>
@@ -1782,12 +1778,12 @@ export const VisionTrainingView: React.FC = () => {
                       disabled={isCameraActive || isModelLoading}
                       className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#1677FF]/25 border-[#00D9FF]/75 ring-1 ring-[#00D9FF]/40'
-                          : 'bg-[#061225] border-[#1E3A63] hover:border-[#38D9F5]/55 text-[#94A8C7]'
+                          ? 'bg-[#00E5FF]/15 border-[#00E5FF]/75 ring-1 ring-[#00E5FF]/40'
+                          : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/55 text-[#A3AFBF]'
                       } ${isCameraActive || isModelLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
-                      <p className="text-xs font-bold text-[#F2F7FF]">{ex.name}</p>
-                      <p className="text-[10px] text-[#38D9F5] font-mono mt-0.5">
+                      <p className="text-xs font-bold text-[#F5F7FA]">{ex.name}</p>
+                      <p className="text-[10px] text-[#00E5FF] font-mono mt-0.5">
                         {ex.id === 'plank' ? 'Isometric Hold Timer' : 'Pose Rep Verification'}
                       </p>
                     </button>
@@ -1798,20 +1794,20 @@ export const VisionTrainingView: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               <div className="lg:col-span-2 space-y-4">
-                <div className="relative aspect-video rounded-2xl bg-[#061225] border border-[#1E3A63] overflow-hidden shadow-[0_16px_40px_rgba(3,10,24,0.85)] flex items-center justify-center">
+                <div className="relative aspect-video rounded-2xl bg-[#050609] border border-[#1C2935] overflow-hidden shadow-[0_16px_40px_rgba(3,10,24,0.85)] flex items-center justify-center">
                   <video ref={videoRef} playsInline muted className="hidden" />
 
                   {isCameraActive ? (
                     <canvas ref={canvasRef} className="w-full h-full object-cover" />
                   ) : (
                     <div className="text-center p-8 max-w-md">
-                      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0A1930] border border-[#1E3A63] flex items-center justify-center text-[#00D9FF] mb-4">
+                      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0B1018] border border-[#1C2935] flex items-center justify-center text-[#00E5FF] mb-4">
                         <Camera className="w-8 h-8" />
                       </div>
-                      <h3 className="font-['Cinzel'] font-bold text-lg text-[#F2F7FF] mb-2">
+                      <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] mb-2">
                         Pose Landmark Tracker Ready
                       </h3>
-                      <p className="text-xs text-[#94A8C7] leading-relaxed mb-6">
+                      <p className="text-xs text-[#A3AFBF] leading-relaxed mb-6">
                         {selectedCameraProtocol === 'auto'
                           ? 'Auto-Detect classifies Squats, Push-ups, Lunges, Jumping Jacks, Planks, High Knees, Bicep Curls, and Shoulder Presses from live joint kinematics.'
                           : currentCameraExercise.instructions}
@@ -1830,18 +1826,18 @@ export const VisionTrainingView: React.FC = () => {
                   {isCameraActive && (
                     <>
                       <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                        <div className="flex items-center gap-2 bg-[#061225]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#1E3A63] text-xs font-semibold text-[#F2F7FF]">
+                        <div className="flex items-center gap-2 bg-[#050609]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#1C2935] text-xs font-semibold text-[#F5F7FA]">
                           <span
                             className={`w-2 h-2 rounded-full ${
                               isSessionPaused
-                                ? 'bg-[#38D9F5]'
+                                ? 'bg-[#00E5FF]'
                                 : motionOutput?.cameraUnstable
-                                ? 'bg-[#F43F5E]'
+                                ? 'bg-[#FF5263]'
                                 : motionOutput?.inRecoveryWindow
-                                ? 'bg-[#F59E0B]'
+                                ? 'bg-[#FFB547]'
                                 : motionOutput?.landmarksVisible
-                                ? 'bg-[#10B981]'
-                                : 'bg-[#F59E0B]'
+                                ? 'bg-[#A3FF12]'
+                                : 'bg-[#FFB547]'
                             }`}
                           />
                           <span>
@@ -1862,7 +1858,7 @@ export const VisionTrainingView: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <div className="bg-[#061225]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#00D9FF]/45 text-xs font-mono font-bold text-[#38D9F5] tabular-nums">
+                          <div className="bg-[#050609]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#00E5FF]/45 text-xs font-mono font-bold text-[#00E5FF] tabular-nums">
                             {Math.floor(workoutDurationSec / 60)}:
                             {(workoutDurationSec % 60).toString().padStart(2, '0')}
                           </div>
@@ -1870,25 +1866,25 @@ export const VisionTrainingView: React.FC = () => {
                       </div>
 
                       <div className="absolute bottom-5 left-4 flex items-end gap-2">
-                        <div className="bg-[#061225]/90 backdrop-blur-md px-4 py-2 rounded-xl border border-[#00D9FF]/60 shadow-lg">
-                          <span className="text-[10px] text-[#38D9F5] uppercase tracking-widest font-bold block">
+                        <div className="bg-[#050609]/90 backdrop-blur-md px-4 py-2 rounded-xl border border-[#00E5FF]/60 shadow-lg">
+                          <span className="text-[10px] text-[#00E5FF] uppercase tracking-widest font-bold block">
                             {isSandboxDemo
                               ? 'Demo Cycles'
                               : activeDisplayExerciseId === 'plank'
                               ? 'Endurance Units (5s)'
                               : `${currentCameraExercise.name} Count`}
                           </span>
-                          <span className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+                          <span className="font-mono text-3xl font-bold text-[#F5F7FA] tabular-nums">
                             {repCount}
                           </span>
                         </div>
 
                         {!isSandboxDemo && activeDisplayExerciseId === 'plank' && (
-                          <div className="bg-[#061225]/90 backdrop-blur-md px-3 py-2 rounded-xl border border-[#00D9FF]/60 shadow-lg">
-                            <span className="text-[10px] text-[#38D9F5] uppercase tracking-widest font-bold block">
+                          <div className="bg-[#050609]/90 backdrop-blur-md px-3 py-2 rounded-xl border border-[#00E5FF]/60 shadow-lg">
+                            <span className="text-[10px] text-[#00E5FF] uppercase tracking-widest font-bold block">
                               Aligned Hold
                             </span>
-                            <span className="font-mono text-2xl font-bold text-[#38D9F5] tabular-nums">
+                            <span className="font-mono text-2xl font-bold text-[#00E5FF] tabular-nums">
                               {holdSeconds}s
                             </span>
                           </div>
@@ -1899,16 +1895,16 @@ export const VisionTrainingView: React.FC = () => {
                         <button
                           type="button"
                           onClick={togglePauseSession}
-                          className="lq-btn bg-[#0A1930]/95 hover:bg-[#13294B] border border-[#38D9F5]/60 text-[#F2F7FF] px-3.5 py-2 text-xs shadow-lg"
+                          className="lq-btn bg-[#0B1018]/95 hover:bg-[#15202B] border border-[#00E5FF]/60 text-[#F5F7FA] px-3.5 py-2 text-xs shadow-lg"
                         >
-                          {isSessionPaused ? <Play className="w-4 h-4 text-[#10B981]" /> : <Pause className="w-4 h-4 text-[#38D9F5]" />}
+                          {isSessionPaused ? <Play className="w-4 h-4 text-[#A3FF12]" /> : <Pause className="w-4 h-4 text-[#00E5FF]" />}
                           <span>{isSessionPaused ? 'Resume' : 'Pause / Rest'}</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={handleFinishCameraWorkout}
-                          className="lq-btn bg-[#F43F5E] hover:bg-[#F43F5E]/90 text-[#F2F7FF] px-4 py-2 text-xs shadow-lg"
+                          className="lq-btn bg-[#FF5263] hover:bg-[#FF5263]/90 text-[#F5F7FA] px-4 py-2 text-xs shadow-lg"
                         >
                           <CameraOff className="w-4 h-4" />
                           <span>Review &amp; Finish</span>
@@ -1920,44 +1916,44 @@ export const VisionTrainingView: React.FC = () => {
 
                 {isCameraActive && !isSandboxDemo && motionOutput && (
                   <div className="space-y-3">
-                    <div className="lq-surface rounded-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] text-xs overflow-hidden">
+                    <div className="lq-surface rounded-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1C2935] text-xs overflow-hidden">
                       <div className="px-3.5 py-2.5">
-                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                        <span className="text-[10px] uppercase text-[#A3AFBF] block">
                           Camera Tracking
                         </span>
-                        <span className="font-mono font-bold text-[#38D9F5] capitalize">
+                        <span className="font-mono font-bold text-[#00E5FF] capitalize">
                           {isSessionPaused ? 'paused' : motionOutput.trackingStatus} ·{' '}
                           {motionOutput.lightingQuality} light
                         </span>
                       </div>
                       <div className="px-3.5 py-2.5">
-                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                        <span className="text-[10px] uppercase text-[#A3AFBF] block">
                           Recognition Clarity
                         </span>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <div className="flex-1 h-1.5 rounded-full bg-[#061225] overflow-hidden">
+                          <div className="flex-1 h-1.5 rounded-full bg-[#050609] overflow-hidden">
                             <div
-                              className="h-full bg-[#00D9FF] transition-all duration-150"
+                              className="h-full bg-[#00E5FF] transition-all duration-150"
                               style={{ width: `${motionOutput.confidence}%` }}
                             />
                           </div>
-                          <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                          <span className="font-mono font-bold text-[#F5F7FA] tabular-nums">
                             {motionOutput.confidence}%
                           </span>
                         </div>
                       </div>
                       <div className="px-3.5 py-2.5">
-                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                        <span className="text-[10px] uppercase text-[#A3AFBF] block">
                           Exercise Progress
                         </span>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <div className="flex-1 h-1.5 rounded-full bg-[#061225] overflow-hidden">
+                          <div className="flex-1 h-1.5 rounded-full bg-[#050609] overflow-hidden">
                             <div
-                              className="h-full bg-[#10B981] transition-all duration-150"
+                              className="h-full bg-[#A3FF12] transition-all duration-150"
                               style={{ width: `${motionOutput.exerciseProgressPercent}%` }}
                             />
                           </div>
-                          <span className="font-mono font-bold text-[#10B981] tabular-nums">
+                          <span className="font-mono font-bold text-[#A3FF12] tabular-nums">
                             {repCount}/
                             {
                               EXERCISE_DETECTION_PROFILES[
@@ -1971,10 +1967,10 @@ export const VisionTrainingView: React.FC = () => {
                         </div>
                       </div>
                       <div className="px-3.5 py-2.5">
-                        <span className="text-[10px] uppercase text-[#94A8C7] block">
+                        <span className="text-[10px] uppercase text-[#A3AFBF] block">
                           Rep Phase · Rhythm
                         </span>
-                        <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                        <span className="font-mono font-bold text-[#F5F7FA] tabular-nums">
                           {motionOutput.phase} · {motionScore}%
                         </span>
                       </div>
@@ -1982,7 +1978,7 @@ export const VisionTrainingView: React.FC = () => {
 
                     {Object.values(motionOutput.exerciseRepCounts || {}).some(c => (c || 0) > 0) && (
                       <div className="lq-surface rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#38D9F5]">
+                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#00E5FF]">
                           Session Exercise Counters:
                         </span>
                         {(Object.entries(motionOutput.exerciseRepCounts) as Array<[SupportedMotionExercise, number]>)
@@ -1990,12 +1986,12 @@ export const VisionTrainingView: React.FC = () => {
                           .map(([exId, count]) => (
                             <span
                               key={exId}
-                              className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F2F7FF]"
+                              className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F5F7FA]"
                             >
-                              <span className="text-[#94A8C7] font-sans">
+                              <span className="text-[#A3AFBF] font-sans">
                                 {MOTION_EXERCISE_LABELS[exId]}:
                               </span>
-                              <strong className="text-[#10B981]">{count}</strong>
+                              <strong className="text-[#A3FF12]">{count}</strong>
                             </span>
                           ))}
                       </div>
@@ -2004,18 +2000,18 @@ export const VisionTrainingView: React.FC = () => {
                 )}
 
                 {motionOutput?.protocolMismatch && isCameraActive && !isSandboxDemo && (
-                  <div className="p-3.5 rounded-xl bg-[#061225] border border-[#F59E0B]/55 text-xs text-[#FBBF24] flex items-center gap-2.5">
+                  <div className="p-3.5 rounded-xl bg-[#050609] border border-[#FFB547]/55 text-xs text-[#FFB547] flex items-center gap-2.5">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{motionOutput.feedback}</span>
                   </div>
                 )}
 
                 {cameraError && !isSandboxDemo && (
-                  <div className="p-4 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/45 text-xs text-[#F2F7FF] flex items-start gap-3">
-                    <Info className="w-5 h-5 text-[#F43F5E] shrink-0 mt-0.5" />
+                  <div className="p-4 rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/45 text-xs text-[#F5F7FA] flex items-start gap-3">
+                    <Info className="w-5 h-5 text-[#FF5263] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold">Camera Access Note</p>
-                      <p className="text-[#94A8C7] mt-0.5">{cameraError}</p>
+                      <p className="text-[#A3AFBF] mt-0.5">{cameraError}</p>
                       <button
                         type="button"
                         onClick={() => {
@@ -2025,7 +2021,7 @@ export const VisionTrainingView: React.FC = () => {
                           startOpticalMotionLoop(true);
                           startTimer();
                         }}
-                        className="mt-2 text-xs font-semibold underline text-[#38D9F5] hover:text-[#F2F7FF]"
+                        className="mt-2 text-xs font-semibold underline text-[#00E5FF] hover:text-[#F5F7FA]"
                       >
                         Open Visual Demo Preview (Does NOT grant Vision Bonus XP)
                       </button>
@@ -2035,87 +2031,87 @@ export const VisionTrainingView: React.FC = () => {
 
                 <div className="lq-surface rounded-xl p-4 space-y-2">
                   <div className="flex items-start gap-3">
-                    <Sparkles className="w-4 h-4 text-[#00D9FF] shrink-0 mt-0.5" />
+                    <Sparkles className="w-4 h-4 text-[#00E5FF] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[10px] uppercase tracking-widest text-[#38D9F5] font-bold block">
+                      <span className="text-[10px] uppercase tracking-widest text-[#00E5FF] font-bold block">
                         Live Coaching Feedback
                       </span>
-                      <p className="text-xs text-[#F2F7FF] font-medium mt-0.5">
+                      <p className="text-xs text-[#F5F7FA] font-medium mt-0.5">
                         {motionOutput?.antiExploitNotice || feedback}
                       </p>
                     </div>
                   </div>
                   {motionOutput?.positioningGuidance && !isSandboxDemo && (
-                    <div className="pt-2 border-t border-[#1E3A63]/70 flex items-center gap-2 text-[11px] text-[#94A8C7]">
-                      <Target className="w-3.5 h-3.5 text-[#38D9F5] shrink-0" />
+                    <div className="pt-2 border-t border-[#1C2935] flex items-center gap-2 text-[11px] text-[#A3AFBF]">
+                      <Target className="w-3.5 h-3.5 text-[#00E5FF] shrink-0" />
                       <span>{motionOutput.positioningGuidance}</span>
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="lq-surface rounded-2xl p-5 space-y-5 text-xs divide-y divide-[#1E3A63]">
+              <div className="lq-surface rounded-2xl p-5 space-y-5 text-xs divide-y divide-[#1C2935]">
                 <div className="space-y-3">
-                  <h3 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-[#00D9FF]" />
+                  <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-[#00E5FF]" />
                     <span>Balanced AI-Verified Rewards</span>
                   </h3>
                   <div className="flex items-baseline justify-between gap-3 pt-1">
-                    <span className="text-[#94A8C7] shrink-0">Verified Player XP</span>
-                    <span className="font-mono font-bold text-[#10B981] tabular-nums text-right">
+                    <span className="text-[#A3AFBF] shrink-0">Verified Player XP</span>
+                    <span className="font-mono font-bold text-[#A3FF12] tabular-nums text-right">
                       30 + 1.8/rep + 1.75/min (cap 140)
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
-                    <span className="text-[#94A8C7] shrink-0">Gold Earned</span>
-                    <span className="font-mono font-bold text-[#FBBF24] tabular-nums text-right">
+                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1C2935]">
+                    <span className="text-[#A3AFBF] shrink-0">Gold Earned</span>
+                    <span className="font-mono font-bold text-[#FFB547] tabular-nums text-right">
                       14 + 0.85/rep + 0.9/min (cap 55)
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
-                    <span className="text-[#94A8C7] shrink-0">Strength Growth</span>
-                    <span className="font-mono font-bold text-[#E07A5F] tabular-nums text-right">
+                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1C2935]">
+                    <span className="text-[#A3AFBF] shrink-0">Strength Growth</span>
+                    <span className="font-mono font-bold text-[#FF3CAC] tabular-nums text-right">
                       Multi-Day (3/day cap)
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1E3A63]/60">
-                    <span className="text-[#94A8C7] shrink-0">Daily AI Reward Cap</span>
-                    <span className="font-mono font-bold text-[#38D9F5] tabular-nums text-right">
+                  <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-[#1C2935]">
+                    <span className="text-[#A3AFBF] shrink-0">Daily AI Reward Cap</span>
+                    <span className="font-mono font-bold text-[#00E5FF] tabular-nums text-right">
                       {todayRewardedAiCount} / 12 sessions
                     </span>
                   </div>
                   {repCount > 0 && !isSandboxDemo && (
-                    <div className="flex justify-between gap-2 pt-2 border-t border-[#1E3A63]/60">
-                      <span className="text-[#38D9F5] font-semibold">Current Session Est.</span>
-                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums">
+                    <div className="flex justify-between gap-2 pt-2 border-t border-[#1C2935]">
+                      <span className="text-[#00E5FF] font-semibold">Current Session Est.</span>
+                      <span className="font-mono font-bold text-[#F5F7FA] tabular-nums">
                         +{liveRewardPreview.xpAwarded} XP · +{liveRewardPreview.goldAwarded}g
                       </span>
                     </div>
                   )}
-                  <p className="text-[11px] text-[#94A8C7] leading-relaxed">
+                  <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
                     Strength grows steadily across consistent training days (with light daily
                     progress caps) so there is never pressure to overtrain in a single day.
                   </p>
                 </div>
 
                 <div className="pt-4 space-y-2">
-                  <h4 className="font-['Cinzel'] font-bold text-[#F2F7FF]">
+                  <h4 className="font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
                     {currentCameraExercise.name} Form Guide
                   </h4>
-                  <p className="text-[#94A8C7] leading-relaxed">
+                  <p className="text-[#A3AFBF] leading-relaxed">
                     {currentCameraExercise.instructions}
                   </p>
-                  <p className="text-[#38D9F5] font-semibold pt-1">
+                  <p className="text-[#00E5FF] font-semibold pt-1">
                     Target: {currentCameraExercise.targetMuscles}
                   </p>
                 </div>
 
                 <div className="pt-4 space-y-2">
-                  <h4 className="font-['Cinzel'] font-bold text-[#F2F7FF] flex items-center gap-1.5">
-                    <HeartHandshake className="w-4 h-4 text-[#10B981]" />
+                  <h4 className="font-['Space_Grotesk'] font-bold text-[#F5F7FA] flex items-center gap-1.5">
+                    <HeartHandshake className="w-4 h-4 text-[#A3FF12]" />
                     <span>Healthy Pacing &amp; Safety</span>
                   </h4>
-                  <p className="text-[#94A8C7] leading-relaxed">
+                  <p className="text-[#A3AFBF] leading-relaxed">
                     {minorUser
                       ? 'Aim for comfortable, moderate sets (around 6–12 reps) with plenty of rest. Stop right away if you feel pain or dizziness — quests and story chapters also reward study, hydration, and rest.'
                       : 'Move within a pain-free range of motion and pause anytime to rest. Every difficulty tier is optional, and overall progress stays supported through non-exercise habits too.'}
@@ -2133,13 +2129,13 @@ export const VisionTrainingView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left 5 Cols: Upload Food Photo */}
             <div className="lg:col-span-5 lq-surface rounded-2xl p-5 space-y-4">
-              <h2 className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF] flex items-center gap-2">
-                <Utensils className="w-4 h-4 text-[#00D9FF]" />
+              <h2 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
+                <Utensils className="w-4 h-4 text-[#00E5FF]" />
                 <span>Upload Meal Photograph</span>
               </h2>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#38D9F5] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#00E5FF] mb-1.5">
                   Meal Category
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -2150,8 +2146,8 @@ export const VisionTrainingView: React.FC = () => {
                       onClick={() => setMealType(type)}
                       className={`py-2 text-xs font-medium rounded-lg capitalize border transition-all cursor-pointer ${
                         mealType === type
-                          ? 'bg-[#1677FF] border-[#00D9FF]/60 text-[#F2F7FF] font-semibold'
-                          : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                          ? 'bg-[#00E5FF] border-[#00E5FF] text-[#050609] font-semibold'
+                          : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA]'
                       }`}
                     >
                       {type}
@@ -2160,27 +2156,27 @@ export const VisionTrainingView: React.FC = () => {
                 </div>
               </div>
 
-              <label className="block border-2 border-dashed border-[#1E3A63] hover:border-[#00D9FF] rounded-2xl p-6 text-center cursor-pointer bg-[#061225] transition-colors">
+              <label className="block border-2 border-dashed border-[#1C2935] hover:border-[#00E5FF] rounded-2xl p-6 text-center cursor-pointer bg-[#050609] transition-colors">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleFoodFileSelect}
                   className="hidden"
                 />
-                <div className="w-12 h-12 rounded-xl bg-[#0A1930] border border-[#1E3A63] flex items-center justify-center mx-auto mb-3 text-[#00D9FF]">
+                <div className="w-12 h-12 rounded-xl bg-[#0B1018] border border-[#1C2935] flex items-center justify-center mx-auto mb-3 text-[#00E5FF]">
                   <Upload className="w-6 h-6" />
                 </div>
-                <p className="text-xs font-bold text-[#F2F7FF]">
+                <p className="text-xs font-bold text-[#F5F7FA]">
                   Select a Meal or Snack Photograph
                 </p>
-                <p className="text-[11px] text-[#94A8C7] mt-1">
+                <p className="text-[11px] text-[#A3AFBF] mt-1">
                   Supports home-cooked plates, bowls, fruits, and snacks (JPG, PNG, WebP).
                 </p>
               </label>
 
               {foodImagePreview && (
                 <div className="space-y-3">
-                  <div className="rounded-xl overflow-hidden border border-[#1E3A63] bg-[#061225] aspect-video flex items-center justify-center">
+                  <div className="rounded-xl overflow-hidden border border-[#1C2935] bg-[#050609] aspect-video flex items-center justify-center">
                     <img
                       src={foodImagePreview}
                       alt="Uploaded meal preview"
@@ -2193,15 +2189,15 @@ export const VisionTrainingView: React.FC = () => {
                     disabled={isAnalyzingFood}
                     className="lq-btn lq-btn-primary w-full py-3 text-xs disabled:opacity-60"
                   >
-                    <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                    <Sparkles className="w-4 h-4" />
                     <span>{isAnalyzingFood ? 'Analyzing Meal...' : 'Analyze Meal Nutrition'}</span>
                   </button>
                 </div>
               )}
 
               {foodVisionError && (
-                <div className="pt-3 border-t border-[#F43F5E]/40 text-xs text-[#F2F7FF] flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
+                <div className="pt-3 border-t border-[#FF5263]/40 text-xs text-[#F5F7FA] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#FF5263] shrink-0 mt-0.5" />
                   <span>{foodVisionError}</span>
                 </div>
               )}
@@ -2210,24 +2206,23 @@ export const VisionTrainingView: React.FC = () => {
             {/* Right 7 Cols: Nutritional Breakdown & Confirmation */}
             <div className="lg:col-span-7">
               {!foodAnalysis || !scaledTotals ? (
-                <div className="lq-surface rounded-2xl p-8 text-center space-y-3 min-h-[280px] flex flex-col items-center justify-center">
-                  <Utensils className="w-9 h-9 text-[#00D9FF]" />
-                  <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF]">
-                    Meal Nutrition &amp; Education Engine
+                <div className="lq-surface rounded-2xl p-8 text-center space-y-2 min-h-[240px] flex flex-col items-center justify-center">
+                  <Utensils className="w-8 h-8 text-[#00E5FF]" />
+                  <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+                    Meal Photo Scanner
                   </h3>
-                  <p className="text-xs text-[#94A8C7] max-w-md leading-relaxed">
-                    Upload any meal photo to identify visible foods, inspect approximate macro and
-                    fibre ranges, and review items before logging to daily nutrition.
+                  <p className="text-xs text-[#A3AFBF] max-w-sm">
+                    Upload a meal photo to detect ingredients and macro ranges.
                   </p>
                 </div>
               ) : (
-                <div className="lq-surface rounded-2xl p-6 space-y-5 border border-[#1677FF]/45">
+                <div className="lq-surface rounded-2xl p-6 space-y-5 border border-[#00E5FF]/35">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="text-[11px] uppercase tracking-widest text-[#38D9F5] font-semibold block">
+                      <span className="text-[11px] uppercase tracking-widest text-[#00E5FF] font-semibold block">
                         Image-Based Estimate · Verify Before Logging
                       </span>
-                      <h3 className="font-['Cinzel'] font-bold text-xl text-[#F2F7FF] mt-0.5">
+                      <h3 className="font-['Space_Grotesk'] font-bold text-xl text-[#F5F7FA] mt-0.5">
                         {foodAnalysis.identified
                           ? editableMealTitle
                           : 'Unclear Meal — Please Confirm Items'}
@@ -2235,23 +2230,23 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-[#1E3A63] text-xs text-[#F2F7FF] flex items-start gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                  <div className="pt-4 border-t border-[#1C2935] text-xs text-[#F5F7FA] flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-[#FFB547] shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold text-[#FBBF24]">
+                      <p className="font-semibold text-[#FFB547]">
                         {foodAnalysis.estimateDisclaimer}
                       </p>
-                      <p className="mt-1 text-[#94A8C7]">{foodAnalysis.allergenWatchNotice}</p>
+                      <p className="mt-1 text-[#A3AFBF]">{foodAnalysis.allergenWatchNotice}</p>
                     </div>
                   </div>
 
                   {/* Portion Calibration Control */}
-                  <div className="pt-4 border-t border-[#1E3A63] flex flex-wrap items-center justify-between gap-3">
+                  <div className="pt-4 border-t border-[#1C2935] flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs">
-                      <span className="font-semibold text-[#38D9F5] block">
+                      <span className="font-semibold text-[#00E5FF] block">
                         Adjust Portion Scale
                       </span>
-                      <span className="text-[11px] text-[#94A8C7]">
+                      <span className="text-[11px] text-[#A3AFBF]">
                         Scales estimated nutrient ranges transparently
                       </span>
                     </div>
@@ -2263,8 +2258,8 @@ export const VisionTrainingView: React.FC = () => {
                           onClick={() => setPortionMultiplier(mult)}
                           className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors cursor-pointer ${
                             portionMultiplier === mult
-                              ? 'bg-[#1677FF] border-[#00D9FF]/60 text-[#F2F7FF]'
-                              : 'bg-[#061225] border-[#1E3A63] text-[#94A8C7] hover:text-[#F2F7FF]'
+                              ? 'bg-[#00E5FF] border-[#00E5FF] text-[#050609]'
+                              : 'bg-[#050609] border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA]'
                           }`}
                         >
                           {mult}x
@@ -2274,41 +2269,41 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
 
                   {/* Estimated Macro & Energy Ranges (Single Unified Strip) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] rounded-xl bg-[#061225] border border-[#1E3A63] text-center overflow-hidden">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#1C2935] rounded-xl bg-[#050609] border border-[#1C2935] text-center overflow-hidden">
                     {[
                       {
                         label: 'Energy (Est.)',
                         val: `${scaledTotals.energyKcal.min}–${scaledTotals.energyKcal.max}`,
                         unit: 'kcal',
-                        color: 'text-[#FBBF24]',
+                        color: 'text-[#FFB547]',
                       },
                       {
                         label: 'Protein',
                         val: `${scaledTotals.proteinG.min}–${scaledTotals.proteinG.max}`,
                         unit: 'g',
-                        color: 'text-[#38D9F5]',
+                        color: 'text-[#00E5FF]',
                       },
                       {
                         label: 'Carbohydrates',
                         val: `${scaledTotals.carbsG.min}–${scaledTotals.carbsG.max}`,
                         unit: 'g',
-                        color: 'text-[#F2F7FF]',
+                        color: 'text-[#F5F7FA]',
                       },
                       {
                         label: 'Healthy Fats',
                         val: `${scaledTotals.fatG.min}–${scaledTotals.fatG.max}`,
                         unit: 'g',
-                        color: 'text-[#10B981]',
+                        color: 'text-[#A3FF12]',
                       },
                       {
                         label: 'Dietary Fibre',
                         val: `${scaledTotals.fibreG.min}–${scaledTotals.fibreG.max}`,
                         unit: 'g',
-                        color: 'text-[#10B981]',
+                        color: 'text-[#A3FF12]',
                       },
                     ].map(card => (
                       <div key={card.label} className="p-3">
-                        <span className="text-[10px] uppercase tracking-wider text-[#94A8C7] block">
+                        <span className="text-[10px] uppercase tracking-wider text-[#A3AFBF] block">
                           {card.label}
                         </span>
                         <span
@@ -2316,17 +2311,17 @@ export const VisionTrainingView: React.FC = () => {
                         >
                           {card.val}
                         </span>
-                        <span className="text-[10px] text-[#647A9E]">{card.unit}</span>
+                        <span className="text-[10px] text-[#687586]">{card.unit}</span>
                       </div>
                     ))}
                   </div>
 
                   {/* Detected Items & Portion Uncertainty */}
-                  <div className="pt-4 border-t border-[#1E3A63] space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#38D9F5]">
+                  <div className="pt-4 border-t border-[#1C2935] space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#00E5FF]">
                       Identified Items &amp; Portion Notes
                     </h4>
-                    <div className="divide-y divide-[#1E3A63]">
+                    <div className="divide-y divide-[#1C2935]">
                       {foodAnalysis.items.map((item, idx) => (
                         <div
                           key={idx}
@@ -2334,21 +2329,21 @@ export const VisionTrainingView: React.FC = () => {
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-[#F2F7FF]">{item.name}</span>
-                              <span className="text-[11px] text-[#38D9F5]">
+                              <span className="font-bold text-[#F5F7FA]">{item.name}</span>
+                              <span className="text-[11px] text-[#00E5FF]">
                                 · {item.foodGroup} · {item.estimatedPortion}
                               </span>
                             </div>
                             {item.likelyIngredients.length > 0 && (
-                              <p className="text-[11px] text-[#94A8C7] mt-0.5">
+                              <p className="text-[11px] text-[#A3AFBF] mt-0.5">
                                 Likely ingredients: {item.likelyIngredients.join(', ')}
                               </p>
                             )}
-                            <p className="text-[11px] text-[#F59E0B] mt-0.5">
+                            <p className="text-[11px] text-[#FFB547] mt-0.5">
                               {item.uncertaintyNote}
                             </p>
                           </div>
-                          <div className="text-[11px] font-mono text-[#94A8C7] tabular-nums shrink-0 sm:text-right">
+                          <div className="text-[11px] font-mono text-[#A3AFBF] tabular-nums shrink-0 sm:text-right">
                             ~{Math.round(item.energyKcal * portionMultiplier)} kcal · P{' '}
                             {Math.round(item.proteinG * portionMultiplier)}g · F{' '}
                             {Math.round(item.fibreG * portionMultiplier)}g fibre
@@ -2359,11 +2354,11 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
 
                   {foodAnalysis.clarifyingQuestions.length > 0 && (
-                    <div className="pt-4 border-t border-[#1E3A63] text-xs space-y-1">
-                      <span className="font-semibold text-[#38D9F5] block">
+                    <div className="pt-4 border-t border-[#1C2935] text-xs space-y-1">
+                      <span className="font-semibold text-[#00E5FF] block">
                         What Could Change This Estimate?
                       </span>
-                      <ul className="text-[#94A8C7] space-y-1">
+                      <ul className="text-[#A3AFBF] space-y-1">
                         {foodAnalysis.clarifyingQuestions.map((q, i) => (
                           <li key={i}>• {q}</li>
                         ))}
@@ -2372,46 +2367,46 @@ export const VisionTrainingView: React.FC = () => {
                   )}
 
                   {/* Nutrient Contributors & Micronutrients */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#1E3A63] text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#1C2935] text-xs">
                     <div className="space-y-1.5">
-                      <span className="font-semibold text-[#38D9F5] block">
+                      <span className="font-semibold text-[#00E5FF] block">
                         Food Groups &amp; Macro Contributors
                       </span>
-                      <p className="text-[#94A8C7]">
-                        <strong className="text-[#F2F7FF]">Protein:</strong>{' '}
+                      <p className="text-[#A3AFBF]">
+                        <strong className="text-[#F5F7FA]">Protein:</strong>{' '}
                         {foodAnalysis.nutrientContributors.proteinSources.join(', ') ||
                           'Minimal visible'}
                       </p>
-                      <p className="text-[#94A8C7]">
-                        <strong className="text-[#F2F7FF]">Carbohydrates:</strong>{' '}
+                      <p className="text-[#A3AFBF]">
+                        <strong className="text-[#F5F7FA]">Carbohydrates:</strong>{' '}
                         {foodAnalysis.nutrientContributors.carbSources.join(', ') ||
                           'Minimal visible'}
                       </p>
-                      <p className="text-[#94A8C7]">
-                        <strong className="text-[#F2F7FF]">Fats:</strong>{' '}
+                      <p className="text-[#A3AFBF]">
+                        <strong className="text-[#F5F7FA]">Fats:</strong>{' '}
                         {foodAnalysis.nutrientContributors.healthyFatSources.join(', ') ||
                           'Cooking oils / trace'}
                       </p>
-                      <p className="text-[#94A8C7]">
-                        <strong className="text-[#F2F7FF]">Fibre:</strong>{' '}
+                      <p className="text-[#A3AFBF]">
+                        <strong className="text-[#F5F7FA]">Fibre:</strong>{' '}
                         {foodAnalysis.nutrientContributors.fibreSources.join(', ') ||
                           'Whole plant sources'}
                       </p>
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="font-semibold text-[#10B981] block">
+                      <span className="font-semibold text-[#A3FF12] block">
                         Key Micronutrients Observed
                       </span>
                       {foodAnalysis.micronutrients.length === 0 ? (
-                        <p className="text-[#94A8C7]">
+                        <p className="text-[#A3AFBF]">
                           Pair with fresh produce or whole grains for wider micronutrient variety.
                         </p>
                       ) : (
-                        <ul className="space-y-1.5 text-[#94A8C7]">
+                        <ul className="space-y-1.5 text-[#A3AFBF]">
                           {foodAnalysis.micronutrients.slice(0, 4).map((m, i) => (
                             <li key={i}>
-                              <strong className="text-[#F2F7FF]">{m.name}</strong> (
+                              <strong className="text-[#F5F7FA]">{m.name}</strong> (
                               {m.qualitativeLevel})
                               {m.contributingFoods.length > 0 &&
                                 ` via ${m.contributingFoods.join(', ')}`}
@@ -2423,15 +2418,15 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
 
                   {/* Educational Explanation & Balance Ideas */}
-                  <div className="pt-4 border-t border-[#1E3A63] text-xs space-y-2">
-                    <span className="font-semibold text-[#38D9F5] block">
+                  <div className="pt-4 border-t border-[#1C2935] text-xs space-y-2">
+                    <span className="font-semibold text-[#00E5FF] block">
                       Educational Nutrition Notes (WHO &amp; ICMR–NIN 2024 Aligned)
                     </span>
-                    <p className="text-[#F2F7FF] leading-relaxed">
+                    <p className="text-[#F5F7FA] leading-relaxed">
                       {foodAnalysis.educationalExplanation}
                     </p>
                     {foodAnalysis.varietyAndBalanceSuggestions.length > 0 && (
-                      <ul className="space-y-1 text-[#94A8C7] pt-1">
+                      <ul className="space-y-1 text-[#A3AFBF] pt-1">
                         {foodAnalysis.varietyAndBalanceSuggestions.map((s, i) => (
                           <li key={i}>• {s}</li>
                         ))}
@@ -2440,14 +2435,14 @@ export const VisionTrainingView: React.FC = () => {
                   </div>
 
                   {/* Editable Confirm & Save Controls */}
-                  <div className="pt-4 border-t border-[#1E3A63] space-y-3 text-xs">
-                    <h4 className="font-['Cinzel'] font-bold uppercase tracking-wider text-[#00D9FF]">
+                  <div className="pt-4 border-t border-[#1C2935] space-y-3 text-xs">
+                    <h4 className="font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
                       Review &amp; Correct Before Logging
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#94A8C7] font-medium mb-1">Meal Title</label>
+                        <label className="block text-[#A3AFBF] font-medium mb-1">Meal Title</label>
                         <input
                           type="text"
                           value={editableMealTitle}
@@ -2456,7 +2451,7 @@ export const VisionTrainingView: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-[#94A8C7] font-medium mb-1">
+                        <label className="block text-[#A3AFBF] font-medium mb-1">
                           Dietary Style
                         </label>
                         <select
@@ -2476,14 +2471,14 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[#94A8C7] font-medium mb-1">
+                      <label className="block text-[#A3AFBF] font-medium mb-1">
                         Food Items Logged (Edit or Add Missing Items)
                       </label>
                       <div className="flex flex-wrap gap-1.5 mb-2">
                         {editableFoodItems.map((it, i) => (
                           <span
                             key={i}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#061225] border border-[#1E3A63] text-[#F2F7FF]"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] text-[#F5F7FA]"
                           >
                             <span>{it}</span>
                             <button
@@ -2491,7 +2486,7 @@ export const VisionTrainingView: React.FC = () => {
                               onClick={() =>
                                 setEditableFoodItems(prev => prev.filter((_, idx) => idx !== i))
                               }
-                              className="text-[#94A8C7] hover:text-[#F43F5E]"
+                              className="text-[#A3AFBF] hover:text-[#FF5263]"
                               aria-label="Remove item"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -2516,14 +2511,14 @@ export const VisionTrainingView: React.FC = () => {
                           }}
                           className="lq-btn lq-btn-secondary px-3 py-2 text-xs shrink-0"
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#00D9FF]" />
+                          <Plus className="w-3.5 h-3.5 text-[#00E5FF]" />
                           <span>Add</span>
                         </button>
                       </div>
                     </div>
 
                     {mealSaveError && (
-                      <div className="text-xs text-[#F43F5E] font-medium">{mealSaveError}</div>
+                      <div className="text-xs text-[#FF5263] font-medium">{mealSaveError}</div>
                     )}
 
                     <div className="flex justify-end">
@@ -2550,111 +2545,101 @@ export const VisionTrainingView: React.FC = () => {
       {activeMode !== 'food_photo' && (
         <div className="space-y-5">
           {/* Personalized Training Focus */}
-          <div className="lq-surface rounded-2xl p-5 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A8C7]">
-              <span className="font-['Cinzel'] font-semibold text-[#00D9FF] uppercase tracking-wider">
-                Training Focus: {(user?.activityLevel || 'moderate').replace('_', ' ')}
+          <div className="lq-surface rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A3AFBF]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-['Space_Grotesk'] font-semibold text-[#00E5FF] uppercase tracking-wider">
+                Pace: {(user?.activityLevel || 'moderate').replace('_', ' ')}
               </span>
               <span aria-hidden="true">·</span>
-              <span>
-                Units:{' '}
-                <strong className="text-[#F2F7FF] uppercase">
-                  {user?.preferredUnits || 'metric'}
-                </strong>
-              </span>
+              <strong className="text-[#F5F7FA] uppercase">{user?.preferredUnits || 'metric'}</strong>
               {(user?.height || user?.weight) && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>
-                    Profile: {[user.height, user.weight].filter(Boolean).join(' / ')}
-                  </span>
+                  <span>{[user.height, user.weight].filter(Boolean).join(' / ')}</span>
                 </>
               )}
             </div>
-            <p className="text-xs text-[#94A8C7] leading-relaxed">
-              {ACTIVITY_PACE_NOTE[user?.activityLevel || 'moderate'] || ACTIVITY_PACE_NOTE.moderate}
-            </p>
             {user?.personalGoals && user.personalGoals.length > 0 && (
-              <p className="text-[11px] text-[#38D9F5]">
-                Active Goals: {user.personalGoals.join(' · ')}
-              </p>
+              <span className="text-[11px] text-[#00E5FF] truncate">
+                {user.personalGoals.slice(0, 2).join(' · ')}
+              </span>
             )}
           </div>
 
           {/* Unified KPI Strip */}
-          <div className="lq-surface rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#1E3A63] overflow-hidden">
+          <div className="lq-surface rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#1C2935] overflow-hidden">
             <div className="p-5">
-              <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-[#A3AFBF] uppercase tracking-wider block mb-1">
                 Verified Sessions
               </span>
-              <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+              <p className="font-mono text-3xl font-bold text-[#F5F7FA] tabular-nums">
                 <AnimatedCounter value={totalVerifiedCount} />
               </p>
-              <p className="text-xs text-[#38D9F5] mt-1">
+              <p className="text-xs text-[#00E5FF] mt-1">
                 {fitnessSessions.length} total recorded
               </p>
             </div>
 
             <div className="p-5">
-              <span className="text-xs font-semibold text-[#94A8C7] uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-[#A3AFBF] uppercase tracking-wider block mb-1">
                 Total Active Time
               </span>
-              <p className="font-mono text-3xl font-bold text-[#38D9F5] tabular-nums">
+              <p className="font-mono text-3xl font-bold text-[#00E5FF] tabular-nums">
                 <AnimatedCounter value={totalMinutes} />{' '}
-                <span className="text-base font-normal text-[#94A8C7]">mins</span>
+                <span className="text-base font-normal text-[#A3AFBF]">mins</span>
               </p>
-              <p className="text-xs text-[#94A8C7] mt-1">Training endurance</p>
+              <p className="text-xs text-[#A3AFBF] mt-1">Training endurance</p>
             </div>
 
             <div className="p-5">
-              <span className="text-xs font-semibold text-[#10B981] uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[#A3FF12] uppercase tracking-wider mb-1 flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5" />
                 <span>Daily Reward Cap</span>
               </span>
-              <p className="font-mono text-3xl font-bold text-[#F2F7FF] tabular-nums">
+              <p className="font-mono text-3xl font-bold text-[#F5F7FA] tabular-nums">
                 <AnimatedCounter value={todayRewardedAiCount} /> / 12
               </p>
-              <p className="text-xs text-[#94A8C7] mt-1">AI-verified sessions today</p>
+              <p className="text-xs text-[#A3AFBF] mt-1">AI-verified sessions today</p>
             </div>
           </div>
 
           {/* Separate Exercise Counters (Push-ups, Repetitions & Other Supported Exercises) */}
           <div className="lq-surface rounded-2xl p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1C2935]">
               <div>
-                <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                  <Target className="w-4 h-4 text-[#00D9FF]" />
+                <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                  <Target className="w-4 h-4 text-[#00E5FF]" />
                   <span>Separate Exercise Counters</span>
                 </h3>
-                <p className="text-xs text-[#94A8C7] mt-0.5">
+                <p className="text-xs text-[#A3AFBF] mt-0.5">
                   Push-ups, repetition exercises, and other modalities are counted independently.
                 </p>
               </div>
-              <span className="text-xs font-mono text-[#38D9F5] tabular-nums">
+              <span className="text-xs font-mono text-[#00E5FF] tabular-nums">
                 Push-ups: {separateCounterSummary.pushupsCount} · Other Reps:{' '}
                 {separateCounterSummary.otherRepsTotal}
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
-              <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
-                <span className="text-[11px] uppercase tracking-wider font-bold text-[#00D9FF] block">
+              <div className="space-y-2 md:border-r md:border-[#1C2935] md:pr-4">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-[#00E5FF] block">
                   Push-ups
                 </span>
                 <div className="flex items-baseline justify-between gap-2 py-2 border-b border-white/10">
-                  <span className="text-[#F2F7FF] font-semibold">Push-ups Total</span>
-                  <span className="font-mono text-xl font-bold text-[#10B981] tabular-nums">
+                  <span className="text-[#F5F7FA] font-semibold">Push-ups Total</span>
+                  <span className="font-mono text-xl font-bold text-[#A3FF12] tabular-nums">
                     {separateCounterSummary.pushupsCount} reps
                   </span>
                 </div>
-                <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                <p className="text-[11px] text-[#A3AFBF] tabular-nums">
                   {separateCounterSummary.pushupsSessions} session
                   {separateCounterSummary.pushupsSessions === 1 ? '' : 's'} verified
                 </p>
               </div>
 
-              <div className="space-y-2 md:border-r md:border-[#1E3A63] md:pr-4">
-                <span className="text-[11px] uppercase tracking-wider font-bold text-[#38D9F5] block">
+              <div className="space-y-2 md:border-r md:border-[#1C2935] md:pr-4">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-[#00E5FF] block">
                   Repetitions (By Exercise)
                 </span>
                 <div className="divide-y divide-white/10">
@@ -2663,8 +2648,8 @@ export const VisionTrainingView: React.FC = () => {
                       key={entry.exerciseType}
                       className="py-1.5 flex items-center justify-between gap-2"
                     >
-                      <span className="text-[#94A8C7] truncate">{entry.label}</span>
-                      <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
+                      <span className="text-[#A3AFBF] truncate">{entry.label}</span>
+                      <span className="font-mono font-bold text-[#F5F7FA] tabular-nums shrink-0">
                         {entry.reps} reps
                       </span>
                     </div>
@@ -2673,7 +2658,7 @@ export const VisionTrainingView: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <span className="text-[11px] uppercase tracking-wider font-bold text-[#10B981] block">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-[#A3FF12] block">
                   Other Supported Exercises
                 </span>
                 <div className="divide-y divide-white/10">
@@ -2690,8 +2675,8 @@ export const VisionTrainingView: React.FC = () => {
                         key={entry.exerciseType}
                         className="py-1.5 flex items-center justify-between gap-2"
                       >
-                        <span className="text-[#94A8C7] truncate">{entry.label}</span>
-                        <span className="font-mono font-bold text-[#F2F7FF] tabular-nums shrink-0">
+                        <span className="text-[#A3AFBF] truncate">{entry.label}</span>
+                        <span className="font-mono font-bold text-[#F5F7FA] tabular-nums shrink-0">
                           {statLabel}
                         </span>
                       </div>
@@ -2704,22 +2689,22 @@ export const VisionTrainingView: React.FC = () => {
 
           {/* Activity Log History */}
           <div className="lq-surface rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E3A63]">
-              <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#00D9FF]" />
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1C2935]">
+              <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#00E5FF]" />
                 <span>AI-Verified Activity Log History</span>
               </h3>
-              <span className="text-xs font-mono text-[#94A8C7] tabular-nums">
+              <span className="text-xs font-mono text-[#A3AFBF] tabular-nums">
                 {fitnessSessions.length} recorded
               </span>
             </div>
 
             {fitnessSessions.length === 0 ? (
-              <div className="text-center py-10 text-[#94A8C7] text-xs">
+              <div className="text-center py-10 text-[#A3AFBF] text-xs">
                 No AI-verified workouts yet. Upload workout media or start Live Camera tracking above to earn verified XP!
               </div>
             ) : (
-              <div className="divide-y divide-[#1E3A63]">
+              <div className="divide-y divide-[#1C2935]">
                 {fitnessSessions.map(session => (
                   <div
                     key={session.id}
@@ -2729,8 +2714,8 @@ export const VisionTrainingView: React.FC = () => {
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
                           session.verifiedWithAetherVision
-                            ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#10B981]'
-                            : 'bg-[#061225] border-[#1E3A63] text-[#38D9F5]'
+                            ? 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#A3FF12]'
+                            : 'bg-[#050609] border-[#1C2935] text-[#00E5FF]'
                         }`}
                       >
                         {session.verifiedWithAetherVision ? (
@@ -2741,23 +2726,23 @@ export const VisionTrainingView: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-sm font-semibold text-[#F2F7FF] truncate">
+                          <h4 className="text-sm font-semibold text-[#F5F7FA] truncate">
                             {session.exerciseName}
                           </h4>
-                          <span aria-hidden="true" className="text-[#647A9E]">
+                          <span aria-hidden="true" className="text-[#687586]">
                             ·
                           </span>
                           <span
                             className={`text-[11px] font-medium ${
                               session.verifiedWithAetherVision
-                                ? 'text-[#10B981]'
-                                : 'text-[#94A8C7]'
+                                ? 'text-[#A3FF12]'
+                                : 'text-[#A3AFBF]'
                             }`}
                           >
                             {session.verifiedWithAetherVision ? 'AI Verified' : 'Legacy Record'}
                           </span>
                         </div>
-                        <p className="text-xs text-[#94A8C7] mt-0.5 tabular-nums">
+                        <p className="text-xs text-[#A3AFBF] mt-0.5 tabular-nums">
                           {session.durationMinutes} mins
                           {session.repetitions ? ` · ${session.repetitions} reps` : ''}
                           {session.distanceKm ? ` · ${session.distanceKm} km` : ''}
@@ -2768,7 +2753,7 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-4 text-xs font-mono tabular-nums shrink-0">
-                      <span className="text-[#10B981] font-semibold">
+                      <span className="text-[#A3FF12] font-semibold">
                         +{session.playerXpEarned} Player XP
                       </span>
                     </div>
@@ -2796,11 +2781,11 @@ export const VisionTrainingView: React.FC = () => {
         >
           <h3
             id="camera-review-modal-title"
-            className="text-lg font-bold font-['Cinzel'] text-[#F2F7FF]"
+            className="text-lg font-bold font-['Space_Grotesk'] text-[#F5F7FA]"
           >
             {isSandboxDemo ? 'Visual Demo Preview Complete' : 'Confirm AI-Verified Camera Session'}
           </h3>
-          <p className="text-xs text-[#94A8C7] leading-relaxed">
+          <p className="text-xs text-[#A3AFBF] leading-relaxed">
             {isSandboxDemo
               ? 'Demo Preview is strictly for camera framing and calibration. It does not count as an AI-verified workout or grant XP, Gold, or quest progress.'
               : confirmCameraExercise === 'plank'
@@ -2811,13 +2796,13 @@ export const VisionTrainingView: React.FC = () => {
           {!isSandboxDemo && (
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block text-[#94A8C7] mb-1">Verified Exercise</label>
-                <div className="lq-input flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                <label className="block text-[#A3AFBF] mb-1">Verified Exercise</label>
+                <div className="lq-input flex items-center justify-between bg-[#050609] text-[#F5F7FA]">
                   <span>
                     {CAMERA_EXERCISES.find(ex => ex.id === confirmCameraExercise)?.name ||
                       MOTION_EXERCISE_LABELS[confirmCameraExercise]}
                   </span>
-                  <span className="text-[10px] uppercase tracking-wider text-[#10B981] font-semibold">
+                  <span className="text-[10px] uppercase tracking-wider text-[#A3FF12] font-semibold">
                     Locked by Pose AI
                   </span>
                 </div>
@@ -2825,21 +2810,21 @@ export const VisionTrainingView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#94A8C7] mb-1">
+                  <label className="block text-[#A3AFBF] mb-1">
                     {confirmCameraExercise === 'plank' ? 'Endurance Units (5s)' : 'Verified Repetitions'}
                   </label>
-                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#10B981] font-bold">
+                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#050609] text-[#A3FF12] font-bold">
                     <span>{repCount}</span>
-                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#10B981]">
+                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#A3FF12]">
                       Read-Only
                     </span>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[#94A8C7] mb-1">Tracked Duration</label>
-                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#040D1B] text-[#F2F7FF]">
+                  <label className="block text-[#A3AFBF] mb-1">Tracked Duration</label>
+                  <div className="lq-input font-mono tabular-nums flex items-center justify-between bg-[#050609] text-[#F5F7FA]">
                     <span>{Math.max(1, Math.round(workoutDurationSec / 60))} min</span>
-                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#38D9F5]">
+                    <span className="text-[10px] font-sans uppercase tracking-wider text-[#00E5FF]">
                       Timer Locked
                     </span>
                   </div>
@@ -2849,7 +2834,7 @@ export const VisionTrainingView: React.FC = () => {
           )}
 
           {cameraSaveError && (
-            <div className="p-3 rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/50 text-xs text-[#F2F7FF]">
+            <div className="p-3 rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/50 text-xs text-[#F5F7FA]">
               {cameraSaveError}
             </div>
           )}
@@ -2899,48 +2884,48 @@ export const VisionTrainingView: React.FC = () => {
             aria-labelledby="vision-reward-modal-title"
             className="lq-card-gold p-6 sm:p-8 text-center space-y-5"
           >
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#10B981]/15 border border-[#10B981]/50 flex items-center justify-center text-[#10B981]">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#A3FF12]/15 border border-[#A3FF12]/50 flex items-center justify-center text-[#A3FF12]">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
             <div>
               <h3
                 id="vision-reward-modal-title"
-                className="text-2xl font-bold font-['Cinzel'] text-[#F2F7FF]"
+                className="text-2xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]"
               >
                 {confirmedReward.kind === 'workout' ? 'Workout Saved!' : 'Meal Logged!'}
               </h3>
-              <p className="text-xs text-[#94A8C7] mt-1">{confirmedReward.title}</p>
+              <p className="text-xs text-[#A3AFBF] mt-1">{confirmedReward.title}</p>
             </div>
 
             {confirmedReward.dailyCapReached && (
-              <div className="p-3 rounded-xl bg-[#061225] border border-[#F59E0B]/50 text-xs text-[#FBBF24]">
+              <div className="p-3 rounded-xl bg-[#050609] border border-[#FFB547]/50 text-xs text-[#FFB547]">
                 Daily reward limit reached for this category today — your log was saved cleanly
                 without extra XP/Gold.
               </div>
             )}
 
             {confirmedReward.deduplicated && (
-              <div className="p-3 rounded-xl bg-[#061225] border border-[#38D9F5]/45 text-xs text-[#38D9F5] flex items-center justify-center gap-2">
+              <div className="p-3 rounded-xl bg-[#050609] border border-[#00E5FF]/45 text-xs text-[#00E5FF] flex items-center justify-center gap-2">
                 <RefreshCw className="w-4 h-4" />
                 <span>Duplicate submission prevented — rewards already credited once.</span>
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5 bg-[#061225] p-4 rounded-xl border border-[#1E3A63]">
+            <div className="grid grid-cols-2 gap-2.5 bg-[#050609] p-4 rounded-xl border border-[#1C2935]">
               <div>
-                <span className="text-[10px] text-[#94A8C7] uppercase tracking-wider block">
+                <span className="text-[10px] text-[#A3AFBF] uppercase tracking-wider block">
                   Player XP
                 </span>
-                <span className="font-mono text-xl font-bold text-[#10B981] tabular-nums">
+                <span className="font-mono text-xl font-bold text-[#A3FF12] tabular-nums">
                   +<AnimatedCounter value={confirmedReward.playerXp} />
                 </span>
               </div>
-              <div className="border-l border-[#1E3A63]">
-                <span className="text-[10px] text-[#94A8C7] uppercase tracking-wider block">
+              <div className="border-l border-[#1C2935]">
+                <span className="text-[10px] text-[#A3AFBF] uppercase tracking-wider block">
                   Gold
                 </span>
-                <span className="font-mono text-xl font-bold text-[#FBBF24] flex items-center justify-center gap-1 tabular-nums">
+                <span className="font-mono text-xl font-bold text-[#FFB547] flex items-center justify-center gap-1 tabular-nums">
                   <Coins className="w-3.5 h-3.5" />+
                   <AnimatedCounter value={confirmedReward.gold} />
                 </span>
@@ -2948,7 +2933,7 @@ export const VisionTrainingView: React.FC = () => {
             </div>
 
             {confirmedReward.buffActivated && (
-              <div className="p-3 rounded-xl bg-[#061225] border border-[#10B981]/45 text-xs text-[#10B981] flex items-center justify-center gap-2">
+              <div className="p-3 rounded-xl bg-[#050609] border border-[#A3FF12]/45 text-xs text-[#A3FF12] flex items-center justify-center gap-2">
                 <Flame className="w-4 h-4 shrink-0" />
                 <span>Warrior’s Momentum (+10% ATK) primed for Boss Battles!</span>
               </div>

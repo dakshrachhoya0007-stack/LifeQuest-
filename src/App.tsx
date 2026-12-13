@@ -3,6 +3,8 @@ import { GameProvider, useGame } from './context/GameContext';
 import { applyFeatureThemeToDocument, resolveFeatureTheme } from './theme/featureTheme';
 import { TopBar } from './components/Navigation/TopBar';
 import { Sidebar } from './components/Navigation/Sidebar';
+import { MobileBottomNav } from './components/Navigation/MobileBottomNav';
+import { CommandMenu } from './components/Navigation/CommandMenu';
 import { WelcomeLanding } from './components/Welcome/WelcomeLanding';
 import { AuthModal } from './components/Auth/AuthModal';
 import { AuthErrorScreen } from './components/Auth/AuthErrorScreen';
@@ -75,6 +77,8 @@ const MainAppContent: React.FC = () => {
     selectPlayableHero,
   } = useGame();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
   const activeFeatureTheme = resolveFeatureTheme({
     activeTab,
@@ -89,24 +93,35 @@ const MainAppContent: React.FC = () => {
     applyFeatureThemeToDocument(activeFeatureTheme);
   }, [activeFeatureTheme]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandMenuOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // 1. Loading gate while verifying existing Supabase session
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen bg-[#050816] text-[#F2F7FF] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      <div className="min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col items-center justify-center p-6 relative overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(168,85,247,0.22),transparent_58%),radial-gradient(circle_at_70%_75%,rgba(0,217,255,0.12),transparent_50%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(0,229,255,0.12),transparent_58%)]"
         />
         <div className="relative z-10 flex flex-col items-center gap-4 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-[#0A132C] border border-[#A855F7]/55 flex items-center justify-center shadow-[0_14px_38px_rgba(168,85,247,0.35)]">
+          <div className="w-16 h-16 rounded-2xl bg-[#111A24] border border-[#1C2935] flex items-center justify-center shadow-[0_18px_40px_rgba(0,0,0,0.75)]">
             <GoldenWorldTreeEmblem className="w-10 h-10 animate-ascendant-pulse" />
           </div>
           <div>
-            <h1 className="font-['Cinzel'] font-black tracking-[0.22em] text-xl bg-gradient-to-r from-[#C084FC] via-[#38D9F5] to-[#00D9FF] bg-clip-text text-transparent">
-              FITNESSFIGHT
+            <h1 className="font-['Space_Grotesk'] font-bold tracking-[0.2em] text-xl text-[#F5F7FA]">
+              LIFEQUEST
             </h1>
-            <p className="text-xs text-[#94A8C7] mt-1.5 tracking-wide">
-              Syncing Cyber Citadel of Aetheria...
+            <p className="text-xs text-[#A3AFBF] mt-1.5 tracking-wide">
+              Syncing performance telemetry...
             </p>
           </div>
         </div>
@@ -276,7 +291,7 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#050816] text-[#F2F7FF] flex flex-col antialiased selection:bg-[#A855F7] selection:text-[#F2F7FF]">
+    <div className="relative min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col antialiased selection:bg-[#00E5FF] selection:text-[#050609]">
       <CyberRouteProgressBar routeKey={activeTab} />
       <AetheriaAtmosphericBackdrop
         primaryRgb={activeFeatureTheme.primaryRgb}
@@ -284,18 +299,32 @@ const MainAppContent: React.FC = () => {
       />
 
       {/* Top Header */}
-      <TopBar onToggleSidebar={() => setIsSidebarOpen(prev => !prev)} />
+      <TopBar
+        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+        onOpenCommandMenu={() => setCommandMenuOpen(true)}
+      />
 
       {/* Main Layout: Sidebar + Viewport */}
       <div className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto flex">
-        <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
+        />
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
           <RpgPageTransition routeKey={activeTab}>
             {renderCurrentView()}
           </RpgPageTransition>
         </main>
       </div>
+
+      {/* Dedicated Mobile Bottom Navigation */}
+      <MobileBottomNav onOpenMenu={() => setIsSidebarOpen(true)} />
+
+      {/* Linear-style Quick Command Menu */}
+      <CommandMenu isOpen={commandMenuOpen} onClose={() => setCommandMenuOpen(false)} />
 
       <AuthModal
         isOpen={showAuthModal}

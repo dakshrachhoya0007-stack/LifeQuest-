@@ -20,48 +20,48 @@ const RARITY_STYLES: Record<
   }
 > = {
   common: {
-    border: 'border-[#00D9FF]/55',
-    bg: 'bg-gradient-to-br from-[#0A1633]/96 via-[#081229]/96 to-[#050B1C]/98',
-    accentText: 'text-[#38D9F5]',
-    barClass: 'bg-gradient-to-r from-[#1677FF] to-[#00D9FF]',
-    iconBg: 'bg-[#1677FF]/20 border-[#00D9FF]/50 text-[#00D9FF]',
-    shadow: 'shadow-[0_14px_38px_-10px_rgba(0,217,255,0.35)]',
+    border: 'border-[#00E5FF]/55',
+    bg: 'bg-gradient-to-br from-[#0B1018]/96 via-[#0B1018]/96 to-[#050609]/98',
+    accentText: 'text-[#00E5FF]',
+    barClass: 'bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]',
+    iconBg: 'bg-[#00E5FF]/15 border-[#00E5FF]/50 text-[#00E5FF]',
+    shadow: 'shadow-[0_14px_38px_-10px_rgba(0,229,255,0.28)]',
     Icon: Zap,
   },
   rare: {
-    border: 'border-[#A855F7]/70',
-    bg: 'bg-gradient-to-br from-[#181038]/96 via-[#0C1430]/96 to-[#070B1E]/98',
-    accentText: 'text-[#C084FC]',
-    barClass: 'bg-gradient-to-r from-[#A855F7] via-[#1677FF] to-[#00D9FF]',
-    iconBg: 'bg-[#A855F7]/20 border-[#A855F7]/60 text-[#C084FC]',
-    shadow: 'shadow-[0_16px_42px_-10px_rgba(168,85,247,0.45)]',
+    border: 'border-[#00E5FF]/70',
+    bg: 'bg-gradient-to-br from-[#15202B]/96 via-[#111A24]/96 to-[#0B1018]/98',
+    accentText: 'text-[#00E5FF]',
+    barClass: 'bg-gradient-to-r from-[#00E5FF] via-[#00E5FF] to-[#A3FF12]',
+    iconBg: 'bg-[#00E5FF]/15 border-[#00E5FF]/60 text-[#00E5FF]',
+    shadow: 'shadow-[0_16px_42px_-10px_rgba(0,229,255,0.35)]',
     Icon: Sparkles,
   },
   epic: {
-    border: 'border-[#EC4899]/70',
-    bg: 'bg-gradient-to-br from-[#230E3A]/96 via-[#111334]/96 to-[#080B1D]/98',
-    accentText: 'text-[#F472B6]',
-    barClass: 'bg-gradient-to-r from-[#EC4899] via-[#A855F7] to-[#00D9FF]',
-    iconBg: 'bg-[#EC4899]/20 border-[#EC4899]/60 text-[#F472B6]',
-    shadow: 'shadow-[0_16px_44px_-8px_rgba(236,72,153,0.48)]',
+    border: 'border-[#FF3CAC]/70',
+    bg: 'bg-gradient-to-br from-[#1F1222]/96 via-[#111A24]/96 to-[#0B1018]/98',
+    accentText: 'text-[#FF3CAC]',
+    barClass: 'bg-gradient-to-r from-[#FF3CAC] via-[#00E5FF] to-[#A3FF12]',
+    iconBg: 'bg-[#FF3CAC]/15 border-[#FF3CAC]/60 text-[#FF3CAC]',
+    shadow: 'shadow-[0_16px_44px_-8px_rgba(255,60,172,0.38)]',
     Icon: Award,
   },
   legendary: {
-    border: 'border-[#FBBF24]/80',
-    bg: 'bg-gradient-to-br from-[#261A08]/96 via-[#160F2E]/96 to-[#090B1A]/98',
-    accentText: 'text-[#FFD978]',
-    barClass: 'bg-gradient-to-r from-[#F59E0B] via-[#FFD978] to-[#A855F7]',
-    iconBg: 'bg-[#F59E0B]/20 border-[#FBBF24]/70 text-[#FFD978]',
-    shadow: 'shadow-[0_18px_48px_-8px_rgba(251,191,36,0.45)]',
+    border: 'border-[#FFB547]/80',
+    bg: 'bg-gradient-to-br from-[#1F180B]/96 via-[#111A24]/96 to-[#050609]/98',
+    accentText: 'text-[#FFB547]',
+    barClass: 'bg-gradient-to-r from-[#FFB547] via-[#FF3CAC] to-[#00E5FF]',
+    iconBg: 'bg-[#FFB547]/15 border-[#FFB547]/70 text-[#FFB547]',
+    shadow: 'shadow-[0_18px_48px_-8px_rgba(255,181,71,0.38)]',
     Icon: Crown,
   },
   levelup: {
-    border: 'border-[#FFD978]/85',
-    bg: 'bg-gradient-to-br from-[#24133D]/98 via-[#11183A]/98 to-[#070B1C]/98',
-    accentText: 'text-[#FFD978]',
-    barClass: 'bg-gradient-to-r from-[#FFD978] via-[#A855F7] to-[#00D9FF]',
-    iconBg: 'bg-gradient-to-br from-[#F59E0B]/30 to-[#A855F7]/30 border-[#FFD978]/80 text-[#FFD978]',
-    shadow: 'shadow-[0_20px_54px_-8px_rgba(168,85,247,0.58),0_0_30px_-10px_rgba(251,191,36,0.45)]',
+    border: 'border-[#FFB547]/85',
+    bg: 'bg-gradient-to-br from-[#111A24]/98 via-[#0B1018]/98 to-[#050609]/98',
+    accentText: 'text-[#FFB547]',
+    barClass: 'bg-gradient-to-r from-[#FFB547] via-[#00E5FF] to-[#A3FF12]',
+    iconBg: 'bg-gradient-to-br from-[#FFB547]/25 to-[#00E5FF]/25 border-[#FFB547]/80 text-[#FFB547]',
+    shadow: 'shadow-[0_20px_54px_-8px_rgba(0,229,255,0.42),0_0_30px_-10px_rgba(255,181,71,0.35)]',
     Icon: Crown,
   },
 };
@@ -93,9 +93,9 @@ const CyberToastItem: React.FC<{
       if (isSpecial) {
         gsap.fromTo(
           cardRef.current,
-          { boxShadow: '0 0 0 rgba(168,85,247,0)' },
+          { boxShadow: '0 0 0 rgba(0,229,255,0)' },
           {
-            boxShadow: '0 0 32px rgba(168,85,247,0.45)',
+            boxShadow: '0 0 32px rgba(0,229,255,0.35)',
             duration: 0.45,
             yoyo: true,
             repeat: 1,
@@ -130,7 +130,7 @@ const CyberToastItem: React.FC<{
       {isSpecial && !prefersReduced && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(168,85,247,0.22),transparent_55%),radial-gradient(circle_at_90%_85%,rgba(0,217,255,0.16),transparent_55%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(255,60,172,0.18),transparent_55%),radial-gradient(circle_at_90%_85%,rgba(0,229,255,0.16),transparent_55%)]"
         />
       )}
 
@@ -168,21 +168,21 @@ const CyberToastItem: React.FC<{
             {toast.xpAmount && toast.xpAmount > 0 && (
               <span
                 ref={xpBadgeRef}
-                className="ml-auto font-bold text-[#00D9FF] bg-[#061225]/90 border border-[#00D9FF]/45 px-1.5 py-0.5 rounded tabular-nums"
+                className="ml-auto font-bold text-[#00E5FF] bg-[#050609]/90 border border-[#00E5FF]/45 px-1.5 py-0.5 rounded tabular-nums"
               >
                 +{toast.xpAmount.toLocaleString()} XP
               </span>
             )}
             {toast.goldAmount && toast.goldAmount > 0 && (
-              <span className="font-bold text-[#FBBF24] bg-[#061225]/90 border border-[#F59E0B]/45 px-1.5 py-0.5 rounded inline-flex items-center gap-0.5 tabular-nums">
+              <span className="font-bold text-[#FFB547] bg-[#050609]/90 border border-[#FFB547]/45 px-1.5 py-0.5 rounded inline-flex items-center gap-0.5 tabular-nums">
                 <Coins className="w-2.5 h-2.5" />+{toast.goldAmount.toLocaleString()}
               </span>
             )}
           </div>
-          <p className="text-xs font-['Cinzel'] font-bold text-[#F2F7FF] mt-0.5 truncate">
+          <p className="text-xs font-['Space_Grotesk'] font-bold text-[#F5F7FA] mt-0.5 truncate">
             {toast.title}
           </p>
-          <p className="text-[11px] text-[#94A8C7] mt-0.5 line-clamp-2 leading-snug">
+          <p className="text-[11px] text-[#A3AFBF] mt-0.5 line-clamp-2 leading-snug">
             {toast.message}
           </p>
         </div>
@@ -191,7 +191,7 @@ const CyberToastItem: React.FC<{
           type="button"
           onClick={() => onDismiss(toast.id)}
           aria-label="Dismiss notification popup"
-          className="p-1 rounded-lg text-[#647A9E] hover:text-[#F2F7FF] hover:bg-white/5 transition-colors shrink-0 cursor-pointer"
+          className="p-1 rounded-lg text-[#687586] hover:text-[#F5F7FA] hover:bg-white/5 transition-colors shrink-0 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -199,7 +199,7 @@ const CyberToastItem: React.FC<{
 
       {/* Animated Auto-Dismiss Progress Beam */}
       {!prefersReduced && (
-        <div className="h-[2.5px] w-full bg-[#050814]">
+        <div className="h-[2.5px] w-full bg-[#050609]">
           <motion.div
             initial={{ scaleX: 1 }}
             animate={{ scaleX: paused ? undefined : 0 }}

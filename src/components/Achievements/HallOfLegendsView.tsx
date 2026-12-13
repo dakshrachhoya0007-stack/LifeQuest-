@@ -97,35 +97,35 @@ export const HallOfLegendsView: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs mb-1.5">
-              <span className="font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5] flex items-center gap-1.5">
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF] flex items-center gap-1.5">
                 <Globe2 className="w-3.5 h-3.5" />
                 One-Player-Only Worldwide Registry
               </span>
-              <span className="text-[#647A9E]" aria-hidden="true">·</span>
-              <span className="text-[#94A8C7] tabular-nums">
+              <span className="text-[#687586]" aria-hidden="true">·</span>
+              <span className="text-[#A3AFBF] tabular-nums">
                 {summary.claimedCount}/{summary.total} Claimed Globally
               </span>
               {summary.readyCount > 0 && (
                 <>
-                  <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                  <span className="text-[#10B981] font-semibold tabular-nums">
+                  <span className="text-[#687586]" aria-hidden="true">·</span>
+                  <span className="text-[#A3FF12] font-semibold tabular-nums">
                     {summary.readyCount} Ready to Claim
                   </span>
                 </>
               )}
             </div>
-            <h1 className="font-['Cinzel'] font-black text-2xl sm:text-3xl text-[#F2F7FF] tracking-wide text-balance">
+            <h1 className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F5F7FA] tracking-wide text-balance">
               HALL OF LEGENDS
             </h1>
-            <p className="text-xs sm:text-sm text-[#94A8C7] mt-1 max-w-2xl">
-              Five one-of-a-kind worldwide honors. Only the very first champion in Aetheria to fulfill each milestone claims it forever—locking it permanently to their name across the realm.
+            <p className="text-xs sm:text-sm text-[#A3AFBF] mt-1 max-w-2xl">
+              Five one-of-a-kind worldwide honors. Only the very first player in LifeQuest to fulfill each milestone claims it forever—locking it permanently to their profile globally.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {user?.legendTitle && (
-              <div className="flex items-center gap-2 rounded-xl bg-[#061225] border border-[#F59E0B]/40 px-3 py-2">
-                <span className="text-[11px] text-[#94A8C7]">Active Title:</span>
+              <div className="flex items-center gap-2 rounded-xl bg-[#050609] border border-[#FFB547]/40 px-3 py-2">
+                <span className="text-[11px] text-[#A3AFBF]">Active Title:</span>
                 <LegendTitleBadge
                   title={user.legendTitle}
                   style={user.legendTitleStyle}
@@ -140,15 +140,15 @@ export const HallOfLegendsView: React.FC = () => {
               onClick={refreshHallOfLegends}
               className="lq-btn lq-btn-secondary px-4 py-2.5 text-xs whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#38D9F5] ${hallLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#00E5FF] ${hallLoading ? 'animate-spin' : ''}`} />
               <span>Sync Registry</span>
             </button>
           </div>
         </div>
 
         {legendAnnouncements.length > 0 && (
-          <div className="mt-5 pt-4 border-t border-[#1E3A63]">
-            <div className="flex items-center gap-1.5 text-[11px] font-['Cinzel'] font-bold uppercase tracking-wider text-[#FBBF24] mb-2">
+          <div className="mt-5 pt-4 border-t border-[#1C2935]">
+            <div className="flex items-center gap-1.5 text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547] mb-2">
               <Scroll className="w-3.5 h-3.5" />
               <span>Recent Worldwide Claims</span>
             </div>
@@ -158,7 +158,7 @@ export const HallOfLegendsView: React.FC = () => {
                   key={ann.id}
                   type="button"
                   onClick={() => openPublicProfile(ann.ownerId)}
-                  className="flex items-center gap-2.5 rounded-xl bg-[#061225] hover:bg-[#102440] border border-[#1E3A63] hover:border-[#F59E0B]/50 px-3 py-2 text-left transition-colors shrink-0 cursor-pointer"
+                  className="flex items-center gap-2.5 rounded-xl bg-[#050609] hover:bg-[#111A24] border border-[#1C2935] hover:border-[#FFB547]/50 px-3 py-2 text-left transition-colors shrink-0 cursor-pointer"
                 >
                   <LegendTitleBadge
                     title={ann.titleTag}
@@ -167,8 +167,8 @@ export const HallOfLegendsView: React.FC = () => {
                     size="xs"
                   />
                   <div className="text-xs">
-                    <span className="font-semibold text-[#F2F7FF]">{ann.ownerUsername}</span>
-                    <span className="text-[#94A8C7]"> claimed {ann.achievementName}</span>
+                    <span className="font-semibold text-[#F5F7FA]">{ann.ownerUsername}</span>
+                    <span className="text-[#A3AFBF]"> claimed {ann.achievementName}</span>
                   </div>
                 </button>
               ))}
@@ -181,14 +181,14 @@ export const HallOfLegendsView: React.FC = () => {
         <div
           className={`rounded-xl border p-3.5 flex items-center gap-2 text-xs ${
             feedback.type === 'success'
-              ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F43F5E]'
+              ? 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0" />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#FF5263] shrink-0" />
           )}
           <span>{feedback.text}</span>
         </div>
@@ -196,7 +196,7 @@ export const HallOfLegendsView: React.FC = () => {
 
       {/* Concise Status Filter */}
       <div className="flex items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-[#061225] rounded-xl border border-[#1E3A63]">
+        <div className="inline-flex items-center gap-1 p-1 bg-[#050609] rounded-xl border border-[#1C2935]">
           {[
             { id: 'all', label: `All (${summary.total})` },
             { id: 'available', label: `Available (${summary.availableCount})` },
@@ -208,8 +208,8 @@ export const HallOfLegendsView: React.FC = () => {
               onClick={() => setStatusFilter(item.id as 'all' | 'available' | 'claimed')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 statusFilter === item.id
-                  ? 'bg-[#1677FF] text-[#F2F7FF] shadow-[0_4px_14px_rgba(22,119,255,0.4)]'
-                  : 'text-[#94A8C7] hover:text-[#F2F7FF]'
+                  ? 'bg-[#00E5FF] text-[#050609] font-bold shadow-[0_4px_14px_rgba(0,229,255,0.28)]'
+                  : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
               }`}
             >
               {item.label}
@@ -233,12 +233,12 @@ export const HallOfLegendsView: React.FC = () => {
               <div
                 className={`cyber-card-hover nitro-holo-card h-full rounded-2xl border p-5 flex flex-col justify-between transition-all ${
                   entry.eligibleToClaim
-                    ? 'bg-gradient-to-b from-[#1B123F] to-[#080E27] border-[#FBBF24]/80 shadow-[0_14px_38px_-10px_rgba(251,191,36,0.3)]'
+                    ? 'bg-[#111A24] border-[#FFB547]/80 shadow-[0_14px_38px_-10px_rgba(255,181,71,0.22)]'
                     : isClaimed
                     ? entry.ownedByCurrentUser
-                      ? 'bg-gradient-to-b from-[#0E1E38] to-[#070B1E] border-[#10B981]/60'
-                      : 'bg-[#070B1E]/88 border-[#1E3A63] opacity-90'
-                    : `bg-[#080D24] ${rarityMeta.borderClass}`
+                      ? 'bg-[#111A24] border-[#A3FF12]/60'
+                      : 'bg-[#0B1018]/88 border-[#1C2935] opacity-90'
+                    : `bg-[#0B1018] ${rarityMeta.borderClass}`
                 }`}
               >
                 <div>
@@ -247,17 +247,17 @@ export const HallOfLegendsView: React.FC = () => {
                       <div
                         className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${
                           isClaimed && !entry.ownedByCurrentUser
-                            ? 'bg-[#061225] border-[#1E3A63] text-[#647A9E]'
+                            ? 'bg-[#050609] border-[#1C2935] text-[#687586]'
                             : `${styleMeta.badgeBg} ${styleMeta.badgeBorder} ${styleMeta.glowShadow}`
                         }`}
                       >
                         {isSecretMasked ? (
-                          <EyeOff className="w-5 h-5 text-[#94A8C7]" />
+                          <EyeOff className="w-5 h-5 text-[#A3AFBF]" />
                         ) : (
                           <LegendEmblemIcon
                             iconName={entry.emblemIcon}
                             className={`w-6 h-6 ${
-                              isClaimed && !entry.ownedByCurrentUser ? 'text-[#647A9E]' : styleMeta.badgeText
+                              isClaimed && !entry.ownedByCurrentUser ? 'text-[#687586]' : styleMeta.badgeText
                             }`}
                           />
                         )}
@@ -265,11 +265,11 @@ export const HallOfLegendsView: React.FC = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 text-[11px] font-mono">
                           <span className={`font-bold uppercase ${rarityMeta.textClass}`}>{entry.rarity}</span>
-                          <span className="text-[#647A9E]" aria-hidden="true">·</span>
-                          <span className="text-[#94A8C7]">{entry.difficulty}</span>
+                          <span className="text-[#687586]" aria-hidden="true">·</span>
+                          <span className="text-[#A3AFBF]">{entry.difficulty}</span>
                         </div>
-                        <h3 className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] leading-snug mt-0.5 truncate">
-                          {isSecretMasked ? 'Hidden Legend of Aetheria' : entry.name}
+                        <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] leading-snug mt-0.5 truncate">
+                          {isSecretMasked ? 'Classified Global Milestone' : entry.name}
                         </h3>
                       </div>
                     </div>
@@ -279,27 +279,27 @@ export const HallOfLegendsView: React.FC = () => {
                     <span
                       className={
                         entry.eligibleToClaim
-                          ? 'text-[#10B981]'
+                          ? 'text-[#A3FF12]'
                           : entry.ownedByCurrentUser
-                          ? 'text-[#FBBF24]'
+                          ? 'text-[#FFB547]'
                           : isClaimed
-                          ? 'text-[#F43F5E]'
-                          : 'text-[#94A8C7]'
+                          ? 'text-[#FF5263]'
+                          : 'text-[#A3AFBF]'
                       }
                     >
                       {statusText(entry.status, entry.eligibleToClaim, entry.ownedByCurrentUser)}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#94A8C7] leading-relaxed mt-2">
+                  <p className="text-xs text-[#A3AFBF] leading-relaxed mt-2">
                     {isSecretMasked
-                      ? 'A secret one-of-one feat concealed by ancient wards. Keep striving across Aetheria to uncover and claim it first.'
+                      ? 'A classified one-of-one milestone. Keep advancing in LifeQuest to unlock and claim it first.'
                       : entry.story}
                   </p>
 
                   {!isSecretMasked && (
                     <div className="mt-3 flex items-center gap-2">
-                      <span className="text-[11px] text-[#94A8C7]">Title:</span>
+                      <span className="text-[11px] text-[#A3AFBF]">Title:</span>
                       <LegendTitleBadge
                         title={entry.titleTag}
                         style={entry.titleStyle}
@@ -310,15 +310,15 @@ export const HallOfLegendsView: React.FC = () => {
                   )}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#1E3A63] space-y-3">
-                  <div className="text-xs text-[#94A8C7]">
-                    <span className="text-[#F2F7FF] font-semibold">Requirement: </span>
+                <div className="mt-4 pt-3 border-t border-[#1C2935] space-y-3">
+                  <div className="text-xs text-[#A3AFBF]">
+                    <span className="text-[#F5F7FA] font-semibold">Requirement: </span>
                     {isSecretMasked ? 'Discovered upon meeting hidden mastery criteria.' : entry.requirementSummary}
                   </div>
 
                   {!isClaimed && (
                     <div>
-                      <div className="flex justify-between text-[11px] font-mono text-[#94A8C7] mb-1 tabular-nums">
+                      <div className="flex justify-between text-[11px] font-mono text-[#A3AFBF] mb-1 tabular-nums">
                         <span>Your Progress</span>
                         <span>
                           {Math.min(entry.userProgress, entry.threshold).toLocaleString()} / {entry.threshold.toLocaleString()}
@@ -326,40 +326,40 @@ export const HallOfLegendsView: React.FC = () => {
                       </div>
                       <AnimatedProgressBar
                         percentage={pct}
-                        className="w-full h-2 rounded-full bg-[#061225] overflow-hidden border border-[#1E3A63]"
+                        className="w-full h-2 rounded-full bg-[#050609] overflow-hidden border border-[#1C2935]"
                         barClassName={
                           entry.eligibleToClaim
-                            ? 'bg-[#10B981]'
-                            : 'bg-gradient-to-r from-[#1677FF] via-[#00D9FF] to-[#38D9F5]'
+                            ? 'bg-[#A3FF12]'
+                            : 'bg-gradient-to-r from-[#FF3CAC] to-[#00E5FF]'
                         }
                       />
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#94A8C7]">
-                    <span className="flex items-center gap-1 text-[#38D9F5]">
-                      <Crown className="w-3 h-3 text-[#FBBF24]" />
+                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#A3AFBF]">
+                    <span className="flex items-center gap-1 text-[#00E5FF]">
+                      <Crown className="w-3 h-3 text-[#FFB547]" />
                       Worldwide Title
                     </span>
-                    <span className="flex items-center gap-1 text-[#FBBF24]">
+                    <span className="flex items-center gap-1 text-[#FFB547]">
                       <Coins className="w-3 h-3" />+{entry.rewardGold}g
                     </span>
                   </div>
 
                   {entry.ownership ? (
                     <div className="space-y-2">
-                      <div className="rounded-xl bg-[#061225] border border-[#1E3A63] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                      <div className="rounded-xl bg-[#050609] border border-[#1C2935] px-3 py-2 flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
-                          <span className="text-[#94A8C7]">Sole Owner: </span>
+                          <span className="text-[#A3AFBF]">Sole Owner: </span>
                           <button
                             type="button"
                             onClick={() => openPublicProfile(entry.ownership!.ownerId)}
-                            className="font-bold text-[#FBBF24] hover:underline truncate cursor-pointer"
+                            className="font-bold text-[#FFB547] hover:underline truncate cursor-pointer"
                           >
                             {entry.ownership.ownerUsername}
                           </button>
                         </div>
-                        <span className="text-[10px] font-mono text-[#647A9E] shrink-0">
+                        <span className="text-[10px] font-mono text-[#687586] shrink-0">
                           {new Date(entry.ownership.claimedAt).toLocaleDateString()}
                         </span>
                       </div>
@@ -368,9 +368,9 @@ export const HallOfLegendsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleEquipToggle(entry.id)}
-                          className={`lq-btn w-full py-2 text-xs font-['Cinzel'] font-bold tracking-wider ${
+                          className={`lq-btn w-full py-2 text-xs font-['Space_Grotesk'] font-bold tracking-wider ${
                             isEquippedByMe
-                              ? 'bg-[#10B981]/15 border border-[#10B981]/50 text-[#10B981] hover:bg-[#10B981]/25'
+                              ? 'bg-[#A3FF12]/15 border border-[#A3FF12]/50 text-[#A3FF12] hover:bg-[#A3FF12]/25'
                               : 'lq-btn-secondary'
                           }`}
                         >
@@ -380,7 +380,7 @@ export const HallOfLegendsView: React.FC = () => {
                         <button
                           type="button"
                           disabled
-                          className="w-full py-2 rounded-xl bg-[#061225] border border-[#1E3A63] text-xs font-semibold text-[#647A9E] flex items-center justify-center gap-1.5 cursor-not-allowed"
+                          className="w-full py-2 rounded-xl bg-[#050609] border border-[#1C2935] text-xs font-semibold text-[#687586] flex items-center justify-center gap-1.5 cursor-not-allowed"
                         >
                           <Lock className="w-3.5 h-3.5" />
                           <span>Claimed Forever</span>
@@ -392,14 +392,14 @@ export const HallOfLegendsView: React.FC = () => {
                       type="button"
                       disabled={claimingId === entry.id}
                       onClick={() => handleClaim(entry.id)}
-                      className="lq-btn lq-btn-gold w-full py-2.5 font-['Cinzel'] font-bold text-xs tracking-wider"
+                      className="lq-btn lq-btn-gold w-full py-2.5 font-['Space_Grotesk'] font-bold text-xs tracking-wider"
                     >
                       <Crown className="w-4 h-4" />
                       <span>{claimingId === entry.id ? 'VERIFYING WORLD LOCK...' : 'CLAIM WORLDWIDE TITLE'}</span>
                     </button>
                   ) : (
-                    <div className="w-full py-2 rounded-xl bg-[#061225] border border-[#1E3A63] text-center text-xs font-semibold text-[#94A8C7] flex items-center justify-center gap-1.5 tabular-nums">
-                      <Lock className="w-3.5 h-3.5 text-[#38D9F5]" />
+                    <div className="w-full py-2 rounded-xl bg-[#050609] border border-[#1C2935] text-center text-xs font-semibold text-[#A3AFBF] flex items-center justify-center gap-1.5 tabular-nums">
+                      <Lock className="w-3.5 h-3.5 text-[#00E5FF]" />
                       <span>Unclaimed Worldwide · {pct}% Complete</span>
                     </div>
                   )}

@@ -101,31 +101,31 @@ export const CommunityDecisionsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#1677FF]/45 bg-[#0A1930] shadow-[0_16px_38px_-14px_rgba(3,9,20,0.88)]">
+      <div className="relative rounded-2xl overflow-hidden border border-[#1C2935] bg-[#0B1018] shadow-[0_16px_38px_-14px_rgba(5,6,9,0.88)]">
         <img
           src={realmCitadelGatheringImg}
           alt="Citadel Council Chamber"
           className="absolute inset-0 w-full h-full object-cover opacity-20"
         />
-        <div className="relative z-10 p-5 sm:p-6 bg-gradient-to-r from-[#061225]/95 via-[#0A1930]/85 to-transparent flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="relative z-10 p-5 sm:p-6 bg-gradient-to-r from-[#050609]/95 via-[#0B1018]/85 to-transparent flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs mb-1">
-              <span className="font-['Cinzel'] font-bold uppercase tracking-widest text-[#38D9F5]">
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
                 Aetheria Realm Council
               </span>
-              <span className="text-[#647A9E]" aria-hidden="true">·</span>
-              <span className="text-[#94A8C7] font-mono tabular-nums">
+              <span className="text-[#687586]" aria-hidden="true">·</span>
+              <span className="text-[#A3AFBF] font-mono tabular-nums">
                 {communityDecisionPolls.length} Active Votes
               </span>
             </div>
-            <h2 className="text-2xl font-black font-['Cinzel'] text-[#F2F7FF]">
+            <h2 className="text-2xl font-black font-['Space_Grotesk'] text-[#F5F7FA]">
               Community Decisions
             </h2>
-            <p className="text-xs sm:text-sm text-[#94A8C7] max-w-2xl mt-1">
+            <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
               Vote on upcoming community events, weekly raid boss themes, seasonal rewards, and challenge categories. Published decrees are preserved in the council archive.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-[#10B981] bg-[#061225]/90 border border-[#10B981]/40 rounded-xl px-3.5 py-2.5 shrink-0">
+          <div className="flex items-center gap-2 text-xs text-[#A3FF12] bg-[#050609]/90 border border-[#A3FF12]/40 rounded-xl px-3.5 py-2.5 shrink-0">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>One Verified Ballot Per Player</span>
           </div>
@@ -137,8 +137,8 @@ export const CommunityDecisionsView: React.FC = () => {
           role="status"
           className={`px-4 py-3 rounded-xl border text-xs font-semibold ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/12 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/12 border-[#F43F5E]/45 text-[#F43F5E]'
+              ? 'bg-[#A3FF12]/12 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/12 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
@@ -148,9 +148,9 @@ export const CommunityDecisionsView: React.FC = () => {
       {/* Active Polls */}
       {communityDecisionPolls.length === 0 ? (
         <div className="lq-surface rounded-2xl p-8 text-center">
-          <Scale className="w-8 h-8 text-[#00D9FF] mx-auto mb-2" />
-          <p className="text-sm font-semibold text-[#F2F7FF]">No Active Council Votes Right Now</p>
-          <p className="text-xs text-[#94A8C7] mt-1">Check back soon or review published decrees below.</p>
+          <Scale className="w-8 h-8 text-[#00E5FF] mx-auto mb-2" />
+          <p className="text-sm font-semibold text-[#F5F7FA]">No Active Council Votes Right Now</p>
+          <p className="text-xs text-[#A3AFBF] mt-1">Check back soon or review published decrees below.</p>
         </div>
       ) : (
         <RpgStaggerGrid className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -164,16 +164,16 @@ export const CommunityDecisionsView: React.FC = () => {
                 <div className="lq-card rounded-2xl p-5 h-full flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex items-center justify-between gap-3 text-xs mb-2">
-                      <span className="font-['Cinzel'] font-bold text-[#38D9F5] capitalize">
+                      <span className="font-['Space_Grotesk'] font-bold text-[#00E5FF] capitalize">
                         {poll.category.replace('_', ' ')} · {poll.pollType === 'multiple_choice' ? `Up to ${poll.maxChoices}` : 'Single Choice'}
                       </span>
-                      <span className="flex items-center gap-1 text-[#94A8C7] font-mono tabular-nums shrink-0">
+                      <span className="flex items-center gap-1 text-[#A3AFBF] font-mono tabular-nums shrink-0">
                         <Clock className="w-3.5 h-3.5" />
                         {formatCountdown(poll.closesAt)}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold font-['Cinzel'] text-[#F2F7FF]">{poll.title}</h3>
-                    <p className="text-xs text-[#94A8C7] mt-1">{poll.description}</p>
+                    <h3 className="text-lg font-bold font-['Space_Grotesk'] text-[#F5F7FA]">{poll.title}</h3>
+                    <p className="text-xs text-[#A3AFBF] mt-1">{poll.description}</p>
 
                     <div className="space-y-2.5 mt-4">
                       {poll.options.map(opt => {
@@ -186,34 +186,34 @@ export const CommunityDecisionsView: React.FC = () => {
                             onClick={() => toggleOption(poll.id, opt.id, poll.pollType, poll.maxChoices)}
                             className={`w-full text-left rounded-xl border p-3 transition-all cursor-pointer ${
                               selected
-                                ? 'bg-[#102440] border-[#00D9FF] shadow-[0_0_16px_rgba(0,217,255,0.16)]'
-                                : 'bg-[#061225] border-[#1E3A63] hover:border-[#1677FF]'
+                                ? 'bg-[#111A24] border-[#00E5FF] shadow-[0_0_16px_rgba(0,229,255,0.16)]'
+                                : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/60'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#F2F7FF]">
+                            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#F5F7FA]">
                               <span className="flex items-center gap-2">
                                 <CheckCircle2
                                   className={`w-4 h-4 shrink-0 ${
-                                    selected ? 'text-[#00D9FF]' : 'text-[#647A9E]'
+                                    selected ? 'text-[#00E5FF]' : 'text-[#687586]'
                                   }`}
                                 />
                                 {opt.label}
                               </span>
                               {poll.showLiveResults && (
-                                <span className="font-mono text-[11px] text-[#38D9F5] tabular-nums">
+                                <span className="font-mono text-[11px] text-[#00E5FF] tabular-nums">
                                   {pct}% ({opt.voteCount})
                                 </span>
                               )}
                             </div>
                             {opt.description && (
-                              <p className="text-[11px] text-[#94A8C7] mt-1 pl-6">{opt.description}</p>
+                              <p className="text-[11px] text-[#A3AFBF] mt-1 pl-6">{opt.description}</p>
                             )}
                             {poll.showLiveResults && (
                               <div className="mt-2 ml-6">
                                 <AnimatedProgressBar
                                   percentage={pct}
-                                  className="h-1.5 rounded-full bg-[#0A1930] overflow-hidden border border-[#1E3A63]"
-                                  barClassName="bg-gradient-to-r from-[#1677FF] to-[#00D9FF]"
+                                  className="h-1.5 rounded-full bg-[#0B1018] overflow-hidden border border-[#1C2935]"
+                                  barClassName="bg-[#00E5FF]"
                                   shimmer={false}
                                 />
                               </div>
@@ -224,8 +224,8 @@ export const CommunityDecisionsView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#1E3A63]">
-                    <div className="flex items-center gap-3 text-xs text-[#94A8C7] font-mono tabular-nums">
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#1C2935]">
+                    <div className="flex items-center gap-3 text-xs text-[#A3AFBF] font-mono tabular-nums">
                       <span>{poll.totalVotes} {poll.totalVotes === 1 ? 'vote' : 'votes'}</span>
                       <button
                         type="button"
@@ -233,7 +233,7 @@ export const CommunityDecisionsView: React.FC = () => {
                           setReportingPollId(poll.id);
                           setReportReason('');
                         }}
-                        className="flex items-center gap-1 text-[#94A8C7] hover:text-[#F43F5E] font-sans transition-colors cursor-pointer"
+                        className="flex items-center gap-1 text-[#A3AFBF] hover:text-[#FF5263] font-sans transition-colors cursor-pointer"
                       >
                         <Flag className="w-3.5 h-3.5" />
                         <span>Report</span>
@@ -244,7 +244,7 @@ export const CommunityDecisionsView: React.FC = () => {
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleSubmitVote(poll.id, poll.mySelectedOptionIds)}
-                      className="lq-btn lq-btn-gold flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                      className="lq-btn lq-btn-primary flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Vote className="w-4 h-4 shrink-0" />
                       <span>
@@ -265,24 +265,24 @@ export const CommunityDecisionsView: React.FC = () => {
 
       {/* Published Archive */}
       <div className="lq-surface rounded-2xl p-5">
-        <div className="flex items-center gap-2 text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#38D9F5] mb-3">
-          <Archive className="w-4 h-4 text-[#00D9FF]" />
+        <div className="flex items-center gap-2 text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF] mb-3">
+          <Archive className="w-4 h-4 text-[#00E5FF]" />
           <span>Published Council Archive</span>
         </div>
 
         {communityDecisionArchive.length === 0 ? (
-          <p className="text-xs text-[#94A8C7]">No archived council decrees yet.</p>
+          <p className="text-xs text-[#A3AFBF]">No archived council decrees yet.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {communityDecisionArchive.map(item => (
-              <div key={item.id} className="rounded-xl bg-[#061225] border border-[#1E3A63] p-4">
-                <div className="flex items-center justify-between gap-2 text-[11px] text-[#94A8C7]">
+              <div key={item.id} className="rounded-xl bg-[#050609] border border-[#1C2935] p-4">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#A3AFBF]">
                   <span className="capitalize">{item.category.replace('_', ' ')}</span>
                   <span className="tabular-nums font-mono">{item.totalVotes} Total Votes</span>
                 </div>
-                <h4 className="text-sm font-bold text-[#F2F7FF] mt-1">{item.title}</h4>
+                <h4 className="text-sm font-bold text-[#F5F7FA] mt-1">{item.title}</h4>
                 {item.publishedOutcome && (
-                  <p className="text-xs text-[#10B981] mt-1.5">
+                  <p className="text-xs text-[#A3FF12] mt-1.5">
                     Enacted Outcome: {item.publishedOutcome}
                   </p>
                 )}
@@ -300,12 +300,12 @@ export const CommunityDecisionsView: React.FC = () => {
       >
         <form
           onSubmit={handleSubmitReport}
-          className="lq-surface-elevated rounded-2xl border border-[#F43F5E]/45 p-5 space-y-4"
+          className="lq-surface-elevated rounded-2xl border border-[#FF5263]/45 p-5 space-y-4"
         >
-          <h3 className="text-base font-bold font-['Cinzel'] text-[#F2F7FF]">
+          <h3 className="text-base font-bold font-['Space_Grotesk'] text-[#F5F7FA]">
             Report Poll Concern
           </h3>
-          <p className="text-xs text-[#94A8C7]">
+          <p className="text-xs text-[#A3AFBF]">
             Describe why this poll requires council moderator review.
           </p>
           <textarea
@@ -325,7 +325,7 @@ export const CommunityDecisionsView: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="lq-btn px-4 py-2 rounded-lg bg-[#F43F5E] hover:brightness-110 text-[#061225] text-xs font-bold cursor-pointer"
+              className="lq-btn px-4 py-2 rounded-lg bg-[#FF5263] hover:brightness-110 text-[#050609] text-xs font-bold cursor-pointer"
             >
               Submit Report
             </button>

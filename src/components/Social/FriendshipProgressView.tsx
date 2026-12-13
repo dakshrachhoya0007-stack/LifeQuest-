@@ -42,25 +42,22 @@ export const FriendshipProgressView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <FeatureSurfaceCard className="p-5 sm:p-6 space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#10B981] font-semibold">
+      <FeatureSurfaceCard className="p-4 sm:p-5 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#A3FF12] font-semibold">
           <ShieldCheck className="w-4 h-4 shrink-0" />
-          Verified Cooperative Progression Only · Zero Chat/Like Spam &amp; Zero Competitive Rating Impact
+          Co-op Progress · Lv. 1–6
         </div>
-        <h2 className="font-['Cinzel'] font-black text-xl text-[#F2F7FF]">
+        <h2 className="font-['Space_Grotesk'] font-black text-xl text-[#F5F7FA]">
           MUTUAL FRIENDSHIP LEVELS
         </h2>
-        <p className="text-xs text-[#94A8C7] max-w-3xl">
-          Build Mutual Friendship Levels (1–6) exclusively through Workout Parties, Shared Friendly Rivalries, and Cooperative Missions. Titles like Oathbound Ally (Lv.3) and Kindred Vanguard (Lv.5) unlock automatically.
-        </p>
       </FeatureSurfaceCard>
 
       {notice && (
         <div
           className={`rounded-xl px-4 py-3 text-xs border ${
             notice.type === 'success'
-              ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
-              : 'bg-[#F43F5E]/15 border-[#F43F5E]/45 text-[#FB7185]'
+              ? 'bg-[#A3FF12]/15 border-[#A3FF12]/45 text-[#A3FF12]'
+              : 'bg-[#FF5263]/15 border-[#FF5263]/45 text-[#FF5263]'
           }`}
         >
           {notice.text}
@@ -69,9 +66,9 @@ export const FriendshipProgressView: React.FC = () => {
 
       {friendshipLevels.length === 0 ? (
         <div className="lq-surface rounded-2xl p-10 text-center space-y-2">
-          <Users className="w-7 h-7 text-[#00D9FF] mx-auto" />
-          <p className="font-['Cinzel'] font-bold text-sm text-[#F2F7FF]">No Mutual Companion Progress Yet</p>
-          <p className="text-xs text-[#94A8C7]">
+          <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
+          <p className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">No Mutual Companion Progress Yet</p>
+          <p className="text-xs text-[#A3AFBF]">
             Add friends and complete a Workout Party or Rivals duel together to start leveling up your mutual bond.
           </p>
         </div>
@@ -99,7 +96,7 @@ export const FriendshipProgressView: React.FC = () => {
                         src={getRpgAvatarForClass(record.friendClass)}
                         alt={record.friendUsername}
                         referrerPolicy="no-referrer"
-                        className="w-12 h-12 rounded-xl object-cover object-top border border-[#1677FF]/60"
+                        className="w-12 h-12 rounded-xl object-cover object-top border border-[#1C2935]"
                       />
                       <PresenceBadge
                         status={presence}
@@ -111,14 +108,14 @@ export const FriendshipProgressView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openPublicProfile(record.friendId)}
-                        className="font-['Cinzel'] font-bold text-base text-[#F2F7FF] hover:text-[#00D9FF] transition-colors cursor-pointer"
+                        className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] hover:text-[#00E5FF] transition-colors cursor-pointer"
                       >
                         {record.friendUsername}
                       </button>
-                      <p className="text-xs text-[#38D9F5] font-semibold">
+                      <p className="text-xs text-[#00E5FF] font-semibold">
                         Level {record.friendshipLevel} · {tierMeta.title}
                       </p>
-                      <p className="text-[11px] text-[#94A8C7] tabular-nums">
+                      <p className="text-[11px] text-[#A3AFBF] tabular-nums">
                         {record.totalCoopActivities} Verified Shared Sessions · Unlocks: {tierMeta.rewardLabel}
                       </p>
                     </div>
@@ -126,21 +123,21 @@ export const FriendshipProgressView: React.FC = () => {
 
                   <div className="min-w-[220px] space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-mono tabular-nums">
-                      <span className="text-[#94A8C7]">Friendship XP</span>
-                      <span className="text-[#00D9FF] font-bold">
+                      <span className="text-[#A3AFBF]">Friendship XP</span>
+                      <span className="text-[#00E5FF] font-bold">
                         {record.friendshipXp} / {record.nextLevelXp}
                       </span>
                     </div>
                     <AnimatedProgressBar
                       percentage={pct}
-                      className="h-2 rounded-full bg-[#061225] border border-[#1E3A63] overflow-hidden"
-                      barClassName="bg-gradient-to-r from-[#1677FF] via-[#0099FF] to-[#00D9FF]"
+                      className="h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
+                      barClassName="bg-[#00E5FF]"
                     />
                   </div>
                 </div>
 
                 {/* Coop Missions */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#1E3A63]/60">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#1C2935]/60">
                   {COOP_FRIENDSHIP_MISSIONS.map(m => {
                     const claimed = record.completedMissionIds.includes(m.id);
                     const eligible = record.totalCoopActivities >= m.targetActivities && !claimed;
@@ -149,10 +146,10 @@ export const FriendshipProgressView: React.FC = () => {
                     return (
                       <div
                         key={m.id}
-                        className="rounded-xl bg-[#061225]/80 border border-[#1E3A63] p-3.5 flex flex-col justify-between gap-3"
+                        className="rounded-xl bg-[#050609]/80 border border-[#1C2935] p-3.5 flex flex-col justify-between gap-3"
                       >
                         <div>
-                          <div className="flex items-center justify-between text-[11px] text-[#38D9F5]">
+                          <div className="flex items-center justify-between text-[11px] text-[#00E5FF]">
                             <span className="font-semibold flex items-center gap-1">
                               <Award className="w-3.5 h-3.5" />
                               +{m.friendshipXpReward} Bond XP
@@ -161,8 +158,8 @@ export const FriendshipProgressView: React.FC = () => {
                               {Math.min(record.totalCoopActivities, m.targetActivities)}/{m.targetActivities}
                             </span>
                           </div>
-                          <h4 className="font-['Cinzel'] font-bold text-xs text-[#F2F7FF] mt-1">{m.title}</h4>
-                          <p className="text-[11px] text-[#94A8C7] mt-1">{m.description}</p>
+                          <h4 className="font-['Space_Grotesk'] font-bold text-xs text-[#F5F7FA] mt-1">{m.title}</h4>
+                          <p className="text-[11px] text-[#A3AFBF] mt-1">{m.description}</p>
                         </div>
 
                         <button
@@ -171,10 +168,10 @@ export const FriendshipProgressView: React.FC = () => {
                           onClick={() => void handleClaimCoopMission(record.friendId, m.id)}
                           className={`py-1.5 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                             claimed
-                              ? 'bg-[#10B981]/15 border border-[#10B981]/45 text-[#10B981]'
+                              ? 'bg-[#A3FF12]/15 border border-[#A3FF12]/45 text-[#A3FF12]'
                               : eligible
                               ? 'lq-btn lq-btn-primary py-1.5 px-3 text-xs cursor-pointer'
-                              : 'bg-[#0A1930] border border-[#1E3A63] text-[#647A9E]'
+                              : 'bg-[#0B1018] border border-[#1C2935] text-[#687586]'
                           }`}
                         >
                           {claimed ? 'Completed' : eligible ? 'Claim Bond XP' : 'In Progress'}
@@ -186,16 +183,16 @@ export const FriendshipProgressView: React.FC = () => {
 
                 {/* Bond History */}
                 {record.recentHistory.length > 0 && (
-                  <div className="pt-2 border-t border-[#1E3A63] space-y-1.5">
-                    <p className="text-[11px] font-semibold text-[#94A8C7] flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5 text-[#00D9FF]" />
+                  <div className="pt-2 border-t border-[#1C2935] space-y-1.5">
+                    <p className="text-[11px] font-semibold text-[#A3AFBF] flex items-center gap-1.5">
+                      <History className="w-3.5 h-3.5 text-[#00E5FF]" />
                       Recent Cooperative History
                     </p>
                     <div className="space-y-1 text-xs">
                       {record.recentHistory.slice(0, 4).map(h => (
                         <div key={h.id} className="flex items-center justify-between tabular-nums">
-                          <span className="text-[#94A8C7]">{h.label}</span>
-                          <span className="font-mono text-[#10B981]">+{h.xpAwarded} XP</span>
+                          <span className="text-[#A3AFBF]">{h.label}</span>
+                          <span className="font-mono text-[#A3FF12]">+{h.xpAwarded} XP</span>
                         </div>
                       ))}
                     </div>

@@ -182,48 +182,48 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
         initial={prefersReduced ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: LQ_EASE }}
-        className="rounded-2xl border border-[#E7B94F]/45 bg-gradient-to-br from-[#1C1232]/95 via-[#130D24]/95 to-[#100D1C]/95 p-6 sm:p-8 space-y-6 shadow-[0_24px_60px_-18px_rgba(102,56,184,0.45)]"
+        className="lq-card rounded-2xl border border-[#00E5FF]/40 bg-gradient-to-br from-[#0B1018] via-[#111A24] to-[#050609] p-6 sm:p-8 space-y-6"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-[#6638B8]/30 pb-5">
-          <div className="w-12 h-12 rounded-xl bg-[#35D69A]/15 border border-[#35D69A]/45 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-6 h-6 text-[#35D69A]" />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-[#1C2935] pb-5">
+          <div className="w-12 h-12 rounded-xl bg-[#A3FF12]/15 border border-[#A3FF12]/45 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-6 h-6 text-[#A3FF12]" />
           </div>
           <div className="space-y-1">
-            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E7B94F] font-bold">
+            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#00E5FF] font-bold">
               Submission Confirmed
             </div>
-            <h2 className="font-['Cinzel'] text-xl sm:text-2xl font-black text-[#F6F1FF]">
+            <h2 className="font-['Space_Grotesk'] text-xl sm:text-2xl font-black text-[#F5F7FA]">
               Ticket {confirmedReport.ticketNumber}
             </h2>
-            <p className="text-xs text-[#C4B7E0]">
+            <p className="text-xs text-[#A3AFBF]">
               Your {confirmedReport.category} report is saved with status{' '}
-              <span className="font-semibold text-[#FFD978]">{confirmedReport.status}</span>. Moderator replies and status updates appear live in your in-app notifications.
+              <span className="font-semibold text-[#FFB547]">{confirmedReport.status}</span>. Moderator replies and status updates appear live in your in-app notifications.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Subject</div>
-            <div className="mt-1 font-semibold text-[#F6F1FF]">{confirmedReport.title}</div>
+            <div className="text-[10px] uppercase tracking-wider text-[#687586]">Subject</div>
+            <div className="mt-1 font-semibold text-[#F5F7FA]">{confirmedReport.title}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Category · Priority</div>
-            <div className="mt-1 font-semibold text-[#D6B8FF]">
+            <div className="text-[10px] uppercase tracking-wider text-[#687586]">Category · Priority</div>
+            <div className="mt-1 font-semibold text-[#00E5FF]">
               {confirmedReport.category} · {confirmedReport.priority}
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-[#9A8BB8]">Submission ID</div>
-            <div className="mt-1 font-mono text-[#FFD978] tabular-nums">{confirmedReport.ticketNumber}</div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#8E7FB0] truncate" title={confirmedReport.id}>
+            <div className="text-[10px] uppercase tracking-wider text-[#687586]">Submission ID</div>
+            <div className="mt-1 font-mono text-[#FFB547] tabular-nums">{confirmedReport.ticketNumber}</div>
+            <div className="mt-0.5 font-mono text-[10px] text-[#687586] truncate" title={confirmedReport.id}>
               {confirmedReport.id}
             </div>
           </div>
         </div>
 
         {confirmedReport.category === 'Feature Request' && (
-          <div className="rounded-xl border border-[#A875FF]/35 bg-[#24143D]/60 px-4 py-3 text-xs text-[#D6C8F2]">
+          <div className="rounded-xl border border-[#00E5FF]/35 bg-[#111A24] px-4 py-3 text-xs text-[#A3AFBF]">
             Feature Requests remain private until reviewed and approved by an administrator for the public Community Feature Requests board.
           </div>
         )}
@@ -232,14 +232,14 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
           <button
             type="button"
             onClick={onViewMyReports}
-            className="rounded-xl bg-gradient-to-r from-[#E7B94F] to-[#FFD978] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#150E26] shadow-lg shadow-[#E7B94F]/20 hover:brightness-105 transition cursor-pointer"
+            className="lq-btn lq-btn-primary text-[#050609] rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider cursor-pointer"
           >
             Track in My Feedback
           </button>
           <button
             type="button"
             onClick={() => setConfirmedReport(null)}
-            className="rounded-xl border border-[#6638B8]/50 bg-[#24143D]/70 px-5 py-2.5 text-xs font-semibold text-[#E8DEFF] hover:border-[#A875FF] transition cursor-pointer"
+            className="lq-btn lq-btn-secondary rounded-xl px-5 py-2.5 text-xs font-semibold text-[#F5F7FA] cursor-pointer"
           >
             Submit Another Report
           </button>
@@ -251,15 +251,15 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#6638B8]/40 bg-[#140E26]/92 p-5 sm:p-7 space-y-6 shadow-[0_24px_60px_-20px_rgba(16,13,28,0.95)]"
+      className="lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-5 sm:p-7 space-y-6"
     >
       {/* Category Grid */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-['Cinzel'] font-bold uppercase tracking-wider text-[#FFD978]">
+          <label className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#00E5FF]">
             Category
           </label>
-          <span className="text-[11px] text-[#9A8BB8]">
+          <span className="text-[11px] text-[#687586]">
             {CATEGORY_META[category]?.subtitle}
           </span>
         </div>
@@ -276,8 +276,8 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
                 }}
                 className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
                   active
-                    ? 'border-[#E7B94F]/80 bg-gradient-to-br from-[#6638B8]/45 to-[#E7B94F]/15 text-[#FFF7E0] shadow-[0_0_20px_-6px_rgba(231,185,79,0.5)]'
-                    : 'border-[#3C2566]/60 bg-[#1A1230]/75 text-[#B9ABD4] hover:border-[#A875FF]/55 hover:text-white'
+                    ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#F5F7FA]'
+                    : 'border-[#1C2935] bg-[#111A24] text-[#A3AFBF] hover:border-[#00E5FF]/50 hover:text-[#F5F7FA]'
                 }`}
               >
                 <span className="block truncate">{opt}</span>
@@ -293,11 +293,11 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
           <div className="mb-1.5 flex items-center justify-between">
             <label
               htmlFor="feedback-title"
-              className="text-xs font-bold uppercase tracking-wider text-[#D8CCF2]"
+              className="text-xs font-bold uppercase tracking-wider text-[#F5F7FA]"
             >
-              Subject <span className="text-[#E7B94F]">*</span>
+              Subject <span className="text-[#00E5FF]">*</span>
             </label>
-            <span className="font-mono text-[10px] text-[#8E7FB0] tabular-nums">
+            <span className="font-mono text-[10px] text-[#687586] tabular-nums">
               {title.trim().length} / 140
             </span>
           </div>
@@ -312,7 +312,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
                 ? 'e.g., Add guild raid training calendar sync'
                 : 'e.g., Dungeon boss parry timer desyncs on Floor 4'
             }
-            className="w-full rounded-xl border border-[#492D7A] bg-[#0E0A1B] px-3.5 py-2.5 text-sm text-white placeholder-[#6D5F8A] focus:border-[#E7B94F] focus:outline-none"
+            className="w-full rounded-xl border border-[#1C2935] bg-[#050609] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
             required
           />
         </div>
@@ -320,15 +320,15 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
         <div>
           <label
             htmlFor="feedback-priority"
-            className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#D8CCF2]"
+            className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#F5F7FA]"
           >
-            Priority <span className="text-[10px] font-normal text-[#8E7FB0]">(Optional)</span>
+            Priority <span className="text-[10px] font-normal text-[#687586]">(Optional)</span>
           </label>
           <select
             id="feedback-priority"
             value={priority}
             onChange={e => setPriority(e.target.value as FeedbackPriority)}
-            className="w-full rounded-xl border border-[#492D7A] bg-[#0E0A1B] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-[#E7B94F] focus:outline-none"
+            className="w-full rounded-xl border border-[#1C2935] bg-[#050609] px-3.5 py-2.5 text-sm font-semibold text-[#F5F7FA] focus:border-[#00E5FF] focus:outline-none"
           >
             {FEEDBACK_PRIORITY_OPTIONS.map(p => (
               <option key={p} value={p}>
@@ -344,11 +344,11 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
         <div className="mb-1.5 flex items-center justify-between">
           <label
             htmlFor="feedback-description"
-            className="text-xs font-bold uppercase tracking-wider text-[#D8CCF2]"
+            className="text-xs font-bold uppercase tracking-wider text-[#F5F7FA]"
           >
-            Message <span className="text-[#E7B94F]">*</span>
+            Message <span className="text-[#00E5FF]">*</span>
           </label>
-          <span className="font-mono text-[10px] text-[#8E7FB0] tabular-nums">
+          <span className="font-mono text-[10px] text-[#687586] tabular-nums">
             {description.trim().length} / 4000
           </span>
         </div>
@@ -363,17 +363,17 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
               ? 'Describe the feature idea, how it fits LIFEQUEST, and why it improves player progression...'
               : 'Explain clearly what happened, where in LIFEQUEST it occurred, and any helpful context...'
           }
-          className="w-full rounded-xl border border-[#492D7A] bg-[#0E0A1B] px-3.5 py-2.5 text-sm text-white placeholder-[#6D5F8A] focus:border-[#E7B94F] focus:outline-none"
+          className="w-full rounded-xl border border-[#1C2935] bg-[#050609] px-3.5 py-2.5 text-sm text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
           required
         />
       </div>
 
       {/* Optional Bug Diagnostics (Collapsible) */}
-      <div className="border-t border-[#492D7A]/40 pt-4">
+      <div className="border-t border-[#1C2935] pt-4">
         <button
           type="button"
           onClick={() => setShowOptionalDetails(v => !v)}
-          className="inline-flex items-center gap-2 text-xs font-bold text-[#D6B8FF] hover:text-[#FFD978] transition cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-[#A3AFBF] hover:text-[#00E5FF] transition cursor-pointer"
         >
           {showOptionalDetails ? (
             <ChevronUp className="w-4 h-4" />
@@ -388,9 +388,9 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
             <div>
               <label
                 htmlFor="feedback-steps"
-                className="mb-1 block text-xs font-semibold text-[#C4B7E0]"
+                className="mb-1 block text-xs font-semibold text-[#A3AFBF]"
               >
-                Steps to Reproduce <span className="text-[10px] text-[#7D6E9E]">(Optional)</span>
+                Steps to Reproduce <span className="text-[10px] text-[#687586]">(Optional)</span>
               </label>
               <textarea
                 id="feedback-steps"
@@ -399,7 +399,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
                 value={reproductionSteps}
                 onChange={e => setReproductionSteps(e.target.value)}
                 placeholder="1. Open Dungeons -> 2. Enter Floor 4 -> 3. Trigger heavy parry..."
-                className="w-full rounded-xl border border-[#3E266B] bg-[#0E0A1B] px-3.5 py-2 text-xs text-white placeholder-[#6D5F8A] focus:border-[#A875FF] focus:outline-none"
+                className="w-full rounded-xl border border-[#1C2935] bg-[#050609] px-3.5 py-2 text-xs text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
               />
             </div>
 
@@ -407,9 +407,9 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
               <div>
                 <label
                   htmlFor="feedback-expected"
-                  className="mb-1 block text-xs font-semibold text-[#C4B7E0]"
+                  className="mb-1 block text-xs font-semibold text-[#A3AFBF]"
                 >
-                  Expected Behaviour <span className="text-[10px] text-[#7D6E9E]">(Optional)</span>
+                  Expected Behaviour <span className="text-[10px] text-[#687586]">(Optional)</span>
                 </label>
                 <textarea
                   id="feedback-expected"
@@ -418,16 +418,16 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
                   value={expectedBehavior}
                   onChange={e => setExpectedBehavior(e.target.value)}
                   placeholder="What should happen normally?"
-                  className="w-full rounded-xl border border-[#3E266B] bg-[#0E0A1B] px-3.5 py-2 text-xs text-white placeholder-[#6D5F8A] focus:border-[#A875FF] focus:outline-none"
+                  className="w-full rounded-xl border border-[#1C2935] bg-[#050609] px-3.5 py-2 text-xs text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="feedback-actual"
-                  className="mb-1 block text-xs font-semibold text-[#C4B7E0]"
+                  className="mb-1 block text-xs font-semibold text-[#A3AFBF]"
                 >
-                  Actual Behaviour <span className="text-[10px] text-[#7D6E9E]">(Optional)</span>
+                  Actual Behaviour <span className="text-[10px] text-[#687586]">(Optional)</span>
                 </label>
                 <textarea
                   id="feedback-actual"
@@ -436,7 +436,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
                   value={actualBehavior}
                   onChange={e => setActualBehavior(e.target.value)}
                   placeholder="What actually occurred instead?"
-                  className="w-full rounded-xl border border-[#3E266B] bg-[#0E0A1B] px-3.5 py-2 text-xs text-white placeholder-[#6D5F8A] focus:border-[#A875FF] focus:outline-none"
+                  className="w-full rounded-xl border border-[#1C2935] bg-[#050609] px-3.5 py-2 text-xs text-[#F5F7FA] placeholder-[#687586] focus:border-[#00E5FF] focus:outline-none"
                 />
               </div>
             </div>
@@ -447,13 +447,13 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
       {/* Screenshot Upload + Device Context Strip */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
         {/* Screenshot */}
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#492D7A]/45 bg-[#0E0A1B]/80 p-4">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#1C2935] bg-[#050609] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <ImageIcon className="w-4 h-4 text-[#E7B94F] shrink-0" />
+              <ImageIcon className="w-4 h-4 text-[#FFB547] shrink-0" />
               <div>
-                <div className="text-xs font-bold text-white">Screenshot Attachment</div>
-                <div className="text-[11px] text-[#8E7FB0]">Optional · PNG, JPEG, or WebP up to 2 MB</div>
+                <div className="text-xs font-bold text-[#F5F7FA]">Screenshot Attachment</div>
+                <div className="text-[11px] text-[#687586]">Optional · PNG, JPEG, or WebP up to 2 MB</div>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -467,7 +467,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
               />
               <label
                 htmlFor="feedback-screenshot-input"
-                className="cursor-pointer rounded-lg border border-[#E7B94F]/45 bg-[#E7B94F]/10 px-3 py-1.5 text-[11px] font-bold text-[#FFD978] hover:bg-[#E7B94F]/20 transition"
+                className="cursor-pointer rounded-lg border border-[#00E5FF]/45 bg-[#00E5FF]/10 px-3 py-1.5 text-[11px] font-bold text-[#00E5FF] hover:bg-[#00E5FF]/20 transition"
               >
                 {attachmentFilename ? 'Replace' : 'Attach'}
               </label>
@@ -475,7 +475,7 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
                 <button
                   type="button"
                   onClick={clearAttachment}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#F05B70]/45 bg-[#F05B70]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#FF8C9C] hover:bg-[#F05B70]/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#FF5263]/45 bg-[#FF5263]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#FF5263] hover:bg-[#FF5263]/20 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                   Remove
@@ -489,81 +489,81 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
               <img
                 src={attachmentDataUrl}
                 alt="Attachment preview"
-                className="h-14 w-20 rounded-lg border border-[#6638B8]/40 object-cover"
+                className="h-14 w-20 rounded-lg border border-[#1C2935] object-cover"
               />
               <div className="min-w-0 text-xs">
-                <div className="truncate font-semibold text-white">{attachmentFilename}</div>
-                <div className="text-[11px] text-[#35D69A]">Private upload ready</div>
+                <div className="truncate font-semibold text-[#F5F7FA]">{attachmentFilename}</div>
+                <div className="text-[11px] text-[#A3FF12]">Private upload ready</div>
               </div>
             </div>
           )}
         </div>
 
         {/* Device Snapshot Opt-in */}
-        <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#492D7A]/45 bg-[#0E0A1B]/80 p-4">
+        <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#1C2935] bg-[#050609] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Monitor className="w-4 h-4 text-[#A875FF] shrink-0" />
+              <Monitor className="w-4 h-4 text-[#00E5FF] shrink-0" />
               <div>
-                <div className="text-xs font-bold text-white">Device &amp; Browser Context</div>
-                <div className="text-[11px] text-[#8E7FB0]">
+                <div className="text-xs font-bold text-[#F5F7FA]">Device &amp; Browser Context</div>
+                <div className="text-[11px] text-[#687586]">
                   {includeDeviceInfo
                     ? `${deviceInfo.browser || 'Browser'} · ${deviceInfo.platform || 'OS'} · ${deviceInfo.viewport || ''}`
                     : 'Excluded from this submission'}
                 </div>
               </div>
             </div>
-            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D6B8FF] cursor-pointer shrink-0">
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#A3AFBF] cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={includeDeviceInfo}
                 onChange={e => setIncludeDeviceInfo(e.target.checked)}
-                className="accent-[#E7B94F] cursor-pointer"
+                className="accent-[#00E5FF] cursor-pointer"
               />
               Include
             </label>
           </div>
-          <div className="text-[11px] text-[#7D6E9E]">
+          <div className="text-[11px] text-[#687586]">
             Only visible to moderators reviewing your report. Never shared publicly.
           </div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#F05B70]/50 bg-[#5A1424]/40 px-4 py-3 text-xs text-[#FF99A7]">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#F05B70]" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#FF5263]/50 bg-[#FF5263]/12 px-4 py-3 text-xs text-[#FF5263]">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#FF5263]" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {category === 'Feature Request' && (
-        <div className="flex items-center gap-2 text-[11px] text-[#C4B7E0]">
-          <Sparkles className="w-3.5 h-3.5 text-[#E7B94F] shrink-0" />
+        <div className="flex items-center gap-2 text-[11px] text-[#A3AFBF]">
+          <Sparkles className="w-3.5 h-3.5 text-[#FFB547] shrink-0" />
           <span>
             New Feature Requests are reviewed privately first before becoming eligible for Community Upvoting.
           </span>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#492D7A]/40 pt-4">
-        <span className="text-[11px] text-[#8E7FB0]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1C2935] pt-4">
+        <span className="text-[11px] text-[#687586]">
           {userId ? (
             <>
               Submitted securely as{' '}
-              <span className="text-[#E8DEFF] font-semibold">{username || userId}</span>
+              <span className="text-[#F5F7FA] font-semibold">{username || userId}</span>
             </>
           ) : (
             <>
-              Submitting as <span className="text-[#E8DEFF] font-semibold">Guest</span> (User ID optional · sign in to track updates)
+              Submitting as <span className="text-[#F5F7FA] font-semibold">Guest</span> (User ID optional · sign in to track updates)
             </>
           )}
         </span>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#E7B94F] via-[#F2C967] to-[#FFD978] px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#170F29] shadow-[0_10px_28px_-8px_rgba(231,185,79,0.55)] hover:brightness-105 disabled:opacity-50 transition cursor-pointer"
+          className="lq-btn lq-btn-primary text-[#050609] inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider disabled:opacity-50 cursor-pointer"
         >
-          <Send className="w-3.5 h-3.5" />
+          <Send className="w-3.5 h-3.5 text-[#050609]" />
           {submitting ? 'Submitting...' : 'Submit Ticket'}
         </button>
       </div>
