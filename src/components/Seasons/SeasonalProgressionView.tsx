@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import { getRpgAvatarForClass } from '../../assets/images';
 import { FeatureBanner } from '../Theme/FeatureThemePrimitives';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   AnimatedCounter,
   AnimatedProgressBar,
@@ -1052,11 +1052,11 @@ export const SeasonalProgressionView: React.FC = () => {
                           <span className="w-7 text-center font-mono font-bold text-xs text-[#00E5FF] tabular-nums shrink-0">
                             #{row.rank}
                           </span>
-                          <img
-                            src={getRpgAvatarForClass(row.characterClass || 'Warrior')}
-                            alt={row.username}
-                            referrerPolicy="no-referrer"
-                            className="w-8 h-8 rounded-full object-cover object-top border border-[#1C2935] shrink-0"
+                          <Character2DAvatar
+                            characterClass={row.characterClass || 'Warrior'}
+                            size="xs"
+                            showFrame={false}
+                            showAura={false}
                           />
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-[#F5F7FA] truncate">

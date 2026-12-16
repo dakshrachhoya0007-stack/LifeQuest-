@@ -36,6 +36,11 @@ import {
   SkillActivityAwardResult,
   SkillActivityType,
   SkillAttributeId,
+  AnimationEffectSlot,
+  PlayerAnimationEffectsState,
+  HeroEntitlementStatus,
+  PlayableHeroId,
+  PlayerWalletState,
 } from '../types/game';
 import {
   SKILL_ATTRIBUTE_IDS,
@@ -55,10 +60,34 @@ export const resolveSocialRpgAvatar = (
   avatarUrl: string | null | undefined,
   characterClass?: string | null
 ): string => {
-  if (!avatarUrl || avatarUrl.startsWith('http://') || avatarUrl.startsWith('https://')) {
+  if (!avatarUrl || typeof avatarUrl !== 'string') {
     return getRpgAvatarForClass(characterClass || 'Warrior');
   }
-  return avatarUrl;
+  const trimmed = avatarUrl.trim();
+  if (!trimmed) {
+    return getRpgAvatarForClass(characterClass || 'Warrior');
+  }
+  if (
+    /^\/api\/uploads\/avatars\/[a-zA-Z0-9._-]+$/.test(trimmed) ||
+    trimmed.startsWith('/assets/') ||
+    trimmed.startsWith('/src/assets/') ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'https:' ||
+      (parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // fallback below
+  }
+  return getRpgAvatarForClass(characterClass || 'Warrior');
 };
 
 let cachedSupabaseAccessToken: string | null = null;
@@ -1257,8 +1286,49 @@ export const createGuildChallengeServer = (params: {
     p_reward_player_xp: params.rewardPlayerXp ?? 80,
   });
 
-export const getGuildDetailsServer = (guildId: string): Promise<RpcResult<GuildDetailsData & { success: boolean; error?: string }>> =>
-  callRpc<any>('rpc_get_guild_details', { p_guild_id: guildId });
+export const resolvePlayerAvatarsBatchServer = async (
+  userIds: string[],
+  viewerUserId?: string
+): Promise<Record<string, string | null>> => {
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean))).slice(0, 150);
+  if (uniqueIds.length === 0) return {};
+  try {
+    const headers = await getLifequestAuthHeaders(viewerUserId, true);
+    const res = await fetchWithTimeout('/api/profile/avatars/resolve', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ userIds: uniqueIds }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.avatars && typeof data.avatars === 'object') {
+      return data.avatars as Record<string, string | null>;
+    }
+  } catch {
+    // non-fatal
+  }
+  return {};
+};
+
+export const getGuildDetailsServer = async (
+  guildId: string
+): Promise<RpcResult<GuildDetailsData & { success: boolean; error?: string }>> => {
+  const res = await callRpc<any>('rpc_get_guild_details', { p_guild_id: guildId });
+  if (res.ok && Array.isArray(res.data?.members)) {
+    const members = res.data.members;
+    const missingIds = members
+      .filter((m: any) => !m.avatarUrl)
+      .map((m: any) => String(m.userId || ''))
+      .filter(Boolean);
+    if (missingIds.length > 0) {
+      const resolved = await resolvePlayerAvatarsBatchServer(missingIds);
+      res.data.members = members.map((m: any) => ({
+        ...m,
+        avatarUrl: m.avatarUrl || resolved[m.userId] || null,
+      }));
+    }
+  }
+  return res;
+};
 
 export const updateGuildDetailsServer = async (params: {
   guildId: string;
@@ -1389,31 +1459,42 @@ export const fetchFriendshipsServer = async (userId: string): Promise<RpcResult<
     }
   }
 
+  const friendList = (rows || []).map((r: any) => {
+    const peerId = r.requester_id === userId ? r.addressee_id : r.requester_id;
+    const peer = peerMap[peerId];
+    const peerClass = (peer?.character_class || 'Warrior') as CharacterClass;
+    return {
+      friendshipId: r.id,
+      status: r.status,
+      direction: (r.requester_id === userId ? 'outgoing' : 'incoming') as 'outgoing' | 'incoming',
+      createdAt: r.created_at,
+      champion: {
+        id: peerId,
+        username: peer?.username || 'Champion',
+        avatarUrl: resolveSocialRpgAvatar(peer?.avatar_url, peerClass),
+        characterClass: peerClass,
+        level: Number(peer?.level || 1),
+        aetherRank: (peer?.aether_rank || 'Dormant') as any,
+        currentStreak: Number(peer?.current_streak || 0),
+        legendTitle: peer?.equipped_legend_title ?? peer?.legend_title ?? null,
+        legendTitleStyle: (peer?.equipped_legend_style ?? peer?.legend_style ?? null) as GlobalTitleStyle | null,
+        legendEmblem: peer?.equipped_legend_emblem ?? peer?.legend_emblem ?? null,
+      },
+    };
+  });
+
+  if (peerIds.length > 0) {
+    const batchAvatars = await resolvePlayerAvatarsBatchServer(peerIds, userId);
+    for (const f of friendList) {
+      if (batchAvatars[f.champion.id]) {
+        f.champion.avatarUrl = batchAvatars[f.champion.id]!;
+      }
+    }
+  }
+
   return {
     ok: true,
-    data: (rows || []).map((r: any) => {
-      const peerId = r.requester_id === userId ? r.addressee_id : r.requester_id;
-      const peer = peerMap[peerId];
-      const peerClass = (peer?.character_class || 'Warrior') as CharacterClass;
-      return {
-        friendshipId: r.id,
-        status: r.status,
-        direction: r.requester_id === userId ? 'outgoing' : 'incoming',
-        createdAt: r.created_at,
-        champion: {
-          id: peerId,
-          username: peer?.username || 'Champion',
-          avatarUrl: resolveSocialRpgAvatar(peer?.avatar_url, peerClass),
-          characterClass: peerClass,
-          level: Number(peer?.level || 1),
-          aetherRank: (peer?.aether_rank || 'Dormant') as any,
-          currentStreak: Number(peer?.current_streak || 0),
-          legendTitle: peer?.equipped_legend_title ?? peer?.legend_title ?? null,
-          legendTitleStyle: (peer?.equipped_legend_style ?? peer?.legend_style ?? null) as GlobalTitleStyle | null,
-          legendEmblem: peer?.equipped_legend_emblem ?? peer?.legend_emblem ?? null,
-        },
-      };
-    }),
+    data: friendList,
   };
 };
 
@@ -1479,6 +1560,8 @@ export const fetchChatMessagesServer = async (
     }
   }
 
+  const batchAvatars = senderIds.length > 0 ? await resolvePlayerAvatarsBatchServer(senderIds, currentUserId) : {};
+
   return {
     ok: true,
     data: (rows || []).map((row: any) => {
@@ -1488,7 +1571,7 @@ export const fetchChatMessagesServer = async (
         id: row.id,
         senderId: row.sender_id,
         senderName: sender?.username || 'Champion',
-        senderAvatar: resolveSocialRpgAvatar(sender?.avatar_url, senderClass),
+        senderAvatar: batchAvatars[row.sender_id] || resolveSocialRpgAvatar(sender?.avatar_url, senderClass),
         senderClass,
         text: row.body,
         timestamp: new Date(row.created_at).toLocaleTimeString([], {
@@ -2749,6 +2832,321 @@ export const syncExternalActivityRewardToSupabaseServer = async (params: {
     p_label: params.label ?? 'Realm Reward',
   });
 };
+
+// -----------------------------------------------------------------------------
+// STORE ANIMATION EFFECTS, PROFILE AVATAR STORAGE & HERO ENTITLEMENT
+// -----------------------------------------------------------------------------
+
+export const fetchAnimationEffectsStateServer = async (
+  userId: string
+): Promise<{
+  ok: boolean;
+  state?: PlayerAnimationEffectsState;
+  wallet?: PlayerWalletState;
+  error?: string;
+}> => {
+  if (!userId) return { ok: false, error: 'Authentication required.' };
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const res = await fetchWithTimeout('/api/store/animations/state', { headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Failed to load animation effects.' };
+    }
+    return {
+      ok: true,
+      state: data.state as PlayerAnimationEffectsState,
+      wallet: data.wallet as PlayerWalletState,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const fetchPublicAnimationEffectsServer = async (
+  targetUserId: string,
+  viewerUserId?: string
+): Promise<{
+  ok: boolean;
+  equippedBySlot?: Partial<Record<AnimationEffectSlot, string | null>>;
+  ownedEffectIds?: string[];
+}> => {
+  if (!targetUserId) return { ok: false };
+  try {
+    const headers = await getLifequestAuthHeaders(viewerUserId, false);
+    const res = await fetchWithTimeout(
+      `/api/store/animations/public/${encodeURIComponent(targetUserId)}`,
+      { headers }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false };
+    return {
+      ok: true,
+      equippedBySlot: data.equippedBySlot || {},
+      ownedEffectIds: Array.isArray(data.ownedEffectIds) ? data.ownedEffectIds : [],
+    };
+  } catch {
+    return { ok: false };
+  }
+};
+
+export const purchaseAnimationEffectServer = async (params: {
+  userId: string;
+  effectId: string;
+  idempotencyKey?: string;
+}): Promise<{
+  ok: boolean;
+  duplicate?: boolean;
+  state?: PlayerAnimationEffectsState;
+  wallet?: PlayerWalletState;
+  error?: string;
+}> => {
+  if (!params.userId) return { ok: false, error: 'Authentication required.' };
+  try {
+    const idempotencyKey = params.idempotencyKey || createIdempotencyKey();
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout('/api/store/animations/purchase', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        effectId: params.effectId,
+        idempotencyKey,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        duplicate: res.status === 409,
+        error: data?.error || 'Could not purchase animation effect.',
+      };
+    }
+
+    // Best-effort sync to Supabase RPC when configured
+    if (getSupabase()) {
+      void callRpc('rpc_purchase_animation_effect', {
+        p_effect_id: params.effectId,
+        p_price_gold: Number(data?.order?.priceGold || 0),
+        p_slot: data?.order?.slot || 'character_entrance',
+      });
+    }
+
+    return {
+      ok: true,
+      state: data.state as PlayerAnimationEffectsState,
+      wallet: data.wallet as PlayerWalletState,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const equipAnimationEffectServer = async (params: {
+  userId: string;
+  slot: AnimationEffectSlot;
+  effectId: string | null;
+}): Promise<{
+  ok: boolean;
+  state?: PlayerAnimationEffectsState;
+  error?: string;
+}> => {
+  if (!params.userId) return { ok: false, error: 'Authentication required.' };
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout('/api/store/animations/equip', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        slot: params.slot,
+        effectId: params.effectId,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Could not update equipped animation effect.' };
+    }
+
+    if (getSupabase()) {
+      void callRpc('rpc_equip_animation_effect', {
+        p_slot: params.slot,
+        p_effect_id: params.effectId,
+      });
+    }
+
+    return {
+      ok: true,
+      state: data.state as PlayerAnimationEffectsState,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const fetchHeroEntitlementStatusServer = async (
+  userId: string
+): Promise<{
+  ok: boolean;
+  status?: HeroEntitlementStatus;
+  error?: string;
+}> => {
+  if (!userId) return { ok: false, error: 'Authentication required.' };
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const res = await fetchWithTimeout('/api/hero/status', { headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data?.error || 'Failed to load hero status.' };
+    return { ok: true, status: data as HeroEntitlementStatus };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const selectPlayableHeroServer = async (params: {
+  userId: string;
+  heroId: PlayableHeroId;
+}): Promise<{
+  ok: boolean;
+  status?: HeroEntitlementStatus;
+  requiresPremium?: boolean;
+  error?: string;
+}> => {
+  if (!params.userId) return { ok: false, error: 'Authentication required.' };
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout('/api/hero/select', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ heroId: params.heroId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        requiresPremium: Boolean(data?.requiresPremium),
+        error: data?.error || 'Could not select character.',
+      };
+    }
+
+    if (getSupabase()) {
+      void callRpc('rpc_select_playable_hero', {
+        p_hero_id: params.heroId,
+      });
+    }
+
+    return {
+      ok: true,
+      status: data.status as HeroEntitlementStatus,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const uploadProfileAvatarServer = async (params: {
+  userId: string;
+  fileBlob: Blob;
+  dataUrl: string;
+  mimeType: string;
+}): Promise<{
+  ok: boolean;
+  avatarUrl?: string | null;
+  error?: string;
+}> => {
+  if (!params.userId) return { ok: false, error: 'Authentication required.' };
+  if (params.fileBlob.size > 2 * 1024 * 1024) {
+    return { ok: false, error: 'Profile picture exceeds maximum size of 2 MB.' };
+  }
+
+  let storageUrl: string | null = null;
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const ext =
+        params.mimeType === 'image/png'
+          ? 'png'
+          : params.mimeType === 'image/webp'
+          ? 'webp'
+          : 'jpg';
+      const objectPath = `${params.userId}/avatar_${Date.now()}.${ext}`;
+      const uploadRes = await supabase.storage.from('avatars').upload(objectPath, params.fileBlob, {
+        contentType: params.mimeType,
+        upsert: true,
+        cacheControl: '3600',
+      });
+      if (!uploadRes.error) {
+        const pub = supabase.storage.from('avatars').getPublicUrl(objectPath);
+        if (pub?.data?.publicUrl) {
+          storageUrl = pub.data.publicUrl;
+          void callRpc('rpc_set_profile_avatar', { p_avatar_url: storageUrl });
+        }
+      }
+    } catch {
+      // Fallback to Express avatar storage below
+    }
+  }
+
+  try {
+    const headers = await getLifequestAuthHeaders(params.userId, true);
+    const res = await fetchWithTimeout('/api/profile/avatar', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(
+        storageUrl
+          ? { avatarUrl: storageUrl, mimeType: params.mimeType }
+          : { dataUrl: params.dataUrl, mimeType: params.mimeType }
+      ),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Failed to upload profile picture.' };
+    }
+    return {
+      ok: true,
+      avatarUrl: data.avatarUrl || storageUrl || null,
+    };
+  } catch (err: any) {
+    if (storageUrl) return { ok: true, avatarUrl: storageUrl };
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const removeProfileAvatarServer = async (
+  userId: string
+): Promise<{
+  ok: boolean;
+  error?: string;
+}> => {
+  if (!userId) return { ok: false, error: 'Authentication required.' };
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const listRes = await supabase.storage.from('avatars').list(userId);
+      const paths = (listRes.data || []).map(f => `${userId}/${f.name}`);
+      if (paths.length > 0) {
+        await supabase.storage.from('avatars').remove(paths);
+      }
+      await callRpc('rpc_set_profile_avatar', { p_avatar_url: null });
+    } catch {
+      // Best-effort cleanup
+    }
+  }
+
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const res = await fetchWithTimeout('/api/profile/avatar', {
+      method: 'DELETE',
+      headers,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Failed to remove profile picture.' };
+    }
+    return { ok: true };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
 
 
 

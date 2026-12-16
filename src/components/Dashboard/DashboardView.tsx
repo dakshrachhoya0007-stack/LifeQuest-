@@ -50,6 +50,7 @@ export const DashboardView: React.FC = () => {
     myPremiumPreReg,
     refreshPremiumCampaign,
     requestPreRegisterFlow,
+    setShowPremiumPreRegModal,
   } = useGame();
 
   const equippedIdentityTitle = identityState?.equippedTitleId
@@ -443,7 +444,7 @@ export const DashboardView: React.FC = () => {
           onPreRegisterClick={() =>
             requestPreRegisterFlow(premiumCampaign?.selectedPricing?.countryCode)
           }
-          onViewDetailsClick={() => setActiveTab('premium')}
+          onViewDetailsClick={() => setShowPremiumPreRegModal(true)}
           onRefreshClick={() => void refreshPremiumCampaign()}
         />
       </RpgScrollReveal>

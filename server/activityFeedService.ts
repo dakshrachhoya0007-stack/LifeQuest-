@@ -304,10 +304,16 @@ export function createActivityFeedService(rootDir: string, deps: ActivityFeedDep
       c => deps.privacyHelper.getRelationForUsers(c.authorId, viewerId).relation !== 'blocked'
     );
 
+    const canSeeIdentity =
+      rel === 'self' ||
+      deps.privacyHelper.canViewFieldForUsers(post.authorId, viewerId, 'usernameAvatar');
+    const authorSnap = canSeeIdentity ? deps.privacyHelper.getProfileSnapshot(post.authorId) : null;
+
     return {
       id: post.id,
       authorId: post.authorId,
       authorUsername: post.authorUsername,
+      authorAvatarUrl: authorSnap?.avatarUrl || null,
       authorClass: post.authorClass,
       authorLevel: deps.privacyHelper.canViewFieldForUsers(post.authorId, viewerId, 'level')
         ? post.authorLevel

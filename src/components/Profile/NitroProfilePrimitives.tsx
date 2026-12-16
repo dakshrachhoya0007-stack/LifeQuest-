@@ -168,8 +168,12 @@ export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> =
   className = '',
 }) => {
   const prefersReduced = useReducedMotion();
-  const safeSrc = sanitizeAnimatedMediaUrl(src) || fallbackSrc || src;
-  const [activeSrc, setActiveSrc] = useState(safeSrc);
+  const normalizedFallback =
+    fallbackSrc && fallbackSrc.trim().length > 0 ? fallbackSrc.trim() : null;
+  const normalizedRawSrc = src && src.trim().length > 0 ? src.trim() : null;
+  const safeSrc: string | null =
+    sanitizeAnimatedMediaUrl(src) || normalizedFallback || normalizedRawSrc;
+  const [activeSrc, setActiveSrc] = useState<string | null>(safeSrc);
 
   useEffect(() => {
     setActiveSrc(safeSrc);
@@ -177,7 +181,7 @@ export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> =
 
   const frame = NITRO_AVATAR_FRAMES[frameId] || NITRO_AVATAR_FRAMES['cyber-pulse'];
   const dims = AVATAR_SIZE_MAP[size];
-  const isAnimated = isAnimatedImageUrl(activeSrc);
+  const isAnimated = Boolean(activeSrc && isAnimatedImageUrl(activeSrc));
 
   return (
     <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
@@ -212,17 +216,25 @@ export const NitroAnimatedAvatarFrame: React.FC<NitroAnimatedAvatarFrameProps> =
         <div
           className={`relative w-full h-full ${dims.innerRadius} overflow-hidden bg-[#050609] border border-white/10`}
         >
-          <img
-            src={activeSrc}
-            alt={alt}
-            referrerPolicy="no-referrer"
-            onError={() => {
-              if (fallbackSrc && activeSrc !== fallbackSrc) {
-                setActiveSrc(fallbackSrc);
-              }
-            }}
-            className="w-full h-full object-cover object-top"
-          />
+          {activeSrc ? (
+            <img
+              src={activeSrc}
+              alt={alt}
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (normalizedFallback && activeSrc !== normalizedFallback) {
+                  setActiveSrc(normalizedFallback);
+                } else {
+                  setActiveSrc(null);
+                }
+              }}
+              className="w-full h-full object-cover object-top"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-[#0B1018] font-['Space_Grotesk'] font-bold text-sm text-[#00E5FF]">
+              {(alt || 'LQ').slice(0, 2).toUpperCase()}
+            </div>
+          )}
           {isAnimated && size !== 'xs' && (
             <span
               className="absolute bottom-1 left-1 px-1 py-0.2 rounded bg-[#050609]/85 border border-[#00E5FF]/50 text-[8px] font-mono font-bold text-[#00E5FF] leading-tight"

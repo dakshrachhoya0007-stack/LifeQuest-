@@ -13,6 +13,7 @@ import { SupabaseConfigModal } from './components/Auth/SupabaseConfigModal';
 import { OnboardingWizard } from './components/Onboarding/OnboardingWizard';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { CharacterView } from './components/Character/CharacterView';
+import { CharacterCustomizationView } from './components/Character/CharacterCustomizationView';
 import { NutritionView } from './components/Nutrition/NutritionView';
 import { VisionTrainingView } from './components/VisionTraining/VisionTrainingView';
 import { FitnessIntelligenceView } from './components/Fitness/FitnessIntelligenceView';
@@ -28,7 +29,9 @@ import { SettingsView } from './components/Settings/SettingsView';
 import { HeroSelectionModal } from './components/HeroSelect/HeroSelectionModal';
 import { InteractiveTutorialOverlay } from './components/Tutorial/InteractiveTutorialOverlay';
 import { GlobalLegendUnlockModal } from './components/Achievements/GlobalLegendUnlockModal';
-import { RivalsView } from './components/Social/RivalsView';
+import { StoreView } from './components/Store/StoreView';
+import { AnimationEffectOverlay } from './components/Store/AnimationEffectOverlay';
+import { BattleHubView } from './components/Battle/BattleHubView';
 import { AiMentorView } from './components/Mentor/AiMentorView';
 import { CommunityEventsView } from './components/Events/CommunityEventsView';
 import { RecordsMuseumView } from './components/Museum/RecordsMuseumView';
@@ -229,8 +232,9 @@ const MainAppContent: React.FC = () => {
         return <ProgressionHubView />;
       case 'hall-of-legends':
         return <HallOfLegendsView />;
-      case 'character':
       case 'customization':
+        return <CharacterCustomizationView />;
+      case 'character':
       case 'cards':
       case 'trophies':
         return <CharacterView />;
@@ -265,8 +269,12 @@ const MainAppContent: React.FC = () => {
       case 'workout-parties':
       case 'friendships':
         return <SocialHubView />;
+      case 'store':
+      case 'marketplace':
+        return <StoreView />;
+      case 'battle':
       case 'rivals':
-        return <RivalsView />;
+        return <BattleHubView />;
       case 'mentor':
         return <AiMentorView />;
       case 'events':
@@ -351,10 +359,10 @@ const MainAppContent: React.FC = () => {
       <PublicProfileModal />
 
       <HeroSelectionModal
-        isOpen={showHeroSelectModal && !heroLocked}
+        isOpen={showHeroSelectModal}
         initialHeroId={selectedHeroId}
         heroLocked={heroLocked}
-        canClose={false}
+        canClose={true}
         onConfirm={selectPlayableHero}
         onClose={() => setShowHeroSelectModal(false)}
       />
@@ -362,6 +370,7 @@ const MainAppContent: React.FC = () => {
       <InteractiveTutorialOverlay />
       <GlobalLegendUnlockModal />
       <PremiumPreRegisterModal />
+      <AnimationEffectOverlay />
       <CyberToastContainer />
     </div>
   );

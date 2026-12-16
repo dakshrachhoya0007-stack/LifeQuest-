@@ -3,13 +3,28 @@ import path from 'path';
 import type { Express, Request, Response } from 'express';
 import { resolveVerifiedCaller } from './authGuard.ts';
 import { COSMETICS_CATALOG, COSMETIC_MILESTONES } from '../src/data/expansionData.ts';
+import {
+  MODERN_EQUIPMENT_CATALOG,
+  getModernEquipmentById,
+  resolveHumanAvatarConfig,
+} from '../src/data/humanCharacterData.ts';
 import { buildBattlePassTiers } from '../src/data/polish2Data.ts';
 import type {
   CharacterAppearance,
   CosmeticSlot,
+  HumanAvatarConfig,
   PlayerCosmeticState,
   PlayerLoadout,
+  PlayerWalletState,
 } from '../src/types/game.ts';
+
+type StringCosmeticSlotKey =
+  | 'hairstyleId'
+  | 'outfitId'
+  | 'colorId'
+  | 'frameId'
+  | 'bannerId'
+  | 'auraId';
 
 interface StoredUserCosmetics {
   unlockedIds: string[];
@@ -52,6 +67,12 @@ export function createCustomizationService(
       cosmeticName: string;
       rarity: string;
     }) => Promise<void>;
+    spendGold?: (params: {
+      userId: string;
+      amount: number;
+      source: string;
+      idempotencyKey: string;
+    }) => Promise<{ ok: boolean; error?: string; wallet?: PlayerWalletState }>;
   }
 ) {
   const LEDGER_PATH = path.join(rootDir, '.lifequest_cosmetics.json');
@@ -94,14 +115,21 @@ export function createCustomizationService(
   const ensureUser = (ledger: CosmeticsLedgerFile, userId: string): StoredUserCosmetics => {
     if (!ledger.users[userId]) {
       const nowIso = new Date().toISOString();
-      const starters = COSMETICS_CATALOG.filter(c => c.unlockRule.type === 'starter').map(c => c.id);
+      const starters = [
+        ...COSMETICS_CATALOG.filter(c => c.unlockRule.type === 'starter').map(c => c.id),
+        ...MODERN_EQUIPMENT_CATALOG.filter(e => e.starter).map(e => e.id),
+      ];
       const details: Record<string, { unlockedAt: string; sourceRef: string }> = {};
       for (const id of starters) details[id] = { unlockedAt: nowIso, sourceRef: 'starter' };
+      const initialAppearance: CharacterAppearance = {
+        ...DEFAULT_APPEARANCE,
+        human: resolveHumanAvatarConfig(DEFAULT_APPEARANCE),
+      };
       const starterLoadout: PlayerLoadout = {
         id: 'loadout-default',
-        name: 'Default Citadel Crest',
+        name: 'Default Athletic Kit',
         context: 'default',
-        appearance: { ...DEFAULT_APPEARANCE },
+        appearance: { ...initialAppearance },
         titleId: null,
         secondaryTitleId: null,
         badgeIds: [],
@@ -110,7 +138,7 @@ export function createCustomizationService(
       ledger.users[userId] = {
         unlockedIds: starters,
         unlockedDetails: details,
-        appearance: { ...DEFAULT_APPEARANCE },
+        appearance: initialAppearance,
         claimedMilestoneIds: [],
         loadouts: [starterLoadout],
         activeLoadoutId: starterLoadout.id,
@@ -120,18 +148,29 @@ export function createCustomizationService(
     const u = ledger.users[userId];
     if (!Array.isArray(u.unlockedIds)) u.unlockedIds = [];
     if (!u.unlockedDetails) u.unlockedDetails = {};
+    // Ensure modern starter clothing/accessories are available on migrated accounts
+    const nowIso = new Date().toISOString();
+    for (const eq of MODERN_EQUIPMENT_CATALOG) {
+      if (eq.starter && !u.unlockedIds.includes(eq.id)) {
+        u.unlockedIds.push(eq.id);
+        u.unlockedDetails[eq.id] = { unlockedAt: nowIso, sourceRef: 'starter' };
+      }
+    }
     if (!u.appearance) u.appearance = { ...DEFAULT_APPEARANCE };
+    if (!u.appearance.human) {
+      u.appearance.human = resolveHumanAvatarConfig(u.appearance);
+    }
     if (!Array.isArray(u.claimedMilestoneIds)) u.claimedMilestoneIds = [];
     if (!Array.isArray(u.loadouts) || u.loadouts.length === 0) {
       const starterLoadout: PlayerLoadout = {
         id: 'loadout-default',
-        name: 'Default Citadel Crest',
+        name: 'Default Athletic Kit',
         context: 'default',
         appearance: { ...u.appearance },
         titleId: null,
         secondaryTitleId: null,
         badgeIds: [],
-        updatedAt: new Date().toISOString(),
+        updatedAt: nowIso,
       };
       u.loadouts = [starterLoadout];
       u.activeLoadoutId = starterLoadout.id;
@@ -311,11 +350,66 @@ export function createCustomizationService(
     unlockedLoadoutSlots: computeMaxLoadoutSlots(userId, u.unlockedIds.length),
   });
 
+  const validateAndSanitizeHumanConfig = (
+    u: StoredUserCosmetics,
+    rawHuman: Partial<HumanAvatarConfig>,
+    baseAppearance: CharacterAppearance
+  ): { ok: boolean; sanitized?: HumanAvatarConfig; error?: string } => {
+    const checkOwnedGear = (
+      id: string | null | undefined,
+      category: 'top' | 'bottom' | 'shoes' | 'jacket' | 'gloves' | 'accessory'
+    ): { ok: boolean; error?: string } => {
+      if (!id || id === 'jacket_none' || id === 'gloves_none') return { ok: true };
+      const item = getModernEquipmentById(id, category);
+      if (!item) return { ok: false, error: `Unknown equipment item: ${id}` };
+      if (!item.starter && !u.unlockedIds.includes(item.id)) {
+        return { ok: false, error: `Equipment "${item.name}" is locked on your account.` };
+      }
+      return { ok: true };
+    };
+
+    if (rawHuman.topId !== undefined) {
+      const c = checkOwnedGear(rawHuman.topId, 'top');
+      if (!c.ok) return c;
+    }
+    if (rawHuman.bottomId !== undefined) {
+      const c = checkOwnedGear(rawHuman.bottomId, 'bottom');
+      if (!c.ok) return c;
+    }
+    if (rawHuman.shoesId !== undefined) {
+      const c = checkOwnedGear(rawHuman.shoesId, 'shoes');
+      if (!c.ok) return c;
+    }
+    if (rawHuman.jacketId !== undefined) {
+      const c = checkOwnedGear(rawHuman.jacketId, 'jacket');
+      if (!c.ok) return c;
+    }
+    if (rawHuman.glovesId !== undefined) {
+      const c = checkOwnedGear(rawHuman.glovesId, 'gloves');
+      if (!c.ok) return c;
+    }
+    if (Array.isArray(rawHuman.accessoryIds)) {
+      for (const accId of rawHuman.accessoryIds) {
+        const c = checkOwnedGear(accId, 'accessory');
+        if (!c.ok) return c;
+      }
+    }
+
+    const merged = resolveHumanAvatarConfig({
+      ...baseAppearance,
+      human: {
+        ...(baseAppearance.human || resolveHumanAvatarConfig(baseAppearance)),
+        ...rawHuman,
+      },
+    });
+    return { ok: true, sanitized: merged };
+  };
+
   const validateOwnedAppearance = (
     u: StoredUserCosmetics,
     appearance: Partial<CharacterAppearance>
   ): { ok: boolean; sanitized?: CharacterAppearance; error?: string } => {
-    const keys: Array<keyof CharacterAppearance> = [
+    const keys: StringCosmeticSlotKey[] = [
       'hairstyleId',
       'outfitId',
       'colorId',
@@ -340,6 +434,11 @@ export function createCustomizationService(
         return { ok: false, error: `Cosmetic "${def.name}" is locked on your account.` };
       }
       sanitized[k] = id;
+    }
+    if (appearance.human && typeof appearance.human === 'object') {
+      const hCheck = validateAndSanitizeHumanConfig(u, appearance.human, sanitized);
+      if (!hCheck.ok) return { ok: false, error: hCheck.error };
+      sanitized.human = hCheck.sanitized;
     }
     return { ok: true, sanitized };
   };
@@ -468,7 +567,7 @@ export function createCustomizationService(
           };
         }
 
-        const slotMap: Record<CosmeticSlot, keyof CharacterAppearance> = {
+        const slotMap: Record<CosmeticSlot, StringCosmeticSlotKey> = {
           hairstyle: 'hairstyleId',
           outfit: 'outfitId',
           color: 'colorId',
@@ -497,7 +596,7 @@ export function createCustomizationService(
         return;
       }
       const slot = String(req.body?.slot || '').trim() as CosmeticSlot;
-      const slotMap: Record<CosmeticSlot, keyof CharacterAppearance> = {
+      const slotMap: Record<CosmeticSlot, StringCosmeticSlotKey> = {
         hairstyle: 'hairstyleId',
         outfit: 'outfitId',
         color: 'colorId',
@@ -524,6 +623,116 @@ export function createCustomizationService(
       });
 
       res.json({ success: true, state });
+    });
+
+    app.post('/api/cosmetics/human-config', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+
+      const rawHuman = req.body?.human;
+      if (!rawHuman || typeof rawHuman !== 'object') {
+        res.status(400).json({ success: false, error: 'Missing human configuration payload.' });
+        return;
+      }
+
+      const result = await withLock(() => {
+        const ledger = readLedger();
+        evaluateVerifiedCosmeticUnlocks(ledger, auth.userId!);
+        const u = ensureUser(ledger, auth.userId!);
+        const check = validateAndSanitizeHumanConfig(u, rawHuman, u.appearance);
+        if (!check.ok || !check.sanitized) {
+          return {
+            status: 403,
+            payload: { success: false, error: check.error || 'Equipment item is locked.' },
+          };
+        }
+        u.appearance.human = check.sanitized;
+        const activeLoadout = u.loadouts.find(l => l.id === u.activeLoadoutId);
+        if (activeLoadout) {
+          activeLoadout.appearance = { ...activeLoadout.appearance, human: check.sanitized };
+          activeLoadout.updatedAt = new Date().toISOString();
+        }
+        writeLedger(ledger);
+        return {
+          status: 200,
+          payload: { success: true, state: toResponse(auth.userId!, u) },
+        };
+      });
+
+      res.status(result.status).json(result.payload);
+    });
+
+    app.post('/api/cosmetics/unlock-gear', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+
+      const itemId = String(req.body?.itemId || '').trim();
+      const item = MODERN_EQUIPMENT_CATALOG.find(e => e.id === itemId);
+      if (!item) {
+        res.status(404).json({ success: false, error: 'Gear item not found.' });
+        return;
+      }
+
+      const preCheck = await withLock(() => {
+        const ledger = readLedger();
+        const u = ensureUser(ledger, auth.userId!);
+        if (item.starter || u.unlockedIds.includes(item.id)) {
+          return { alreadyOwned: true, state: toResponse(auth.userId!, u) };
+        }
+        return { alreadyOwned: false };
+      });
+
+      if (preCheck.alreadyOwned) {
+        res.json({ success: true, state: preCheck.state });
+        return;
+      }
+
+      const price = Number(item.priceGold || 0);
+      if (price <= 0) {
+        res.status(403).json({ success: false, error: 'This gear is unlocked via progression milestones.' });
+        return;
+      }
+      if (!opts?.spendGold) {
+        res.status(503).json({ success: false, error: 'Gold wallet service unavailable.' });
+        return;
+      }
+
+      const spendRes = await opts.spendGold({
+        userId: auth.userId,
+        amount: price,
+        source: `Wardrobe Gear: ${item.name}`,
+        idempotencyKey: `gear_unlock:${auth.userId}:${item.id}`,
+      });
+      if (!spendRes.ok) {
+        res.status(400).json({ success: false, error: spendRes.error || 'Not enough Gold to unlock this item.' });
+        return;
+      }
+
+      const finalState = await withLock(() => {
+        const ledger = readLedger();
+        const u = ensureUser(ledger, auth.userId!);
+        if (!u.unlockedIds.includes(item.id)) {
+          u.unlockedIds.push(item.id);
+          u.unlockedDetails[item.id] = {
+            unlockedAt: new Date().toISOString(),
+            sourceRef: `gold_unlock:${price}`,
+          };
+          writeLedger(ledger);
+        }
+        return toResponse(auth.userId!, u);
+      });
+
+      res.json({
+        success: true,
+        state: finalState,
+        wallet: spendRes.wallet,
+      });
     });
 
     app.post('/api/cosmetics/claim-milestone', async (req: Request, res: Response) => {

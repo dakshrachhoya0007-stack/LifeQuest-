@@ -1,16 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { PlayableHeroId } from '../../types/game';
+import { PlayableHeroDefinition, PlayableHeroId } from '../../types/game';
 import { PLAYABLE_HEROES, RPG_ATTRIBUTE_META } from '../../data/heroesData';
-import { aetheriaCitadelKingdomImg, getHeroArtwork } from '../../assets/images';
-import { AtmosphereParticlesCanvas } from '../Dashboard/AtmosphereParticlesCanvas';
+import { getStarterPresetForHero } from '../../data/humanCharacterData';
+import { useGame } from '../../context/GameContext';
+import { Character3DViewer } from '../world3d/Character3DViewer';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  Crown,
   Dumbbell,
   Footprints,
   Hand,
   Lock,
+  Palette,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -32,8 +36,9 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
   onConfirm,
   onClose,
 }) => {
+  const { heroEntitlement, setShowPremiumPreRegModal } = useGame();
   const [focusedHeroId, setFocusedHeroId] = useState<PlayableHeroId>(initialHeroId);
-  const [confirmingFinalLock, setConfirmingFinalLock] = useState(false);
+  const [confirmingChoice, setConfirmingChoice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -42,41 +47,77 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
     [focusedHeroId]
   );
 
+  const focusedPreset = useMemo(
+    () => getStarterPresetForHero(focusedHero.id, focusedHero.mappedClass),
+    [focusedHero.id, focusedHero.mappedClass]
+  );
+
+  const isHeroUnlocked = (hero: PlayableHeroDefinition): boolean => {
+    if (!hero.isPremiumExclusive) return true;
+    if (heroEntitlement?.isPremium) return true;
+    if (heroEntitlement?.unlockedHeroIds?.includes(hero.id)) return true;
+    if (heroEntitlement?.grandfatheredHeroIds?.includes(hero.id)) return true;
+    if (heroLocked && initialHeroId === hero.id) return true;
+    return false;
+  };
+
+  const isHeroGrandfathered = (hero: PlayableHeroDefinition): boolean => {
+    if (!hero.isPremiumExclusive) return false;
+    if (heroEntitlement?.isPremium) return false;
+    return Boolean(
+      heroEntitlement?.grandfatheredHeroIds?.includes(hero.id) ||
+        (heroLocked && initialHeroId === hero.id)
+    );
+  };
+
+  const focusedUnlocked = isHeroUnlocked(focusedHero);
+  const focusedGrandfathered = isHeroGrandfathered(focusedHero);
+
   useEffect(() => {
     if (isOpen) {
       setFocusedHeroId(initialHeroId);
-      setConfirmingFinalLock(false);
+      setConfirmingChoice(false);
       setErrorMsg(null);
     }
   }, [isOpen, initialHeroId]);
 
   useEffect(() => {
-    if (!isOpen || heroLocked || !canClose || !onClose) return;
+    if (!isOpen || !canClose || !onClose) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, heroLocked, canClose, onClose]);
+  }, [isOpen, canClose, onClose]);
 
-  if (!isOpen || heroLocked) return null;
+  if (!isOpen) return null;
 
   const handleFinalConfirm = async () => {
     if (saving) return;
+    if (!focusedUnlocked) {
+      setErrorMsg('This character is Premium exclusive. Upgrade or pick a free starter preset.');
+      setConfirmingChoice(false);
+      return;
+    }
     setSaving(true);
     setErrorMsg(null);
     try {
       const res = await onConfirm(focusedHeroId);
       if (res && res.success === false) {
-        setErrorMsg(res.error || 'Could not confirm your champion right now.');
-        setConfirmingFinalLock(false);
+        setErrorMsg(res.error || 'Could not confirm your starting template right now.');
+        setConfirmingChoice(false);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to save your champion selection.');
-      setConfirmingFinalLock(false);
+      setErrorMsg(err?.message || 'Unable to save your selection.');
+      setConfirmingChoice(false);
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleOpenUpgrade = () => {
+    onClose?.();
+    setShowPremiumPreRegModal(true);
   };
 
   return (
@@ -84,30 +125,30 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
       className="fixed inset-0 z-50 bg-[#050609] text-[#F5F7FA] flex flex-col overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Permanent Champion Selection"
+      aria-label="Choose Your Starting Athlete"
     >
       {/* Top Bar */}
       <header className="px-5 py-3.5 border-b border-[#1C2935] bg-[#0B1018] flex items-center justify-between gap-4 shrink-0">
         <div>
           <span className="text-[11px] font-['Space_Grotesk'] uppercase tracking-widest text-[#00E5FF] block">
-            The Great Fall · One-Time Oath of Aetheria
+            3D Human Athlete · 2 Free · 3 Premium Exclusive
           </span>
           <h2 className="text-lg sm:text-xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]">
-            Choose Your Permanent Champion
+            {heroLocked ? 'Switch Starter Character' : 'Choose Your Starting Character'}
           </h2>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-[#00E5FF] font-medium">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Permanent One-Time Selection · Cannot Be Changed Later</span>
+          <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-[#A3FF12] font-medium">
+            <Palette className="w-3.5 h-3.5" />
+            <span>Preview all 5 in 3D · Customize anytime</span>
           </span>
-          {canClose && onClose && (
+          {(canClose || heroLocked) && onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="lq-btn lq-btn-secondary p-2"
-              aria-label="Close hero selection"
+              className="lq-btn lq-btn-secondary p-2 cursor-pointer"
+              aria-label="Close starter selection"
             >
               <X className="w-4 h-4" />
             </button>
@@ -117,93 +158,111 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
 
       {/* Main Content */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
-        {/* Left / Center: High-Resolution Character Artwork Showcase */}
+        {/* Left / Center: Live 3D Human Showcase */}
         <div className="lg:col-span-6 relative min-h-[420px] sm:min-h-[520px] bg-[#050609] border-b lg:border-b-0 lg:border-r border-[#1C2935] flex flex-col justify-between overflow-hidden">
-          {/* Atmospheric Citadel Backdrop */}
-          <div className="absolute inset-0 pointer-events-none">
-            <img
-              src={aetheriaCitadelKingdomImg}
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover opacity-20 scale-105 filter blur-[1px]"
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background: `radial-gradient(circle at 50% 42%, ${focusedHero.accentHex}28 0%, rgba(11,16,24, 0.88) 64%, #050609 100%)`,
-              }}
-            />
-            <AtmosphereParticlesCanvas qualityMode="rich" reducedMotion={false} />
-          </div>
-
-          {/* Framed Full-Body Hero Illustration */}
-          <div className="relative z-10 flex-1 flex items-center justify-center p-5 sm:p-8">
-            <div
-              className="relative w-full max-w-[360px] sm:max-w-[410px] aspect-[3/4] rounded-2xl overflow-hidden border border-[#00E5FF]/45 shadow-2xl bg-[#0B1018]"
-              style={{
-                boxShadow: `0 25px 60px -15px rgba(3,10,24, 0.9), 0 0 40px -12px ${focusedHero.accentHex}45`,
-              }}
-            >
-              <img
-                key={focusedHero.id}
-                src={getHeroArtwork(focusedHero.id)}
-                alt={`${focusedHero.name} — ${focusedHero.archetype}`}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-top transition-transform duration-500"
+          <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+            <div className="w-full max-w-[440px] relative">
+              <Character3DViewer
+                config={focusedPreset.config}
+                heroId={focusedHero.id}
+                characterClass={focusedHero.mappedClass}
+                initialPreset="three_quarter"
+                enableZoom
+                showCameraPresets
+                showAnimationBar
+                heightClassName="h-[360px] sm:h-[430px]"
+                accentHex={focusedHero.accentHex}
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#050609] via-[#050609]/70 to-transparent" />
-
-              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2">
-                <div>
-                  <span
-                    className="text-[10px] font-mono uppercase tracking-widest font-bold block"
-                    style={{ color: focusedHero.accentHex }}
-                  >
-                    {focusedHero.mappedClass} Class · {focusedHero.archetype}
-                  </span>
-                  <h3 className="font-['Space_Grotesk'] font-bold text-xl sm:text-2xl text-[#F5F7FA]">
-                    {focusedHero.name}
-                  </h3>
+              {!focusedUnlocked && (
+                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#050609]/90 border border-[#FFB547]/60 text-[10px] font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547] flex items-center gap-1.5 shadow-[0_0_16px_rgba(255,181,71,0.2)]">
+                  <Lock className="w-3 h-3" />
+                  Premium Preview
                 </div>
-                <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#0B1018]/90 border border-[#00E5FF]/35 text-[#00E5FF] shrink-0">
-                  {focusedHero.introFlourishLabel}
+              )}
+            </div>
+            <div className="mt-3 text-center">
+              <div className="flex items-center justify-center gap-2">
+                <span
+                  className="text-[10px] font-mono uppercase tracking-widest font-bold"
+                  style={{ color: focusedHero.accentHex }}
+                >
+                  {focusedHero.mappedClass} Focus · {focusedHero.archetype}
                 </span>
+                {focusedHero.isPremiumExclusive ? (
+                  <span
+                    className={`text-[9px] font-mono uppercase font-bold px-1.5 py-0.5 rounded border ${
+                      focusedGrandfathered
+                        ? 'border-[#A3FF12]/50 bg-[#A3FF12]/10 text-[#A3FF12]'
+                        : focusedUnlocked
+                        ? 'border-[#FFB547]/60 bg-[#FFB547]/15 text-[#FFB547]'
+                        : 'border-[#FF3CAC]/50 bg-[#FF3CAC]/10 text-[#FF3CAC]'
+                    }`}
+                  >
+                    {focusedGrandfathered
+                      ? 'Grandfathered'
+                      : focusedUnlocked
+                      ? 'Premium Unlocked'
+                      : 'Premium Locked'}
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-mono uppercase font-bold px-1.5 py-0.5 rounded border border-[#A3FF12]/45 bg-[#A3FF12]/10 text-[#A3FF12]">
+                    Free
+                  </span>
+                )}
               </div>
+              <h3 className="font-['Space_Grotesk'] font-bold text-xl text-[#F5F7FA] mt-1">
+                {focusedPreset.name}
+              </h3>
             </div>
           </div>
 
-          {/* Hero Artwork Thumb Strip */}
+          {/* 5 Human Preset Thumb Strip */}
           <div className="relative z-10 px-4 py-3 bg-[#0B1018]/95 border-t border-[#1C2935] flex items-center justify-center gap-2.5 overflow-x-auto">
             {PLAYABLE_HEROES.map(hero => {
               const active = hero.id === focusedHeroId;
+              const unlocked = isHeroUnlocked(hero);
+              const preset = getStarterPresetForHero(hero.id, hero.mappedClass);
               return (
                 <button
                   key={hero.id}
                   type="button"
                   onClick={() => {
                     setFocusedHeroId(hero.id);
-                    setConfirmingFinalLock(false);
+                    setConfirmingChoice(false);
                     setErrorMsg(null);
                   }}
                   className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border transition-all shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#111A24] border-[#00E5FF] shadow-[0_0_16px_rgba(0,229,255,0.22)]'
-                      : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/50 opacity-80 hover:opacity-100'
+                      : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/50 opacity-85 hover:opacity-100'
                   }`}
                 >
-                  <img
-                    src={getHeroArtwork(hero.id)}
-                    alt={hero.name}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-10 rounded-lg object-cover object-top border border-[#1C2935]"
-                  />
+                  <div className="relative">
+                    <Character2DAvatar
+                      humanConfig={preset.config}
+                      size="sm"
+                      showBanner={false}
+                      className="scale-90"
+                    />
+                    {!unlocked && (
+                      <span
+                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#050609] border border-[#FFB547] flex items-center justify-center"
+                        title="Premium Exclusive"
+                      >
+                        <Lock className="w-2.5 h-2.5 text-[#FFB547]" />
+                      </span>
+                    )}
+                  </div>
                   <div className="text-left hidden sm:block">
                     <span className="text-[11px] font-['Space_Grotesk'] font-bold text-[#F5F7FA] block leading-tight">
-                      {hero.name.replace(/^The\s+/, '')}
+                      {preset.name}
                     </span>
-                    <span className="text-[9px] text-[#00E5FF] block leading-tight">
-                      {hero.mappedClass}
+                    <span
+                      className={`text-[9px] block leading-tight ${
+                        unlocked ? 'text-[#00E5FF]' : 'text-[#FFB547]'
+                      }`}
+                    >
+                      {hero.isPremiumExclusive ? (unlocked ? 'Premium' : 'Locked · Premium') : 'Free'}
                     </span>
                   </div>
                 </button>
@@ -212,41 +271,67 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
           </div>
         </div>
 
-        {/* Right: Hero Dossier, Abilities, Strengths & Permanent Confirmation */}
+        {/* Right: Athlete Profile, Focus & Confirmation */}
         <div className="lg:col-span-6 p-5 sm:p-6 lg:p-8 bg-[#0B1018] flex flex-col justify-between gap-5 overflow-y-auto">
           <div className="space-y-5">
-            {/* Hero Roster Picker Cards */}
             <div>
               <span className="text-[11px] uppercase tracking-widest text-[#00E5FF] font-semibold block mb-2">
-                Preview All 5 Champions Before Binding Your Account
+                Preview All 5 Starter Athletes (2 Free · 3 Premium)
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                 {PLAYABLE_HEROES.map(hero => {
                   const selected = hero.id === focusedHeroId;
+                  const unlocked = isHeroUnlocked(hero);
+                  const grandfathered = isHeroGrandfathered(hero);
+                  const preset = getStarterPresetForHero(hero.id, hero.mappedClass);
                   return (
                     <button
                       key={hero.id}
                       type="button"
                       onClick={() => {
                         setFocusedHeroId(hero.id);
-                        setConfirmingFinalLock(false);
+                        setConfirmingChoice(false);
                         setErrorMsg(null);
                       }}
                       className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 cursor-pointer ${
                         selected
-                          ? 'bg-[#111A24] border-[#00E5FF] shadow-[0_0_16px_rgba(0,229,255,0.2)]'
+                          ? unlocked
+                            ? 'bg-[#111A24] border-[#00E5FF] shadow-[0_0_16px_rgba(0,229,255,0.2)]'
+                            : 'bg-[#111A24] border-[#FFB547] shadow-[0_0_16px_rgba(255,181,71,0.18)]'
                           : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/50'
                       }`}
                     >
                       <div className="min-w-0">
-                        <span className="text-xs font-['Space_Grotesk'] font-bold text-[#F5F7FA] block truncate">
-                          {hero.name}
-                        </span>
-                        <span className="text-[10px] text-[#A3AFBF] block truncate">
-                          {hero.archetype}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-['Space_Grotesk'] font-bold text-[#F5F7FA] truncate">
+                            {preset.name}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-semibold block truncate mt-0.5 ${
+                            !hero.isPremiumExclusive
+                              ? 'text-[#A3FF12]'
+                              : grandfathered
+                              ? 'text-[#A3FF12]'
+                              : unlocked
+                              ? 'text-[#FFB547]'
+                              : 'text-[#FFB547]'
+                          }`}
+                        >
+                          {!hero.isPremiumExclusive
+                            ? 'FREE STARTER'
+                            : grandfathered
+                            ? 'GRANDFATHERED'
+                            : unlocked
+                            ? 'PREMIUM UNLOCKED'
+                            : 'PREMIUM EXCLUSIVE'}
                         </span>
                       </div>
-                      {selected && <Check className="w-4 h-4 text-[#00E5FF] shrink-0" />}
+                      {!unlocked ? (
+                        <Lock className="w-4 h-4 text-[#FFB547] shrink-0" />
+                      ) : selected ? (
+                        <Check className="w-4 h-4 text-[#00E5FF] shrink-0" />
+                      ) : null}
                     </button>
                   );
                 })}
@@ -260,37 +345,25 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
               </div>
             )}
 
-            {/* Selected Hero Lore, Abilities, Strengths & Loadout */}
             <div className="p-5 rounded-2xl bg-[#050609] border border-[#1C2935] space-y-4">
               <div className="flex items-start justify-between gap-2 flex-wrap border-b border-[#1C2935] pb-3">
                 <div>
                   <h3 className="font-['Space_Grotesk'] font-bold text-xl text-[#F5F7FA]">
-                    {focusedHero.name}
+                    {focusedPreset.name}
                   </h3>
-                  <p className="text-xs text-[#00E5FF] font-medium mt-0.5">{focusedHero.title}</p>
+                  <p className="text-xs text-[#00E5FF] font-medium mt-0.5">{focusedPreset.tagline}</p>
                 </div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#00E5FF] font-bold">
-                  {focusedHero.mappedClass} Class
+                  {focusedHero.mappedClass} Focus
                 </span>
               </div>
 
-              <div className="space-y-1.5">
-                <span className="text-[10px] uppercase tracking-widest text-[#A3AFBF] font-semibold block">
-                  Origin After The Great Fall
-                </span>
-                <p className="text-xs text-[#F5F7FA]/90 leading-relaxed">
-                  {focusedHero.greatFallOrigin}
-                </p>
-              </div>
+              <p className="text-xs text-[#F5F7FA]/90 leading-relaxed">{focusedPreset.bio}</p>
 
-              <p className="text-xs text-[#A3AFBF] leading-relaxed border-t border-[#1C2935] pt-3">
-                {focusedHero.roleSummary}
-              </p>
-
-              {/* Signature Abilities */}
+              {/* Signature Techniques */}
               <div className="space-y-2 pt-1">
                 <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> Signature Abilities
+                  <Sparkles className="w-3.5 h-3.5" /> Training Perks
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {focusedHero.abilities.map(ab => (
@@ -307,25 +380,22 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
                 </div>
               </div>
 
-              {/* Hero Bodyweight Combat & Attribute Focus */}
+              {/* Bodyweight Conditioning & Attribute Focus */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="p-3 rounded-xl bg-[#0B1018] border border-[#1C2935] space-y-1.5">
                   <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold flex items-center gap-1">
-                    <Dumbbell className="w-3 h-3" /> Bodyweight Combat
+                    <Dumbbell className="w-3 h-3" /> Movement Profile
                   </span>
                   <ul className="space-y-1">
                     <li className="text-[11px] text-[#F5F7FA]/90 flex items-center gap-1.5">
                       <Hand className="w-2.5 h-2.5 text-[#00E5FF] shrink-0" />
-                      <span>Hands: {focusedHero.bodyweightDisciplines.handsFocus}</span>
+                      <span>Upper: {focusedHero.bodyweightDisciplines.handsFocus}</span>
                     </li>
                     <li className="text-[11px] text-[#F5F7FA]/90 flex items-center gap-1.5">
                       <Footprints className="w-2.5 h-2.5 text-[#00E5FF] shrink-0" />
-                      <span>Legs: {focusedHero.bodyweightDisciplines.legsFocus}</span>
+                      <span>Lower: {focusedHero.bodyweightDisciplines.legsFocus}</span>
                     </li>
                   </ul>
-                  <p className="text-[10px] text-[#A3AFBF] leading-snug pt-0.5">
-                    {focusedHero.bodyweightDisciplines.conditioningStyle}
-                  </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#0B1018] border border-[#1C2935] space-y-1.5">
@@ -341,7 +411,7 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
                             {meta?.label || attrKey}
                           </span>
                           <span className="font-mono text-[10px] text-[#00E5FF]">
-                            {meta?.shortLabel} +Focus
+                            {meta?.shortLabel} Focus
                           </span>
                         </div>
                       );
@@ -349,79 +419,94 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
                   </div>
                 </div>
               </div>
-
-              {/* Key Strengths List */}
-              <div className="p-3 rounded-xl bg-[#0B1018] border border-[#1C2935] space-y-1.5">
-                <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold block">
-                  Champion Strengths
-                </span>
-                <ul className="space-y-1">
-                  {focusedHero.strengths.map(s => (
-                    <li key={s} className="text-[11px] text-[#A3AFBF] flex items-start gap-1.5">
-                      <Check className="w-3 h-3 text-[#00E5FF] shrink-0 mt-0.5" />
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </div>
           </div>
 
-          {/* Step 1 -> Step 2 Permanent Lock Confirmation */}
+          {/* Confirm Selection or Premium Unlock Prompt */}
           <div className="pt-2 space-y-3">
-            {!confirmingFinalLock ? (
+            {!focusedUnlocked ? (
+              <div className="p-4 rounded-2xl bg-[#050609] border border-[#FFB547]/60 space-y-3 shadow-[0_0_24px_rgba(255,181,71,0.12)]">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#FFB547]/15 border border-[#FFB547]/40 flex items-center justify-center shrink-0">
+                    <Crown className="w-4 h-4 text-[#FFB547]" />
+                  </div>
+                  <div>
+                    <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+                      {focusedPreset.name} is a Premium Character
+                    </h4>
+                    <p className="text-xs text-[#A3AFBF] mt-0.5 leading-relaxed">
+                      Marcus Vance and Aria Chen are unlocked free for all players. Reserve Founding Member Premium to unlock Kenji Sato, Zara Okafor, and Lucas Silva.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleOpenUpgrade}
+                    className="flex-1 py-3 px-4 rounded-xl bg-[#FFB547] hover:brightness-110 text-[#050609] text-xs font-['Space_Grotesk'] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Crown className="w-3.5 h-3.5" />
+                    Pre-Register / Unlock Premium
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFocusedHeroId('fallen_knight');
+                      setErrorMsg(null);
+                    }}
+                    className="lq-btn lq-btn-secondary py-3 px-4 text-xs cursor-pointer"
+                  >
+                    Switch to Free Starter
+                  </button>
+                </div>
+              </div>
+            ) : !confirmingChoice ? (
               <>
                 <div className="p-3 rounded-xl bg-[#050609] border border-[#1C2935] flex items-start gap-2.5 text-xs text-[#A3AFBF]">
-                  <Lock className="w-4 h-4 text-[#FFB547] shrink-0 mt-0.5" />
+                  <Palette className="w-4 h-4 text-[#00E5FF] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[#FFB547]">One-Time Account Oath:</strong> You may
-                    preview every hero freely here, but once confirmed, your chosen hero is
-                    permanently bound to your account.
+                    <strong className="text-[#00E5FF]">Customizable Anytime:</strong> Choose your
+                    athlete preset here — customize hair, face, skin tone, clothing, and gear in the 3D Studio anytime.
                   </span>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setConfirmingFinalLock(true)}
+                  onClick={() => setConfirmingChoice(true)}
                   className="lq-btn lq-btn-primary w-full py-3.5 px-6 text-sm font-['Space_Grotesk'] font-bold tracking-wider cursor-pointer"
                 >
-                  Choose {focusedHero.name}
+                  {heroLocked ? `Switch to ${focusedPreset.name}` : `Start with ${focusedPreset.name}`}
                 </button>
               </>
             ) : (
-              <div className="p-4 rounded-2xl bg-[#050609] border-2 border-[#FFB547] space-y-3 shadow-[0_0_24px_rgba(255,181,71,0.2)]">
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="w-5 h-5 text-[#FFB547] shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
-                      Final Confirmation: Lock {focusedHero.name}?
-                    </h4>
-                    <p className="text-xs text-[#A3AFBF] mt-1 leading-relaxed">
-                      Once locked, <strong className="text-[#FFB547]">{focusedHero.name}</strong> (
-                      {focusedHero.mappedClass}) becomes your permanent champion for this account and{' '}
-                      <strong className="text-[#F5F7FA]">cannot be changed afterward</strong>.
-                    </p>
-                  </div>
+              <div className="p-4 rounded-2xl bg-[#050609] border-2 border-[#00E5FF] space-y-3 shadow-[0_0_24px_rgba(0,229,255,0.2)]">
+                <div>
+                  <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+                    Confirm Athlete Preset: {focusedPreset.name}?
+                  </h4>
+                  <p className="text-xs text-[#A3AFBF] mt-1 leading-relaxed">
+                    Your 3D profile will use <strong className="text-[#00E5FF]">{focusedPreset.name}</strong> ({focusedHero.mappedClass} focus). You can customize your appearance whenever you want.
+                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                   <button
                     type="button"
                     disabled={saving}
-                    onClick={() => setConfirmingFinalLock(false)}
+                    onClick={() => setConfirmingChoice(false)}
                     className="lq-btn lq-btn-secondary sm:w-1/2 py-3 px-4 text-xs cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Go Back &amp; Preview</span>
+                    <span>Preview Others</span>
                   </button>
                   <button
                     type="button"
                     disabled={saving}
                     onClick={handleFinalConfirm}
-                    className="lq-btn bg-[#FFB547] text-[#050609] hover:brightness-105 font-bold sm:w-1/2 py-3 px-4 text-xs cursor-pointer"
+                    className="lq-btn lq-btn-primary font-bold sm:w-1/2 py-3 px-4 text-xs cursor-pointer"
                   >
-                    <Lock className="w-3.5 h-3.5 text-[#050609]" />
-                    <span>{saving ? 'Binding Oath...' : 'Confirm Permanent Hero'}</span>
+                    <Check className="w-3.5 h-3.5 text-[#050609]" />
+                    <span>{saving ? 'Saving...' : 'Confirm & Continue'}</span>
                   </button>
                 </div>
               </div>
@@ -432,3 +517,4 @@ export const HeroSelectionModal: React.FC<HeroSelectionModalProps> = ({
     </div>
   );
 };
+

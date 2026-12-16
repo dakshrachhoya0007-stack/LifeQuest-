@@ -4,8 +4,9 @@ import {
   COOP_FRIENDSHIP_MISSIONS,
   FRIENDSHIP_LEVEL_THRESHOLDS,
 } from '../../data/aaaGamingData';
-import { getRpgAvatarForClass } from '../../assets/images';
 import { PresenceBadge } from '../Brand/PresenceBadge';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import { FeatureSurfaceCard } from '../Theme/FeatureThemePrimitives';
 import { AnimatedProgressBar } from '../Motion/RpgMotionPrimitives';
 import { Award, History, ShieldCheck, Users } from 'lucide-react';
@@ -69,7 +70,7 @@ export const FriendshipProgressView: React.FC = () => {
           <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
           <p className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">No Mutual Companion Progress Yet</p>
           <p className="text-xs text-[#A3AFBF]">
-            Add friends and complete a Workout Party or Rivals duel together to start leveling up your mutual bond.
+            Add friends and complete a Workout Party or Arena battle together to start leveling up your mutual bond.
           </p>
         </div>
       ) : (
@@ -92,11 +93,12 @@ export const FriendshipProgressView: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <div className="relative">
-                      <img
-                        src={getRpgAvatarForClass(record.friendClass)}
-                        alt={record.friendUsername}
-                        referrerPolicy="no-referrer"
-                        className="w-12 h-12 rounded-xl object-cover object-top border border-[#1C2935]"
+                      <Character2DAvatar
+                        characterClass={record.friendClass}
+                        customAvatarUrl={extractCustomAvatarUrl(record.friendAvatarUrl)}
+                        size="sm"
+                        showFrame={false}
+                        showAura={false}
                       />
                       <PresenceBadge
                         status={presence}

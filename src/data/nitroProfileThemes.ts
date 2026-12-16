@@ -249,7 +249,11 @@ export function sanitizeAnimatedMediaUrl(raw?: string | null): string | null {
     return allowedDataRe.test(trimmed) ? trimmed : null;
   }
 
-  if (trimmed.startsWith('/assets/') || trimmed.startsWith('/src/assets/')) {
+  if (
+    trimmed.startsWith('/assets/') ||
+    trimmed.startsWith('/src/assets/') ||
+    /^\/api\/uploads\/avatars\/[a-zA-Z0-9._-]+$/.test(trimmed)
+  ) {
     return trimmed;
   }
 
@@ -262,6 +266,17 @@ export function sanitizeAnimatedMediaUrl(raw?: string | null): string | null {
     return null;
   }
   return null;
+}
+
+export function extractCustomAvatarUrl(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  // Ignore auto-generated SVG data URIs or bundled fallback assets
+  if (trimmed.startsWith('data:image/svg+xml') || trimmed.startsWith('/assets/') || trimmed.startsWith('/src/assets/')) {
+    return null;
+  }
+  return sanitizeAnimatedMediaUrl(trimmed);
 }
 
 export function isAnimatedImageUrl(url?: string | null): boolean {

@@ -205,9 +205,9 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
         <span className={`font-mono font-bold text-sm w-6 text-right tabular-nums shrink-0 ${rankColor}`}>
           #{rank}
         </span>
-        {avatarUrl && (
+        {avatarUrl && avatarUrl.trim().length > 0 && (
           <img
-            src={avatarUrl}
+            src={avatarUrl.trim()}
             alt={username}
             referrerPolicy="no-referrer"
             className="w-9 h-9 rounded-lg object-cover border border-[#1C2935] shrink-0"

@@ -4,7 +4,7 @@ import {
   LayoutDashboard,
   Menu,
   Scroll,
-  Users,
+  Swords,
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 
@@ -21,6 +21,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
       label: 'Command',
       icon: LayoutDashboard,
       isActive: activeTab === 'dashboard',
+    },
+    {
+      id: 'battle',
+      label: 'BATTLE',
+      icon: Swords,
+      isActive: activeTab === 'battle',
     },
     {
       id: 'fitness-intelligence',
@@ -42,20 +48,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
         activeTab === 'quests' ||
         activeTab === 'achievements' ||
         activeTab === 'skill-tree',
-    },
-    {
-      id: 'social',
-      label: 'Social',
-      icon: Users,
-      isActive:
-        activeTab === 'social' ||
-        activeTab === 'leaderboard' ||
-        activeTab === 'friends' ||
-        activeTab === 'activity-feed' ||
-        activeTab === 'workout-parties' ||
-        activeTab === 'friendships' ||
-        activeTab === 'chat' ||
-        activeTab === 'rivals',
     },
   ];
 

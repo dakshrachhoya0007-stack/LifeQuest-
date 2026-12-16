@@ -82,13 +82,15 @@ export const SkillDetailPanel: React.FC<SkillDetailPanelProps> = ({
           <div className="flex items-start gap-3.5 min-w-0">
             {/* Custom Node Artwork Crest */}
             <div className="relative w-14 h-14 rounded-2xl shrink-0 bg-[#050609] border border-[#00E5FF]/40 flex items-center justify-center overflow-hidden shadow-lg">
-              <img
-                src={BRANCH_EMBLEM_IMAGE_PATHS[node.branchId]}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover opacity-30"
-              />
+              {BRANCH_EMBLEM_IMAGE_PATHS[node.branchId] && (
+                <img
+                  src={BRANCH_EMBLEM_IMAGE_PATHS[node.branchId]}
+                  alt=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover opacity-30"
+                />
+              )}
               <span
                 className="relative z-10 flex items-center justify-center"
                 style={{

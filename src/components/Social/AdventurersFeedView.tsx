@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import { getRpgAvatarForClass } from '../../assets/images';
 import type { FeedCommentPermission, FeedFilter, FeedReactionKey } from '../../types/game';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import { FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
   CheckCircle2,
@@ -244,11 +245,12 @@ export const AdventurersFeedView: React.FC = () => {
                       onClick={() => openPublicProfile(post.authorId)}
                       className="shrink-0 cursor-pointer"
                     >
-                      <img
-                        src={getRpgAvatarForClass(post.authorClass)}
-                        alt={post.authorUsername}
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-xl object-cover object-top border border-[#1C2935]"
+                      <Character2DAvatar
+                        characterClass={post.authorClass}
+                        customAvatarUrl={extractCustomAvatarUrl(post.authorAvatarUrl)}
+                        size="xs"
+                        showFrame={false}
+                        showAura={false}
                       />
                     </button>
                     <div>

@@ -98,6 +98,9 @@ import {
   PremiumPlanInterval,
   PremiumPreRegistrationRecord,
   PremiumPublicCampaignSummary,
+  AnimationEffectSlot,
+  PlayerAnimationEffectsState,
+  HeroEntitlementStatus,
 } from '../types/game';
 import { estimateManualMealNutrition } from '../utils/nutritionGuidance';
 import { createEmptySkillTreeState, type VerifiedActivityMetadata } from '../data/skillTreeData';
@@ -216,6 +219,8 @@ import {
   equipCosmeticServer,
   unequipCosmeticSlotServer,
   claimCosmeticMilestoneServer,
+  saveHumanAvatarConfigServer,
+  unlockModernGearServer,
   fetchCommunityDecisionsServer,
   castCommunityDecisionVoteServer,
   reportCommunityDecisionPollServer,
@@ -225,6 +230,10 @@ import {
   selectTerritoryMissionServer,
   claimCommunityChallengeServer,
 } from '../services/expansionService';
+import {
+  MODERN_EQUIPMENT_CATALOG,
+  resolveHumanAvatarConfig,
+} from '../data/humanCharacterData';
 import {
   syncInitialWalletGoldServer,
   ackSyncedProfileGoldServer,
@@ -410,6 +419,13 @@ import {
   syncPrivacyProfileServer,
   fetchServerFilteredPublicProfile,
   enforceDirectoryPrivacyServer,
+  fetchAnimationEffectsStateServer,
+  purchaseAnimationEffectServer,
+  equipAnimationEffectServer,
+  fetchHeroEntitlementStatusServer,
+  selectPlayableHeroServer,
+  uploadProfileAvatarServer,
+  removeProfileAvatarServer,
 } from '../services/unifiedBackendService';
 import { CloudSyncStatus } from '../components/Navigation/CloudSyncIndicator';
 import { User as SupabaseUser } from '@supabase/supabase-js';
@@ -568,6 +584,10 @@ interface GameContextType {
   equipCosmetic: (cosmeticId: string) => Promise<{ success: boolean; error?: string }>;
   unequipCosmeticSlot: (slot: CosmeticSlot) => Promise<{ success: boolean; error?: string }>;
   claimCosmeticMilestone: (milestoneId: string) => Promise<{ success: boolean; error?: string }>;
+  saveHumanAvatarConfig: (
+    human: Partial<import('../types/game').HumanAvatarConfig>
+  ) => Promise<{ success: boolean; error?: string }>;
+  unlockModernGear: (itemId: string) => Promise<{ success: boolean; error?: string }>;
   saveLoadout: (
     loadout: Partial<PlayerLoadout> & { name: string; context: 'default' | 'competition' }
   ) => Promise<{ success: boolean; error?: string }>;
@@ -882,9 +902,23 @@ interface GameContextType {
   selectedHeroId: PlayableHeroId;
   heroLocked: boolean;
   heroSelectedAt: string | null;
+  heroEntitlement: HeroEntitlementStatus | null;
+  refreshHeroEntitlement: () => Promise<void>;
   showHeroSelectModal: boolean;
   setShowHeroSelectModal: (show: boolean) => void;
-  selectPlayableHero: (heroId: PlayableHeroId) => Promise<{ success: boolean; error?: string }>;
+  selectPlayableHero: (heroId: PlayableHeroId) => Promise<{ success: boolean; requiresPremium?: boolean; error?: string }>;
+  animationEffectsState: PlayerAnimationEffectsState | null;
+  activeAnimationFx: { triggerId: number; slot: AnimationEffectSlot; effectId: string; label?: string } | null;
+  triggerAnimationFx: (slot: AnimationEffectSlot, label?: string) => void;
+  refreshAnimationEffectsState: () => Promise<void>;
+  purchaseAnimationEffect: (effectId: string) => Promise<{ success: boolean; error?: string }>;
+  equipAnimationEffect: (slot: AnimationEffectSlot, effectId: string | null) => Promise<{ success: boolean; error?: string }>;
+  uploadProfileAvatar: (params: {
+    fileBlob: Blob;
+    dataUrl: string;
+    mimeType: string;
+  }) => Promise<{ success: boolean; avatarUrl?: string | null; error?: string }>;
+  removeProfileAvatar: () => Promise<{ success: boolean; error?: string }>;
   rpgAttributes: RpgAttributes;
   reclaimHonorQuest: ReclaimHonorQuestState;
   claimReclaimHonorReward: () => Promise<{ success: boolean; error?: string }>;
@@ -1117,9 +1151,11 @@ const ROUTE_TO_TAB: Record<string, string> = {
   '/dungeons': 'boss-battles',
   '/weekly-boss': 'boss-battles',
   '/storyline': 'dashboard',
-  '/store': 'dashboard',
+  '/store': 'store',
+  '/marketplace': 'store',
+  '/customization': 'customization',
   '/social': 'social',
-  '/rivals': 'rivals',
+  '/rivals': 'battle',
   '/mentor': 'mentor',
   '/events': 'events',
   '/museum': 'museum',
@@ -1375,6 +1411,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [weeklyBossLoading, setWeeklyBossLoading] = useState<boolean>(false);
   const [rivalsState, setRivalsState] = useState<RivalryArenaStateResponse | null>(null);
   const [rivalsLoading, setRivalsLoading] = useState<boolean>(false);
+  const [animationEffectsState, setAnimationEffectsState] = useState<PlayerAnimationEffectsState | null>(null);
+  const [activeAnimationFx, setActiveAnimationFx] = useState<{
+    triggerId: number;
+    slot: AnimationEffectSlot;
+    effectId: string;
+    label?: string;
+  } | null>(null);
+  const [heroEntitlement, setHeroEntitlement] = useState<HeroEntitlementStatus | null>(null);
   const [mentorMessages, setMentorMessages] = useState<MentorChatMessage[]>([]);
   const [mentorQuests, setMentorQuests] = useState<MentorRecommendedQuest[]>([]);
   const [mentorWeeklyAnalysis, setMentorWeeklyAnalysis] = useState<MentorWeeklyAnalysis | null>(null);
@@ -1468,7 +1512,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
   const [showHeroSelectModal, setShowHeroSelectModalState] = useState<boolean>(false);
   const setShowHeroSelectModal = (show: boolean) => {
-    if (show && heroLocked) return;
     setShowHeroSelectModalState(show);
   };
 
@@ -1699,11 +1742,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCharacterSubTabState('trophies');
       setActiveTabState('character');
       updateReclaimHonorObjective('view_attributes');
-    } else if (tab === 'customization' || tab === 'cards') {
+    } else if (tab === 'customization') {
+      setActiveTabState('customization');
+    } else if (tab === 'cards') {
       setCharacterSubTabState('overview');
       setActiveTabState('character');
       updateReclaimHonorObjective('view_attributes');
-    } else if (tab === 'marketplace' || tab === 'store' || tab === 'storyline') {
+    } else if (tab === 'marketplace' || tab === 'store') {
+      setActiveTabState('store');
+    } else if (tab === 'storyline') {
       setActiveTabState('dashboard');
     } else if (tab === 'territory-wars') {
       setGuildsSubTabState('territory-wars');
@@ -1714,7 +1761,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (tab === 'dungeons') {
       setActiveTabState('boss-battles');
     } else if (tab === 'rivals') {
-      setActiveTabState('rivals');
+      setActiveTabState('battle');
     } else if (tab === 'social') {
       setActiveTabState('social');
     } else if (tab === 'hall-of-legends') {
@@ -1867,6 +1914,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLastSkillAwardBanner(null);
     setWeeklyBossState(null);
     setRivalsState(null);
+    setAnimationEffectsState(null);
+    setActiveAnimationFx(null);
+    setHeroEntitlement(null);
     setDungeonState(null);
     setMentorMessages([]);
     setMentorQuests([]);
@@ -2500,7 +2550,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const [
           skillRes,
           bossRes,
-          rivalRes,
           mentorRes,
           eventRes,
           museumRes,
@@ -2510,12 +2559,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ] = await Promise.all([
           fetchSkillTreeStateServer(sbUser.id, userTimezone),
           fetchWeeklyBossStateServer(sbUser.id, 1, 10, userTimezone),
-          fetchRivalsArenaStateServer({
-            userId: sbUser.id,
-            username: localUser.username,
-            characterClass: localUser.characterClass,
-            level: Number(srvProf?.level ?? gsStats?.level ?? 1),
-          }),
           fetchAiMentorStateServer(sbUser.id),
           fetchCommunityEventsStateServer(sbUser.id),
           fetchMuseumRecordsServer({ callerUserId: sbUser.id, page: 1, limit: 12 }),
@@ -2544,9 +2587,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         if (bossRes.ok && bossRes.data) {
           setWeeklyBossState(bossRes.data);
-        }
-        if (rivalRes.ok && rivalRes.data) {
-          setRivalsState(rivalRes.data);
         }
         if (mentorRes.ok && mentorRes.data) {
           setMentorMessages(mentorRes.data.messages || []);
@@ -2600,10 +2640,44 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           }),
           fetchCosmeticsStateServer(sbUser.id).then(r => {
-            if (r.ok && r.state) setCosmeticsState(r.state);
+            if (r.ok && r.state) {
+              setCosmeticsState(prev => {
+                let cachedHuman = prev?.appearance?.human;
+                if (!cachedHuman) {
+                  const bootPrefs = boot?.ok ? boot.data?.profile?.client_preferences : null;
+                  if (bootPrefs?.humanConfig) cachedHuman = bootPrefs.humanConfig;
+                }
+                if (!cachedHuman) {
+                  try {
+                    const raw = localStorage.getItem(`${STORAGE_KEY_PREFIX}human_config_${sbUser.id}`);
+                    if (raw) cachedHuman = JSON.parse(raw);
+                  } catch {
+                    // ignore
+                  }
+                }
+                if (!r.state!.appearance.human && cachedHuman) {
+                  return {
+                    ...r.state!,
+                    appearance: { ...r.state!.appearance, human: cachedHuman },
+                  };
+                }
+                return r.state!;
+              });
+            }
           }),
           syncVerifiedCosmeticsServer(sbUser.id).then(r => {
-            if (r.ok && r.state) setCosmeticsState(r.state);
+            if (r.ok && r.state) {
+              setCosmeticsState(prev => {
+                const preservedHuman = r.state!.appearance.human || prev?.appearance?.human;
+                if (preservedHuman && !r.state!.appearance.human) {
+                  return {
+                    ...r.state!,
+                    appearance: { ...r.state!.appearance, human: preservedHuman },
+                  };
+                }
+                return r.state!;
+              });
+            }
           }),
           fetchCardsStateServer(sbUser.id).then(r => {
             if (r.ok && r.state) setCardsState(r.state);
@@ -2667,6 +2741,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }),
           fetchMyPremiumPreRegistrationServer(sbUser.id).then(r => {
             if (r.ok) setMyPremiumPreReg(r.registration);
+          }),
+          fetchAnimationEffectsStateServer(sbUser.id).then(r => {
+            if (r.ok && r.state) setAnimationEffectsState(r.state);
+            if (r.ok && r.wallet) {
+              setWalletState(r.wallet);
+              setStats(prev => ({ ...prev, gold: r.wallet!.goldBalance }));
+            }
+          }),
+          fetchHeroEntitlementStatusServer(sbUser.id).then(r => {
+            if (r.ok && r.status) {
+              setHeroEntitlement(r.status);
+              if (r.status.selectedHeroId) {
+                setSelectedHeroId(getHeroById(r.status.selectedHeroId).id);
+              }
+            }
           }),
         ]);
         const hydratedWorkouts = Array.isArray(cloudRes.workoutSessions) ? cloudRes.workoutSessions : [];
@@ -2898,8 +2987,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       workoutRes,
       dungeonRes,
       mentorRes,
-      rivalRes,
       bossRes,
+      animRes,
+      heroEntRes,
     ] = await Promise.all([
       fetchSkillTreeStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchSeasonStateServer(account.id, 1, 10).catch(() => ({ ok: false as const })),
@@ -2910,13 +3000,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       fetchWorkoutStateServer(account.id, tz).catch(() => ({ ok: false as const })),
       fetchDungeonStateServer(account.id).catch(() => ({ ok: false as const })),
       fetchAiMentorStateServer(account.id).catch(() => ({ ok: false as const })),
-      fetchRivalsArenaStateServer({
-        userId: account.id,
-        username: account.username,
-        characterClass: account.characterClass,
-        level: Number(localSnap?.stats?.level ?? 1),
-      }).catch(() => ({ ok: false as const })),
       fetchWeeklyBossStateServer(account.id, 1, 10, tz).catch(() => ({ ok: false as const })),
+      fetchAnimationEffectsStateServer(account.id).catch(() => ({ ok: false as const })),
+      fetchHeroEntitlementStatusServer(account.id).catch(() => ({ ok: false as const })),
     ]);
 
     if ('ok' in skillRes && skillRes.ok && (skillRes as any).data?.state) {
@@ -3007,11 +3093,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setMentorQuests(mData.recommendedQuests || []);
       setMentorWeeklyAnalysis(mData.latestWeeklyAnalysis || null);
     }
-    if ('ok' in rivalRes && rivalRes.ok && (rivalRes as any).data) {
-      setRivalsState((rivalRes as any).data);
-    }
     if ('ok' in bossRes && bossRes.ok && (bossRes as any).data) {
       setWeeklyBossState((bossRes as any).data);
+    }
+    if ('ok' in animRes && animRes.ok && (animRes as any).state) {
+      setAnimationEffectsState((animRes as any).state);
+    }
+    if ('ok' in heroEntRes && heroEntRes.ok && (heroEntRes as any).status) {
+      const hs = (heroEntRes as any).status as HeroEntitlementStatus;
+      setHeroEntitlement(hs);
+      if (hs.selectedHeroId) setSelectedHeroId(getHeroById(hs.selectedHeroId).id);
     }
     if (claimsRes?.success) {
       const effectiveDaily = claimsRes.currentDailyPeriod || curDailyPeriod;
@@ -3193,7 +3284,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (routeTab === 'chat') {
           setActiveTabState('chat');
         } else if (routeTab === 'rivals') {
-          setActiveTabState('rivals');
+          setActiveTabState('battle');
         } else if (routeTab === 'hall-of-legends') {
           setActiveTabState('hall-of-legends');
         } else if (routeTab === 'quests' || routeTab === 'daily-report') {
@@ -3673,6 +3764,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextStage = (prof.aether_rank || prev.aetherRank) as AetherRankStage;
       if (nextLevel > prev.level || nextStage !== prev.aetherRank) {
         sound.playVictory();
+        triggerAnimationFx('level_up', `Level ${nextLevel} Ascension`);
         confetti({
           particleCount: 95,
           spread: 75,
@@ -3693,6 +3785,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           navigateTab: 'character',
           durationMs: 5600,
         });
+      } else if (typeof prof.player_xp === 'number' && prof.player_xp > prev.playerXP) {
+        triggerAnimationFx('xp_gain', `+${prof.player_xp - prev.playerXP} XP`);
       }
       return reconcileLoadedStatsProgression({
         ...prev,
@@ -5745,7 +5839,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'friend_accepted':
       case 'rival_invite':
       case 'rival_accepted':
-        setActiveTab(notif.type.startsWith('rival') ? 'rivals' : 'friends');
+        setActiveTab(notif.type.startsWith('rival') ? 'battle' : 'friends');
         break;
       case 'guild_invite':
         setActiveTab('guilds');
@@ -6393,93 +6487,76 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const selectPlayableHero = async (
     heroId: PlayableHeroId
-  ): Promise<{ success: boolean; error?: string }> => {
-    if (heroLocked) {
-      return {
-        success: false,
-        error: 'Your hero is permanently locked to your account and cannot be changed.',
-      };
-    }
-
+  ): Promise<{ success: boolean; requiresPremium?: boolean; error?: string }> => {
+    const uid = activeSessionUserIdRef.current || user?.id;
     const def = getHeroById(heroId);
     const lockedTimestamp = new Date().toISOString();
 
-    if (isSupabaseConfigured() && unifiedBackendReady) {
+    if (uid) {
+      const entRes = await selectPlayableHeroServer({ userId: uid, heroId: def.id });
+      if (!entRes.ok) {
+        return {
+          success: false,
+          requiresPremium: Boolean(entRes.requiresPremium),
+          error: entRes.error || 'This character requires an active LIFEQUEST Premium membership.',
+        };
+      }
+      if (entRes.status) {
+        setHeroEntitlement(entRes.status);
+      }
+    }
+
+    if (isSupabaseConfigured() && unifiedBackendReady && !heroLocked) {
       const lockRes = await lockHeroSelectionServer(def.id);
-      if (!lockRes.ok || lockRes.data?.success === false) {
-        if (lockRes.data?.alreadyLocked) {
-          const serverHero = getHeroById(lockRes.data.selectedHeroId);
-          setSelectedHeroId(serverHero.id);
-          setHeroLocked(true);
-          setHeroSelectedAt(lockRes.data.heroSelectedAt || lockedTimestamp);
-          setShowHeroSelectModalState(false);
-          if (user && lockRes.data.characterClass && user.characterClass !== lockRes.data.characterClass) {
-            setUser(prev =>
-              prev ? { ...prev, characterClass: lockRes.data.characterClass } : prev
-            );
-          }
-          return {
-            success: false,
-            error: lockRes.data.error || 'Your hero has already been permanently chosen.',
-          };
-        }
-
-        if (!lockRes.schemaMissing) {
-          return {
-            success: false,
-            error:
-              lockRes.data?.error ||
-              lockRes.error ||
-              'Could not lock your hero selection right now. Please try again.',
-          };
-        }
-
-        // Unmigrated backend schema fallback: persist lock via client_preferences + profile update
-        if (user && user.characterClass !== def.mappedClass) {
-          await updateUser({
-            characterClass: def.mappedClass,
-            avatar: getHeroArtwork(def.id, def.mappedClass),
-          });
-        }
-        await saveClientPreferencesServer({
-          soundEnabled: stats.soundEnabled,
-          activeTab,
-          selectedHeroId: def.id,
-          heroLocked: true,
-          heroSelectedAt: lockedTimestamp,
-          heroSelectionPending: false,
-          reclaimHonor: reclaimHonorQuest,
-          campaignProgress,
-          attributeBonuses,
-          tutorialState: {
-            completed: tutorialState.completed,
-            skipped: tutorialState.skipped,
-          },
-          savedAt: lockedTimestamp,
-        });
-      } else if (lockRes.data?.profile) {
+      if (lockRes.ok && lockRes.data?.profile) {
         applyServerProfileToStats(lockRes.data.profile);
       }
-    } else if (user && user.characterClass !== def.mappedClass) {
+    }
+
+    if (user && user.characterClass !== def.mappedClass) {
       await updateUser({
         characterClass: def.mappedClass,
-        avatar: getHeroArtwork(def.id, def.mappedClass),
+        avatar:
+          user.nitroProfile?.customAvatarUrl ||
+          (user.avatar && user.avatar.includes('/avatars/')
+            ? user.avatar
+            : getHeroArtwork(def.id, def.mappedClass)),
+      });
+    }
+
+    if (isSupabaseConfigured() && unifiedBackendReady) {
+      void saveClientPreferencesServer({
+        soundEnabled: stats.soundEnabled,
+        activeTab,
+        selectedHeroId: def.id,
+        heroLocked: true,
+        heroSelectedAt: heroSelectedAt || lockedTimestamp,
+        heroSelectionPending: false,
+        reclaimHonor: reclaimHonorQuest,
+        campaignProgress,
+        attributeBonuses,
+        tutorialState: {
+          completed: tutorialState.completed,
+          skipped: tutorialState.skipped,
+        },
+        savedAt: lockedTimestamp,
       });
     }
 
     sound.playVictory();
     setSelectedHeroId(def.id);
     setHeroLocked(true);
-    setHeroSelectedAt(lockedTimestamp);
+    setHeroSelectedAt(prev => prev || lockedTimestamp);
     setUser(prev =>
       prev
         ? {
             ...prev,
             characterClass: def.mappedClass,
             avatar:
-              prev.avatar && prev.avatar.startsWith('http')
+              prev.nitroProfile?.customAvatarUrl ||
+              (prev.avatar && (prev.avatar.includes('/avatars/') || prev.avatar.startsWith('http'))
                 ? prev.avatar
-                : getHeroArtwork(def.id, def.mappedClass),
+                : getHeroArtwork(def.id, def.mappedClass)),
           }
         : prev
     );
@@ -7623,6 +7700,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               void refreshTerritoryWars();
             } else if (msg.type === 'community_moment:update') {
               void refreshCommunityEventState();
+            } else if (
+              typeof msg.type === 'string' &&
+              msg.type.startsWith('battle:') &&
+              typeof window !== 'undefined'
+            ) {
+              window.dispatchEvent(
+                new CustomEvent('lifequest:battle-update', { detail: msg })
+              );
             } else if (msg.type === 'rivalry:update' && msg.payload?.battle) {
               const updatedBattle = msg.payload.battle as RivalryBattle;
               const serverNow =
@@ -7826,8 +7911,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       void syncPrivacyProfileServer({
         id: user.id,
         username: user.username,
-        avatarUrl: user.avatar,
+        avatarUrl: user.nitroProfile?.customAvatarUrl || user.avatar,
         characterClass: user.characterClass,
+        selectedHeroId,
         level: stats.level,
         aetherRank: stats.aetherRank,
         playerXP: stats.playerXP,
@@ -7866,7 +7952,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         privacySettings: user.privacySettings || DEFAULT_GRANULAR_PRIVACY_SETTINGS,
         friendIds: acceptedFriendIds,
         blockedIds: blockedUserIds,
-      });
+      } as any);
     }, 1000);
     return () => clearTimeout(timer);
   }, [
@@ -7874,6 +7960,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user?.id,
     user?.username,
     user?.avatar,
+    user?.nitroProfile?.customAvatarUrl,
+    selectedHeroId,
     user?.bio,
     user?.privacySettings,
     user?.legendTitle,
@@ -8286,6 +8374,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const dismissSkillAwardBanner = () => setLastSkillAwardBanner(null);
 
+  const triggerAnimationFx = (slot: AnimationEffectSlot, label?: string) => {
+    const equippedId = animationEffectsState?.equippedBySlot?.[slot];
+    if (!equippedId) return;
+    const triggerId = Date.now() + Math.floor(Math.random() * 1000);
+    setActiveAnimationFx({ triggerId, slot, effectId: equippedId, label });
+    window.setTimeout(() => {
+      setActiveAnimationFx(prev => (prev && prev.triggerId === triggerId ? null : prev));
+    }, 3600);
+  };
+
   // --- CENTRAL REWARD CREDITING HELPER (NO DUPLICATE XP SYSTEMS) ---
   const applyCentralRewardGrant = (sourceLabel: string, xp: number, gold: number) => {
     if (xp <= 0 && gold <= 0) return;
@@ -8298,12 +8396,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
       if (prog.levelsGained > 0) {
         sound.playVictory();
+        triggerAnimationFx('level_up', `Level ${prog.level} Reached`);
         confetti({
           particleCount: 90,
           spread: 75,
           origin: { y: 0.55 },
           colors: ['#FFB547', '#00E5FF', '#A3FF12'],
         });
+      } else if (xp > 0) {
+        triggerAnimationFx('xp_gain', `${sourceLabel} (+${xp} XP)`);
       }
       return reconcileLoadedStatsProgression({
         ...prev,
@@ -8390,22 +8491,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // --- REAL-TIME 1V1 FITNESS BATTLE ARENA ---
   const refreshRivalsState = async () => {
-    const uid = activeSessionUserIdRef.current || user?.id;
-    if (!uid) return;
-    setRivalsLoading(true);
-    try {
-      const res = await fetchRivalsArenaStateServer({
-        userId: uid,
-        username: user?.username,
-        characterClass: user?.characterClass,
-        level: stats.level,
-      });
-      if (res.ok && res.data) {
-        setRivalsState(res.data);
-      }
-    } finally {
-      setRivalsLoading(false);
-    }
+    setRivalsState(null);
+    setRivalsLoading(false);
   };
 
   const joinRivalsQuickMatch = async () => {
@@ -9775,6 +9862,98 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, error: res.error };
   };
 
+  const saveHumanAvatarConfig = async (
+    humanPatch: Partial<import('../types/game').HumanAvatarConfig>
+  ): Promise<{ success: boolean; error?: string }> => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+
+    const mergedHuman = resolveHumanAvatarConfig(
+      {
+        ...(cosmeticsState?.appearance || {
+          hairstyleId: 'hair_warden_crest',
+          outfitId: 'outfit_novice_tunic',
+          colorId: 'color_obsidian_gold',
+          frameId: 'frame_bronze_crest',
+          bannerId: 'banner_nightfall_keep',
+          auraId: 'aura_none_embers',
+        }),
+        human: {
+          ...resolveHumanAvatarConfig(cosmeticsState?.appearance, selectedHeroId, user?.characterClass),
+          ...humanPatch,
+        },
+      },
+      selectedHeroId,
+      user?.characterClass
+    );
+
+    const res = await saveHumanAvatarConfigServer(uid, mergedHuman);
+    if (res.ok && res.state) {
+      setCosmeticsState(res.state);
+      try {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}human_config_${uid}`, JSON.stringify(mergedHuman));
+      } catch {
+        // ignore
+      }
+      if (isSupabaseConfigured()) {
+        void saveClientPreferencesServer({
+          humanConfig: mergedHuman,
+          savedAt: new Date().toISOString(),
+        });
+      }
+      sound.playClick();
+      return { success: true };
+    }
+
+    // Offline / unauthenticated local fallback when no server ledger responded
+    if (!isSupabaseConfigured()) {
+      setCosmeticsState(prev => {
+        const base: PlayerCosmeticState = prev || {
+          userId: uid,
+          unlockedIds: MODERN_EQUIPMENT_CATALOG.filter(e => e.starter).map(e => e.id),
+          unlockedDetails: {},
+          appearance: {
+            hairstyleId: 'hair_warden_crest',
+            outfitId: 'outfit_novice_tunic',
+            colorId: 'color_obsidian_gold',
+            frameId: 'frame_bronze_crest',
+            bannerId: 'banner_nightfall_keep',
+            auraId: 'aura_none_embers',
+            human: mergedHuman,
+          },
+          claimedMilestoneIds: [],
+        };
+        return {
+          ...base,
+          appearance: { ...base.appearance, human: mergedHuman },
+        };
+      });
+      try {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}human_config_${uid}`, JSON.stringify(mergedHuman));
+      } catch {
+        // ignore
+      }
+      return { success: true };
+    }
+
+    return { success: false, error: res.error || 'Could not save character appearance.' };
+  };
+
+  const unlockModernGear = async (
+    itemId: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await unlockModernGearServer(uid, itemId);
+    if (res.ok && res.state) {
+      setCosmeticsState(res.state);
+      if (res.wallet) applyWalletSync(res.wallet);
+      sound.playVictory();
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not unlock equipment.' };
+  };
+
   const refreshCommunityDecisions = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return;
@@ -10003,6 +10182,97 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const uid = activeSessionUserIdRef.current || user?.id;
     if (!uid) return { ok: false, error: 'Authentication required.' };
     return attemptMarketplaceRmCheckoutServer(uid);
+  };
+
+  // --- STORE ANIMATION EFFECTS, AVATAR STORAGE & HERO ENTITLEMENT ---
+  const refreshAnimationEffectsState = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    const res = await fetchAnimationEffectsStateServer(uid);
+    if (res.ok && res.state) {
+      setAnimationEffectsState(res.state);
+      if (res.wallet) applyWalletSync(res.wallet);
+    }
+  };
+
+  const purchaseAnimationEffect = async (effectId: string) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await purchaseAnimationEffectServer({ userId: uid, effectId });
+    if (res.ok && res.state) {
+      setAnimationEffectsState(res.state);
+      if (res.wallet) applyWalletSync(res.wallet);
+      sound.playVictory();
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Purchase failed.' };
+  };
+
+  const equipAnimationEffect = async (slot: AnimationEffectSlot, effectId: string | null) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return { success: false, error: 'Authentication required.' };
+    const res = await equipAnimationEffectServer({ userId: uid, slot, effectId });
+    if (res.ok && res.state) {
+      setAnimationEffectsState(res.state);
+      sound.playClick();
+      return { success: true };
+    }
+    return { success: false, error: res.error || 'Could not update slot.' };
+  };
+
+  const refreshHeroEntitlement = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid) return;
+    const res = await fetchHeroEntitlementStatusServer(uid);
+    if (res.ok && res.status) {
+      setHeroEntitlement(res.status);
+    }
+  };
+
+  const uploadProfileAvatar = async (params: {
+    fileBlob: Blob;
+    dataUrl: string;
+    mimeType: string;
+  }) => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid || !user) return { success: false, error: 'Authentication required.' };
+    const res = await uploadProfileAvatarServer({
+      userId: uid,
+      fileBlob: params.fileBlob,
+      dataUrl: params.dataUrl,
+      mimeType: params.mimeType,
+    });
+    if (!res.ok || !res.avatarUrl) {
+      return { success: false, error: res.error || 'Could not save profile picture.' };
+    }
+    const nextNitro = normalizeNitroProfile({
+      ...(user.nitroProfile || {}),
+      customAvatarUrl: res.avatarUrl,
+    });
+    await updateUser({
+      avatar: res.avatarUrl,
+      nitroProfile: nextNitro,
+    });
+    return { success: true, avatarUrl: res.avatarUrl };
+  };
+
+  const removeProfileAvatar = async () => {
+    const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid || !user) return { success: false, error: 'Authentication required.' };
+    const res = await removeProfileAvatarServer(uid);
+    if (!res.ok) {
+      return { success: false, error: res.error || 'Could not remove profile picture.' };
+    }
+    const defaultArt = getHeroArtwork(selectedHeroId, user.characterClass);
+    const nextNitro = normalizeNitroProfile({
+      ...(user.nitroProfile || {}),
+      customAvatarUrl: null,
+    });
+    await updateUser({
+      avatar: defaultArt,
+      nitroProfile: nextNitro,
+    });
+    return { success: true };
   };
 
   const refreshCollectionState = async () => {
@@ -10565,6 +10835,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         equipCosmetic,
         unequipCosmeticSlot,
         claimCosmeticMilestone,
+        saveHumanAvatarConfig,
+        unlockModernGear,
         saveLoadout,
         equipLoadout,
         duplicateLoadout,
@@ -10721,9 +10993,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         selectedHeroId,
         heroLocked,
         heroSelectedAt,
+        heroEntitlement,
+        refreshHeroEntitlement,
         showHeroSelectModal,
         setShowHeroSelectModal,
         selectPlayableHero,
+        animationEffectsState,
+        activeAnimationFx,
+        triggerAnimationFx,
+        refreshAnimationEffectsState,
+        purchaseAnimationEffect,
+        equipAnimationEffect,
+        uploadProfileAvatar,
+        removeProfileAvatar,
         rpgAttributes,
         reclaimHonorQuest,
         claimReclaimHonorReward,

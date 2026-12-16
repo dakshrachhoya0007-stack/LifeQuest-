@@ -206,6 +206,7 @@ export function createSocialEngagementService(
       pairKey: pair.pairKey,
       friendId,
       friendUsername: String(snap?.username || snap?.characterName || 'Adventurer'),
+      friendAvatarUrl: snap?.avatarUrl || null,
       friendClass: (snap?.characterClass || 'Warrior') as CharacterClass,
       friendLevel: Math.max(1, Number(snap?.level || 1)),
       friendshipXp: pair.friendshipXp,

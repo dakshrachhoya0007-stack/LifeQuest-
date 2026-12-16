@@ -15,8 +15,8 @@ import {
   Wind,
   ChevronDown,
   ChevronUp,
-  Lock,
   Bell,
+  Palette,
 } from 'lucide-react';
 import {
   Buff,
@@ -27,13 +27,14 @@ import {
   UserAccount,
 } from '../../types/game';
 import { getHeroById, RPG_ATTRIBUTE_META } from '../../data/heroesData';
-import { aetheriaCitadelKingdomImg, getHeroArtwork } from '../../assets/images';
+import { aetheriaCitadelKingdomImg } from '../../assets/images';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { useGame } from '../../context/GameContext';
 import { AnimatedCounter, AnimatedProgressBar } from '../Motion/RpgMotionPrimitives';
-import { NitroAnimatedAvatarFrame } from '../Profile/NitroProfilePrimitives';
-import { normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
 import { computeCharacterDisplayStats } from '../../utils/combatDamageScaling';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { Character3DViewer } from '../world3d/Character3DViewer';
 
 interface HeroCommandStageProps {
   user: UserAccount | null;
@@ -81,19 +82,14 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
   equippedSecondaryTitle,
   unreadNotificationsCount = 0,
 }) => {
-  const { equippedLegendMap, myEffectivePresence } = useGame();
+  const { equippedLegendMap, myEffectivePresence, cosmeticsState } = useGame();
   const prefersReduced = useReducedMotion();
   const [showAttributeSources, setShowAttributeSources] = useState(false);
   const [showHeroDetails, setShowHeroDetails] = useState(false);
   const stageRef = useRef<HTMLElement | null>(null);
 
   const heroDef = useMemo(() => getHeroById(selectedHeroId), [selectedHeroId]);
-  const heroArtSrc = useMemo(
-    () => getHeroArtwork(selectedHeroId, user?.characterClass),
-    [selectedHeroId, user?.characterClass]
-  );
   const nitro = useMemo(() => normalizeNitroProfile(user?.nitroProfile), [user?.nitroProfile]);
-  const commandAvatarSrc = nitro.customAvatarUrl || heroArtSrc;
 
   useEffect(() => {
     if (prefersReduced || !stageRef.current) return;
@@ -166,15 +162,16 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
         <div className="flex items-center gap-3.5 min-w-0">
           <button
             type="button"
-            onClick={() => onNavigate('character')}
+            onClick={() => onNavigate('customization')}
             className="shrink-0 focus:outline-none cursor-pointer"
-            title="Open Profile"
+            title="Customize 3D Character"
           >
-            <NitroAnimatedAvatarFrame
-              src={commandAvatarSrc}
-              fallbackSrc={heroArtSrc}
-              alt={heroDef.name}
-              frameId={nitro.frameId}
+            <Character2DAvatar
+              heroId={selectedHeroId}
+              characterClass={user?.characterClass}
+              appearance={cosmeticsState?.appearance}
+              customAvatarUrl={extractCustomAvatarUrl(nitro.customAvatarUrl || user?.googleAvatar)}
+              nitroFrameId={nitro.frameId}
               size="sm"
               presenceStatus={myEffectivePresence}
             />
@@ -242,23 +239,29 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {!heroLocked && (
-              <button
-                type="button"
-                onClick={onOpenHeroSelect}
-                className="lq-btn lq-btn-gold px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5" />
-                Hero
-              </button>
-            )}
             <button
               type="button"
-              onClick={() => onNavigate('rivals')}
+              onClick={onOpenHeroSelect}
+              className="lq-btn lq-btn-gold px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5" />
+              Presets
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('customization')}
+              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-[#00E5FF]/40 text-[#00E5FF]"
+            >
+              <Palette className="w-3.5 h-3.5" />
+              Customize
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('battle')}
               className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 text-[#FFB547]" />
-              Rivals
+              Battle
             </button>
             <button
               type="button"
@@ -297,12 +300,13 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
                   {heroDef.title}
                 </p>
               </div>
-              {heroLocked && (
-                <span className="text-[11px] text-[#A3AFBF] flex items-center gap-1 shrink-0">
-                  <Lock className="w-3 h-3 text-[#00E5FF]" />
-                  Bound
-                </span>
-              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('customization')}
+                className="text-[11px] font-semibold text-[#00E5FF] hover:underline shrink-0 cursor-pointer"
+              >
+                Edit Look
+              </button>
             </div>
 
             {/* Aether Rank Progress */}
@@ -389,41 +393,38 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
           </div>
         </div>
 
-        {/* CENTER COLUMN (4 cols): Hero Showcase */}
-        <div className="hero-stage-stagger lg:col-span-4 relative flex flex-col items-center justify-end min-h-[320px] sm:min-h-[380px] lg:min-h-[420px] py-5 px-4 order-1 lg:order-2 select-none">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-72 rounded-full blur-3xl opacity-25"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(0, 229, 255, 0.45) 0%, rgba(163, 255, 18, 0.12) 60%, transparent 82%)',
-            }}
-          />
-
-          <div className="relative z-10 w-full max-w-[290px] sm:max-w-[330px] h-[290px] sm:h-[350px] lg:h-[370px] flex items-end justify-center">
-            <img
-              src={heroArtSrc}
-              alt={`${heroDef.name} — ${heroDef.archetype}`}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-contain object-bottom drop-shadow-[0_20px_32px_rgba(0,0,0,0.85)]"
-              style={{
-                WebkitMaskImage:
-                  'radial-gradient(ellipse 76% 88% at 50% 48%, #000 58%, rgba(0,0,0,0.85) 75%, transparent 98%)',
-                maskImage:
-                  'radial-gradient(ellipse 76% 88% at 50% 48%, #000 58%, rgba(0,0,0,0.85) 75%, transparent 98%)',
-              }}
+        {/* CENTER COLUMN (4 cols): Live 3D Human Athlete Showcase */}
+        <div className="hero-stage-stagger lg:col-span-4 relative flex flex-col items-center justify-between min-h-[360px] sm:min-h-[410px] lg:min-h-[440px] p-4 order-1 lg:order-2">
+          <div className="w-full flex-1">
+            <Character3DViewer
+              appearance={cosmeticsState?.appearance}
+              heroId={selectedHeroId}
+              characterClass={user?.characterClass}
+              initialPreset="three_quarter"
+              showCameraPresets
+              showAnimationBar
+              heightClassName="h-[320px] sm:h-[360px] lg:h-[380px]"
             />
           </div>
 
-          <div className="relative z-20 -mt-1 text-center">
-            <p className="font-['Space_Grotesk'] font-bold text-sm sm:text-base tracking-[0.12em] uppercase text-[#F5F7FA]">
-              {heroDef.name}
-            </p>
-            <p className="text-xs text-[#A3AFBF] tabular-nums mt-0.5">
-              <span className="text-[#A3FF12] font-semibold">{stats.currentStreak}d Streak</span>
-              <span className="text-[#687586] mx-1.5" aria-hidden="true">·</span>
-              <span>{heroDef.mappedClass}</span>
-            </p>
+          <div className="relative z-20 pt-2.5 flex items-center justify-between w-full gap-2">
+            <div>
+              <p className="font-['Space_Grotesk'] font-bold text-sm tracking-[0.08em] uppercase text-[#F5F7FA]">
+                {heroDef.name}
+              </p>
+              <p className="text-xs text-[#A3AFBF] tabular-nums">
+                <span className="text-[#A3FF12] font-semibold">{stats.currentStreak}d Streak</span>
+                <span className="text-[#687586] mx-1.5" aria-hidden="true">·</span>
+                <span>{heroDef.mappedClass}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('customization')}
+              className="lq-btn lq-btn-secondary px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[#00E5FF] border-[#00E5FF]/40 cursor-pointer"
+            >
+              Customize
+            </button>
           </div>
         </div>
 

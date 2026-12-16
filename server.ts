@@ -8,7 +8,8 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import { registerSkillTreeRoutes } from './server/skillTreeService.ts';
 import { createWeeklyBossService } from './server/weeklyBossService.ts';
-import { createRivalService } from './server/rivalService.ts';
+import { createAvatarStorageService } from './server/avatarStorageService.ts';
+import { createHeroEntitlementService } from './server/heroEntitlementService.ts';
 import { createCommunityEventsService } from './server/communityEventsService.ts';
 import { createRecordsMuseumService } from './server/recordsMuseumService.ts';
 import { createAiMentorService } from './server/aiMentorService.ts';
@@ -36,6 +37,7 @@ import { createFeedbackService } from './server/feedbackService.ts';
 import { createFitnessIntelligenceService } from './server/fitnessIntelligenceService.ts';
 import { createSuperadminService } from './server/superadminService.ts';
 import { createPremiumPreregService } from './server/premiumPreregService.ts';
+import { createBattleService } from './server/battleService.ts';
 import {
   createAetherVisionProofRegistry,
   registerAetherVisionProofRoutes,
@@ -1525,6 +1527,9 @@ async function startServer() {
 
   const notificationService = createNotificationService(__dirname);
 
+  let aaaEconomyCardsService!: ReturnType<typeof createAaaEconomyCardsService>;
+  let socialEngagementService!: ReturnType<typeof createSocialEngagementService>;
+
   const customizationService = createCustomizationService(__dirname, {
     onCosmeticUnlocked: async ({ userId, cosmeticName, rarity, cosmeticId }) => {
       await notificationService.emitNotification({
@@ -1533,15 +1538,19 @@ async function startServer() {
         preferenceKey: 'achievement',
         eventKey: `cosmetic:${cosmeticId}`,
         type: 'cosmetic_unlocked',
-        title: `2D Cosmetic Unlocked: ${cosmeticName}`,
-        body: `Your ${rarity} appearance item is ready to equip in the Customization Sanctum.`,
+        title: `Cosmetic Unlocked: ${cosmeticName}`,
+        body: `Your ${rarity} appearance item is ready to equip in the Customization Studio.`,
         actionTab: 'customization',
       });
     },
+    spendGold: params =>
+      aaaEconomyCardsService.spendGold(
+        params.userId,
+        params.amount,
+        params.source,
+        params.idempotencyKey
+      ),
   });
-
-  let aaaEconomyCardsService!: ReturnType<typeof createAaaEconomyCardsService>;
-  let socialEngagementService!: ReturnType<typeof createSocialEngagementService>;
 
   const identityService = createIdentityService(__dirname, {
     onIdentityUnlocked: async ({ userId, kind, itemId, itemName, rarity }) => {
@@ -1654,80 +1663,15 @@ async function startServer() {
     },
   });
 
-  const rivalService = createRivalService(__dirname, {
-    broadcastDomainEvent: (eventType, payload, targetUserIds) =>
-      presenceHelper.broadcastDomainEvent(eventType, payload, targetUserIds),
-    getPresenceStatus: (targetUserId, viewerId) =>
-      presenceHelper.computeEffectivePresenceForTarget(targetUserId, viewerId).status,
-    getKnownUserIds: () => presenceHelper.getKnownUserIds(),
-    getProfileSnapshot: userId => presenceHelper.getProfileSnapshot(userId),
-    isFriendsWith: (a, b) => presenceHelper.getRelationForUsers(a, b).relation === 'friends',
-    creditGold: (userId, amount, source, idempotencyKey) =>
-      aaaEconomyCardsService.creditGold(userId, amount, source, idempotencyKey),
-    onEmitNotification: async ({ userId, eventKey, type, title, body }) => {
-      await notificationService.emitNotification({
-        userId,
-        category: 'social',
-        preferenceKey: 'social',
-        eventKey,
-        type,
-        title,
-        body,
-        actionTab: 'rivals',
-      });
-    },
-    onFriendDuelSettled: async ({ challengerId, opponentId, matchId, challengeTitle }) => {
-      await socialEngagementService.awardVerifiedCoopInternal({
-        userId: challengerId,
-        friendId: opponentId,
-        sourceType: 'shared_rivalry',
-        label: `Completed 1v1 Battle: ${challengeTitle}`,
-        idempotencyKey: `riv:${matchId}`,
-      });
-    },
-    onRivalryCompleted: async rivalry => {
-      if (!rivalry.winnerId || rivalry.isTie) return;
-      const winScore =
-        rivalry.winnerId === rivalry.challengerId
-          ? rivalry.challengerScore
-          : rivalry.opponentScore;
-      const opponentName =
-        rivalry.winnerId === rivalry.challengerId
-          ? rivalry.opponentName
-          : rivalry.challengerName;
-      await recordsMuseumService.archiveDirectMilestone({
-        userId: rivalry.winnerId,
-        idempotencyKey: `rivalry_win:${rivalry.id}`,
-        category: 'rivalry',
-        metricKey: `rivalry_win_${rivalry.id}`,
-        title: `1v1 Fitness Victory vs ${opponentName}`,
-        description: `Prevailed against ${opponentName} in a real-time 1v1 exercise battle.`,
-        numericValue: winScore,
-        displayValue: `${winScore} pts`,
-        trackAsPersonalBest: false,
-        sourceActivityRef: `rivalry:${rivalry.id}`,
-        rarity: 'Epic',
-      });
-      await activityFeedService.publishVerifiedPost({
-        authorId: rivalry.winnerId,
-        authorUsername: rivalry.winnerId === rivalry.challengerId ? rivalry.challengerName : rivalry.opponentName,
-        category: 'competition',
-        eventKey: `rivalry_win:${rivalry.id}`,
-        title: `Won 1v1 Fitness Battle vs ${opponentName}`,
-        summary: `Prevailed in real-time exercise combat with ${winScore} pts.`,
-        highlightValue: `${winScore} pts`,
-      });
-      await notificationService.emitNotification({
-        userId: rivalry.winnerId,
-        category: 'social',
-        preferenceKey: 'social',
-        eventKey: `rival_win:${rivalry.id}`,
-        type: 'rivalry_victory',
-        title: '1v1 Battle Victory!',
-        body: `You prevailed against ${opponentName} with ${winScore} pts.`,
-        actionTab: 'rivals',
-      });
-    },
+  const avatarStorageService = createAvatarStorageService(__dirname, {
+    onAvatarUpdated: (userId, avatarUrl) => presenceHelper.setAvatarUrlForUser(userId, avatarUrl),
+    canViewIdentity: (targetId, viewerId) =>
+      presenceHelper.canViewFieldForUsers(targetId, viewerId, 'usernameAvatar'),
+    getFallbackAvatarUrl: userId => presenceHelper.getProfileSnapshot(userId)?.avatarUrl || null,
+  });
+
+  const heroEntitlementService = createHeroEntitlementService(__dirname, {
+    onHeroUpdated: (userId, heroId) => presenceHelper.setSelectedHeroIdForUser(userId, heroId),
   });
 
   const communityEventsService = createCommunityEventsService(__dirname, {
@@ -1984,7 +1928,8 @@ async function startServer() {
     },
   });
   weeklyBossService.registerRoutes(app);
-  rivalService.registerRoutes(app);
+  avatarStorageService.registerRoutes(app);
+  heroEntitlementService.registerRoutes(app);
   communityEventsService.registerRoutes(app);
   recordsMuseumService.registerRoutes(app);
   aiMentorService.registerRoutes(app);
@@ -2010,9 +1955,32 @@ async function startServer() {
   superadminService.registerRoutes(app);
   premiumPreregService.registerRoutes(app);
 
+  const battleService = createBattleService(__dirname, {
+    broadcastDomainEvent: (eventType, payload, targetUserIds) =>
+      presenceHelper.broadcastDomainEvent(eventType, payload, targetUserIds),
+    getKnownUserIds: () => presenceHelper.getKnownUserIds(),
+    getPresenceStatus: (targetUserId, viewerId) =>
+      presenceHelper.computeEffectivePresenceForTarget(targetUserId, viewerId).status,
+    getProfileSnapshot: userId => presenceHelper.getProfileSnapshot(userId),
+    grantDirectCosmetic: params => customizationService.grantDirectCosmetic(params),
+    grantDirectTitle: params => identityService.grantDirectTitle(params),
+    onEmitNotification: async ({ userId, eventKey, type, title, body, actionTab }) => {
+      await notificationService.emitNotification({
+        userId,
+        category: 'social',
+        preferenceKey: 'social',
+        eventKey,
+        type,
+        title,
+        body,
+        actionTab: actionTab || 'battle',
+      });
+    },
+  });
+  battleService.registerRoutes(app);
+
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,
-    rivals: rivalService,
     communityEvents: communityEventsService,
     museum: recordsMuseumService,
     seasons: seasonService,

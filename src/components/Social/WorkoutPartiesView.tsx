@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
 import { WORKOUT_PARTY_TEMPLATES } from '../../data/expansionData';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import { AnimatedProgressBar } from '../Motion/RpgMotionPrimitives';
 import {
   CheckCircle2,
@@ -312,6 +313,7 @@ export const WorkoutPartiesView: React.FC = () => {
                             <Character2DAvatar
                               characterClass={m.characterClass}
                               appearance={m.appearance}
+                              customAvatarUrl={extractCustomAvatarUrl(m.avatarUrl)}
                               size="sm"
                               presenceStatus={getPlayerPresence(m.userId).status}
                             />

@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import {
-  characterWarriorAvatarImg,
-  getHeroArtwork,
-  resolveAssetUrl,
-} from '../../assets/images';
+import { getHeroArtwork } from '../../assets/images';
 import { getHeroById } from '../../data/heroesData';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   CharacterClass,
   UnitSystem,
@@ -29,11 +26,9 @@ import {
 import { PresenceBadge } from '../Brand/PresenceBadge';
 import { FeatureBanner } from '../Theme/FeatureThemePrimitives';
 import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
-import {
-  NitroAnimatedAvatarFrame,
-  NitroProfileCustomizerModal,
-} from '../Profile/NitroProfilePrimitives';
-import { normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { NitroProfileCustomizerModal } from '../Profile/NitroProfilePrimitives';
+import { AvatarCropUploadModal } from '../Profile/AvatarCropUploadModal';
+import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
 import {
   User,
   Shield,
@@ -56,6 +51,8 @@ import {
   Crown,
 } from 'lucide-react';
 import { formatCurrencyFromMinor } from '../../data/premiumPricingData';
+import { BATTLE_COUNTRIES, getCountryByCode } from '../../data/battleData';
+import { setPlayerCountryServer } from '../../services/battleService';
 
 export const SettingsView: React.FC = () => {
   const {
@@ -73,6 +70,7 @@ export const SettingsView: React.FC = () => {
     selectedHeroId,
     heroLocked,
     setShowHeroSelectModal,
+    cosmeticsState,
     notificationPreferences,
     saveServerNotificationPreferences,
     myManualPresence,
@@ -86,6 +84,7 @@ export const SettingsView: React.FC = () => {
     myPremiumPreReg,
     premiumCampaign,
     requestPreRegisterFlow,
+    setShowPremiumPreRegModal,
   } = useGame();
   const boundHero = getHeroById(selectedHeroId);
 
@@ -108,6 +107,7 @@ export const SettingsView: React.FC = () => {
   const [dislikedFoods, setDislikedFoods] = useState(user?.dislikedFoods || '');
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>(user?.activityLevel || 'moderate');
   const [timezone, setTimezone] = useState(user?.timezone || 'UTC');
+  const [countryCode, setCountryCode] = useState<string>(user?.countryCode || '');
   const [leaderboardVisible, setLeaderboardVisible] = useState<boolean>(user?.leaderboardVisible ?? true);
   const [bio, setBio] = useState(user?.bio || '');
   const [privacySettings, setPrivacySettings] = useState<GranularPrivacySettings>(() =>
@@ -128,7 +128,9 @@ export const SettingsView: React.FC = () => {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [manualSyncing, setManualSyncing] = useState(false);
   const [showNitroStudio, setShowNitroStudio] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
   const userNitro = normalizeNitroProfile(user?.nitroProfile);
+  const customAvatarUrl = extractCustomAvatarUrl(userNitro.customAvatarUrl || user?.googleAvatar);
 
   useEffect(() => {
     if (!showResetConfirm) return;
@@ -183,6 +185,7 @@ export const SettingsView: React.FC = () => {
 
     const derivedLegacy = deriveLegacyVisibilityFromGranular(privacySettings);
 
+    const chosenCountry = getCountryByCode(countryCode);
     await updateUser({
       username: username.trim() || 'Hero',
       characterName: characterName.trim() || username.trim() || 'Hero',
@@ -200,12 +203,17 @@ export const SettingsView: React.FC = () => {
       dislikedFoods: dislikedFoods.trim(),
       activityLevel,
       timezone: timezone.trim() || 'UTC',
+      countryCode: chosenCountry?.code || undefined,
+      countryName: chosenCountry?.name || undefined,
       notificationPreferences: notifPrefs,
       leaderboardVisible,
       bio: bio.trim(),
       privacySettings,
       ...derivedLegacy,
     });
+    if (chosenCountry) {
+      await setPlayerCountryServer(chosenCountry.code).catch(() => null);
+    }
     await saveServerNotificationPreferences(notificationPreferences);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
@@ -258,58 +266,76 @@ export const SettingsView: React.FC = () => {
             HERO PROFILE
           </h3>
 
-          {/* Dual Identity Preview: RPG Character Portrait vs Google Account Photo */}
+          {/* Dual Identity Preview: 3D Human Athlete Portrait vs Animated Frame */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#050609] border border-[#1C2935]">
             <div className="flex items-center gap-3">
-              <img
-                src={getHeroArtwork(selectedHeroId, characterClass)}
-                alt={`${boundHero.name} Portrait`}
-                referrerPolicy="no-referrer"
-                className="w-14 h-14 rounded-xl object-cover object-top border-2 border-[#FFB547] shadow"
+              <Character2DAvatar
+                heroId={selectedHeroId}
+                characterClass={characterClass}
+                appearance={cosmeticsState?.appearance}
+                size="sm"
+                showBanner={false}
               />
-              <div className="min-w-0">
-                <span className="text-[10px] uppercase tracking-wider text-[#FFB547] font-bold block">
-                  Bound Champion Portrait
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold block">
+                  3D Human Athlete
                 </span>
                 <span className="text-xs font-bold text-[#F5F7FA] block truncate">
                   {boundHero.name} · {characterClass}
                 </span>
-                <span className="text-[10px] text-[#A3AFBF] block">
-                  Used across Realm &amp; Combat
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('customization')}
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                >
+                  Customize 3D Character →
+                </button>
               </div>
             </div>
 
             <div className="flex items-center gap-3 sm:border-l sm:border-[#1C2935] sm:pl-3">
-              <NitroAnimatedAvatarFrame
-                src={
-                  userNitro.customAvatarUrl ||
-                  resolveAssetUrl(user?.googleAvatar || user?.avatar, characterWarriorAvatarImg)
-                }
-                fallbackSrc={getHeroArtwork(selectedHeroId, characterClass)}
-                alt={user?.username || 'Account Photo'}
-                frameId={userNitro.frameId}
+              <Character2DAvatar
+                heroId={selectedHeroId}
+                characterClass={characterClass}
+                appearance={cosmeticsState?.appearance}
+                customAvatarUrl={customAvatarUrl}
+                nitroFrameId={userNitro.frameId}
                 size="sm"
                 presenceStatus={myEffectivePresence}
               />
               <div className="min-w-0 flex-1">
                 <span className="text-[10px] uppercase tracking-wider text-[#FF3CAC] font-bold block">
-                  Animated Avatar Frame
+                  Profile Picture &amp; Frame
                 </span>
                 <span className="text-xs font-semibold text-[#F5F7FA] block truncate">
                   {user?.email || user?.username}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setShowNitroStudio(true)}
-                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
-                >
-                  <Sparkles className="w-3 h-3 text-[#FF3CAC]" />
-                  Customize GIF / WebP &amp; Frame →
-                </button>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAvatarModal(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#A3FF12] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                  >
+                    <Camera className="w-3 h-3" />
+                    Upload / Crop Photo →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowNitroStudio(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3 text-[#FF3CAC]" />
+                    Frame Studio →
+                  </button>
+                </div>
               </div>
             </div>
           </div>
+
+          <AvatarCropUploadModal
+            isOpen={showAvatarModal}
+            onClose={() => setShowAvatarModal(false)}
+          />
 
           <NitroProfileCustomizerModal
             isOpen={showNitroStudio}
@@ -417,6 +443,24 @@ export const SettingsView: React.FC = () => {
                   <option value="other">Other</option>
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label className="block font-medium text-[#A3AFBF] mb-1">
+                Country Team (Country Tournaments &amp; Competitive Roster)
+              </label>
+              <select
+                value={countryCode}
+                onChange={e => setCountryCode(e.target.value)}
+                className="lq-input w-full px-3 py-2.5"
+              >
+                <option value="">Not assigned (choose explicitly)</option>
+                {BATTLE_COUNTRIES.map(c => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.code}) · {c.continent}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -558,7 +602,7 @@ export const SettingsView: React.FC = () => {
                   [
                     { key: 'fitness', label: 'Fitness & PRs' },
                     { key: 'achievement', label: 'Titles & Badges' },
-                    { key: 'social', label: 'Social & Rivals' },
+                    { key: 'social', label: 'Social & Guilds' },
                     { key: 'boss', label: 'Weekly Bosses' },
                     { key: 'community', label: 'Community Events' },
                     { key: 'seasonal', label: 'Seasonal Track' },
@@ -823,7 +867,7 @@ export const SettingsView: React.FC = () => {
               <PresenceBadge status={myEffectivePresence} showLabel size="md" />
             </div>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              Your live presence syncs across Friends, Guilds, Rivals, Chat, and Leaderboards.
+              Your live presence syncs across Friends, Guilds, Chat, Arena, and Leaderboards.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {MANUAL_PRESENCE_OPTIONS.map(opt => {
@@ -900,20 +944,13 @@ export const SettingsView: React.FC = () => {
               >
                 Replay Interactive Tutorial
               </button>
-              {heroLocked ? (
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#050609] border border-[#FFB547]/40 text-[#FFB547] text-xs font-['Space_Grotesk'] font-semibold">
-                  <Lock className="w-3.5 h-3.5" />
-                  Oath Bound: {boundHero.name}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowHeroSelectModal(true)}
-                  className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl font-['Space_Grotesk'] font-bold text-xs tracking-wider cursor-pointer"
-                >
-                  Choose Permanent Champion
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setShowHeroSelectModal(true)}
+                className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl font-['Space_Grotesk'] font-bold text-xs tracking-wider cursor-pointer"
+              >
+                {heroLocked ? `Switch Preset (${boundHero.name})` : 'Choose Starting Athlete'}
+              </button>
             </div>
           </div>
 
@@ -1028,10 +1065,10 @@ export const SettingsView: React.FC = () => {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab('premium')}
+                onClick={() => setShowPremiumPreRegModal(true)}
                 className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                Manage in Founding Hub
+                Open Pre-Registration Details
               </button>
               {!(
                 myPremiumPreReg &&

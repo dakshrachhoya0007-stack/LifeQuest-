@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import { getRpgAvatarForClass } from '../../assets/images';
 import { GuildDetailsData, ChampionSummary } from '../../types/game';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
   AnimatedProgressBar,
@@ -677,10 +678,12 @@ export const GuildsView: React.FC = () => {
                                       onClick={() => openPublicProfile(member.userId)}
                                       className="relative shrink-0 cursor-pointer"
                                     >
-                                      <img
-                                        src={getRpgAvatarForClass(member.characterClass)}
-                                        alt={member.username}
-                                        className="w-10 h-10 rounded-xl object-cover object-top border border-[#1C2935]"
+                                      <Character2DAvatar
+                                        characterClass={member.characterClass}
+                                        customAvatarUrl={extractCustomAvatarUrl(member.avatarUrl)}
+                                        size="xs"
+                                        showFrame={false}
+                                        showAura={false}
                                       />
                                       <PresenceBadge
                                         status={getPlayerPresence(member.userId)?.status}

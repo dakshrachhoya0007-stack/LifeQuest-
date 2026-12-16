@@ -112,6 +112,8 @@ export interface UserAccount {
   personalGoals: string[];
   notificationPreferences?: NotificationPreferences;
   timezone?: string;
+  countryCode?: string | null;
+  countryName?: string | null;
   leaderboardVisible?: boolean;
   createdAt: string;
   isOnboarded: boolean;
@@ -516,6 +518,7 @@ export interface Guild {
 export interface GuildMemberRecord {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   characterClass: CharacterClass;
   level: number;
   aetherRank: AetherRankStage;
@@ -902,6 +905,7 @@ export interface PlayableHeroDefinition {
   accentHex: string;
   secondaryHex: string;
   introFlourishLabel: string;
+  isPremiumExclusive?: boolean;
 }
 
 export type ReclaimHonorObjectiveId =
@@ -2533,6 +2537,7 @@ export interface FeedPost {
   id: string;
   authorId: string;
   authorUsername: string;
+  authorAvatarUrl?: string | null;
   authorClass: CharacterClass;
   authorLevel: number;
   category: FeedPostCategory;
@@ -2582,6 +2587,7 @@ export interface WorkoutPartyChallengeTemplate {
 export interface WorkoutPartyMember {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   characterClass: CharacterClass;
   level: number;
   connectionStatus: 'connected' | 'reconnecting' | 'disconnected';
@@ -2662,6 +2668,102 @@ export interface CosmeticItemDef {
   patternTag: string;
 }
 
+export type HumanGenderPresentation = 'masculine' | 'feminine' | 'neutral';
+
+export type HumanSkinToneId =
+  | 'porcelain'
+  | 'ivory'
+  | 'warm_sand'
+  | 'olive'
+  | 'caramel'
+  | 'bronze'
+  | 'umber'
+  | 'espresso';
+
+export type HumanFacePresetId =
+  | 'sharp_jaw'
+  | 'athletic_balanced'
+  | 'soft_oval'
+  | 'sculpted_cheek'
+  | 'strong_brow'
+  | 'bright_eyes';
+
+export type HumanHairStyleId =
+  | 'fade_short'
+  | 'textured_quiff'
+  | 'buzz_clean'
+  | 'sleek_bob'
+  | 'high_ponytail'
+  | 'athletic_bun'
+  | 'wavy_medium'
+  | 'braided_locs';
+
+export type ModernClothingCategory =
+  | 'top'
+  | 'jacket'
+  | 'bottom'
+  | 'shoes'
+  | 'gloves'
+  | 'accessory';
+
+export type HumanAnimationState =
+  | 'idle'
+  | 'stand'
+  | 'walk'
+  | 'run'
+  | 'workout'
+  | 'victory';
+
+export interface HumanBodyProportions {
+  heightScale: number;
+  buildScale: number;
+  athleticismScale: number;
+}
+
+export interface HumanAvatarConfig {
+  presetId: string;
+  genderPresentation: HumanGenderPresentation;
+  skinToneId: HumanSkinToneId;
+  facePresetId: HumanFacePresetId;
+  hairStyleId: HumanHairStyleId;
+  hairColorHex: string;
+  eyeColorHex: string;
+  proportions: HumanBodyProportions;
+  topId: string;
+  bottomId: string;
+  shoesId: string;
+  jacketId: string | null;
+  glovesId: string | null;
+  accessoryIds: string[];
+  accentHex?: string;
+}
+
+export interface HumanStarterPreset {
+  id: string;
+  mappedHeroId: PlayableHeroId;
+  name: string;
+  tagline: string;
+  focusLabel: string;
+  bio: string;
+  config: HumanAvatarConfig;
+}
+
+export interface ModernEquipmentItemDef {
+  id: string;
+  category: ModernClothingCategory;
+  name: string;
+  description: string;
+  rarity: CosmeticRarity;
+  primaryHex: string;
+  secondaryHex: string;
+  accentHex: string;
+  meshStyle: string;
+  starter: boolean;
+  priceGold?: number;
+  requiredLevel?: number;
+  linkedCosmeticId?: string;
+}
+
 export interface CharacterAppearance {
   hairstyleId: string | null;
   outfitId: string | null;
@@ -2669,6 +2771,7 @@ export interface CharacterAppearance {
   frameId: string | null;
   bannerId: string | null;
   auraId: string | null;
+  human?: HumanAvatarConfig;
 }
 
 export interface CosmeticCollectionMilestone {
@@ -2952,6 +3055,7 @@ export interface FriendshipProgressRecord {
   pairKey: string;
   friendId: string;
   friendUsername: string;
+  friendAvatarUrl?: string | null;
   friendClass: CharacterClass;
   friendLevel: number;
   friendshipXp: number;
@@ -4352,4 +4456,461 @@ export interface CommunityTesterHubSummary {
   announcements: CommunityTestingAnnouncement[];
   progress: CommunityTesterProgressEntry[];
   recentSubmissions: FeedbackReportRecord[];
+}
+
+// ==============================================================================
+// LIFEQUEST COMPLETE COMPETITIVE BATTLE SYSTEM
+// ==============================================================================
+
+export type BattleContinent = 'Asia' | 'Europe' | 'Americas' | 'Africa' | 'Oceania';
+
+export interface BattleCountryDef {
+  code: string;
+  name: string;
+  continent: BattleContinent;
+  accentHex: string;
+}
+
+export type CountryTournamentTier = 'weekly' | 'national' | 'continental' | 'world';
+export type CountryTournamentStage =
+  | 'registration'
+  | 'qualification'
+  | 'group_stage'
+  | 'knockout'
+  | 'finals'
+  | 'completed';
+
+export interface CountryTournamentCountryScore {
+  countryCode: string;
+  countryName: string;
+  continent: BattleContinent;
+  points: number;
+  verifiedWorkouts: number;
+  contributorsCount: number;
+  rank: number;
+}
+
+export interface CountryTournamentParticipant {
+  userId: string;
+  username: string;
+  countryCode: string;
+  countryName: string;
+  points: number;
+  verifiedWorkouts: number;
+  joinedAt: string;
+  lastContributionAt: string | null;
+}
+
+export interface CountryTournament {
+  id: string;
+  title: string;
+  subtitle: string;
+  tier: CountryTournamentTier;
+  continentFilter?: BattleContinent | null;
+  allowedCountries?: string[];
+  stage: CountryTournamentStage;
+  status: 'scheduled' | 'active' | 'completed' | 'cancelled';
+  seasonNumber: number;
+  startsAt: string;
+  endsAt: string;
+  registrationClosesAt: string;
+  minLevel: number;
+  rewardBattleCoins: number;
+  rewardTitleName?: string | null;
+  participants: CountryTournamentParticipant[];
+  countryScores: CountryTournamentCountryScore[];
+  winnerCountryCode?: string | null;
+  winnerCountryName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type GuildWarFormat = 'open' | 'rival' | 'territory' | 'championship';
+export type GuildWarStatus = 'pending' | 'active' | 'rejected' | 'completed' | 'cancelled';
+export type GuildWarScoringMode = 'total_verified_points' | 'weighted_workouts' | 'territory_control';
+export type GuildWarVictoryCondition = 'highest_points' | 'first_to_target' | 'most_territories';
+
+export interface GuildWarRuleConfig {
+  durationHours: number;
+  minEligibleMembers: number;
+  scoringMode: GuildWarScoringMode;
+  victoryCondition: GuildWarVictoryCondition;
+  targetPoints?: number | null;
+  rewardBattleCoins: number;
+  minPlayerLevel: number;
+}
+
+export interface GuildWarContribution {
+  userId: string;
+  username: string;
+  guildId: string;
+  guildName: string;
+  points: number;
+  verifiedSessions: number;
+  territoryRegionId?: string | null;
+  lastContributedAt: string;
+}
+
+export interface GuildWarRecord {
+  id: string;
+  title: string;
+  format: GuildWarFormat;
+  status: GuildWarStatus;
+  challengerGuildId: string;
+  challengerGuildName: string;
+  challengerGuildTag: string;
+  defenderGuildId: string | null;
+  defenderGuildName: string | null;
+  defenderGuildTag: string | null;
+  territoryRegionId?: string | null;
+  territoryRegionName?: string | null;
+  rules: GuildWarRuleConfig;
+  challengerScore: number;
+  defenderScore: number;
+  winnerGuildId: string | null;
+  winnerGuildName: string | null;
+  declaredByUserId: string;
+  acceptedByUserId?: string | null;
+  createdAt: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  resolvedAt: string | null;
+  contributions: GuildWarContribution[];
+}
+
+export type ArenaMode = '1v1' | '2v2' | '4v4';
+export type ArenaQueueType = 'ranked' | 'casual';
+export type ArenaDivision =
+  | 'Bronze'
+  | 'Silver'
+  | 'Gold'
+  | 'Platinum'
+  | 'Diamond'
+  | 'Master'
+  | 'Challenger';
+
+export interface ArenaDivisionDef {
+  division: ArenaDivision;
+  minRating: number;
+  maxRating: number | null;
+  accentHex: string;
+  protectionMatchesAfterPromo: number;
+}
+
+export interface ArenaExerciseTemplate {
+  id: 'pushup' | 'squat' | 'jumping_jack' | 'lunge';
+  name: string;
+  targetReps: number;
+  pointsPerRep: number;
+  maxDurationSeconds: number; // max 300s (5 minutes)
+  description: string;
+}
+
+export interface ArenaLadderEntry {
+  userId: string;
+  username: string;
+  characterClass: CharacterClass;
+  level: number;
+  countryCode: string | null;
+  mode: ArenaMode;
+  seasonNumber: number;
+  rating: number;
+  peakRating: number;
+  division: ArenaDivision;
+  wins: number;
+  losses: number;
+  draws: number;
+  currentWinStreak: number;
+  bestWinStreak: number;
+  protectionMatchesRemaining: number;
+  calibrationMatchesPlayed: number;
+  updatedAt: string;
+}
+
+export type ArenaTeamSide = 'alpha' | 'bravo';
+export type ArenaMatchStatus =
+  | 'inviting'
+  | 'ready_check'
+  | 'countdown'
+  | 'live'
+  | 'completed'
+  | 'cancelled'
+  | 'disputed'
+  | 'voided';
+
+export interface ArenaMatchParticipant {
+  userId: string;
+  username: string;
+  characterClass: CharacterClass;
+  level: number;
+  countryCode: string | null;
+  team: ArenaTeamSide;
+  ready: boolean;
+  inviteAccepted: boolean;
+  verifiedReps: number;
+  score: number;
+  submittedAt: string | null;
+  disconnected: boolean;
+  cameraVerified: boolean;
+  ratingBefore: number;
+  ratingDelta: number;
+  divisionAfter: ArenaDivision;
+}
+
+export interface ArenaMatchRecord {
+  id: string;
+  mode: ArenaMode;
+  queueType: ArenaQueueType;
+  seasonNumber: number;
+  status: ArenaMatchStatus;
+  exercise: ArenaExerciseTemplate;
+  durationSeconds: number; // strictly <= 300
+  createdByUserId: string;
+  participants: ArenaMatchParticipant[];
+  alphaScore: number;
+  bravoScore: number;
+  winnerTeam: ArenaTeamSide | 'draw' | null;
+  battleCoinsWinner: number;
+  battleCoinsLoser: number;
+  readyDeadlineAt: string | null;
+  countdownEndsAt: string | null;
+  startedAt: string | null;
+  endsAt: string | null;
+  completedAt: string | null;
+  rematchFromMatchId?: string | null;
+  createdAt: string;
+}
+
+export interface ArenaQueueTicket {
+  id: string;
+  userId: string;
+  username: string;
+  mode: ArenaMode;
+  queueType: ArenaQueueType;
+  rating: number;
+  division: ArenaDivision;
+  preferredExerciseId: ArenaExerciseTemplate['id'];
+  enqueuedAt: string;
+}
+
+export interface ArenaOpponentCandidate {
+  userId: string;
+  username: string;
+  characterClass: CharacterClass;
+  level: number;
+  countryCode: string | null;
+  presenceStatus: PresenceStatus;
+  ratings: Record<ArenaMode, { rating: number; division: ArenaDivision; wins: number; losses: number }>;
+}
+
+export type BattleRewardCategory =
+  | 'character_cosmetic'
+  | 'victory_animation'
+  | 'exclusive_title'
+  | 'guild_banner'
+  | 'country_badge'
+  | 'arena_skin'
+  | 'seasonal_trophy';
+
+export interface BattleRewardItemDef {
+  id: string;
+  category: BattleRewardCategory;
+  name: string;
+  description: string;
+  rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
+  costBattleCoins: number;
+  unlockRequirementLabel: string;
+  minArenaWins?: number;
+  minTournamentPoints?: number;
+  minGuildWarPoints?: number;
+  minArenaDivision?: ArenaDivision;
+  linkedCosmeticId?: string;
+  linkedTitleId?: string;
+  accentHex: string;
+  statAdvantage: false; // strictly non-P2W cosmetic/prestige
+}
+
+export interface BattleCoinTransaction {
+  id: string;
+  userId: string;
+  delta: number;
+  source: string;
+  referenceId?: string | null;
+  createdAt: string;
+}
+
+export interface BattleEconomyState {
+  battleCoins: number;
+  lifetimeEarned: number;
+  ownedRewardIds: string[];
+  equippedVictoryAnimationId: string | null;
+  equippedArenaSkinId: string | null;
+  equippedGuildBannerId: string | null;
+  equippedCountryBadgeId: string | null;
+  transactions: BattleCoinTransaction[];
+  rewardsCatalog: BattleRewardItemDef[];
+  eligibilityProgress: {
+    arenaWins: number;
+    tournamentPoints: number;
+    guildWarPoints: number;
+    highestDivision: ArenaDivision;
+  };
+}
+
+export interface BattleSuspiciousReview {
+  id: string;
+  userId: string;
+  username: string;
+  domain: 'arena' | 'country_tournament' | 'guild_war';
+  referenceId: string;
+  reason: string;
+  telemetrySummary: Record<string, unknown>;
+  status: 'pending' | 'approved' | 'rejected_voided';
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  resolutionNote?: string | null;
+  createdAt: string;
+}
+
+export interface BattleMatchDispute {
+  id: string;
+  matchId: string;
+  reporterId: string;
+  reporterUsername: string;
+  reason: string;
+  details: string;
+  status: 'open' | 'dismissed' | 'voided_match' | 'forfeit_awarded';
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+  resolutionNote?: string | null;
+  createdAt: string;
+}
+
+export interface BattleCompetitiveAccountStatus {
+  userId: string;
+  suspended: boolean;
+  reason: string | null;
+  until: string | null;
+  updatedAt: string | null;
+}
+
+export interface BattleAdminAuditEntry {
+  id: string;
+  adminId: string;
+  adminEmail?: string | null;
+  action: string;
+  targetId: string;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface BattleOverviewResponse {
+  seasonNumber: number;
+  seasonName: string;
+  userCountry: { code: string | null; name: string | null; continent: BattleContinent | null };
+  battleCoins: number;
+  suspension: BattleCompetitiveAccountStatus;
+  featuredTournament: CountryTournament | null;
+  topCountryStandings: CountryTournamentCountryScore[];
+  activeGuildWar: GuildWarRecord | null;
+  arenaLadders: Record<ArenaMode, ArenaLadderEntry>;
+  activeArenaMatch: ArenaMatchRecord | null;
+  pendingArenaInvites: ArenaMatchRecord[];
+  recentArenaMatches: ArenaMatchRecord[];
+  upcomingSchedule: Array<{
+    id: string;
+    kind: 'tournament' | 'guild_war' | 'arena_season';
+    title: string;
+    startsAt: string;
+    endsAt: string;
+    status: string;
+  }>;
+  lifetimeStats: {
+    arenaMatchesPlayed: number;
+    arenaWins: number;
+    tournamentPointsContributed: number;
+    guildWarPointsContributed: number;
+  };
+}
+
+export interface SuperadminBattleOverviewResponse {
+  seasonNumber: number;
+  tournaments: CountryTournament[];
+  guildWars: GuildWarRecord[];
+  recentMatches: ArenaMatchRecord[];
+  suspiciousQueue: BattleSuspiciousReview[];
+  disputes: BattleMatchDispute[];
+  suspensions: BattleCompetitiveAccountStatus[];
+  auditLogs: BattleAdminAuditEntry[];
+}
+
+// ==============================================================================
+// STORE ANIMATION EFFECTS & PREMIUM CHARACTER ENTITLEMENT
+// ==============================================================================
+
+export type AnimationEffectSlot =
+  | 'character_entrance'
+  | 'victory'
+  | 'level_up'
+  | 'profile_showcase'
+  | 'match_victory'
+  | 'xp_gain'
+  | 'defeat_effect';
+
+export type AnimationEffectRarity = 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
+
+export interface AnimationEffectDef {
+  id: string;
+  name: string;
+  slot: AnimationEffectSlot;
+  slotLabel: string;
+  description: string;
+  rarity: AnimationEffectRarity;
+  priceGold: number;
+  seasonalLimited?: boolean;
+  seasonTag?: string;
+  accentHex: string;
+  secondaryHex: string;
+  visualPreset:
+    | 'warp_drop'
+    | 'kinetic_shock'
+    | 'solar_flourish'
+    | 'apex_salute'
+    | 'cyan_surge'
+    | 'ascension_pulse'
+    | 'holo_orbit'
+    | 'quantum_prism'
+    | 'nova_finisher'
+    | 'emerald_crest'
+    | 'flux_stream'
+    | 'data_cascade'
+    | 'pixel_dissolve'
+    | 'circuit_overload';
+  statAdvantage: false;
+}
+
+export interface AnimationEffectOrderRecord {
+  id: string;
+  effectId: string;
+  effectName: string;
+  slot: AnimationEffectSlot;
+  pricePaid: number;
+  purchasedAt: string;
+}
+
+export interface PlayerAnimationEffectsState {
+  userId: string;
+  ownedEffectIds: string[];
+  equippedBySlot: Record<AnimationEffectSlot, string | null>;
+  orders: AnimationEffectOrderRecord[];
+  wallet?: PlayerWalletState;
+}
+
+export interface HeroEntitlementStatus {
+  userId: string;
+  selectedHeroId: PlayableHeroId;
+  heroLocked: boolean;
+  isPremium: boolean;
+  unlockedHeroIds: PlayableHeroId[];
+  grandfatheredHeroIds: PlayableHeroId[];
 }

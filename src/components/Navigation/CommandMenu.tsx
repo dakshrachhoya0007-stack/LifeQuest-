@@ -18,6 +18,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Zap,
   Swords,
   User,
@@ -47,6 +48,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose }) => 
     setActiveTab,
     setProgressionSubTab,
     setSocialSubTab,
+    setShowPremiumPreRegModal,
   } = useGame();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -138,12 +140,20 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose }) => 
         onSelect: () => go('boss-battles'),
       },
       {
-        id: 'rivals',
-        label: 'Rivals 1v1 Workout Arena',
+        id: 'battle',
+        label: 'BATTLE — Tournaments, Guild Wars & Arena PvP',
         group: 'Combat',
-        keywords: 'rivals pvp duel battle challenge',
+        keywords: 'battle country tournament guild war arena 1v1 2v2 4v4 ranked',
         icon: Swords,
-        onSelect: () => go('rivals'),
+        onSelect: () => go('battle'),
+      },
+      {
+        id: 'store',
+        label: 'Store — Animation Effects & Marketplace',
+        group: 'Core',
+        keywords: 'store shop animation effects cosmetics marketplace gold',
+        icon: ShoppingBag,
+        onSelect: () => go('store'),
       },
       {
         id: 'social',
@@ -234,7 +244,10 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose }) => 
         group: 'System',
         keywords: 'premium founding member pre-register',
         icon: Crown,
-        onSelect: () => go('premium'),
+        onSelect: () => {
+          setShowPremiumPreRegModal(true);
+          onClose();
+        },
       },
     ];
 
@@ -250,7 +263,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose }) => 
     }
 
     return items;
-  }, [user?.appRole, setActiveTab, setProgressionSubTab, setSocialSubTab, onClose]);
+  }, [user?.appRole, setActiveTab, setProgressionSubTab, setSocialSubTab, setShowPremiumPreRegModal, onClose]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

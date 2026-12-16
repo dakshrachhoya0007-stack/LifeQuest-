@@ -49,6 +49,8 @@ export interface SyncedProfileRecord {
   characterName?: string;
   characterClass?: string;
   heroName?: string;
+  selectedHeroId?: string | null;
+  avatarUrl?: string | null;
   level?: number;
   playerXP?: number;
   playerXPNextLevel?: number;
@@ -711,6 +713,8 @@ export function attachPresenceAndPrivacySystem(
       if (target.characterName) playerPayload.characterName = target.characterName;
       if (target.characterClass) playerPayload.characterClass = target.characterClass;
       if (target.heroName) playerPayload.heroName = target.heroName;
+      if (target.selectedHeroId) playerPayload.selectedHeroId = target.selectedHeroId;
+      if (target.avatarUrl) playerPayload.avatarUrl = target.avatarUrl;
       if (target.legendTitle) playerPayload.legendTitle = target.legendTitle;
       if (target.legendTitleStyle) playerPayload.legendTitleStyle = target.legendTitleStyle;
       if (target.legendEmblem) playerPayload.legendEmblem = target.legendEmblem;
@@ -979,6 +983,18 @@ export function attachPresenceAndPrivacySystem(
       characterClass:
         typeof body.characterClass === 'string' ? body.characterClass : existing?.characterClass,
       heroName: typeof body.heroName === 'string' ? body.heroName : existing?.heroName,
+      selectedHeroId:
+        typeof body.selectedHeroId === 'string' ? body.selectedHeroId : existing?.selectedHeroId,
+      avatarUrl:
+        body.avatarUrl === null
+          ? null
+          : typeof body.avatarUrl === 'string' &&
+            (body.avatarUrl === '' ||
+              body.avatarUrl.startsWith('https://') ||
+              body.avatarUrl.startsWith('http://') ||
+              body.avatarUrl.startsWith('/api/uploads/avatars/'))
+          ? body.avatarUrl || null
+          : existing?.avatarUrl,
       level: typeof body.level === 'number' ? body.level : existing?.level,
       playerXP: typeof body.playerXP === 'number' ? body.playerXP : existing?.playerXP,
       playerXPNextLevel:
@@ -1112,6 +1128,9 @@ export function attachPresenceAndPrivacySystem(
           next.legendTitleStyle = null;
           next.legendEmblem = null;
           next.identityHidden = true;
+        } else if (target?.avatarUrl) {
+          next.avatarUrl = target.avatarUrl;
+          next.avatar = target.avatarUrl;
         }
         if (!canLevel) {
           delete next.level;
@@ -1229,11 +1248,31 @@ export function attachPresenceAndPrivacySystem(
     }
   };
 
+  const setAvatarUrlForUser = (userId: string, avatarUrl: string | null) => {
+    const existing = persisted.profiles[userId];
+    if (existing) {
+      existing.avatarUrl = avatarUrl;
+      existing.updatedAt = new Date().toISOString();
+      schedulePersist();
+    }
+  };
+
+  const setSelectedHeroIdForUser = (userId: string, heroId: string) => {
+    const existing = persisted.profiles[userId];
+    if (existing) {
+      existing.selectedHeroId = heroId;
+      existing.updatedAt = new Date().toISOString();
+      schedulePersist();
+    }
+  };
+
   return {
     canViewPersonalRecords,
     canViewFieldForUsers,
     getRelationForUsers,
     getProfileSnapshot,
+    setAvatarUrlForUser,
+    setSelectedHeroIdForUser,
     getKnownUserIds: () => Object.keys(persisted.profiles),
     computeEffectivePresenceForTarget,
     broadcastDomainEvent,

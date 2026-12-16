@@ -5,14 +5,16 @@ import {
   Eye,
   EyeOff,
   Flame,
-  Lock,
+  Palette,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { Buff, Kingdom, PlayableHeroId, PlayerStats, UserAccount } from '../../types/game';
 import { getHeroById } from '../../data/heroesData';
-import { aetheriaCitadelKingdomImg, getHeroArtwork } from '../../assets/images';
+import { aetheriaCitadelKingdomImg } from '../../assets/images';
 import { AtmosphereParticlesCanvas } from './AtmosphereParticlesCanvas';
+import { Character3DViewer } from '../world3d/Character3DViewer';
+import { useGame } from '../../context/GameContext';
 
 interface AetheriaKingdomHeroProps {
   user: UserAccount | null;
@@ -41,14 +43,11 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
   onNavigate,
   onOpenHeroSelect,
 }) => {
+  const { cosmeticsState } = useGame();
   const [focusMode, setFocusMode] = useState<SanctuaryFocusMode>('courtyard');
   const [hudHidden, setHudHidden] = useState(false);
 
   const heroDef = useMemo(() => getHeroById(selectedHeroId), [selectedHeroId]);
-  const heroArtSrc = useMemo(
-    () => getHeroArtwork(selectedHeroId, user?.characterClass),
-    [selectedHeroId, user?.characterClass]
-  );
 
   const xpPercent = Math.min(
     100,
@@ -84,41 +83,25 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
         <AtmosphereParticlesCanvas qualityMode="rich" reducedMotion={false} />
       </div>
 
-      {/* Featured Champion Artwork Focal Point */}
-      <div className="relative z-10 h-full flex items-center justify-center px-4 pt-16 pb-32 sm:pb-28 pointer-events-none">
+      {/* Featured 3D Human Athlete Showcase */}
+      <div className="relative z-10 h-full flex items-center justify-center px-4 pt-16 pb-32 sm:pb-28">
         <div
           className={`relative transition-all duration-500 ${
             focusMode === 'hero'
-              ? 'w-56 sm:w-64 lg:w-72 aspect-[3/4]'
-              : 'w-44 sm:w-52 lg:w-60 aspect-[3/4]'
-          } rounded-2xl overflow-hidden border border-[#00E5FF]/45 bg-[#0B1018] shadow-2xl`}
-          style={{
-            boxShadow: `0 24px 60px -12px rgba(5,6,9, 0.92), 0 0 32px -10px ${heroDef.accentHex}45`,
-          }}
+              ? 'w-72 sm:w-80 lg:w-96 h-[320px] sm:h-[360px]'
+              : 'w-64 sm:w-72 lg:w-80 h-[280px] sm:h-[320px]'
+          }`}
         >
-          <img
-            src={heroArtSrc}
-            alt={`${heroDef.name} — ${heroDef.archetype}`}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-top"
+          <Character3DViewer
+            appearance={cosmeticsState?.appearance}
+            heroId={selectedHeroId}
+            characterClass={user?.characterClass}
+            initialPreset="three_quarter"
+            showCameraPresets={false}
+            showAnimationBar={false}
+            heightClassName="h-full"
+            accentHex={heroDef.accentHex}
           />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#050609] via-[#050609]/65 to-transparent" />
-          <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
-            <div className="min-w-0">
-              <span
-                className="text-[9px] font-mono uppercase tracking-widest font-bold block truncate"
-                style={{ color: heroDef.accentHex }}
-              >
-                {heroDef.archetype}
-              </span>
-              <span className="font-['Space_Grotesk'] font-black text-xs sm:text-sm text-[#F5F7FA] block truncate">
-                {heroDef.name}
-              </span>
-            </div>
-            <span className="text-[9px] font-mono text-[#FFB547] shrink-0">
-              {stats.aetherRank}
-            </span>
-          </div>
         </div>
       </div>
 
@@ -187,6 +170,14 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                 Hero Spotlight
               </button>
 
+              <button
+                type="button"
+                onClick={() => onNavigate('customization')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-bold font-['Space_Grotesk'] bg-[#0B1018] hover:bg-[#15202B] text-[#00E5FF] border border-[#00E5FF]/45 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <Palette className="w-3 h-3" />
+                Customize
+              </button>
               {!heroLocked && (
                 <>
                   <span className="w-px h-4 bg-[#1C2935] mx-0.5" />
@@ -196,7 +187,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                     className="px-2.5 py-1 rounded-lg text-[11px] font-bold font-['Space_Grotesk'] bg-[#0B1018] hover:bg-[#15202B] text-[#FFB547] border border-[#FFB547]/45 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                   >
                     <Users className="w-3 h-3" />
-                    Choose Hero
+                    Presets
                   </button>
                 </>
               )}
@@ -265,8 +256,7 @@ export const AetheriaKingdomHero: React.FC<AetheriaKingdomHeroProps> = ({
                   ))
                 ) : (
                   <span className="text-[11px] text-[#A3AFBF] flex items-center gap-1.5">
-                    {heroLocked && <Lock className="w-3 h-3 text-[#00E5FF]" />}
-                    {heroDef.name} bound · Complete quests &amp; dungeon trials to advance.
+                    {heroDef.name} active · Complete workouts &amp; quests to progress.
                   </span>
                 )}
               </div>

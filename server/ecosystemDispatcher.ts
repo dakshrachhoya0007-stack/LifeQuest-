@@ -19,7 +19,7 @@ interface EcosystemDeps {
       timezone?: string;
     }) => Promise<any>;
   };
-  rivals: {
+  rivals?: {
     applyVerifiedRivalScore: (params: {
       userId: string;
       activityType: SkillActivityType;
@@ -175,13 +175,15 @@ export function registerEcosystemDispatcherRoutes(app: Express, deps: EcosystemD
       timezone,
     });
 
-    const rivalRes = await deps.rivals.applyVerifiedRivalScore({
-      userId,
-      activityType,
-      idempotencyKey: `rival:${idempotencyKey}`,
-      metadata,
-      timezone,
-    });
+    const rivalRes = deps.rivals
+      ? await deps.rivals.applyVerifiedRivalScore({
+          userId,
+          activityType,
+          idempotencyKey: `rival:${idempotencyKey}`,
+          metadata,
+          timezone,
+        })
+      : null;
 
     const communityRes = await deps.communityEvents.applyVerifiedCommunityContribution({
       userId,

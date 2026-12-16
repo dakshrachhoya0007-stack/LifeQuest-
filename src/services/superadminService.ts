@@ -13,6 +13,12 @@ import type {
   SuperadminPremiumAnalyticsPayload,
   SuperadminSystemHealthPayload,
   SuperadminUserRecord,
+  SuperadminBattleOverviewResponse,
+  CountryTournament,
+  CountryTournamentStage,
+  CountryTournamentTier,
+  BattleContinent,
+  ArenaTeamSide,
 } from '../types/game';
 import { PREMIUM_CAMPAIGN_KEY } from '../data/premiumPricingData';
 
@@ -1033,3 +1039,131 @@ export async function deleteSuperadminTestingAnnouncement(id: string): Promise<{
   }
   return { success: false, statusCode: 401, error: 'Authentication required.' };
 }
+
+export async function fetchSuperadminBattleOverview(): Promise<{
+  success: boolean;
+  data?: SuperadminBattleOverviewResponse;
+  error?: string;
+}> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<SuperadminBattleOverviewResponse & { success: boolean }>(
+    '/api/superadmin/battle/overview',
+    { method: 'GET' },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') {
+    return { success: true, data: apiRes.data };
+  }
+  return { success: false, error: apiRes.error || 'Failed to load Battle management data.' };
+}
+
+export async function createSuperadminBattleTournament(input: {
+  title: string;
+  subtitle?: string;
+  tier: CountryTournamentTier;
+  continentFilter?: BattleContinent | null;
+  rewardBattleCoins?: number;
+  minLevel?: number;
+  endsAt?: string;
+}): Promise<{ success: boolean; tournament?: CountryTournament; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean; tournament: CountryTournament }>(
+    '/api/superadmin/battle/tournaments',
+    { method: 'POST', body: JSON.stringify(input) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true, tournament: apiRes.data.tournament };
+  return { success: false, error: apiRes.error || 'Failed to create tournament.' };
+}
+
+export async function updateSuperadminBattleTournamentStage(
+  tournamentId: string,
+  stage: CountryTournamentStage,
+  status?: 'scheduled' | 'active' | 'completed' | 'cancelled'
+): Promise<{ success: boolean; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean }>(
+    `/api/superadmin/battle/tournaments/${encodeURIComponent(tournamentId)}/stage`,
+    { method: 'POST', body: JSON.stringify({ stage, status }) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true };
+  return { success: false, error: apiRes.error || 'Failed to update tournament stage.' };
+}
+
+export async function updateSuperadminBattleConfig(input: {
+  seasonName?: string;
+  arenaDefaultCoinsWinner?: number;
+  guildWarDailyContributionCap?: number;
+  triggerSeasonReset?: boolean;
+}): Promise<{ success: boolean; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean }>(
+    '/api/superadmin/battle/config',
+    { method: 'POST', body: JSON.stringify(input) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true };
+  return { success: false, error: apiRes.error || 'Failed to update battle config.' };
+}
+
+export async function resolveSuperadminBattleSuspicious(
+  id: string,
+  decision: 'approve' | 'reject_void',
+  note?: string
+): Promise<{ success: boolean; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean }>(
+    `/api/superadmin/battle/suspicious/${encodeURIComponent(id)}/resolve`,
+    { method: 'POST', body: JSON.stringify({ decision, note }) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true };
+  return { success: false, error: apiRes.error || 'Failed to resolve suspicious entry.' };
+}
+
+export async function resolveSuperadminBattleDispute(
+  id: string,
+  decision: 'dismiss' | 'void_match' | 'award_forfeit',
+  options?: { winnerTeam?: ArenaTeamSide; note?: string }
+): Promise<{ success: boolean; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean }>(
+    `/api/superadmin/battle/disputes/${encodeURIComponent(id)}/resolve`,
+    { method: 'POST', body: JSON.stringify({ decision, ...options }) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true };
+  return { success: false, error: apiRes.error || 'Failed to resolve dispute.' };
+}
+
+export async function adjustSuperadminBattleCoins(input: {
+  userId: string;
+  delta: number;
+  reason: string;
+}): Promise<{ success: boolean; newBalance?: number; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean; newBalance: number }>(
+    '/api/superadmin/battle/rewards/adjust',
+    { method: 'POST', body: JSON.stringify(input) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true, newBalance: apiRes.data.newBalance };
+  return { success: false, error: apiRes.error || 'Failed to adjust Battle Coins.' };
+}
+
+export async function setSuperadminBattleSuspension(input: {
+  userId: string;
+  suspended: boolean;
+  reason?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const ctx = await getFreshSuperadminBearer(false);
+  const apiRes = await fetchSuperadminApi<{ success: boolean }>(
+    `/api/superadmin/battle/users/${encodeURIComponent(input.userId)}/suspension`,
+    { method: 'POST', body: JSON.stringify({ suspended: input.suspended, reason: input.reason }) },
+    ctx.token
+  );
+  if (apiRes.kind === 'ok') return { success: true };
+  return { success: false, error: apiRes.error || 'Failed to update competitive suspension.' };
+}
+

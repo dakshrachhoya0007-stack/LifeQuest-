@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useGame } from '../../context/GameContext';
-import { getHeroArtwork } from '../../assets/images';
 import { getHeroById } from '../../data/heroesData';
 import {
   LayoutDashboard,
@@ -15,7 +14,6 @@ import {
   Flag,
   Award,
   Crown,
-  Lock,
   Landmark,
   Brain,
   Calendar,
@@ -26,14 +24,15 @@ import {
   LifeBuoy,
   Dumbbell,
   ShieldCheck,
-  Zap,
+  ShoppingBag,
   PanelLeftClose,
   PanelLeftOpen,
+  Palette,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
-import { NitroAnimatedAvatarFrame } from '../Profile/NitroProfilePrimitives';
-import { normalizeNitroProfile, resolveProfileRarityTier } from '../../data/nitroProfileThemes';
+import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -64,7 +63,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     user,
     stats,
     selectedHeroId,
-    heroLocked,
     setShowHeroSelectModal,
     friends,
     guildInvites,
@@ -73,27 +71,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
     dynamicDailyQuests,
     hallOfLegends,
     equippedLegendMap,
-    rivalsState,
     unreadNotificationsCount,
     myEffectivePresence,
     seasonState,
-    myPremiumPreReg,
+    cosmeticsState,
   } = useGame();
   const prefersReduced = useReducedMotion();
   const heroDef = getHeroById(selectedHeroId);
   const nitro = normalizeNitroProfile(user?.nitroProfile);
-  const heroArtwork = getHeroArtwork(selectedHeroId, user?.characterClass);
-  const avatarSrc = nitro.customAvatarUrl || heroArtwork;
-  const rarityTier = resolveProfileRarityTier({
-    level: stats.level,
-    hasLegendTitle: Boolean(user?.legendTitle),
-    nitroThemeId: nitro.themeId,
-  });
+  const customAvatarUrl = extractCustomAvatarUrl(nitro.customAvatarUrl || user?.googleAvatar);
 
   const incomingFriendCount = friends.filter(
     f => f.status === 'pending' && f.direction === 'incoming'
   ).length;
-  const pendingRivalsCount = rivalsState?.stats?.pendingIncomingCount || 0;
 
   const claimableQuestsCount = quests.filter(q => q.completed && !q.claimed).length;
   const claimableAiQuestsCount = dynamicDailyQuests.filter(q => q.completed && !q.claimed).length;
@@ -140,8 +130,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {
           id: 'character',
           label: 'Profile',
-          subtitle: 'Operator Dossier & Stats',
+          subtitle: 'Athlete Stats & 3D Preview',
           icon: User,
+        },
+        {
+          id: 'customization',
+          label: 'Customize Avatar',
+          subtitle: '3D Appearance & Gear',
+          icon: Palette,
+        },
+        {
+          id: 'store',
+          label: 'Store',
+          subtitle: 'Animation Effects & Items',
+          icon: ShoppingBag,
         },
         {
           id: 'progression',
@@ -150,6 +152,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: Scroll,
           badge: claimableProgressionCount,
           goldHighlight: claimableProgressionCount > 0,
+        },
+        {
+          id: 'battle',
+          label: 'BATTLE',
+          subtitle: 'Country, Guild War & Arena',
+          icon: Swords,
+          magentaHighlight: true,
         },
         {
           id: 'boss-battles',
@@ -207,13 +216,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           badge: claimableSeasonCount,
           magentaHighlight: claimableSeasonCount > 0,
         },
-        {
-          id: 'rivals',
-          label: 'Rivals',
-          subtitle: '1v1 Workout Arena',
-          icon: Swords,
-          badge: pendingRivalsCount,
-        },
         { id: 'guilds', label: 'Guilds', icon: Flag, badge: guildInvites.length },
         { id: 'events', label: 'Events', icon: Calendar },
       ],
@@ -233,17 +235,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           label: 'Notifications',
           icon: Bell,
           badge: unreadNotificationsCount,
-        },
-        {
-          id: 'premium',
-          label: 'Founding Member',
-          subtitle:
-            myPremiumPreReg?.status === 'registered' ||
-            myPremiumPreReg?.status === 'converted_to_paid'
-              ? 'Reserved · ₹99'
-              : 'Free Pre-Reg · ₹99',
-          icon: Zap,
-          magentaHighlight: true,
         },
         {
           id: 'feedback',
@@ -293,10 +284,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       );
     }
     if (id === 'boss-battles') return activeTab === 'boss-battles' || activeTab === 'dungeons';
+    if (id === 'customization') return activeTab === 'customization';
+    if (id === 'store') return activeTab === 'store' || activeTab === 'marketplace';
     if (id === 'character') {
       return (
         activeTab === 'character' ||
-        activeTab === 'customization' ||
         activeTab === 'cards' ||
         activeTab === 'trophies'
       );
@@ -452,16 +444,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => handleSelect('character')}
                 className="shrink-0 focus:outline-none cursor-pointer"
-                title="Open Profile & Dossier"
+                title="Open Athlete Profile"
               >
-                <NitroAnimatedAvatarFrame
-                  src={avatarSrc}
-                  fallbackSrc={heroArtwork}
-                  alt={heroDef.name}
-                  frameId={nitro.frameId}
+                <Character2DAvatar
+                  heroId={selectedHeroId}
+                  characterClass={user.characterClass}
+                  appearance={cosmeticsState?.appearance}
+                  customAvatarUrl={customAvatarUrl}
+                  nitroFrameId={nitro.frameId}
                   size="sm"
                   presenceStatus={myEffectivePresence}
-                  rarityTier={rarityTier}
                 />
               </button>
               <div className="min-w-0 flex-1 space-y-0.5">
@@ -479,23 +471,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </p>
               </div>
             </div>
-            {heroLocked ? (
-              <div className="w-full py-1 px-2.5 rounded-lg bg-[#0B1018] border border-[#1C2935] text-[10px] font-medium text-[#A3AFBF] flex items-center justify-center gap-1.5">
-                <Lock className="w-3 h-3 text-[#00E5FF]" />
-                Operative Locked
-              </div>
-            ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleSelect('customization')}
+                className="lq-btn lq-btn-secondary flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-[#00E5FF] cursor-pointer"
+              >
+                Customize 3D Look
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setShowHeroSelectModal(true);
                   onClose();
                 }}
-                className="lq-btn lq-btn-secondary w-full py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer"
+                className="lq-btn lq-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer"
               >
-                Select Avatar
+                Presets
               </button>
-            )}
+            </div>
           </div>
         )}
 
@@ -507,14 +501,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="focus:outline-none cursor-pointer"
               title={`${user.username} · Lv.${stats.level}`}
             >
-              <NitroAnimatedAvatarFrame
-                src={avatarSrc}
-                fallbackSrc={heroArtwork}
-                alt={heroDef.name}
-                frameId={nitro.frameId}
-                size="xs"
+              <Character2DAvatar
+                heroId={selectedHeroId}
+                characterClass={user.characterClass}
+                appearance={cosmeticsState?.appearance}
+                customAvatarUrl={customAvatarUrl}
+                nitroFrameId={nitro.frameId}
+                size="sm"
                 presenceStatus={myEffectivePresence}
-                rarityTier={rarityTier}
+                className="scale-90"
               />
             </button>
           </div>

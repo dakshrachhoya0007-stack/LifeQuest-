@@ -703,13 +703,15 @@ export const SkillTreeView: React.FC = () => {
                       : 'bg-[#111A24] border-[#1C2935] hover:border-[#00E5FF]/50'
                   }`}
                 >
-                  <img
-                    src={BRANCH_EMBLEM_IMAGE_PATHS[branch.id]}
-                    alt=""
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="pointer-events-none absolute -right-3 -bottom-3 w-20 h-20 object-cover rounded-full opacity-20 group-hover:opacity-35 transition-opacity"
-                  />
+                  {BRANCH_EMBLEM_IMAGE_PATHS[branch.id] && (
+                    <img
+                      src={BRANCH_EMBLEM_IMAGE_PATHS[branch.id]}
+                      alt=""
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="pointer-events-none absolute -right-3 -bottom-3 w-20 h-20 object-cover rounded-full opacity-20 group-hover:opacity-35 transition-opacity"
+                    />
+                  )}
                   <div className="relative z-10 flex items-center justify-between gap-2">
                     <span
                       className="text-[10px] font-['Space_Grotesk'] font-bold uppercase tracking-widest"

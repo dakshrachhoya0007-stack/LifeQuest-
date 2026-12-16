@@ -1,5 +1,5 @@
-import type { DungeonCombatAction } from '../types/game';
-import { computeStrengthAttackBonus } from './combatDamageScaling';
+import type { DungeonCombatAction } from '../types/game.ts';
+import { computeStrengthAttackBonus } from './combatDamageScaling.ts';
 
 export interface UnifiedCombatTurnInput {
   action: DungeonCombatAction;

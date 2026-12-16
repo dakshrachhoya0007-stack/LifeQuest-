@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { useGame } from '../../context/GameContext';
 import {
-  characterWarriorAvatarImg,
   getRpgAvatarForClass,
-  heroArcaneMageImg,
-  heroPaladinImg,
-  heroRangerImg,
-  resolveAssetUrl,
+  HERO_ARTWORK_BY_ID,
 } from '../../assets/images';
+import { HUMAN_STARTER_PRESETS } from '../../data/humanCharacterData';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   CharacterClass,
   ActivityLevel,
@@ -46,23 +44,13 @@ import {
 } from 'lucide-react';
 import { getUserTimezone } from '../../services/unifiedBackendService';
 
-const makeCrestAvatar = (bg1: string, bg2: string, kind: 'solar' | 'arcane', ring: string) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="120" height="120" rx="24" fill="url(#g)"/><circle cx="60" cy="60" r="44" fill="none" stroke="${ring}" stroke-width="3" opacity="0.75"/>${
-      kind === 'solar'
-        ? `<path d="M60 24 L74 52 L92 60 L74 68 L60 96 L46 68 L28 60 L46 52 Z" fill="none" stroke="${ring}" stroke-width="3"/>`
-        : `<polygon points="60,26 88,60 60,94 32,60" fill="none" stroke="${ring}" stroke-width="3"/><circle cx="60" cy="60" r="10" fill="${ring}" opacity="0.7"/>`
-    }</svg>`
-  )}`;
-
-const PRESET_AVATARS = [
-  { id: 'knight', label: 'Warrior Knight', src: characterWarriorAvatarImg },
-  { id: 'mage-portrait', label: 'Astral Mage', src: heroArcaneMageImg },
-  { id: 'ranger-portrait', label: 'Verdant Ranger', src: heroRangerImg },
-  { id: 'guardian-portrait', label: 'Iron Guardian', src: heroPaladinImg },
-  { id: 'warrior-crest', label: 'Solar Crest', src: makeCrestAvatar('#111A24', '#050609', 'solar', '#FFB547') },
-  { id: 'mage-crest', label: 'Arcane Crest', src: makeCrestAvatar('#0B1018', '#050609', 'arcane', '#00E5FF') },
-];
+const PRESET_AVATARS = HUMAN_STARTER_PRESETS.map(preset => ({
+  id: preset.id,
+  label: preset.name,
+  focus: preset.focusLabel,
+  src: HERO_ARTWORK_BY_ID[preset.mappedHeroId],
+  config: preset.config,
+}));
 
 const COMMON_ALLERGIES = ['Peanuts', 'Tree Nuts', 'Dairy', 'Gluten', 'Soy', 'Eggs', 'Shellfish', 'Sesame'];
 const COMMON_INTOLERANCES = ['Lactose', 'Gluten sensitivity', 'Fructose', 'Caffeine sensitivity', 'Histamine'];
@@ -385,10 +373,13 @@ export const OnboardingWizard: React.FC = () => {
 
               {/* Avatar Selector */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#00E5FF] mb-2">
-                  Select Champion Avatar
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#00E5FF]">
+                    Select Athlete Appearance
+                  </label>
+                  <span className="text-[11px] text-[#A3AFBF]">Customizable anytime in 3D Studio</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   {avatarOptions.map(av => {
                     const active = selectedAvatar === av.src;
                     return (
@@ -396,20 +387,23 @@ export const OnboardingWizard: React.FC = () => {
                         key={av.id}
                         type="button"
                         onClick={() => setSelectedAvatar(av.src)}
-                        className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
+                        className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
                           active
                             ? 'bg-[#00E5FF]/15 border-[#00E5FF] ring-1 ring-[#00E5FF]/40'
                             : 'bg-[#050609] border-[#1C2935] hover:border-[#00E5FF]/55'
                         }`}
                       >
-                        <img
-                          src={resolveAssetUrl(av.src, characterWarriorAvatarImg)}
-                          alt={av.label}
-                          referrerPolicy="no-referrer"
-                          className="w-12 h-12 rounded-lg object-cover border border-[#1C2935]"
+                        <Character2DAvatar
+                          humanConfig={av.config}
+                          size="sm"
+                          showFrame={active}
+                          showAura={false}
                         />
-                        <span className="text-[10px] font-medium text-[#A3AFBF] truncate max-w-full">
+                        <span className="text-[11px] font-semibold text-[#F5F7FA] truncate max-w-full">
                           {av.label}
+                        </span>
+                        <span className="text-[10px] text-[#00E5FF] truncate max-w-full">
+                          {av.focus}
                         </span>
                       </button>
                     );
@@ -990,19 +984,20 @@ export const OnboardingWizard: React.FC = () => {
           {currentStep === 5 && (
             <div className="lq-card rounded-2xl p-6 sm:p-8 space-y-6">
               <div className="text-center">
-                <div className="inline-block p-1 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#A3FF12] mb-3">
-                  <img
-                    src={resolveAssetUrl(selectedAvatar, characterWarriorAvatarImg)}
-                    alt={characterName}
-                    referrerPolicy="no-referrer"
-                    className="w-24 h-24 rounded-xl object-cover bg-[#050609]"
+                <div className="inline-flex justify-center mb-3">
+                  <Character2DAvatar
+                    humanConfig={avatarOptions.find(a => a.src === selectedAvatar)?.config}
+                    characterClass={characterClass}
+                    size="md"
+                    showFrame
+                    showAura={false}
                   />
                 </div>
                 <h2 className="text-2xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]">
-                  CONFIRM YOUR CHAMPION PROFILE
+                  CONFIRM YOUR ATHLETE PROFILE
                 </h2>
                 <p className="text-xs text-[#00E5FF] mt-1">
-                  Review your configuration. You can update preferences anytime in Settings.
+                  Review your configuration. Customize your 3D character or preferences anytime.
                 </p>
               </div>
 

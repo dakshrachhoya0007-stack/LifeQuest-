@@ -269,9 +269,10 @@ test('Navigation structure, 3 combat actions, and removal of Store/Aethens hold 
   assert.equal(stageSrc.includes("onAction('fireball')"), false);
   assert.equal(stageSrc.includes("onAction('heal')"), false);
 
-  const rivalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/Social/RivalsView.tsx'), 'utf8');
-  assert.ok(rivalsSrc.includes('Real-Time 1v1 Exercise Arena'));
-  assert.ok(rivalsSrc.includes('Live Matchmaking'));
+  const battleHubSrc = fs.readFileSync(path.join(ROOT, 'src/components/Battle/BattleHubView.tsx'), 'utf8');
+  assert.ok(battleHubSrc.includes('Country Battle'));
+  assert.ok(battleHubSrc.includes('Guild War'));
+  assert.ok(battleHubSrc.includes('Arena'));
 
   const gameContextSrc = fs.readFileSync(path.join(ROOT, 'src/context/GameContext.tsx'), 'utf8');
   assert.ok(gameContextSrc.includes("setActiveTab('seasons')"));
@@ -365,9 +366,9 @@ test('Unified 2D Fighting Engine connects Dungeons, Rivals, and preserves Chat/B
   assert.ok(canvasSrc.includes('bossGuarding'));
   assert.ok(canvasSrc.includes('dungeonLevel'));
 
-  const rivalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/Social/RivalsView.tsx'), 'utf8');
-  assert.ok(rivalsSrc.includes('Rivals 1v1 Fitness Battle'));
-  assert.ok(rivalsSrc.includes('submitBattleReps'));
+  const arenaSrc = fs.readFileSync(path.join(ROOT, 'src/components/Battle/ArenaPvpTab.tsx'), 'utf8');
+  assert.ok(arenaSrc.includes('submitArenaWorkoutServer'));
+  assert.ok(arenaSrc.includes('1v1'));
 
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
   assert.ok(appSrc.includes("case 'chat':"));

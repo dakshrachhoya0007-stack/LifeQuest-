@@ -492,6 +492,57 @@ export const claimCosmeticMilestoneServer = async (
   }
 };
 
+export const saveHumanAvatarConfigServer = async (
+  userId: string,
+  human: Partial<import('../types/game').HumanAvatarConfig>
+): Promise<{ ok: boolean; state?: PlayerCosmeticState; error?: string }> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const res = await fetch('/api/cosmetics/human-config', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ human }),
+    });
+    const parsed = await safeJson(res);
+    if (!parsed.ok || !parsed.data?.state) {
+      return { ok: false, error: parsed.data?.error || 'Could not save character appearance.' };
+    }
+    return { ok: true, state: parsed.data.state as PlayerCosmeticState };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
+export const unlockModernGearServer = async (
+  userId: string,
+  itemId: string
+): Promise<{
+  ok: boolean;
+  state?: PlayerCosmeticState;
+  wallet?: import('../types/game').PlayerWalletState;
+  error?: string;
+}> => {
+  try {
+    const headers = await getLifequestAuthHeaders(userId, true);
+    const res = await fetch('/api/cosmetics/unlock-gear', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ itemId }),
+    });
+    const parsed = await safeJson(res);
+    if (!parsed.ok || !parsed.data?.state) {
+      return { ok: false, error: parsed.data?.error || 'Could not unlock equipment item.' };
+    }
+    return {
+      ok: true,
+      state: parsed.data.state as PlayerCosmeticState,
+      wallet: parsed.data.wallet,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error.' };
+  }
+};
+
 export const fetchPublicCosmeticsServer = async (
   targetUserId: string
 ): Promise<{ ok: boolean; appearance?: CharacterAppearance; unlockedCount?: number }> => {

@@ -5,7 +5,7 @@ export type FeatureThemeId =
   | 'quests'
   | 'achievements'
   | 'boss-battles'
-  | 'rivals'
+  | 'battle'
   | 'social'
   | 'events'
   | 'mentor'
@@ -125,9 +125,9 @@ export const FEATURE_THEMES: Record<FeatureThemeId, FeatureTheme> = {
     secondaryTextHex: '#00E5FF',
     contrastTextHex: '#050609',
   },
-  rivals: {
-    id: 'rivals',
-    name: '1v1 Rival Arena',
+  battle: {
+    id: 'battle',
+    name: 'Battle Command',
     paletteLabel: 'Neon Cyan + Neon Magenta',
     primaryHex: '#00E5FF',
     primaryRgb: '0, 229, 255',
@@ -245,8 +245,8 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   if (activeTab === 'boss-battles' || activeTab === 'dungeons') {
     return 'boss-battles';
   }
-  if (activeTab === 'rivals') {
-    return 'rivals';
+  if (activeTab === 'battle') {
+    return 'battle';
   }
   if (
     activeTab === 'seasons' ||

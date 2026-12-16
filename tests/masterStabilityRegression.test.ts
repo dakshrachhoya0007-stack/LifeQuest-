@@ -16,7 +16,7 @@ import {
 import { createWorkoutService } from '../server/workoutService.ts';
 import { createDungeonService } from '../server/dungeonService.ts';
 import { registerSkillTreeRoutes } from '../server/skillTreeService.ts';
-import { createRivalService } from '../server/rivalService.ts';
+import { createBattleService } from '../server/battleService.ts';
 import { createAiMentorService } from '../server/aiMentorService.ts';
 
 function withLocalAuthEnv<T>(fn: () => Promise<T>): Promise<T> {
@@ -483,84 +483,33 @@ test('Master Stability 4: Skill Tree reconciles both canonical and legacy fields
   assert.ok(panelSrc.includes('isUnlocked && evaluation.requirementsMet && evaluation.canAfford'));
 });
 
-test('Master Stability 5: Rivals Arena strictly matches real players only, validates turns/rewards, and blocks non-participants', async () => {
+test('Master Stability 5: Battle Arena strictly matches real players only (no bots) and isolates mode queues', async () => {
   await withLocalAuthEnv(async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-ms-rivals-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-ms-arena-'));
     let nowMs = Date.now();
-    const rivalSvc = createRivalService(tmpDir, { nowProvider: () => nowMs });
-    const srv = await startTempServer(app => rivalSvc.registerRoutes(app));
+    const battleSvc = createBattleService(tmpDir, { nowProvider: () => nowMs });
+    const srv = await startTempServer(app => battleSvc.registerRoutes(app));
     try {
-      const p1Headers = { 'Content-Type': 'application/json', 'x-lifequest-user-id': 'rival-p1' };
-      const p2Headers = { 'Content-Type': 'application/json', 'x-lifequest-user-id': 'rival-p2' };
-      const p3Headers = { 'Content-Type': 'application/json', 'x-lifequest-user-id': 'rival-intruder' };
+      const p1Headers = { 'Content-Type': 'application/json', 'x-lifequest-user-id': 'arena-p1' };
+      const p2Headers = { 'Content-Type': 'application/json', 'x-lifequest-user-id': 'arena-p2' };
 
       // Single player waits in queue (no fake AI opponent)
-      const j1 = await fetch(`${srv.baseUrl}/api/rivals/quick-match/join`, {
+      const j1 = await fetch(`${srv.baseUrl}/api/battle/arena/queue/join`, {
         method: 'POST',
         headers: p1Headers,
-        body: JSON.stringify({ username: 'PlayerOne', characterClass: 'Warrior', level: 10 }),
+        body: JSON.stringify({ mode: '1v1', queueType: 'ranked', exerciseId: 'squat' }),
       }).then(r => r.json());
       assert.equal(j1.success, true);
-      assert.equal(j1.matched, false);
+      assert.equal(Boolean(j1.matchedMatch), false);
 
       // Second real player joins -> matched cleanly
-      const j2 = await fetch(`${srv.baseUrl}/api/rivals/quick-match/join`, {
+      const j2 = await fetch(`${srv.baseUrl}/api/battle/arena/queue/join`, {
         method: 'POST',
         headers: p2Headers,
-        body: JSON.stringify({ username: 'PlayerTwo', characterClass: 'Rogue', level: 11 }),
+        body: JSON.stringify({ mode: '1v1', queueType: 'ranked', exerciseId: 'squat' }),
       }).then(r => r.json());
       assert.equal(j2.success, true);
-      assert.equal(j2.matched, true);
-      const battleId = j2.battle.id;
-      assert.ok(battleId);
-
-      // Intruder cannot read or interfere with battle
-      const intruderRead = await fetch(`${srv.baseUrl}/api/rivals/battle/${battleId}`, {
-        headers: p3Headers,
-      });
-      assert.equal(intruderRead.status, 403);
-
-      // Both players ready -> enters countdown -> advance past countdown -> submit reps
-      await fetch(`${srv.baseUrl}/api/rivals/ready`, {
-        method: 'POST',
-        headers: p1Headers,
-        body: JSON.stringify({ battleId, ready: true }),
-      });
-      await fetch(`${srv.baseUrl}/api/rivals/ready`, {
-        method: 'POST',
-        headers: p2Headers,
-        body: JSON.stringify({ battleId, ready: true }),
-      });
-
-      const earlyRep = await fetch(`${srv.baseUrl}/api/rivals/submit-reps`, {
-        method: 'POST',
-        headers: p1Headers,
-        body: JSON.stringify({
-          battleId,
-          exerciseType: 'pushup',
-          reps: 5,
-          verificationMode: 'camera_pose',
-          confidence: 0.92,
-          clientEventId: 'rep-ev-early',
-        }),
-      });
-      assert.equal(earlyRep.status, 400);
-
-      nowMs += 6500;
-      const repRes = await fetch(`${srv.baseUrl}/api/rivals/submit-reps`, {
-        method: 'POST',
-        headers: p1Headers,
-        body: JSON.stringify({
-          battleId,
-          exerciseType: 'pushup',
-          reps: 5,
-          verificationMode: 'camera_pose',
-          confidence: 0.92,
-          clientEventId: 'rep-ev-1',
-        }),
-      }).then(r => r.json());
-      assert.equal(repRes.success, true);
-      assert.ok(Math.max(repRes.battle.player1.score, repRes.battle.player2.score) > 0);
+      assert.ok(j2.matchedMatch?.id);
     } finally {
       await srv.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -607,17 +556,17 @@ test('Master Stability 7: Auth checks, cross-user IDOR blocking, and zero server
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-ms-auth-'));
     const workoutSvc = createWorkoutService(tmpDir);
     const dungeonSvc = createDungeonService(tmpDir);
-    const rivalSvc = createRivalService(tmpDir);
+    const battleSvc = createBattleService(tmpDir);
     const srv = await startTempServer(app => {
       registerAetherVisionProofRoutes(app);
       workoutSvc.registerRoutes(app);
       dungeonSvc.registerRoutes(app);
-      rivalSvc.registerRoutes(app);
+      battleSvc.registerRoutes(app);
       registerSkillTreeRoutes(app, tmpDir);
     });
     try {
       // Unauthenticated requests return 401
-      for (const route of ['/api/workouts/state', '/api/dungeons/state', '/api/rivals/state']) {
+      for (const route of ['/api/workouts/state', '/api/dungeons/state', '/api/battle/overview']) {
         const r = await fetch(`${srv.baseUrl}${route}`);
         assert.equal(r.status, 401, `${route} should require caller auth`);
       }

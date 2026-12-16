@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useGame } from '../../context/GameContext';
-import { getRpgAvatarForClass } from '../../assets/images';
 import { IDENTITY_RARITY_STYLE } from '../../data/polish2Data';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import type {
   AdvancedLeaderboardResponse,
   ChampionSummary,
@@ -38,7 +39,7 @@ const SCOPE_LABELS: Record<LeaderboardScope, string> = {
   monthly: 'Monthly Progression',
   seasonal: 'Seasonal Standings',
   guild: 'Guild Fellowship',
-  friends: 'Friends & Rivals',
+  friends: 'Friends & Companions',
   strength: 'Strength Mastery',
   endurance: 'Endurance Mastery',
   consistency: 'Consistency Mastery',
@@ -399,10 +400,13 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
                           }}
                           className="flex items-center gap-3 text-left group cursor-pointer"
                         >
-                          <img
-                            src={getRpgAvatarForClass(player.characterClass)}
-                            alt={player.name}
-                            className="w-8 h-8 rounded-lg object-cover object-top border border-[#1C2935] shrink-0"
+                          <Character2DAvatar
+                            characterClass={player.characterClass}
+                            appearance={player.appearance}
+                            customAvatarUrl={player.identityHidden ? null : extractCustomAvatarUrl(player.avatar)}
+                            size="xs"
+                            showFrame={false}
+                            showAura={false}
                           />
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -610,10 +614,12 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     onClick={() => openPublicProfile(champ.id)}
                     className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer"
                   >
-                    <img
-                      src={getRpgAvatarForClass(champ.characterClass)}
-                      alt={champ.username}
-                      className="w-8 h-8 rounded-full object-cover object-top border border-[#1C2935] shrink-0"
+                    <Character2DAvatar
+                      characterClass={champ.characterClass}
+                      customAvatarUrl={champ.identityHidden ? null : extractCustomAvatarUrl(champ.avatarUrl)}
+                      size="xs"
+                      showFrame={false}
+                      showAura={false}
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -681,10 +687,12 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     onClick={() => openPublicProfile(req.champion.id)}
                     className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer"
                   >
-                    <img
-                      src={getRpgAvatarForClass(req.champion.characterClass)}
-                      alt={req.champion.username}
-                      className="w-8 h-8 rounded-full object-cover object-top border border-[#1C2935] shrink-0"
+                    <Character2DAvatar
+                      characterClass={req.champion.characterClass}
+                      customAvatarUrl={req.champion.identityHidden ? null : extractCustomAvatarUrl(req.champion.avatarUrl)}
+                      size="xs"
+                      showFrame={false}
+                      showAura={false}
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -740,10 +748,12 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     onClick={() => openPublicProfile(f.champion.id)}
                     className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer"
                   >
-                    <img
-                      src={getRpgAvatarForClass(f.champion.characterClass)}
-                      alt={f.champion.username}
-                      className="w-8 h-8 rounded-full object-cover object-top border border-[#1C2935] shrink-0"
+                    <Character2DAvatar
+                      characterClass={f.champion.characterClass}
+                      customAvatarUrl={f.champion.identityHidden ? null : extractCustomAvatarUrl(f.champion.avatarUrl)}
+                      size="xs"
+                      showFrame={false}
+                      showAura={false}
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">

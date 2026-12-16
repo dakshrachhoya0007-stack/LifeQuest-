@@ -54,8 +54,8 @@ const PREFERENCE_ITEMS: Array<{
   },
   {
     key: 'social',
-    label: 'Fellowship & Rivalries',
-    description: 'Friend requests, guild invitations, and 7-day Friend Rivalry challenges.',
+    label: 'Fellowship & Guilds',
+    description: 'Friend requests, guild invitations, and Battle alerts.',
   },
   {
     key: 'boss',

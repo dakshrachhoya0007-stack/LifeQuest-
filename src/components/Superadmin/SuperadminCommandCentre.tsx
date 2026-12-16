@@ -16,9 +16,11 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
+  Swords,
   Trash2,
   Users,
 } from 'lucide-react';
+import { SuperadminBattleConsole } from './SuperadminBattleConsole';
 import {
   deleteSuperadminTestingAnnouncement,
   fetchSuperadminAnalytics,
@@ -64,6 +66,7 @@ type SuperadminSection =
   | 'users'
   | 'testing'
   | 'analytics'
+  | 'battle'
   | 'premium'
   | 'health'
   | 'audit';
@@ -81,6 +84,7 @@ const SECTION_NAV: Array<{
   { id: 'overview', label: 'Overview', icon: ShieldCheck },
   { id: 'feedback', label: 'Feedback Management', icon: MessageSquareText },
   { id: 'users', label: 'User Management', icon: Users },
+  { id: 'battle', label: 'Battle Management', icon: Swords },
   { id: 'testing', label: 'Testing Hub Admin', icon: FlaskConical },
   { id: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'premium', label: 'Premium Pre-Reg', icon: Crown },
@@ -2726,6 +2730,8 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
               </div>
             </div>
           )}
+
+          {activeSection === 'battle' && <SuperadminBattleConsole />}
         </main>
       </div>
     </div>

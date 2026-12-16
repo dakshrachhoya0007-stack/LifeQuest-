@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import { getRpgAvatarForClass } from '../../assets/images';
 import { PresenceBadge } from '../Brand/PresenceBadge';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
   MessageSquare,
@@ -205,7 +206,6 @@ export const ChatView: React.FC<{ embedded?: boolean }> = ({ embedded = false })
             </div>
           ) : (
             filteredMessages.map(msg => {
-              const avatarSrc = getRpgAvatarForClass(msg.senderClass);
               const canInspect = Boolean(msg.senderId);
 
               return (
@@ -220,10 +220,12 @@ export const ChatView: React.FC<{ embedded?: boolean }> = ({ embedded = false })
                     className={`shrink-0 ${canInspect ? 'cursor-pointer hover:opacity-90' : 'cursor-default'}`}
                     title={canInspect ? `View ${msg.senderName}'s profile` : undefined}
                   >
-                    <img
-                      src={avatarSrc}
-                      alt={msg.senderName}
-                      className="w-9 h-9 rounded-full object-cover object-top border border-[#1C2935]"
+                    <Character2DAvatar
+                      characterClass={msg.senderClass}
+                      customAvatarUrl={extractCustomAvatarUrl(msg.senderAvatar)}
+                      size="xs"
+                      showFrame={false}
+                      showAura={false}
                     />
                   </button>
 

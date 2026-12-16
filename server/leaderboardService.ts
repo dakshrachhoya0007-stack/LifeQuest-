@@ -295,7 +295,7 @@ export function createLeaderboardService(rootDir: string) {
         rank: 0,
         userId: uid,
         name: username,
-        avatar: identityHidden ? '' : String(sbEntry?.avatar || ''),
+        avatar: identityHidden ? '' : String(targetProf?.avatarUrl || sbEntry?.avatar || ''),
         characterClass: (targetProf?.characterClass || sbEntry?.characterClass || 'Warrior') as CharacterClass,
         level: levelHidden ? 0 : levelVal,
         aetherRank: (targetProf?.aetherRank || sbEntry?.aetherRank || 'Dormant') as AetherRankStage,

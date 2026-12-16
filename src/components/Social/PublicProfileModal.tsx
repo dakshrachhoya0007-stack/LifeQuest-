@@ -35,9 +35,13 @@ import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
 import { NitroAnimatedBanner } from '../Profile/NitroProfilePrimitives';
 import {
   NITRO_PROFILE_THEMES,
+  extractCustomAvatarUrl,
   normalizeNitroProfile,
   resolveProfileRarityTier,
 } from '../../data/nitroProfileThemes';
+import { fetchPublicAnimationEffectsServer } from '../../services/unifiedBackendService';
+import { getAnimationEffectById } from '../../data/animationEffectsData';
+import { AnimationEffectPreviewer } from '../Store/AnimationEffectPreviewer';
 import {
   X,
   UserPlus,
@@ -112,6 +116,7 @@ export const PublicProfileModal: React.FC = () => {
   const [endorsementSummary, setEndorsementSummary] = useState<PlayerEndorsementSummary | null>(null);
   const [favoriteCardIds, setFavoriteCardIds] = useState<string[]>([]);
   const [publicTrophyState, setPublicTrophyState] = useState<TrophyShowcaseState | null>(null);
+  const [publicShowcaseFxId, setPublicShowcaseFxId] = useState<string | null>(null);
 
   const prefersReduced = useReducedMotion();
   const profileStageRef = useRef<HTMLDivElement | null>(null);
@@ -129,6 +134,7 @@ export const PublicProfileModal: React.FC = () => {
     setEndorsementSummary(null);
     setFavoriteCardIds([]);
     setPublicTrophyState(null);
+    setPublicShowcaseFxId(null);
     setShowReportBox(false);
     const res = await getPublicPlayerProfile(targetId);
     if (!res.success || !res.data) {
@@ -137,15 +143,23 @@ export const PublicProfileModal: React.FC = () => {
     } else {
       setProfile(res.data);
       if (res.data.accessible && !res.data.blocked) {
-        const [cosRes, endRes] = await Promise.all([
+        const [cosRes, endRes, animRes] = await Promise.all([
           fetchPublicCosmeticsServer(targetId),
           fetchEndorsementsSummaryServer(user?.id, targetId),
+          fetchPublicAnimationEffectsServer(targetId, user?.id),
         ]);
         if (cosRes.ok && cosRes.appearance) {
           setPublicAppearance(cosRes.appearance);
         }
         if (endRes.ok && endRes.summary) {
           setEndorsementSummary(endRes.summary);
+        }
+        if (animRes.ok && animRes.equippedBySlot) {
+          setPublicShowcaseFxId(
+            animRes.equippedBySlot.profile_showcase ||
+              animRes.equippedBySlot.character_entrance ||
+              null
+          );
         }
 
         if (res.data.player?.showAchievements !== false) {
@@ -479,13 +493,19 @@ export const PublicProfileModal: React.FC = () => {
           ) : player ? (
             <div ref={profileStageRef} className="space-y-6">
               {/* Nitro Animated Banner Header */}
-              <div className="pub-profile-animate -mx-6 -mt-6 overflow-hidden">
+              <div className="pub-profile-animate -mx-6 -mt-6 overflow-hidden relative">
                 <NitroAnimatedBanner
                   bannerPresetId={playerNitro.bannerPresetId}
                   customBannerUrl={playerNitro.customBannerUrl}
                   rarityTier={playerRarity}
                   heightClassName="h-28"
                 />
+                {publicShowcaseFxId && getAnimationEffectById(publicShowcaseFxId) && (
+                  <AnimationEffectPreviewer
+                    effect={getAnimationEffectById(publicShowcaseFxId)!}
+                    overlayOnly
+                  />
+                )}
               </div>
 
               {/* Identity Summary */}
@@ -494,7 +514,11 @@ export const PublicProfileModal: React.FC = () => {
                   <Character2DAvatar
                     characterClass={player.characterClass}
                     appearance={publicAppearance}
-                    customAvatarUrl={playerNitro.customAvatarUrl}
+                    customAvatarUrl={
+                      extractCustomAvatarUrl(player.avatarUrl) ||
+                      (isSelfProfile ? extractCustomAvatarUrl(user?.avatar) : null) ||
+                      playerNitro.customAvatarUrl
+                    }
                     nitroFrameId={playerNitro.frameId}
                     size="md"
                     prestigeTier={identitySummary?.prestigeTier ?? 0}

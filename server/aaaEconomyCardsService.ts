@@ -11,14 +11,22 @@ import {
   MARKETPLACE_ITEMS_CATALOG,
 } from '../src/data/aaaGamingData.ts';
 import { COSMETICS_CATALOG } from '../src/data/expansionData.ts';
+import {
+  ANIMATION_EFFECTS_CATALOG,
+  createEmptyEquippedAnimations,
+  getAnimationEffectById,
+} from '../src/data/animationEffectsData.ts';
 import { GLOBAL_EXCLUSIVE_ACHIEVEMENTS } from '../src/data/globalLegendsData.ts';
 import { PLAYER_TITLES_CATALOG, RARE_BADGES_CATALOG } from '../src/data/polish2Data.ts';
 import type {
+  AnimationEffectOrderRecord,
+  AnimationEffectSlot,
   CardsStateResponse,
   CollectibleCardDef,
   CollectibleCardRarity,
   CollectionCompletionResponse,
   MarketplaceStateResponse,
+  PlayerAnimationEffectsState,
   PlayerCollectibleCardEntry,
   PlayerWalletState,
 } from '../src/types/game.ts';
@@ -48,11 +56,18 @@ interface StoredCollectionRecord {
   claimedMilestoneIds: string[];
 }
 
+interface StoredAnimationsRecord {
+  ownedEffectIds: string[];
+  equippedBySlot: Record<AnimationEffectSlot, string | null>;
+  orders: AnimationEffectOrderRecord[];
+}
+
 interface AaaEconomyCardsLedger {
   wallets: Record<string, StoredWalletRecord>;
   cards: Record<string, StoredCardsRecord>;
   marketplace: Record<string, StoredMarketplaceRecord>;
   collection: Record<string, StoredCollectionRecord>;
+  animations: Record<string, StoredAnimationsRecord>;
 }
 
 const RARITY_RANK: Record<CollectibleCardRarity, number> = {
@@ -156,9 +171,11 @@ export function createAaaEconomyCardsService(
           parsed.marketplace && typeof parsed.marketplace === 'object' ? parsed.marketplace : {},
         collection:
           parsed.collection && typeof parsed.collection === 'object' ? parsed.collection : {},
+        animations:
+          parsed.animations && typeof parsed.animations === 'object' ? parsed.animations : {},
       };
     }
-    return { wallets: {}, cards: {}, marketplace: {}, collection: {} };
+    return { wallets: {}, cards: {}, marketplace: {}, collection: {}, animations: {} };
   };
 
   const writeLedger = (ledger: AaaEconomyCardsLedger) => {
@@ -236,6 +253,52 @@ export function createAaaEconomyCardsService(
     const c = ledger.collection[userId];
     if (!Array.isArray(c.claimedMilestoneIds)) c.claimedMilestoneIds = [];
     return c;
+  };
+
+  const VALID_ANIMATION_SLOTS = new Set<AnimationEffectSlot>([
+    'character_entrance',
+    'victory',
+    'level_up',
+    'profile_showcase',
+    'match_victory',
+    'xp_gain',
+    'defeat_effect',
+  ]);
+
+  const ensureAnimations = (
+    ledger: AaaEconomyCardsLedger,
+    userId: string
+  ): StoredAnimationsRecord => {
+    if (!ledger.animations[userId]) {
+      ledger.animations[userId] = {
+        ownedEffectIds: [],
+        equippedBySlot: createEmptyEquippedAnimations(),
+        orders: [],
+      };
+    }
+    const a = ledger.animations[userId];
+    if (!Array.isArray(a.ownedEffectIds)) a.ownedEffectIds = [];
+    a.equippedBySlot = {
+      ...createEmptyEquippedAnimations(),
+      ...(a.equippedBySlot && typeof a.equippedBySlot === 'object' ? a.equippedBySlot : {}),
+    };
+    if (!Array.isArray(a.orders)) a.orders = [];
+    return a;
+  };
+
+  const toAnimationEffectsResponse = (
+    ledger: AaaEconomyCardsLedger,
+    userId: string
+  ): PlayerAnimationEffectsState => {
+    const w = ensureWallet(ledger, userId);
+    const a = ensureAnimations(ledger, userId);
+    return {
+      userId,
+      ownedEffectIds: [...a.ownedEffectIds],
+      equippedBySlot: { ...a.equippedBySlot },
+      orders: a.orders.slice(0, 40),
+      wallet: toWalletResponse(userId, w),
+    };
   };
 
   const recordWalletDelta = (
@@ -1233,6 +1296,206 @@ export function createAaaEconomyCardsService(
           });
         }
       }
+
+      res.status(outcome.status).json(outcome.payload);
+    });
+
+    // --- STORE ANIMATION EFFECTS ROUTES (COSMETIC ONLY, GOLD CURRENCY) ---
+    app.get('/api/store/animations/state', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const state = await withLock(() => {
+        const ledger = readLedger();
+        const data = toAnimationEffectsResponse(ledger, auth.userId!);
+        writeLedger(ledger);
+        return data;
+      });
+      res.json({ success: true, state });
+    });
+
+    app.get('/api/store/animations/public/:targetUserId', (req: Request, res: Response) => {
+      const targetUserId = String(req.params.targetUserId || '').trim();
+      if (!targetUserId) {
+        res.status(400).json({ success: false, error: 'Missing targetUserId.' });
+        return;
+      }
+      const ledger = readLedger();
+      const a = ledger.animations[targetUserId];
+      res.json({
+        success: true,
+        equippedBySlot: a?.equippedBySlot || createEmptyEquippedAnimations(),
+        ownedCount: a?.ownedEffectIds?.length || 0,
+      });
+    });
+
+    app.post('/api/store/animations/purchase', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      if ('pricePaid' in body || 'priceGold' in body || 'free' in body || 'xpBoost' in body || 'statBonus' in body) {
+        res.status(400).json({
+          success: false,
+          error: 'Untrusted price, free override, or stat-boost payloads are rejected.',
+        });
+        return;
+      }
+
+      const effectId = String(body.effectId || '').trim();
+      const def = getAnimationEffectById(effectId);
+      if (!def) {
+        res.status(404).json({ success: false, error: 'Animation effect not found.' });
+        return;
+      }
+      if (def.priceGold <= 0) {
+        res.status(400).json({ success: false, error: 'Invalid animation catalog pricing.' });
+        return;
+      }
+
+      const outcome = await withLock(() => {
+        const ledger = readLedger();
+        const w = ensureWallet(ledger, auth.userId!);
+        const anim = ensureAnimations(ledger, auth.userId!);
+        const mkt = ensureMarketplace(ledger, auth.userId!);
+
+        if (anim.ownedEffectIds.includes(def.id)) {
+          return {
+            status: 409,
+            payload: {
+              success: false,
+              duplicate: true,
+              error: `${def.name} is already owned in your animation inventory.`,
+              state: toAnimationEffectsResponse(ledger, auth.userId!),
+            },
+          };
+        }
+
+        const idemKey = `anim_buy:${auth.userId}:${def.id}`;
+        if (w.idempotencyKeys[idemKey]) {
+          return {
+            status: 409,
+            payload: {
+              success: false,
+              duplicate: true,
+              error: `${def.name} purchase was already processed.`,
+              state: toAnimationEffectsResponse(ledger, auth.userId!),
+            },
+          };
+        }
+
+        if (w.goldBalance < def.priceGold) {
+          return {
+            status: 400,
+            payload: {
+              success: false,
+              error: `Insufficient Gold (${w.goldBalance}/${def.priceGold}).`,
+              state: toAnimationEffectsResponse(ledger, auth.userId!),
+            },
+          };
+        }
+
+        recordWalletDelta(w, 'gold', -def.priceGold, `Animation FX: ${def.name}`, idemKey);
+        anim.ownedEffectIds.push(def.id);
+        const nowIso = new Date().toISOString();
+        anim.orders.unshift({
+          id: `anim-ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          effectId: def.id,
+          effectName: def.name,
+          slot: def.slot,
+          pricePaid: def.priceGold,
+          purchasedAt: nowIso,
+        });
+        anim.orders = anim.orders.slice(0, 40);
+
+        mkt.orders.unshift({
+          id: `ord-anim-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          itemId: def.id,
+          itemName: `${def.name} (Animation FX)`,
+          currency: 'gold',
+          pricePaid: def.priceGold,
+          createdAt: nowIso,
+        });
+        mkt.orders = mkt.orders.slice(0, 40);
+
+        writeLedger(ledger);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            purchasedEffect: def,
+            state: toAnimationEffectsResponse(ledger, auth.userId!),
+          },
+        };
+      });
+
+      res.status(outcome.status).json(outcome.payload);
+    });
+
+    app.post('/api/store/animations/equip', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+
+      const slot = String(req.body?.slot || '').trim() as AnimationEffectSlot;
+      if (!VALID_ANIMATION_SLOTS.has(slot)) {
+        res.status(400).json({ success: false, error: 'Invalid animation effect slot.' });
+        return;
+      }
+
+      const rawEffectId = req.body?.effectId;
+      const effectId = rawEffectId === null || rawEffectId === '' ? null : String(rawEffectId).trim();
+
+      const outcome = await withLock(() => {
+        const ledger = readLedger();
+        const anim = ensureAnimations(ledger, auth.userId!);
+
+        if (effectId !== null) {
+          const def = ANIMATION_EFFECTS_CATALOG.find(item => item.id === effectId);
+          if (!def) {
+            return {
+              status: 404,
+              payload: { success: false, error: 'Animation effect not found.' },
+            };
+          }
+          if (def.slot !== slot) {
+            return {
+              status: 400,
+              payload: {
+                success: false,
+                error: `${def.name} belongs to "${def.slotLabel}" and cannot be equipped in "${slot}".`,
+              },
+            };
+          }
+          if (!anim.ownedEffectIds.includes(def.id)) {
+            return {
+              status: 403,
+              payload: {
+                success: false,
+                error: `You must purchase ${def.name} from the Store before equipping it.`,
+              },
+            };
+          }
+          anim.equippedBySlot[slot] = def.id;
+        } else {
+          anim.equippedBySlot[slot] = null;
+        }
+
+        writeLedger(ledger);
+        return {
+          status: 200,
+          payload: {
+            success: true,
+            state: toAnimationEffectsResponse(ledger, auth.userId!),
+          },
+        };
+      });
 
       res.status(outcome.status).json(outcome.payload);
     });

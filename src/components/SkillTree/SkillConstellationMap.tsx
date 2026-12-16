@@ -408,7 +408,7 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
       className="relative w-full h-full min-h-[520px] rounded-2xl overflow-hidden bg-[#050609] border border-[#1C2935] shadow-2xl select-none touch-none cursor-grab active:cursor-grabbing"
     >
       {/* Layer 1: Backdrop Image + Ambient Starfield Canvas */}
-      {!backdropFailed && (
+      {CELESTIAL_BACKDROP_IMAGE_PATH && !backdropFailed && (
         <img
           src={CELESTIAL_BACKDROP_IMAGE_PATH}
           alt=""
@@ -636,13 +636,15 @@ export const SkillConstellationMap: React.FC<SkillConstellationMapProps> = ({
                   boxShadow: `0 0 24px rgba(${branch.glowRgba}, 0.22)`,
                 }}
               >
-                <img
-                  src={BRANCH_EMBLEM_IMAGE_PATHS[branch.id]}
-                  alt={`${branch.name} emblem`}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+                {BRANCH_EMBLEM_IMAGE_PATHS[branch.id] && (
+                  <img
+                    src={BRANCH_EMBLEM_IMAGE_PATHS[branch.id]}
+                    alt={`${branch.name} emblem`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               <div className="min-w-0">
                 <div

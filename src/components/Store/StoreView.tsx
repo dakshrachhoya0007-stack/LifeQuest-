@@ -9,8 +9,10 @@ import {
   Search,
   ShoppingBag,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import { CosmeticMarketplaceView } from './CosmeticMarketplaceView';
+import { AnimationEffectsStoreTab } from './AnimationEffectsStoreTab';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
   AnimatedCounter,
@@ -25,14 +27,17 @@ export const StoreView: React.FC = () => {
   const {
     shopItems,
     stats,
+    walletState,
     purchaseShopItem,
   } = useGame();
 
-  const [storeMode, setStoreMode] = useState<'bazaar' | 'marketplace'>('bazaar');
+  const [storeMode, setStoreMode] = useState<'animations' | 'marketplace' | 'bazaar'>('animations');
   const [categoryFilter, setCategoryFilter] = useState<StoreFilterCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const displayGold = walletState?.goldBalance ?? stats.gold;
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -86,19 +91,19 @@ export const StoreView: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
-                Aetheria Store
+                LIFEQUEST Store
               </span>
               <span className="text-[#687586]" aria-hidden="true">·</span>
               <span className="text-[#A3AFBF] font-medium tabular-nums">
-                Hero Level {stats.level} · {stats.aetherRank} Rank
+                Level {stats.level} · {stats.aetherRank} Rank
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] flex items-center gap-2.5">
               <ShoppingBag className="w-7 h-7 text-[#00E5FF]" />
-              Arsenal &amp; Cosmetic Marketplace
+              Store &amp; Animation Effects
             </h1>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl">
-              Acquire combat boosts &amp; recovery packs for training and boss fights, or unlock 2D outfits and vanity themes.
+              Preview and unlock pure-cosmetic Animation Effects, avatar frames, banners, and combat tonics with Gold.
             </p>
           </div>
 
@@ -111,7 +116,7 @@ export const StoreView: React.FC = () => {
                   Gold
                 </span>
                 <span className="font-mono text-lg font-black text-[#FFB547] tabular-nums">
-                  <AnimatedCounter value={stats.gold} />
+                  <AnimatedCounter value={displayGold} />
                 </span>
               </div>
             </div>
@@ -123,22 +128,27 @@ export const StoreView: React.FC = () => {
           <FeatureTabBar
             themeId="achievements"
             layoutId="store-mode-pill"
-            ariaLabel="Treasury sections"
+            ariaLabel="Store sections"
             activeId={storeMode}
             onSelect={id => {
-              setStoreMode(id === 'marketplace' ? 'marketplace' : 'bazaar');
+              setStoreMode(
+                id === 'marketplace' ? 'marketplace' : id === 'bazaar' ? 'bazaar' : 'animations'
+              );
               sound.playClick();
             }}
             tabs={[
-              { id: 'bazaar', label: 'Elixirs & Boosts', icon: ShoppingBag },
+              { id: 'animations', label: 'Animation Effects', icon: Zap },
               { id: 'marketplace', label: 'Cosmetic Marketplace', icon: Sparkles },
+              { id: 'bazaar', label: 'Elixirs & Boosts', icon: ShoppingBag },
             ]}
           />
         </div>
       </FeatureBanner>
 
       <RpgSubTabTransition tabKey={storeMode}>
-        {storeMode === 'marketplace' ? (
+        {storeMode === 'animations' ? (
+          <AnimationEffectsStoreTab />
+        ) : storeMode === 'marketplace' ? (
           <CosmeticMarketplaceView />
         ) : (
           <div className="space-y-6">

@@ -9,7 +9,7 @@ import type {
   WorkoutParty,
   WorkoutPartyHistoryEntry,
 } from '../src/types/game.ts';
-import type { SyncedProfileRecord } from './presenceAndPrivacy.ts';
+import type { PrivacyFieldKey, SyncedProfileRecord } from './presenceAndPrivacy.ts';
 
 interface WorkoutPartiesLedgerFile {
   parties: WorkoutParty[];
@@ -23,6 +23,11 @@ export interface WorkoutPartyDeps {
       viewerId: string | null
     ) => { relation: 'self' | 'friends' | 'none' | 'blocked'; blockedByMe: boolean };
     getProfileSnapshot: (userId: string) => SyncedProfileRecord | null;
+    canViewFieldForUsers: (
+      targetId: string,
+      viewerId: string | null,
+      field: PrivacyFieldKey
+    ) => boolean;
     broadcastDomainEvent: (eventType: string, payload: unknown, targetUserIds?: string[]) => void;
   };
   getAppearance?: (userId: string) => CharacterAppearance | undefined;
@@ -174,8 +179,22 @@ export function createWorkoutPartyService(rootDir: string, deps: WorkoutPartyDep
           .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))
           .slice(0, 25);
 
+        const hydrateParty = (party: WorkoutParty): WorkoutParty => ({
+          ...party,
+          members: party.members.map(m => {
+            const canIdentity =
+              m.userId === auth.userId ||
+              deps.privacyHelper.canViewFieldForUsers(m.userId, auth.userId!, 'usernameAvatar');
+            const mSnap = canIdentity ? deps.privacyHelper.getProfileSnapshot(m.userId) : null;
+            return {
+              ...m,
+              avatarUrl: mSnap?.avatarUrl || m.avatarUrl || null,
+            };
+          }),
+        });
+
         return {
-          parties: visibleParties.slice(0, 20),
+          parties: visibleParties.slice(0, 20).map(hydrateParty),
           history: myHistory,
         };
       });
@@ -236,6 +255,7 @@ export function createWorkoutPartyService(rootDir: string, deps: WorkoutPartyDep
             {
               userId: auth.userId!,
               username,
+              avatarUrl: snap?.avatarUrl || null,
               characterClass,
               level,
               connectionStatus: 'connected',
@@ -325,6 +345,7 @@ export function createWorkoutPartyService(rootDir: string, deps: WorkoutPartyDep
           party.members.push({
             userId: auth.userId!,
             username,
+            avatarUrl: snap?.avatarUrl || null,
             characterClass,
             level,
             connectionStatus: 'connected',

@@ -4,16 +4,18 @@ import {
   aetheriaCitadelKingdomImg,
   aetheriaForegroundTerraceImg,
   bossVoidStalkerImg,
-  getHeroArtwork,
   heroAetheriaWorldImg,
 } from '../../assets/images';
 import { PLAYABLE_HEROES, RPG_ATTRIBUTE_META } from '../../data/heroesData';
+import { HUMAN_STARTER_PRESETS, getStarterPresetForHero } from '../../data/humanCharacterData';
 import { PlayableHeroId } from '../../types/game';
 import { AtmosphereParticlesCanvas } from '../Dashboard/AtmosphereParticlesCanvas';
 import { RpgScrollReveal } from '../Motion/RpgMotionPrimitives';
 import { useGame } from '../../context/GameContext';
 import { PREMIUM_BENEFITS_CATALOG } from '../../data/premiumPricingData';
 import { PremiumCounterBanner } from '../Premium/PremiumCounterBanner';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { Character3DViewer } from '../world3d/Character3DViewer';
 import {
   Activity,
   ArrowDown,
@@ -55,6 +57,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
 
   const previewHero =
     PLAYABLE_HEROES.find(h => h.id === selectedPreviewHeroId) || PLAYABLE_HEROES[0];
+  const previewPreset = getStarterPresetForHero(previewHero.id, previewHero.mappedClass);
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -312,13 +315,13 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <span className="text-xs font-mono font-semibold uppercase tracking-[0.22em] text-[#00E5FF] block">
-                02 · Playable Operatives
+                02 · 3D Human Athlete Avatars
               </span>
               <h2 className="text-3xl sm:text-4xl font-['Space_Grotesk'] font-bold text-[#F5F7FA]">
-                SELECT YOUR COMBAT ARCHETYPE
+                CUSTOMIZABLE MODERN ATHLETES
               </h2>
               <p className="text-sm sm:text-base text-[#A3AFBF]">
-                Inspect all five operatives before locking your permanent profile build.
+                Start from any of five realistic human templates and customize facial features, hairstyles, body proportions, and modern athletic gear in real-time 3D.
               </p>
             </div>
             <button
@@ -326,40 +329,36 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               onClick={onStartJourney}
               className="lq-btn lq-btn-secondary self-start md:self-auto px-5 py-2.5 rounded-xl text-xs font-['Space_Grotesk'] font-semibold uppercase tracking-wider whitespace-nowrap cursor-pointer"
             >
-              Claim Operative
+              Create Your Athlete
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            {PLAYABLE_HEROES.map(hero => {
-              const isSelected = hero.id === previewHero.id;
+            {HUMAN_STARTER_PRESETS.map(preset => {
+              const isSelected = preset.mappedHeroId === previewHero.id;
               return (
                 <button
-                  key={hero.id}
+                  key={preset.id}
                   type="button"
-                  onClick={() => setSelectedPreviewHeroId(hero.id)}
-                  className={`group rounded-2xl overflow-hidden border text-left transition-all bg-[#0B1018] cursor-pointer ${
+                  onClick={() => setSelectedPreviewHeroId(preset.mappedHeroId)}
+                  className={`group rounded-2xl overflow-hidden border text-left transition-all bg-[#0B1018] p-4 flex flex-col items-center gap-3 cursor-pointer ${
                     isSelected
                       ? 'border-[#00E5FF] ring-1 ring-[#00E5FF]/50 -translate-y-1 shadow-[0_12px_28px_rgba(0,229,255,0.2)]'
                       : 'border-[#1C2935] hover:border-[#00E5FF]/55'
                   }`}
                 >
-                  <div className="relative aspect-[3/4] overflow-hidden bg-[#050609]">
-                    <img
-                      src={getHeroArtwork(hero.id)}
-                      alt={`${hero.name} — ${hero.archetype}`}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050609] via-[#050609]/80 to-transparent" />
-                    <div className="absolute bottom-2.5 left-3 right-3">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#00E5FF] block">
-                        {hero.mappedClass}
-                      </span>
-                      <span className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] block truncate">
-                        {hero.name}
-                      </span>
-                    </div>
+                  <Character2DAvatar
+                    humanConfig={preset.config}
+                    size="lg"
+                    showBanner={false}
+                  />
+                  <div className="w-full text-center">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#00E5FF] block">
+                      {preset.focusLabel}
+                    </span>
+                    <span className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] block truncate">
+                      {preset.name}
+                    </span>
                   </div>
                 </button>
               );
@@ -367,36 +366,36 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           </div>
 
           <div className="lq-card rounded-2xl p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-4 flex justify-center">
-              <div className="relative w-full max-w-[300px] aspect-[3/4] rounded-2xl overflow-hidden border border-[#1C2935] bg-[#050609] shadow-2xl">
-                <img
-                  key={previewHero.id}
-                  src={getHeroArtwork(previewHero.id)}
-                  alt={previewHero.name}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-top"
-                />
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050609] to-transparent" />
-              </div>
+            <div className="lg:col-span-5">
+              <Character3DViewer
+                config={previewPreset.config}
+                heroId={previewHero.id}
+                characterClass={previewHero.mappedClass}
+                initialPreset="three_quarter"
+                showCameraPresets
+                showAnimationBar
+                heightClassName="h-[340px] sm:h-[380px]"
+                accentHex={previewHero.accentHex}
+              />
             </div>
 
-            <div className="lg:col-span-8 space-y-5">
+            <div className="lg:col-span-7 space-y-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#1C2935] pb-3.5">
                 <div>
                   <h3 className="font-['Space_Grotesk'] font-bold text-2xl sm:text-3xl text-[#F5F7FA]">
-                    {previewHero.name}
+                    {previewPreset.name}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#00E5FF] font-medium mt-0.5">
-                    {previewHero.title} · {previewHero.archetype}
+                    {previewPreset.tagline} · {previewHero.archetype}
                   </p>
                 </div>
                 <span className="text-xs font-mono uppercase tracking-widest text-[#A3AFBF]">
-                  Class: {previewHero.mappedClass}
+                  Focus: {previewPreset.focusLabel}
                 </span>
               </div>
 
               <p className="text-sm text-[#A3AFBF] leading-relaxed">
-                {previewHero.greatFallOrigin}
+                {previewPreset.bio}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -638,10 +637,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
             <div className="lq-card lq-card-interactive p-5 rounded-2xl space-y-2">
               <Users className="w-5 h-5 text-[#00E5FF]" />
               <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
-                1v1 Rival Duels
+                1v1, 2v2 &amp; 4v4 Arena
               </h3>
               <p className="text-xs text-[#A3AFBF]">
-                Challenge rivals in live exercise battles and workout parties.
+                Compete in live camera-verified fitness battles and workout parties.
               </p>
             </div>
 

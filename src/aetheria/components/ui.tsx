@@ -463,9 +463,9 @@ export const Avatar: React.FC<AvatarProps> = ({
           boxShadow: `0 0 18px ${ringColor}55`,
         }}
       >
-        {src && !imgFailed ? (
+        {src && src.trim().length > 0 && !imgFailed ? (
           <img
-            src={src}
+            src={src.trim()}
             alt={name}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}

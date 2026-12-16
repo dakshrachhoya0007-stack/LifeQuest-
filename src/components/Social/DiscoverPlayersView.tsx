@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import { getRpgAvatarForClass } from '../../assets/images';
 import { ChampionSummary, CharacterClass } from '../../types/game';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
+import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
 import { PresenceBadge } from '../Brand/PresenceBadge';
 import { formatLastActiveRelative } from '../../utils/presence';
 import { FeatureBanner, FeatureTabBar } from '../Theme/FeatureThemePrimitives';
@@ -359,10 +360,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                           className="shrink-0 focus:outline-none group cursor-pointer"
                           title={`View ${champ.username}'s profile`}
                         >
-                          <img
-                            src={getRpgAvatarForClass(champ.characterClass)}
-                            alt={`${champ.characterClass} Portrait`}
-                            className="w-14 h-14 rounded-xl object-cover object-top border border-[#1C2935] group-hover:border-[#00E5FF] transition-colors"
+                          <Character2DAvatar
+                            characterClass={champ.characterClass}
+                            customAvatarUrl={champ.identityHidden ? null : extractCustomAvatarUrl(champ.avatarUrl)}
+                            size="sm"
+                            showFrame={false}
+                            showAura={false}
                           />
                         </button>
                         <div className="min-w-0 flex-1">
@@ -537,10 +540,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     onClick={() => openPublicProfile(f.champion.id)}
                     className="shrink-0 focus:outline-none cursor-pointer"
                   >
-                    <img
-                      src={getRpgAvatarForClass(f.champion.characterClass)}
-                      alt={f.champion.username}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1C2935]"
+                    <Character2DAvatar
+                      characterClass={f.champion.characterClass}
+                      customAvatarUrl={f.champion.identityHidden ? null : extractCustomAvatarUrl(f.champion.avatarUrl)}
+                      size="sm"
+                      showFrame={false}
+                      showAura={false}
                     />
                   </button>
                   <div className="min-w-0">
@@ -645,10 +650,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     onClick={() => openPublicProfile(req.champion.id)}
                     className="shrink-0 cursor-pointer"
                   >
-                    <img
-                      src={getRpgAvatarForClass(req.champion.characterClass)}
-                      alt={req.champion.username}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1C2935]"
+                    <Character2DAvatar
+                      characterClass={req.champion.characterClass}
+                      customAvatarUrl={req.champion.identityHidden ? null : extractCustomAvatarUrl(req.champion.avatarUrl)}
+                      size="sm"
+                      showFrame={false}
+                      showAura={false}
                     />
                   </button>
                   <div className="min-w-0">
@@ -721,10 +728,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                     onClick={() => openPublicProfile(req.champion.id)}
                     className="shrink-0 cursor-pointer"
                   >
-                    <img
-                      src={getRpgAvatarForClass(req.champion.characterClass)}
-                      alt={req.champion.username}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#1C2935]"
+                    <Character2DAvatar
+                      characterClass={req.champion.characterClass}
+                      customAvatarUrl={req.champion.identityHidden ? null : extractCustomAvatarUrl(req.champion.avatarUrl)}
+                      size="sm"
+                      showFrame={false}
+                      showAura={false}
                     />
                   </button>
                   <div className="min-w-0">
@@ -780,10 +789,12 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
                 className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={getRpgAvatarForClass(b.characterClass)}
-                    alt={b.username}
-                    className="w-10 h-10 rounded-xl object-cover object-top border border-[#1C2935] grayscale"
+                  <Character2DAvatar
+                    characterClass={b.characterClass}
+                    size="xs"
+                    showFrame={false}
+                    showAura={false}
+                    className="grayscale opacity-75"
                   />
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#F5F7FA] truncate">{b.username}</p>

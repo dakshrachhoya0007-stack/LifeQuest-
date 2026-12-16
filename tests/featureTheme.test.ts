@@ -31,7 +31,7 @@ test('All 13 feature themes define valid hex palettes in the Black Neon system',
     'quests',
     'achievements',
     'boss-battles',
-    'rivals',
+    'battle',
     'social',
     'events',
     'mentor',
@@ -71,7 +71,7 @@ test('resolveFeatureThemeId maps primary tabs and progression sub-tabs to their 
   );
   assert.equal(resolveFeatureThemeId({ activeTab: 'dungeons' }), 'boss-battles');
   assert.equal(resolveFeatureThemeId({ activeTab: 'boss-battles' }), 'boss-battles');
-  assert.equal(resolveFeatureThemeId({ activeTab: 'rivals' }), 'rivals');
+  assert.equal(resolveFeatureThemeId({ activeTab: 'battle' }), 'battle');
   assert.equal(resolveFeatureThemeId({ activeTab: 'social' }), 'social');
   assert.equal(resolveFeatureThemeId({ activeTab: 'battle-pass' }), 'social');
   assert.equal(resolveFeatureThemeId({ activeTab: 'activity-feed' }), 'social');

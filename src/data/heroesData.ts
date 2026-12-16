@@ -1,4 +1,4 @@
-import { PlayableHeroDefinition, PlayableHeroId, RpgAttributeKey } from '../types/game';
+import type { PlayableHeroDefinition, PlayableHeroId, RpgAttributeKey } from '../types/game.ts';
 
 export const RPG_ATTRIBUTE_META: Array<{
   key: RpgAttributeKey;
@@ -61,180 +61,193 @@ export const RPG_ATTRIBUTE_META: Array<{
 export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
   {
     id: 'fallen_knight',
-    name: 'The Fallen Knight',
-    title: 'Oathbreaker of the Shattered Keep',
+    name: 'Marcus Vance',
+    title: 'Strength & Conditioning Specialist',
     mappedClass: 'Warrior',
-    archetype: 'Vanguard Bodyweight Brawler',
+    archetype: 'Functional Strength Athlete',
     greatFallOrigin:
-      'Once commander of the High Citadel Guard, he stood at the eastern gate when the sky fractured during The Great Fall. Stripped of banner and crest beneath collapsing towers, he awakens in the ashes sworn to rebuild Aetheria through sheer physical discipline.',
+      'A disciplined functional athlete built on progressive bodyweight training, controlled tempo reps, and unbreakable daily structure.',
     roleSummary:
-      'Central protagonist. Balanced frontline powerhouse built around heavy gauntleted hand strikes, thunderous kicks, and relentless bodyweight training.',
+      'Power-focused starter look tailored for calisthenics, push/pull sets, core strength, and heavy performance trials.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Pushup & Core Calisthenics Brawler',
-      handsFocus: 'Power Palm & Knuckle Strikes',
-      legsFocus: 'Stance-Breaking Heel & Squat Kicks',
+      conditioningStyle: 'Calisthenics & Progressive Strength',
+      handsFocus: 'Controlled Push & Isometric Hold Technique',
+      legsFocus: 'Deep Squat & Athletic Drive Mechanics',
     },
     attributeFocus: ['strength', 'resilience', 'discipline'],
     abilities: [
       {
-        name: 'Oathbreaker Knuckle Drive',
-        description: 'Heavy driving palm and fist strike amplified by consecutive upper-body bodyweight training sessions.',
+        name: 'Kinetic Power Drive',
+        description: 'Amplifies upper-body and core conditioning output across consecutive strength workouts.',
       },
       {
-        name: 'Citadel Stance Guard',
-        description: 'Braces core, forearms, and shins to absorb heavy boss telegraphs while converting habit streaks into defensive resolve.',
+        name: 'Locked-In Form Guard',
+        description: 'Converts daily habit streaks and clean form scores into higher defensive resilience.',
       },
     ],
     strengths: [
       'Awakens +2 Strength upon your first verified workout (+2 Resilience affinity)',
-      'Dominates calisthenics, pushup/squat sets, and frontline boss combat',
-      'Heavy-impact hand and leg strikes scale directly with bodyweight conditioning',
+      'Built for pushups, squats, planks, and structured strength sessions',
+      'Customize skin tone, hairstyle, proportions, and gear anytime',
     ],
-    accentHex: '#FFB547',
-    secondaryHex: '#00E5FF',
-    introFlourishLabel: 'Iron-Knuckle Salute',
+    accentHex: '#00E5FF',
+    secondaryHex: '#FFB547',
+    introFlourishLabel: 'Power Stance',
+    isPremiumExclusive: false,
   },
   {
     id: 'shadowblade',
-    name: 'The Nightstriker',
-    title: 'Whisper of the Sunken Cloister',
+    name: 'Aria Chen',
+    title: 'Speed & HIIT Performer',
     mappedClass: 'Ranger',
-    archetype: 'Agile Kick & Palm Tactician',
+    archetype: 'High-Tempo HIIT Sprinter',
     greatFallOrigin:
-      'A covert scout of the Silver Watch who survived the Fall by vaulting through the collapsing catacombs beneath the citadel. Returning to surface ruins, she relies solely on lightning-fast footwork, sweeping kicks, and open-hand strikes.',
+      'An explosive sprint and interval performer who turns fast footwork, plyometrics, and razor-sharp focus into high-output training streaks.',
     roleSummary:
-      'Agile nocturnal specialist excelling in high-tempo legwork, explosive kicks, critical precision, and swift daily execution.',
+      'Fast-paced athletic starter preset focused on agility drills, cardio intervals, and high-cadence conditioning.',
     bodyweightDisciplines: {
-      conditioningStyle: 'High-Tempo Lunge & Plyo Tactician',
-      handsFocus: 'Precision Open-Hand & Ridge Strikes',
-      legsFocus: 'Swift Roundhouse & Sweeping Kicks',
+      conditioningStyle: 'High-Tempo Intervals & Plyo',
+      handsFocus: 'Fast Transition & Shadowbox Tempo',
+      legsFocus: 'Explosive Sprint & Lunge Cadence',
     },
     attributeFocus: ['agility', 'intelligence', 'strength'],
     abilities: [
       {
-        name: 'Amethyst Roundhouse Flurry',
-        description: 'Rapid kick-and-palm combo that builds high critical strike momentum in turn-based duels.',
+        name: 'Velocity Interval Burst',
+        description: 'Builds rapid momentum and critical precision during timed conditioning challenges.',
       },
       {
-        name: 'Catacomb Footwork Step',
-        description: 'Precision evade timing fueled by brisk cardio, lunges, and daily speed habits.',
+        name: 'Rapid Footwork Flow',
+        description: 'Transforms brisk runs, lunges, and daily movement streaks into high evasion tempo.',
       },
     ],
     strengths: [
       'Awakens +2 Agility affinity once cardio or agility training is active',
-      'Excels at high-cadence interval training, mobility, and daily streaks',
-      'High critical kick precision against Void Sovereign phases',
+      'Built for HIIT circuits, sprints, cycling, and fast daily execution',
+      'Customize appearance, clothing, accessories, and build anytime',
     ],
-    accentHex: '#00E5FF',
-    secondaryHex: '#FFB547',
-    introFlourishLabel: 'Swift Stance Cross Flourish',
+    accentHex: '#FF3CAC',
+    secondaryHex: '#00E5FF',
+    introFlourishLabel: 'Sprint Ready',
+    isPremiumExclusive: false,
   },
   {
     id: 'arcane_mage',
-    name: 'The Arcane Channeler',
-    title: 'Keeper of the Unsealed Archive',
+    name: 'Kenji Sato',
+    title: 'Focus, Mobility & Mindfulness',
     mappedClass: 'Mage',
-    archetype: 'Unarmed Aether Conduit',
+    archetype: 'Mobility & Flow Practitioner',
     greatFallOrigin:
-      'An elder archivist who held back the first wave of Void rift-fire inside the Royal Conservatory until his own tower crumbled. Focusing breath, posture, and open-palm forms, he channels pure focus and elemental energy through bare hands and steady stance.',
+      'A composed movement practitioner combining daily mobility flows, breath control, hydration discipline, and smart nutrition habits.',
     roleSummary:
-      'Scholarly martial mystic scaling with mindful habits, focused recovery, nutrition awareness, and elemental palm-and-kick forms.',
+      'Precision-focused starter preset excelling in mindfulness, mobility, posture alignment, and consistent daily tracking.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Mindful Breath & Posture Martial Flow',
-      handsFocus: 'Elemental Open-Palm Energy Strikes',
-      legsFocus: 'Grounding Stance & Mobility Kicks',
+      conditioningStyle: 'Mobility Flow & Breath Control',
+      handsFocus: 'Balanced Form & Posture Precision',
+      legsFocus: 'Controlled Range & Joint Stability',
     },
     attributeFocus: ['intelligence', 'vitality', 'discipline'],
     abilities: [
       {
-        name: 'Crown Star Palm Invocation',
-        description: 'Channels elemental energy through focused open-hand strikes to exploit boss weaknesses.',
+        name: 'Precision Form Focus',
+        description: 'Sharpens tactical recovery and boosts workout quality through mindful execution.',
       },
       {
-        name: 'Conservatory Posture Ward',
-        description: 'Channels mindfulness rituals, hydration, and balanced nutrition into sustained combat stamina.',
+        name: 'Recovery Equilibrium',
+        description: 'Turns hydration, balanced meals, and mobility sessions into steady stamina.',
       },
     ],
     strengths: [
       'Awakens +3 Intelligence affinity upon mindfulness or vision training',
-      'Scales smoothly with mindfulness, study, and nutrition logging',
-      'Amplified elemental hand-and-leg technique power',
+      'Built for yoga, mobility routines, study habits, and mindful fueling',
+      'Customize facial features, hair, apparel, and accessories anytime',
     ],
-    accentHex: '#FF3CAC',
-    secondaryHex: '#FFB547',
-    introFlourishLabel: 'Astral Open-Palm Invocation',
+    accentHex: '#00E5FF',
+    secondaryHex: '#A3FF12',
+    introFlourishLabel: 'Focused Flow',
+    isPremiumExclusive: true,
   },
   {
     id: 'ranger',
-    name: 'The Outrider',
-    title: 'Pathfinder of the Thornwood',
+    name: 'Zara Okafor',
+    title: 'Endurance & Outdoor Runner',
     mappedClass: 'Ranger',
-    archetype: 'Endurance Kick-Striker',
+    archetype: 'Distance & Stamina Runner',
     greatFallOrigin:
-      'Guardian of Aetheria’s outer borderlands who outran the encroaching corruption days before the Fall struck the capital. Conditioned by endless mountain trails, he turns stamina, squats, and driving kicks into unstoppable momentum.',
+      'A relentless distance runner who converts outdoor mileage, steady nutrition, and sustained stamina into daily momentum.',
     roleSummary:
-      'Endurance specialist built for outdoor cardio, mobility drills, steady nutrition habits, and powerful leg-driven combat.',
+      'Endurance starter preset crafted for walking, road running, cycling, and steady aerobic progression.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Endurance Stride & Squat Conditioning',
-      handsFocus: 'Momentum Jab & Parry Combinations',
-      legsFocus: 'Driving Knee & Crescent Trail Kicks',
+      conditioningStyle: 'Aerobic Endurance & Leg Power',
+      handsFocus: 'Pacing Rhythm & Core Posture',
+      legsFocus: 'Long-Distance Stride & Squat Stamina',
     },
     attributeFocus: ['agility', 'vitality', 'resilience'],
     abilities: [
       {
-        name: 'Thornwood Tempest Kick',
-        description: 'Flying knee and crescent kick combo that shatters enemy guard through raw leg power.',
+        name: 'Pace Lock Surge',
+        description: 'Converts consistent mileage and leg conditioning into sustained late-session drive.',
       },
       {
-        name: 'Pathfinder Endurance',
-        description: 'Turns walking, running, and cycling distance into steady Vitality & stamina.',
+        name: 'Trail Endurance',
+        description: 'Links daily step targets, running sessions, and clean nutrition into steady Vitality.',
       },
     ],
     strengths: [
       'Awakens +2 Agility & +1 Vitality affinity once training and fueling begin',
-      'Rewards outdoor steps, running, cycling, squats, and wholesome fueling',
-      'Relentless leg-strike impact and mobility',
+      'Built for outdoor steps, distance runs, cycling, and stamina drills',
+      'Customize hair, skin tone, outfits, and athletic gear anytime',
     ],
-    accentHex: '#10B981',
-    secondaryHex: '#F59E0B',
-    introFlourishLabel: 'Thornwood Stride Stance',
+    accentHex: '#A3FF12',
+    secondaryHex: '#00E5FF',
+    introFlourishLabel: 'Track Stride',
+    isPremiumExclusive: true,
   },
   {
     id: 'paladin',
-    name: 'The Paladin',
-    title: 'Standard-Bearer of the Dawn',
+    name: 'Lucas Silva',
+    title: 'All-Round Athlete & Recovery',
     mappedClass: 'Guardian',
-    archetype: 'Iron-Body Sentinel',
+    archetype: 'Balanced Resilience Athlete',
     greatFallOrigin:
-      'One of the few temple sentinels whose resolve held firm when the Vault of Light shattered. Relying strictly on disciplined bodyweight conditioning, iron-braced forearms, and grounded stances, she stands as a living beacon of restoration.',
+      'An all-around calisthenics athlete pairing consistent resistance training with restorative sleep, hydration, and long-term durability.',
     roleSummary:
-      'Steadfast protector specializing in unshakeable streaks, restorative balance, braced forearm guards, and sustained close-quarters combat.',
+      'Well-rounded starter preset focused on steady streaks, recovery discipline, and balanced full-body conditioning.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Core Stability & Iron-Body Conditioning',
-      handsFocus: 'Forearm Brace & Solar Fist Counters',
-      legsFocus: 'Rooted Stance & Heavy Heel Drives',
+      conditioningStyle: 'Full-Body Conditioning & Recovery',
+      handsFocus: 'Steady Brace & Controlled Press',
+      legsFocus: 'Grounded Balance & Functional Stability',
     },
     attributeFocus: ['resilience', 'discipline', 'vitality'],
     abilities: [
       {
-        name: 'Dawncrest Forearm Guard',
-        description: 'Raises a disciplined iron-arm guard stance that neutralizes lethal boss attacks.',
+        name: 'Anchor Stance',
+        description: 'Channels restorative sleep and consistent streaks into dependable physical resilience.',
       },
       {
-        name: 'Vow of Renewal',
-        description: 'Strengthens physical resilience through sleep recovery, hydration, and unwavering habits.',
+        name: 'Steady Rhythm',
+        description: 'Sustains balanced energy across workouts, hydration targets, and daily check-ins.',
       },
     ],
     strengths: [
       'Awakens +2 Resilience & +1 Discipline affinity as streaks and habits grow',
-      'Thrives on restful sleep, recovery consistency, and full-body bodyweight work',
-      'Highest survivability in multi-phase Void Sovereign battles',
+      'Built for balanced conditioning, sleep habits, and steady progression',
+      'Customize appearance, build, clothing, and accessories anytime',
     ],
-    accentHex: '#FBBF24',
-    secondaryHex: '#F43F5E',
-    introFlourishLabel: 'Dawn-Guard Stance Oath',
+    accentHex: '#FFB547',
+    secondaryHex: '#00E5FF',
+    introFlourishLabel: 'Balanced Stance',
+    isPremiumExclusive: true,
   },
 ];
+
+export const FREE_PLAYABLE_HERO_IDS: PlayableHeroId[] = ['fallen_knight', 'shadowblade'];
+export const PREMIUM_PLAYABLE_HERO_IDS: PlayableHeroId[] = ['arcane_mage', 'ranger', 'paladin'];
+
+export const isHeroPremiumExclusive = (id?: PlayableHeroId | string | null): boolean => {
+  if (!id) return false;
+  return PREMIUM_PLAYABLE_HERO_IDS.includes(id as PlayableHeroId);
+};
 
 export const getHeroById = (id?: PlayableHeroId | string | null): PlayableHeroDefinition => {
   return PLAYABLE_HEROES.find(h => h.id === id) || PLAYABLE_HEROES[0];

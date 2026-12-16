@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useGame } from '../../context/GameContext';
-import { characterWarriorAvatarImg, resolveAssetUrl } from '../../assets/images';
 import { NOTIFICATION_CATEGORY_META } from '../../data/polish2Data';
 import { MANUAL_PRESENCE_OPTIONS } from '../../utils/presence';
 import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
 import { PresenceBadge } from '../Brand/PresenceBadge';
-import { NitroAnimatedAvatarFrame } from '../Profile/NitroProfilePrimitives';
-import { normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   AnimatedCounter,
   AnimatedProgressBar,
@@ -30,6 +29,8 @@ import {
   ChevronDown,
   LifeBuoy,
   Search,
+  Palette,
+  Crown,
 } from 'lucide-react';
 
 interface TopBarProps {
@@ -57,13 +58,15 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
     myManualPresence,
     myEffectivePresence,
     setManualPresenceStatus,
-    rivalsState,
+    selectedHeroId,
+    cosmeticsState,
+    myPremiumPreReg,
+    setShowPremiumPreRegModal,
   } = useGame();
 
   const prefersReduced = useReducedMotion();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showPresenceMenu, setShowPresenceMenu] = useState(false);
-  const pendingRivalsCount = rivalsState?.stats?.pendingIncomingCount || 0;
 
   const pendingIncomingFriends = friends.filter(
     f => f.status === 'pending' && f.direction === 'incoming'
@@ -76,12 +79,13 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
     Math.round((stats.playerXP / Math.max(1, stats.playerXPNextLevel)) * 100)
   );
 
-  const primaryNavLinks = [
+  const primaryNavLinks: Array<{ id: string; label: string; badge?: number }> = [
     { id: 'dashboard', label: 'Dashboard' },
+    { id: 'battle', label: 'BATTLE' },
     { id: 'fitness-intelligence', label: 'Fitness' },
     { id: 'progression', label: 'Quests' },
     { id: 'boss-battles', label: 'Dungeons' },
-    { id: 'rivals', label: 'Rivals', badge: pendingRivalsCount },
+    { id: 'store', label: 'Store' },
   ];
 
   const isNavActive = (id: string) => {
@@ -94,6 +98,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
       );
     }
     if (id === 'boss-battles') return activeTab === 'boss-battles' || activeTab === 'dungeons';
+    if (id === 'store') return activeTab === 'store' || activeTab === 'marketplace';
     if (id === 'fitness-intelligence') {
       return (
         activeTab === 'fitness-intelligence' ||
@@ -106,9 +111,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
   };
 
   const userNitro = normalizeNitroProfile(user?.nitroProfile);
-  const topBarAvatarSrc =
-    userNitro.customAvatarUrl ||
-    resolveAssetUrl(user?.googleAvatar || user?.avatar, characterWarriorAvatarImg);
+  const customAvatarUrl = extractCustomAvatarUrl(userNitro.customAvatarUrl || user?.googleAvatar);
+  const preRegReserved =
+    myPremiumPreReg?.status === 'registered' ||
+    myPremiumPreReg?.status === 'converted_to_paid';
 
   return (
     <header className="sticky top-0 z-40 w-full bg-[#0B1018]/95 backdrop-blur-md border-b border-[#1C2935] px-4 sm:px-6 py-2.5">
@@ -202,6 +208,23 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
               <Volume2 className="w-4 h-4 text-[#00E5FF]" />
             ) : (
               <VolumeX className="w-4 h-4 text-[#687586]" />
+            )}
+          </button>
+
+          {/* Subtle Pre-Registration Icon Trigger */}
+          <button
+            type="button"
+            onClick={() => setShowPremiumPreRegModal(true)}
+            className="lq-btn relative p-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#FFB547] hover:border-[#FFB547] hover:text-[#F5F7FA] cursor-pointer"
+            title={preRegReserved ? 'Founding Member Reserved' : 'Founding Member Pre-Registration'}
+            aria-label="Founding Member Pre-Registration"
+          >
+            <Crown className="w-4 h-4" />
+            {preRegReserved && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#A3FF12] border border-[#0B1018]"
+              />
             )}
           </button>
 
@@ -475,13 +498,15 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
                 className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-xl bg-[#111A24] border border-[#1C2935] hover:border-[#00E5FF] transition-colors focus:outline-none cursor-pointer"
                 title="Player Status & Profile"
               >
-                <NitroAnimatedAvatarFrame
-                  src={topBarAvatarSrc}
-                  fallbackSrc={characterWarriorAvatarImg}
-                  alt={user.username}
-                  frameId={userNitro.frameId}
-                  size="xs"
+                <Character2DAvatar
+                  heroId={selectedHeroId}
+                  characterClass={user.characterClass}
+                  appearance={cosmeticsState?.appearance}
+                  customAvatarUrl={customAvatarUrl}
+                  nitroFrameId={userNitro.frameId}
+                  size="sm"
                   presenceStatus={myEffectivePresence}
+                  className="scale-75 -my-1.5 -mx-1"
                 />
                 <ChevronDown className="w-3.5 h-3.5 text-[#687586] hidden sm:block" />
               </button>
@@ -542,7 +567,18 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
                     className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#A3AFBF] hover:bg-[#15202B] hover:text-[#F5F7FA] transition-colors cursor-pointer"
                   >
                     <User className="w-3.5 h-3.5 text-[#00E5FF]" />
-                    Operator Profile
+                    Athlete Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('customization');
+                      setShowPresenceMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#A3AFBF] hover:bg-[#15202B] hover:text-[#00E5FF] transition-colors cursor-pointer"
+                  >
+                    <Palette className="w-3.5 h-3.5 text-[#A3FF12]" />
+                    Customize 3D Avatar
                   </button>
                   <button
                     type="button"
