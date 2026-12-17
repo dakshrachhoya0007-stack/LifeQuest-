@@ -217,7 +217,6 @@ export const DashboardView: React.FC = () => {
         rpgAttributes={rpgAttributes}
         activeBuffs={activeBuffs}
         onNavigate={setActiveTab}
-        onOpenHeroSelect={() => setShowHeroSelectModal(true)}
         equippedIdentityTitle={equippedIdentityTitle}
         equippedSecondaryTitle={equippedSecondaryTitle}
         unreadNotificationsCount={unreadNotificationsCount}

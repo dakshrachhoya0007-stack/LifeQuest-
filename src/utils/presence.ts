@@ -44,8 +44,8 @@ export const PRESENCE_STATUS_META: Record<PresenceStatus, PresenceStatusMeta> = 
   },
   dnd: {
     status: 'dnd',
-    label: 'Do Not Disturb',
-    shortLabel: 'DND',
+    label: 'Busy / DND',
+    shortLabel: 'Busy',
     description: 'Silence interruptions while forging discipline.',
     dotColor: '#F43F5E',
     ringColor: 'rgba(244, 63, 94, 0.30)',
@@ -66,7 +66,7 @@ export const PRESENCE_STATUS_META: Record<PresenceStatus, PresenceStatusMeta> = 
   },
 };
 
-export const MANUAL_PRESENCE_OPTIONS: readonly ('online' | 'away' | 'dnd')[] = ['online', 'away', 'dnd'];
+export const MANUAL_PRESENCE_OPTIONS: readonly ('online' | 'away' | 'dnd' | 'offline')[] = ['online', 'away', 'dnd', 'offline'];
 export const PRESENCE_OPTIONS: readonly PresenceStatus[] = ['online', 'away', 'dnd', 'offline'];
 
 export const normalizePresenceStatus = (raw?: unknown): PresenceStatus => {

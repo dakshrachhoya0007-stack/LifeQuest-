@@ -13,7 +13,6 @@ import { SupabaseConfigModal } from './components/Auth/SupabaseConfigModal';
 import { OnboardingWizard } from './components/Onboarding/OnboardingWizard';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { CharacterView } from './components/Character/CharacterView';
-import { CharacterCustomizationView } from './components/Character/CharacterCustomizationView';
 import { NutritionView } from './components/Nutrition/NutritionView';
 import { VisionTrainingView } from './components/VisionTraining/VisionTrainingView';
 import { FitnessIntelligenceView } from './components/Fitness/FitnessIntelligenceView';
@@ -26,7 +25,6 @@ import { GuildsView } from './components/Guilds/GuildsView';
 import { ProgressionHubView } from './components/Progression/ProgressionHubView';
 import { HallOfLegendsView } from './components/Achievements/HallOfLegendsView';
 import { SettingsView } from './components/Settings/SettingsView';
-import { HeroSelectionModal } from './components/HeroSelect/HeroSelectionModal';
 import { InteractiveTutorialOverlay } from './components/Tutorial/InteractiveTutorialOverlay';
 import { GlobalLegendUnlockModal } from './components/Achievements/GlobalLegendUnlockModal';
 import { StoreView } from './components/Store/StoreView';
@@ -73,11 +71,6 @@ const MainAppContent: React.FC = () => {
     authCallbackError,
     clearAuthCallbackError,
     loginWithGoogleWithSupabase,
-    selectedHeroId,
-    heroLocked,
-    showHeroSelectModal,
-    setShowHeroSelectModal,
-    selectPlayableHero,
   } = useGame();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -233,7 +226,6 @@ const MainAppContent: React.FC = () => {
       case 'hall-of-legends':
         return <HallOfLegendsView />;
       case 'customization':
-        return <CharacterCustomizationView />;
       case 'character':
       case 'cards':
       case 'trophies':
@@ -357,15 +349,6 @@ const MainAppContent: React.FC = () => {
       )}
 
       <PublicProfileModal />
-
-      <HeroSelectionModal
-        isOpen={showHeroSelectModal}
-        initialHeroId={selectedHeroId}
-        heroLocked={heroLocked}
-        canClose={true}
-        onConfirm={selectPlayableHero}
-        onClose={() => setShowHeroSelectModal(false)}
-      />
 
       <InteractiveTutorialOverlay />
       <GlobalLegendUnlockModal />

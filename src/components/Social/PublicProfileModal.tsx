@@ -35,7 +35,9 @@ import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
 import { NitroAnimatedBanner } from '../Profile/NitroProfilePrimitives';
 import {
   NITRO_PROFILE_THEMES,
+  PROFILE_BADGE_PRESETS,
   extractCustomAvatarUrl,
+  getNameEffectClass,
   normalizeNitroProfile,
   resolveProfileRarityTier,
 } from '../../data/nitroProfileThemes';
@@ -519,15 +521,31 @@ export const PublicProfileModal: React.FC = () => {
                       (isSelfProfile ? extractCustomAvatarUrl(user?.avatar) : null) ||
                       playerNitro.customAvatarUrl
                     }
+                    displayName={player.characterName || player.username}
                     nitroFrameId={playerNitro.frameId}
                     size="md"
                     prestigeTier={identitySummary?.prestigeTier ?? 0}
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-['Space_Grotesk'] font-bold text-xl text-[#F5F7FA] truncate">
+                      <h3
+                        className={`font-['Space_Grotesk'] font-bold text-xl truncate ${getNameEffectClass(
+                          playerNitro.nameEffectId
+                        )}`}
+                      >
                         {player.username || 'Champion'}
                       </h3>
+                      {playerNitro.profileBadgeId !== 'none' && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#050609]/90 border text-[10px] font-bold"
+                          style={{
+                            color: PROFILE_BADGE_PRESETS[playerNitro.profileBadgeId].accentHex,
+                            borderColor: `${PROFILE_BADGE_PRESETS[playerNitro.profileBadgeId].accentHex}55`,
+                          }}
+                        >
+                          {PROFILE_BADGE_PRESETS[playerNitro.profileBadgeId].name}
+                        </span>
+                      )}
                       {(() => {
                         const liveP = getPlayerPresence(player.id);
                         const statusToShow = player.presenceStatus || (!liveP.hidden ? liveP.status : undefined);

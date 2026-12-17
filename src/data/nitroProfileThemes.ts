@@ -1,8 +1,10 @@
 import type {
+  NameEffectId,
   NitroAvatarFrameId,
   NitroBannerPresetId,
   NitroProfileConfig,
   NitroProfileThemeId,
+  ProfileBadgeId,
 } from '../types/game';
 
 export interface NitroThemeMeta {
@@ -208,15 +210,95 @@ export const NITRO_AVATAR_FRAMES: Record<NitroAvatarFrameId, NitroAvatarFrameMet
   },
 };
 
+export interface NameEffectMeta {
+  id: NameEffectId;
+  name: string;
+  previewGradient: string;
+  textClassName: string;
+  accentHex: string;
+}
+
+export const NAME_EFFECT_PRESETS: Record<NameEffectId, NameEffectMeta> = {
+  none: {
+    id: 'none',
+    name: 'Standard crisp white',
+    previewGradient: 'linear-gradient(90deg, #F5F7FA, #A3AFBF)',
+    textClassName: 'text-[#F5F7FA]',
+    accentHex: '#F5F7FA',
+  },
+  'neon-cyan': {
+    id: 'neon-cyan',
+    name: 'Cyan Velocity',
+    previewGradient: 'linear-gradient(90deg, #00E5FF, #F5F7FA)',
+    textClassName: 'bg-gradient-to-r from-[#00E5FF] via-[#F5F7FA] to-[#00E5FF] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(0,229,255,0.45)]',
+    accentHex: '#00E5FF',
+  },
+  'electric-lime': {
+    id: 'electric-lime',
+    name: 'Lime Kinetic',
+    previewGradient: 'linear-gradient(90deg, #A3FF12, #00E5FF)',
+    textClassName: 'bg-gradient-to-r from-[#A3FF12] to-[#00E5FF] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(163,255,18,0.38)]',
+    accentHex: '#A3FF12',
+  },
+  'magenta-pulse': {
+    id: 'magenta-pulse',
+    name: 'Magenta Surge',
+    previewGradient: 'linear-gradient(90deg, #FF3CAC, #00E5FF)',
+    textClassName: 'bg-gradient-to-r from-[#FF3CAC] via-[#F5F7FA] to-[#00E5FF] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(255,60,172,0.42)]',
+    accentHex: '#FF3CAC',
+  },
+  'solar-amber': {
+    id: 'solar-amber',
+    name: 'Amber Apex',
+    previewGradient: 'linear-gradient(90deg, #FFB547, #FF5263)',
+    textClassName: 'bg-gradient-to-r from-[#FFB547] via-[#F5F7FA] to-[#FFB547] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(255,181,71,0.42)]',
+    accentHex: '#FFB547',
+  },
+  prismatic: {
+    id: 'prismatic',
+    name: 'Prism Overdrive',
+    previewGradient: 'linear-gradient(90deg, #00E5FF, #A3FF12, #FF3CAC, #FFB547)',
+    textClassName: 'bg-gradient-to-r from-[#00E5FF] via-[#A3FF12] to-[#FF3CAC] bg-clip-text text-transparent drop-shadow-[0_0_14px_rgba(0,229,255,0.4)]',
+    accentHex: '#00E5FF',
+  },
+};
+
+export interface ProfileBadgeMeta {
+  id: ProfileBadgeId;
+  name: string;
+  symbol: string;
+  accentHex: string;
+}
+
+export const PROFILE_BADGE_PRESETS: Record<ProfileBadgeId, ProfileBadgeMeta> = {
+  none: { id: 'none', name: 'No Badge', symbol: '—', accentHex: '#687586' },
+  'apex-bolt': { id: 'apex-bolt', name: 'Kinetic Bolt', symbol: '⚡', accentHex: '#00E5FF' },
+  'cyber-shield': { id: 'cyber-shield', name: 'Iron Shield', symbol: '🛡️', accentHex: '#A3FF12' },
+  'stellar-crest': { id: 'stellar-crest', name: 'Vanguard Star', symbol: '✦', accentHex: '#FFB547' },
+  'flame-core': { id: 'flame-core', name: 'Streak Flame', symbol: '🔥', accentHex: '#FF5263' },
+  'prism-crown': { id: 'prism-crown', name: 'Apex Crown', symbol: '👑', accentHex: '#FF3CAC' },
+};
+
+export function getNameEffectClass(effectId?: NameEffectId | string | null): string {
+  if (effectId && effectId in NAME_EFFECT_PRESETS) {
+    return NAME_EFFECT_PRESETS[effectId as NameEffectId].textClassName;
+  }
+  return NAME_EFFECT_PRESETS.none.textClassName;
+}
+
 export const DEFAULT_NITRO_PROFILE: NitroProfileConfig = {
   themeId: 'cyber-night',
   bannerPresetId: 'cyber-aurora',
   frameId: 'cyber-pulse',
+  nameEffectId: 'none',
+  profileBadgeId: 'none',
   customAvatarUrl: null,
   customBannerUrl: null,
 };
 
-export function normalizeNitroProfile(raw?: Partial<NitroProfileConfig> | null): NitroProfileConfig {
+export function normalizeNitroProfile(
+  raw?: Partial<NitroProfileConfig> | null
+): NitroProfileConfig & { nameEffectId: NameEffectId; profileBadgeId: ProfileBadgeId } {
   const themeId: NitroProfileThemeId =
     raw?.themeId && raw.themeId in NITRO_PROFILE_THEMES ? raw.themeId : DEFAULT_NITRO_PROFILE.themeId;
   const bannerPresetId: NitroBannerPresetId =
@@ -225,11 +307,21 @@ export function normalizeNitroProfile(raw?: Partial<NitroProfileConfig> | null):
       : DEFAULT_NITRO_PROFILE.bannerPresetId;
   const frameId: NitroAvatarFrameId =
     raw?.frameId && raw.frameId in NITRO_AVATAR_FRAMES ? raw.frameId : DEFAULT_NITRO_PROFILE.frameId;
+  const nameEffectId: NameEffectId =
+    raw?.nameEffectId && raw.nameEffectId in NAME_EFFECT_PRESETS
+      ? raw.nameEffectId
+      : 'none';
+  const profileBadgeId: ProfileBadgeId =
+    raw?.profileBadgeId && raw.profileBadgeId in PROFILE_BADGE_PRESETS
+      ? (raw.profileBadgeId as ProfileBadgeId)
+      : 'none';
 
   return {
     themeId,
     bannerPresetId,
     frameId,
+    nameEffectId,
+    profileBadgeId,
     customAvatarUrl: sanitizeAnimatedMediaUrl(raw?.customAvatarUrl),
     customBannerUrl: sanitizeAnimatedMediaUrl(raw?.customBannerUrl),
   };

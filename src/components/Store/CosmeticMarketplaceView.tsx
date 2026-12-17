@@ -25,9 +25,11 @@ import {
 const CATEGORY_TABS: Array<{ id: MarketplaceCategory | 'all'; label: string }> = [
   { id: 'all', label: 'All Cosmetics' },
   { id: 'frame', label: 'Frames' },
-  { id: 'banner', label: 'Banners' },
+  { id: 'banner', label: 'Backgrounds' },
+  { id: 'name_effect', label: 'Name FX' },
+  { id: 'badge', label: 'Badges' },
+  { id: 'theme', label: 'UI Themes' },
   { id: 'aura', label: 'Auras' },
-  { id: 'outfit', label: 'Outfits' },
   { id: 'title', label: 'Titles' },
   { id: 'pack', label: 'Card Packs' },
 ];
@@ -70,12 +72,14 @@ export const CosmeticMarketplaceView: React.FC = () => {
 
   const featuredItems = useMemo(() => {
     const ids = new Set(marketplaceState?.featuredItemIds || []);
-    return MARKETPLACE_ITEMS_CATALOG.filter(item => ids.has(item.id) || item.rotating).slice(0, 3);
+    return MARKETPLACE_ITEMS_CATALOG.filter(
+      item => item.category !== 'outfit' && (ids.has(item.id) || item.rotating)
+    ).slice(0, 3);
   }, [marketplaceState?.featuredItemIds]);
 
   const filteredItems = useMemo(() => {
     return MARKETPLACE_ITEMS_CATALOG.filter(
-      item => category === 'all' || item.category === category
+      item => item.category !== 'outfit' && (category === 'all' || item.category === category)
     );
   }, [category]);
 
@@ -93,7 +97,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
     const res = await purchaseMarketplaceItem(confirmItem.id);
     setBusyId(null);
     if (res.success) {
-      flash('success', `Acquired ${confirmItem.name}! Ready inside Customization / Cards.`);
+      flash('success', `Acquired ${confirmItem.name}! Ready inside Profile & Cards.`);
       setConfirmItem(null);
     } else {
       flash('error', res.error || 'Could not complete marketplace acquisition.');
@@ -128,7 +132,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
             Cosmetic Marketplace
           </h2>
           <p className="text-xs text-[#A3AFBF] max-w-2xl">
-            Spend earned Gold on bespoke frames, banners, auras, outfits, titles, and collectible card packs.
+            Spend earned Gold on profile frames, backgrounds, name effects, badges, UI themes, titles, and collectible card packs.
           </p>
         </div>
 
@@ -253,7 +257,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
                     }}
                   >
                     <span className="text-xs font-semibold capitalize text-[#F5F7FA]/85">
-                      {item.category}
+                      {item.category.replace('_', ' ')}
                     </span>
                     <span className="text-xs font-bold" style={{ color: item.accentHex }}>
                       {item.rarity}

@@ -12,19 +12,24 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  NameEffectId,
   NitroAvatarFrameId,
   NitroBannerPresetId,
   NitroProfileConfig,
   NitroProfileThemeId,
   PresenceStatus,
+  ProfileBadgeId,
 } from '../../types/game';
 import {
   DEFAULT_NITRO_PROFILE,
+  getNameEffectClass,
   isAnimatedImageUrl,
+  NAME_EFFECT_PRESETS,
   NITRO_AVATAR_FRAMES,
   NITRO_BANNER_PRESETS,
   NITRO_PROFILE_THEMES,
   normalizeNitroProfile,
+  PROFILE_BADGE_PRESETS,
   ProfileRarityTier,
   sanitizeAnimatedMediaUrl,
 } from '../../data/nitroProfileThemes';
@@ -492,9 +497,21 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                 </div>
 
                 <div className="mt-3">
-                  <h3 className="font-['Space_Grotesk'] font-black text-base text-[#F5F7FA] truncate">
-                    {heroName}
-                  </h3>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h3 className={`font-['Space_Grotesk'] font-black text-base truncate ${getNameEffectClass(draft.nameEffectId)}`}>
+                      {heroName}
+                    </h3>
+                    {draft.profileBadgeId &&
+                      draft.profileBadgeId !== 'none' &&
+                      PROFILE_BADGE_PRESETS[draft.profileBadgeId as ProfileBadgeId] && (
+                        <span
+                          className="text-sm shrink-0"
+                          title={PROFILE_BADGE_PRESETS[draft.profileBadgeId as ProfileBadgeId].name}
+                        >
+                          {PROFILE_BADGE_PRESETS[draft.profileBadgeId as ProfileBadgeId].symbol}
+                        </span>
+                      )}
+                  </div>
                   <p className="text-xs font-medium mt-0.5" style={{ color: activeTheme.accentHex }}>
                     {heroTitle}
                   </p>
@@ -645,6 +662,70 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
               </div>
             </div>
 
+            {/* 3B. Name Effects & Profile Badges */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#F5F7FA] mb-2">
+                  Name Effect
+                </h3>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(Object.keys(NAME_EFFECT_PRESETS) as NameEffectId[]).map(nid => {
+                    const meta = NAME_EFFECT_PRESETS[nid];
+                    const selected = (draft.nameEffectId || 'none') === nid;
+                    return (
+                      <button
+                        key={nid}
+                        type="button"
+                        onClick={() => setDraft(prev => ({ ...prev, nameEffectId: nid }))}
+                        className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                          selected
+                            ? 'border-[#00E5FF] bg-[#111A24]'
+                            : 'border-[#1C2935] bg-[#050609]/70 hover:border-[#00E5FF]/50'
+                        }`}
+                      >
+                        <span
+                          className="block h-1.5 w-8 rounded-full mb-1"
+                          style={{ background: meta.previewGradient }}
+                        />
+                        <span className="block text-[11px] font-semibold text-[#F5F7FA] truncate">
+                          {meta.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#F5F7FA] mb-2">
+                  Profile Badge
+                </h3>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(Object.keys(PROFILE_BADGE_PRESETS) as ProfileBadgeId[]).map(bid => {
+                    const meta = PROFILE_BADGE_PRESETS[bid];
+                    const selected = (draft.profileBadgeId || 'none') === bid;
+                    return (
+                      <button
+                        key={bid}
+                        type="button"
+                        onClick={() => setDraft(prev => ({ ...prev, profileBadgeId: bid }))}
+                        className={`px-2 py-2 rounded-xl border text-center transition-all cursor-pointer ${
+                          selected
+                            ? 'border-[#00E5FF] bg-[#111A24]'
+                            : 'border-[#1C2935] bg-[#050609]/70 hover:border-[#00E5FF]/50'
+                        }`}
+                      >
+                        <span className="block text-sm leading-none mb-1">{meta.symbol}</span>
+                        <span className="block text-[10px] font-medium text-[#A3AFBF] truncate">
+                          {meta.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/* 4. Custom Animated GIF / WebP Avatar & Banner */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1C2935]">
               <div className="p-3 rounded-2xl border border-[#1C2935] bg-[#050609]/75 space-y-2">
@@ -683,7 +764,7 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                     }}
                     className="text-[11px] text-[#A3AFBF] hover:text-[#FF5263] transition-colors cursor-pointer"
                   >
-                    Use Hero Portrait Instead
+                    Use Default Emblem Instead
                   </button>
                 )}
               </div>

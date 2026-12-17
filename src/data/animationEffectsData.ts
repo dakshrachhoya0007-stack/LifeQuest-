@@ -12,9 +12,9 @@ export const ANIMATION_EFFECT_SLOTS: Array<{
 }> = [
   {
     id: 'character_entrance',
-    label: 'Character Entrance',
+    label: 'Profile & Match Entrance',
     shortLabel: 'Entrance',
-    triggerHint: 'Plays when your 3D character enters your Profile or Arena stage',
+    triggerHint: 'Plays when your player profile enters an Arena or Profile showcase stage',
   },
   {
     id: 'victory',
@@ -32,7 +32,7 @@ export const ANIMATION_EFFECT_SLOTS: Array<{
     id: 'profile_showcase',
     label: 'Profile Showcase',
     shortLabel: 'Showcase',
-    triggerHint: 'Surrounds your 3D athlete showcase on your Profile',
+    triggerHint: 'Surrounds your profile card showcase with cosmetic visual telemetry',
   },
   {
     id: 'match_victory',
@@ -145,7 +145,7 @@ export const ANIMATION_EFFECTS_CATALOG: AnimationEffectDef[] = [
     name: 'Holo Matrix Orbit',
     slot: 'profile_showcase',
     slotLabel: 'Profile Showcase',
-    description: 'Precision orbital scan rings revolve cleanly around your 3D showcase frame.',
+    description: 'Precision orbital scan rings revolve cleanly around your profile showcase frame.',
     rarity: 'Rare',
     priceGold: 260,
     accentHex: '#00E5FF',

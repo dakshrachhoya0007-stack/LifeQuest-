@@ -63,7 +63,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     user,
     stats,
     selectedHeroId,
-    setShowHeroSelectModal,
     friends,
     guildInvites,
     quests,
@@ -130,14 +129,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {
           id: 'character',
           label: 'Profile',
-          subtitle: 'Athlete Stats & 3D Preview',
+          subtitle: 'Photo, Bio, Stats & Themes',
           icon: User,
-        },
-        {
-          id: 'customization',
-          label: 'Customize Avatar',
-          subtitle: '3D Appearance & Gear',
-          icon: Palette,
         },
         {
           id: 'store',
@@ -284,7 +277,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       );
     }
     if (id === 'boss-battles') return activeTab === 'boss-battles' || activeTab === 'dungeons';
-    if (id === 'customization') return activeTab === 'customization';
     if (id === 'store') return activeTab === 'store' || activeTab === 'marketplace';
     if (id === 'character') {
       return (
@@ -452,12 +444,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   appearance={cosmeticsState?.appearance}
                   customAvatarUrl={customAvatarUrl}
                   nitroFrameId={nitro.frameId}
+                  displayName={user.characterName || user.username}
                   size="sm"
                   presenceStatus={myEffectivePresence}
                 />
               </button>
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="text-sm font-semibold text-[#F5F7FA] truncate">{user.username}</p>
+                <p className="text-sm font-semibold text-[#F5F7FA] truncate">{user.characterName || user.username}</p>
                 {equippedLegend && (
                   <LegendTitleBadge
                     title={equippedLegend.titleTag}
@@ -467,27 +460,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                 )}
                 <p className="text-[11px] text-[#A3AFBF] font-mono tabular-nums truncate">
-                  Lv.{stats.level} · {heroDef.name}
+                  Lv.{stats.level} · {stats.aetherRank}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => handleSelect('customization')}
+                onClick={() => handleSelect('character')}
                 className="lq-btn lq-btn-secondary flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-[#00E5FF] cursor-pointer"
               >
-                Customize 3D Look
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowHeroSelectModal(true);
-                  onClose();
-                }}
-                className="lq-btn lq-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer"
-              >
-                Presets
+                Open Player Profile
               </button>
             </div>
           </div>
@@ -507,6 +490,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 appearance={cosmeticsState?.appearance}
                 customAvatarUrl={customAvatarUrl}
                 nitroFrameId={nitro.frameId}
+                displayName={user.characterName || user.username}
                 size="sm"
                 presenceStatus={myEffectivePresence}
                 className="scale-90"

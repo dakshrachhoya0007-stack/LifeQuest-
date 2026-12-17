@@ -10,56 +10,26 @@ import territoryAetheriaMapImg from './images/territory_aetheria_map_17950226462
 import wardrobeSanctumBgImg from './images/wardrobe_sanctum_bg_1795022646444.jpg';
 import realmCitadelGatheringImg from './images/realm_citadel_gathering_1795022646872.jpg';
 import type { PlayableHeroId } from '../types/game';
-import {
-  HUMAN_STARTER_PRESETS,
-  getModernEquipmentById,
-  getSkinToneSwatch,
-  getStarterPresetForHero,
-} from '../data/humanCharacterData';
 
 /**
- * Generates a lightweight, deterministic modern human SVG portrait data URI
- * for fallback <img> tags so no legacy medieval knight imagery is ever rendered.
+ * Generates a crisp lightweight Black Neon geometric monogram SVG data URI
+ * as fallback artwork when a player has not uploaded a custom profile photo.
  */
-const buildHumanPortraitSvgDataUri = (presetIndex: number): string => {
-  const preset = HUMAN_STARTER_PRESETS[presetIndex] || HUMAN_STARTER_PRESETS[0];
-  const cfg = preset.config;
-  const skin = getSkinToneSwatch(cfg.skinToneId);
-  const top = getModernEquipmentById(cfg.topId, 'top');
-  const jacket =
-    cfg.jacketId && cfg.jacketId !== 'jacket_none'
-      ? getModernEquipmentById(cfg.jacketId, 'jacket')
-      : undefined;
-  const accent = cfg.accentHex || top?.accentHex || '#00E5FF';
-  const topHex = jacket?.primaryHex || top?.primaryHex || '#15202B';
-  const hairHex = cfg.hairColorHex || '#17191F';
-  const eyeHex = cfg.eyeColorHex || '#38251A';
-
-  const backHair =
-    cfg.hairStyleId === 'high_ponytail'
-      ? `<path d="M58 24 C74 22 80 42 75 68 C68 62 64 46 60 36 Z" fill="${hairHex}"/>`
-      : cfg.hairStyleId === 'braided_locs'
-      ? `<g fill="${hairHex}"><rect x="24" y="34" width="6" height="40" rx="3"/><rect x="30" y="36" width="5.5" height="40" rx="2.7"/><rect x="64.5" y="36" width="5.5" height="40" rx="2.7"/><rect x="70" y="34" width="6" height="40" rx="3"/></g>`
-      : cfg.hairStyleId === 'wavy_medium'
-      ? `<path d="M26 32 C22 50 24 66 32 72 L68 72 C76 66 78 50 74 32 Z" fill="${hairHex}"/>`
-      : '';
-
-  const frontHair =
-    cfg.hairStyleId === 'textured_quiff'
-      ? `<path d="M29 41 C28 20 56 14 71 26 C73 31 71 38 70 41 C63 32 45 30 33 36 Z" fill="${hairHex}"/>`
-      : cfg.hairStyleId === 'high_ponytail'
-      ? `<circle cx="57" cy="24" r="4" fill="${accent}"/><path d="M29.5 40 C30 21 70 21 70.5 40 C64 30 36 30 29.5 40 Z" fill="${hairHex}"/>`
-      : `<path d="M29.5 40 C29 21 71 21 70.5 40 C66 32 60 28 50 29 C40 28 34 32 29.5 40 Z" fill="${hairHex}"/>`;
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.24"/><stop offset="65%" stop-color="#0B1018"/><stop offset="100%" stop-color="#050609"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${backHair}<path d="M14 100 C16 80 34 76 50 76 C66 76 84 80 86 100 Z" fill="${topHex}"/><path d="M38 78 Q50 85 62 78" fill="none" stroke="${accent}" stroke-width="1.5"/><rect x="43.5" y="61" width="13" height="14" rx="4" fill="${skin.baseHex}"/><path d="M30 42 C30 23 70 23 70 42 C70 54 64 65 50 68 C36 65 30 54 30 42 Z" fill="${skin.baseHex}"/><circle cx="40" cy="45.8" r="2.3" fill="${eyeHex}"/><circle cx="60" cy="45.8" r="2.3" fill="${eyeHex}"/><path d="M44.5 59 Q50 57.6 55.5 59 Q50 62.2 44.5 59 Z" fill="${skin.lipHex}"/>${frontHair}</svg>`;
+export const buildAthleteEmblemSvgDataUri = (
+  monogram: string,
+  accentHex: string,
+  secondaryHex: string
+): string => {
+  const safeGlyph = (monogram || 'LQ').slice(0, 2).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="32%" r="68%"><stop offset="0%" stop-color="${accentHex}" stop-opacity="0.28"/><stop offset="65%" stop-color="#0B1018"/><stop offset="100%" stop-color="#050609"/></radialGradient><linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${accentHex}"/><stop offset="100%" stop-color="${secondaryHex}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><polygon points="50,12 84,31 84,69 50,88 16,69 16,31" fill="#0B1018" stroke="url(#ring)" stroke-width="2.4"/><polygon points="50,20 76,35 76,65 50,80 24,65 24,35" fill="none" stroke="${accentHex}" stroke-opacity="0.35" stroke-width="1"/><text x="50" y="57" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="28" fill="#F5F7FA" letter-spacing="1">${safeGlyph}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-export const heroFallenKnightImg = buildHumanPortraitSvgDataUri(0);
-export const heroShadowbladeImg = buildHumanPortraitSvgDataUri(1);
-export const heroArcaneMageImg = buildHumanPortraitSvgDataUri(2);
-export const heroRangerImg = buildHumanPortraitSvgDataUri(3);
-export const heroPaladinImg = buildHumanPortraitSvgDataUri(4);
+export const heroFallenKnightImg = buildAthleteEmblemSvgDataUri('VG', '#00E5FF', '#A3FF12');
+export const heroShadowbladeImg = buildAthleteEmblemSvgDataUri('SB', '#A3FF12', '#00E5FF');
+export const heroArcaneMageImg = buildAthleteEmblemSvgDataUri('AR', '#FF3CAC', '#00E5FF');
+export const heroRangerImg = buildAthleteEmblemSvgDataUri('ST', '#A3FF12', '#FFB547');
+export const heroPaladinImg = buildAthleteEmblemSvgDataUri('BS', '#FFB547', '#00E5FF');
 export const characterWarriorAvatarImg = heroFallenKnightImg;
 
 export {
@@ -121,8 +91,10 @@ export const getHeroArtwork = (
   heroId?: PlayableHeroId | string | null,
   characterClass?: string | null
 ): string => {
-  const preset = getStarterPresetForHero(heroId, characterClass);
-  return HERO_ARTWORK_BY_ID[preset.mappedHeroId] || heroFallenKnightImg;
+  if (heroId && heroId in HERO_ARTWORK_BY_ID) {
+    return HERO_ARTWORK_BY_ID[heroId as PlayableHeroId];
+  }
+  return getRpgAvatarForClass(characterClass || undefined);
 };
 
 export const getRpgAvatarForClass = (characterClass?: string): string => {

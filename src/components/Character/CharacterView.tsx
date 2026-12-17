@@ -14,9 +14,8 @@ import {
   summarizeSeparateExerciseCounters,
 } from '../../utils/exerciseCounters';
 import {
-  ArrowUpRight,
-  Award,
   Camera,
+  Check,
   Crown,
   Dumbbell,
   Edit,
@@ -29,13 +28,13 @@ import {
   Sparkles,
   Trophy,
   User,
-  Users,
   X,
   Zap,
+  ArrowUpRight,
+  Award,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { Character2DAvatar } from './Character2DAvatar';
-import { Character3DViewer } from '../world3d/Character3DViewer';
 import { TrophyShowcasePanel } from './TrophyShowcasePanel';
 import { FeatureTabBar } from '../Theme/FeatureThemePrimitives';
 import {
@@ -52,24 +51,27 @@ import { AvatarCropUploadModal } from '../Profile/AvatarCropUploadModal';
 import { AnimationEffectPreviewer } from '../Store/AnimationEffectPreviewer';
 import {
   extractCustomAvatarUrl,
+  getNameEffectClass,
   NITRO_PROFILE_THEMES,
   normalizeNitroProfile,
+  PROFILE_BADGE_PRESETS,
   resolveProfileRarityTier,
 } from '../../data/nitroProfileThemes';
 import { getHeroArtwork } from '../../assets/images';
-import { resolveHumanAvatarConfig } from '../../data/humanCharacterData';
+import { MANUAL_PRESENCE_OPTIONS, PRESENCE_STATUS_META } from '../../utils/presence';
+import { PresenceBadge } from '../Brand/PresenceBadge';
 
 export const CharacterView: React.FC = () => {
   const {
     user,
     stats,
     selectedHeroId,
-    setShowHeroSelectModal,
     rpgAttributes,
     setActiveTab,
     characterSubTab,
     setCharacterSubTab,
     cosmeticsState,
+    marketplaceState,
     hallOfLegends,
     equippedLegendMap,
     equipGlobalLegendTitle,
@@ -79,7 +81,9 @@ export const CharacterView: React.FC = () => {
     guilds,
     fitnessSessions,
     updateUser,
+    myManualPresence,
     myEffectivePresence,
+    setManualPresenceStatus,
     animationEffectsState,
     triggerAnimationFx,
     equipAnimationEffect,
@@ -89,8 +93,15 @@ export const CharacterView: React.FC = () => {
   const [showNitroStudio, setShowNitroStudio] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showExerciseBreakdown, setShowExerciseBreakdown] = useState(false);
+  const [editingBio, setEditingBio] = useState(false);
+  const [bioDraft, setBioDraft] = useState(user?.bio || '');
+  const [savingBio, setSavingBio] = useState(false);
   const [stagePlayKey, setStagePlayKey] = useState(0);
   const heroStageCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setBioDraft(user?.bio || '');
+  }, [user?.bio]);
 
   const nitro = normalizeNitroProfile(user?.nitroProfile);
   const nitroTheme = NITRO_PROFILE_THEMES[nitro.themeId];
@@ -129,10 +140,17 @@ export const CharacterView: React.FC = () => {
 
   const lifetime = identityState?.lifetimeStats;
   const heroDef = getHeroById(selectedHeroId);
-  const humanConfig = useMemo(
-    () => resolveHumanAvatarConfig(cosmeticsState?.appearance, selectedHeroId, user?.characterClass),
-    [cosmeticsState?.appearance, selectedHeroId, user?.characterClass]
-  );
+  const activeBadge =
+    nitro.profileBadgeId !== 'none' ? PROFILE_BADGE_PRESETS[nitro.profileBadgeId] : null;
+  const displayName = user?.characterName || user?.username || 'Player';
+
+  const handleSaveBio = async () => {
+    if (savingBio) return;
+    setSavingBio(true);
+    await updateUser({ bio: bioDraft.trim().slice(0, 180) });
+    setSavingBio(false);
+    setEditingBio(false);
+  };
 
   const xpPercent = Math.min(
     100,
@@ -218,7 +236,7 @@ export const CharacterView: React.FC = () => {
           <TrophyShowcasePanel />
         ) : (
           <div className="space-y-8">
-            {/* 1. HERO PROFILE STAGE: Picture + Username + Level/XP + Country + Guild + 3D Character & FX */}
+            {/* 1. PLAYER PROFILE CARD: Uploaded Photo + Display Name + Level/XP + Status + Bio + Themes */}
             <div
               ref={heroStageCardRef}
               className="relative rounded-3xl overflow-hidden border-2 transition-all duration-300"
@@ -232,11 +250,21 @@ export const CharacterView: React.FC = () => {
                 bannerPresetId={nitro.bannerPresetId}
                 customBannerUrl={nitro.customBannerUrl}
                 rarityTier={profileRarity}
-                heightClassName="h-32 sm:h-40"
+                heightClassName="h-36 sm:h-44"
               >
-                <div className="relative z-10 h-full px-6 py-4 flex items-start justify-between gap-3">
+                {stageOverlayFx && (
+                  <div className="absolute inset-0 z-10 pointer-events-none opacity-85">
+                    <AnimationEffectPreviewer
+                      effect={stageOverlayFx}
+                      playKey={stagePlayKey}
+                      overlayOnly
+                    />
+                  </div>
+                )}
+
+                <div className="relative z-20 h-full px-6 py-4 flex items-start justify-between gap-3">
                   <span
-                    className="px-2.5 py-1 rounded-lg bg-[#050609]/80 border text-[10px] font-mono font-bold uppercase tracking-wider backdrop-blur-sm"
+                    className="px-2.5 py-1 rounded-lg bg-[#050609]/85 border text-[10px] font-mono font-bold uppercase tracking-wider backdrop-blur-sm"
                     style={{
                       color: nitroTheme.accentHex,
                       borderColor: `${nitroTheme.primaryHex}65`,
@@ -245,55 +273,50 @@ export const CharacterView: React.FC = () => {
                     {profileRarity.toUpperCase()} · {stats.aetherRank}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowNitroStudio(true)}
-                    className="cyber-btn px-3 py-1.5 rounded-xl bg-[#050609]/85 border border-[#FF3CAC]/65 hover:border-[#00E5FF] text-xs font-bold text-[#F5F7FA] inline-flex items-center gap-1.5 backdrop-blur-md cursor-pointer"
-                  >
-                    <Palette className="w-3.5 h-3.5 text-[#FF3CAC]" />
-                    Banner &amp; Frame
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {stageOverlayFx && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStagePlayKey(k => k + 1);
+                          triggerAnimationFx(stageOverlayFx.slot, stageOverlayFx.name);
+                        }}
+                        className="cyber-btn px-3 py-1.5 rounded-xl bg-[#050609]/85 border border-[#00E5FF]/55 hover:border-[#A3FF12] text-xs font-semibold text-[#00E5FF] inline-flex items-center gap-1.5 backdrop-blur-md cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Play className="w-3 h-3" />
+                        Replay FX
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowNitroStudio(true)}
+                      className="cyber-btn px-3 py-1.5 rounded-xl bg-[#050609]/85 border border-[#FF3CAC]/65 hover:border-[#00E5FF] text-xs font-bold text-[#F5F7FA] inline-flex items-center gap-1.5 backdrop-blur-md cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Palette className="w-3.5 h-3.5 text-[#FF3CAC]" />
+                      Banner, Theme &amp; Name FX
+                    </button>
+                  </div>
                 </div>
               </NitroAnimatedBanner>
 
-              <div className="relative z-10 px-6 sm:px-8 pb-7 -mt-14 sm:-mt-16 flex flex-col lg:flex-row items-center lg:items-stretch gap-7 lg:gap-9">
-                {/* Selected 3D Character + Showcase/Entrance Animation FX */}
-                <div className="relative flex flex-col items-center justify-center shrink-0 w-full max-w-[300px]">
-                  <div
-                    className={`relative w-full p-2 rounded-3xl border shadow-2xl overflow-hidden ${
-                      profileRarity === 'legendary' || profileRarity === 'epic'
-                        ? 'nitro-holo-card'
-                        : 'bg-[#0B1018]/95'
-                    }`}
-                    style={{
-                      borderColor: `${nitroTheme.primaryHex}70`,
-                      boxShadow: `0 0 34px rgba(${nitroTheme.glowRgba}, 0.28)`,
-                    }}
-                  >
-                    {stageOverlayFx && (
-                      <div className="absolute inset-0 z-10 pointer-events-none opacity-85">
-                        <AnimationEffectPreviewer
-                          effect={stageOverlayFx}
-                          playKey={stagePlayKey}
-                          overlayOnly
-                        />
-                      </div>
-                    )}
-
-                    <Character3DViewer
-                      appearance={cosmeticsState?.appearance}
+              <div className="relative z-10 px-6 sm:px-8 pb-7 -mt-14 sm:-mt-16 flex flex-col lg:flex-row items-center lg:items-start gap-6 lg:gap-8">
+                {/* Avatar & Photo Upload */}
+                <div className="relative flex flex-col items-center shrink-0">
+                  <div className="relative">
+                    <Character2DAvatar
                       heroId={selectedHeroId}
                       characterClass={user?.characterClass}
-                      initialPreset="three_quarter"
-                      showCameraPresets={false}
-                      showAnimationBar={false}
-                      heightClassName="h-[260px] sm:h-[290px]"
-                      accentHex={nitroTheme.primaryHex}
+                      appearance={cosmeticsState?.appearance}
+                      customAvatarUrl={customAvatarUrl}
+                      displayName={displayName}
+                      nitroFrameId={nitro.frameId}
+                      presenceStatus={myEffectivePresence}
+                      size="xl"
                     />
-
                     <div
-                      className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-xl bg-[#050609]/95 border shadow-[0_6px_18px_rgba(2,8,20,0.9)] flex items-center gap-2 whitespace-nowrap z-20"
-                      style={{ borderColor: `${nitroTheme.secondaryHex}95` }}
+                      className="mt-2.5 px-3 py-1 rounded-xl bg-[#050609]/95 border flex items-center justify-center gap-2 whitespace-nowrap"
+                      style={{ borderColor: `${nitroTheme.secondaryHex}75` }}
                     >
                       <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF]">
                         LV
@@ -303,57 +326,45 @@ export const CharacterView: React.FC = () => {
                       </span>
                       <span className="text-[#1C2935]" aria-hidden="true">|</span>
                       <span className="text-[11px] font-semibold text-[#A3AFBF]">
-                        {heroDef.name}
+                        {user?.characterClass || 'Athlete'}
                       </span>
                     </div>
                   </div>
 
-                  {entranceFx && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStagePlayKey(k => k + 1);
-                        triggerAnimationFx('character_entrance', entranceFx.name);
-                      }}
-                      className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#050609] border border-[#00E5FF]/40 text-[11px] font-semibold text-[#00E5FF] hover:text-[#F5F7FA] cursor-pointer"
-                    >
-                      <Play className="w-3 h-3" />
-                      Replay {entranceFx.name}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowAvatarModal(true)}
+                    className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#050609] border border-[#00E5FF]/55 hover:border-[#A3FF12] text-xs font-semibold text-[#00E5FF] hover:text-[#A3FF12] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    {customAvatarUrl ? 'Change Photo' : 'Upload Photo'}
+                  </button>
                 </div>
 
-                {/* Right: Profile Picture + Username + Level/XP + Country + Guild */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between gap-6 pt-2 lg:pt-14">
-                  <div className="space-y-4">
-                    <div className="flex flex-col sm:flex-row items-center lg:items-start gap-4 text-center sm:text-left">
-                      {/* Profile Picture + Crop/Upload Trigger */}
-                      <div className="relative shrink-0">
-                        <Character2DAvatar
-                          heroId={selectedHeroId}
-                          characterClass={user?.characterClass}
-                          appearance={cosmeticsState?.appearance}
-                          customAvatarUrl={customAvatarUrl}
-                          nitroFrameId={nitro.frameId}
-                          presenceStatus={myEffectivePresence}
-                          size="lg"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowAvatarModal(true)}
-                          className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#050609] border border-[#00E5FF]/50 hover:border-[#A3FF12] text-[11px] font-semibold text-[#00E5FF] hover:text-[#A3FF12] transition-colors cursor-pointer"
-                        >
-                          <Camera className="w-3.5 h-3.5" />
-                          {customAvatarUrl ? 'Edit Photo' : 'Upload Photo'}
-                        </button>
-                      </div>
-
-                      {/* Username, Rank, Country & Guild */}
-                      <div className="min-w-0 flex-1 space-y-2.5">
+                {/* Identity, Presence, Bio, XP Bar */}
+                <div className="flex-1 min-w-0 w-full flex flex-col justify-between gap-5 pt-2 lg:pt-16">
+                  <div className="space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0 space-y-1 text-center sm:text-left">
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                          <h2 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] tracking-wide truncate">
-                            {user?.characterName || user?.username || heroDef.name}
+                          <h2
+                            className={`text-2xl sm:text-3xl font-black font-['Space_Grotesk'] tracking-wide truncate ${getNameEffectClass(
+                              nitro.nameEffectId
+                            )}`}
+                          >
+                            {displayName}
                           </h2>
+                          {activeBadge && (
+                            <span
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#050609]/90 border text-[11px] font-bold"
+                              style={{
+                                color: activeBadge.accentHex,
+                                borderColor: `${activeBadge.accentHex}55`,
+                              }}
+                            >
+                              {activeBadge.name}
+                            </span>
+                          )}
                           {equippedLegend && (
                             <LegendTitleBadge
                               title={equippedLegend.titleTag}
@@ -367,54 +378,140 @@ export const CharacterView: React.FC = () => {
                         <p className="text-xs text-[#A3AFBF]">
                           <span className="text-[#00E5FF] font-semibold">@{user?.username}</span>
                           <span className="mx-1.5 text-[#687586]" aria-hidden="true">·</span>
-                          <span>{heroDef.name} ({heroDef.title})</span>
+                          <span>{heroDef.archetype}</span>
+                          <span className="mx-1.5 text-[#687586]" aria-hidden="true">·</span>
+                          <span className="text-[#FFB547] font-mono font-semibold">
+                            {stats.gold.toLocaleString()} Gold
+                          </span>
                         </p>
-
-                        {/* Country & Guild Badges */}
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
-                          {myCountry ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]">
-                              <Globe className="w-3.5 h-3.5 text-[#00E5FF]" />
-                              <span className="font-mono font-bold text-[#00E5FF]">{myCountry.code}</span>
-                              <span>{myCountry.name}</span>
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab('settings')}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] hover:border-[#00E5FF]/50 text-xs text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
-                            >
-                              <Globe className="w-3.5 h-3.5 text-[#687586]" />
-                              Set Country in Settings
-                            </button>
-                          )}
-
-                          {myGuild ? (
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab('guilds')}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#A3FF12]/40 hover:border-[#A3FF12] text-xs text-[#F5F7FA] cursor-pointer"
-                            >
-                              <Flag className="w-3.5 h-3.5 text-[#A3FF12]" />
-                              <span className="font-mono font-bold text-[#A3FF12]">[{myGuild.tag}]</span>
-                              <span>{myGuild.name}</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab('guilds')}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] hover:border-[#00E5FF]/50 text-xs text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
-                            >
-                              <Flag className="w-3.5 h-3.5 text-[#687586]" />
-                              Join a Guild
-                            </button>
-                          )}
-                        </div>
                       </div>
+
+                      {/* Online / Away / Busy / Offline Presence Toggle */}
+                      <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 bg-[#050609]/90 border border-[#1C2935] rounded-xl p-1 shrink-0">
+                        {MANUAL_PRESENCE_OPTIONS.map(opt => {
+                          const meta = PRESENCE_STATUS_META[opt];
+                          const active = myManualPresence === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => void setManualPresenceStatus(opt)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                                active
+                                  ? 'bg-[#15202B] text-[#F5F7FA] border border-[#00E5FF]/55'
+                                  : 'text-[#A3AFBF] hover:text-[#F5F7FA] border border-transparent'
+                              }`}
+                              title={meta.description}
+                            >
+                              <PresenceBadge status={opt} size="xs" />
+                              <span>{meta.shortLabel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Player Bio */}
+                    <div className="rounded-xl bg-[#050609]/85 border border-[#1C2935] p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-[#687586] font-bold">
+                          Player Bio
+                        </span>
+                        {!editingBio ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditingBio(true)}
+                            className="text-[11px] font-semibold text-[#00E5FF] hover:text-[#F5F7FA] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit className="w-3 h-3" />
+                            Edit Bio
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBioDraft(user?.bio || '');
+                                setEditingBio(false);
+                              }}
+                              className="text-[11px] text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              disabled={savingBio}
+                              onClick={() => void handleSaveBio()}
+                              className="text-[11px] font-bold text-[#A3FF12] hover:text-[#F5F7FA] inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              {savingBio ? 'Saving...' : 'Save'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {editingBio ? (
+                        <textarea
+                          rows={2}
+                          maxLength={180}
+                          value={bioDraft}
+                          onChange={e => setBioDraft(e.target.value)}
+                          placeholder="Share your training goals, focus, or motto (max 180 chars)..."
+                          className="lq-input w-full px-3 py-2 text-xs resize-none"
+                        />
+                      ) : (
+                        <p className="text-xs text-[#A3AFBF] leading-relaxed">
+                          {user?.bio?.trim()
+                            ? user.bio
+                            : 'No bio added yet. Add a short intro, training focus, or personal motto.'}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Country & Guild Badges */}
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+                      {myCountry ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] text-xs text-[#F5F7FA]">
+                          <Globe className="w-3.5 h-3.5 text-[#00E5FF]" />
+                          <span className="font-mono font-bold text-[#00E5FF]">{myCountry.code}</span>
+                          <span>{myCountry.name}</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('settings')}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] hover:border-[#00E5FF]/50 text-xs text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
+                        >
+                          <Globe className="w-3.5 h-3.5 text-[#687586]" />
+                          Set Country in Settings
+                        </button>
+                      )}
+
+                      {myGuild ? (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('guilds')}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#A3FF12]/40 hover:border-[#A3FF12] text-xs text-[#F5F7FA] cursor-pointer"
+                        >
+                          <Flag className="w-3.5 h-3.5 text-[#A3FF12]" />
+                          <span className="font-mono font-bold text-[#A3FF12]">[{myGuild.tag}]</span>
+                          <span>{myGuild.name}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('guilds')}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#050609] border border-[#1C2935] hover:border-[#00E5FF]/50 text-xs text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
+                        >
+                          <Flag className="w-3.5 h-3.5 text-[#687586]" />
+                          Join a Guild
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Level & XP Bar + Primary Profile Actions */}
+                  {/* Level & XP Bar + Store/Customize Actions */}
                   <div className="pt-4 border-t border-[#1C2935] space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-mono tabular-nums">
@@ -438,19 +535,11 @@ export const CharacterView: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
                       <button
                         type="button"
-                        onClick={() => setActiveTab('customization')}
+                        onClick={() => setShowNitroStudio(true)}
                         className="cyber-btn bg-[#00E5FF] text-[#050609] hover:brightness-110 px-4 py-2 text-xs font-bold font-['Space_Grotesk'] rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <Palette className="w-3.5 h-3.5 text-[#050609]" />
-                        Customize 3D Character
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowHeroSelectModal(true)}
-                        className="cyber-btn bg-[#FFB547] text-[#050609] hover:brightness-105 px-4 py-2 text-xs font-bold font-['Space_Grotesk'] rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                      >
-                        <Users className="w-3.5 h-3.5 text-[#050609]" />
-                        Switch Starter Preset
+                        Customize Profile Theme
                       </button>
                       <button
                         type="button"
@@ -458,7 +547,7 @@ export const CharacterView: React.FC = () => {
                         className="cyber-btn lq-btn-secondary px-3.5 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <ShoppingBag className="w-3.5 h-3.5 text-[#FF3CAC]" />
-                        Effects Store
+                        Effects &amp; Cosmetics Store
                       </button>
                     </div>
                   </div>
@@ -475,25 +564,25 @@ export const CharacterView: React.FC = () => {
               isOpen={showNitroStudio}
               onClose={() => setShowNitroStudio(false)}
               currentConfig={user?.nitroProfile}
-              heroName={user?.characterName || user?.username || heroDef.name}
-              heroTitle={`${heroDef.name} · ${stats.aetherRank}`}
+              heroName={displayName}
+              heroTitle={`${heroDef.archetype} · ${stats.aetherRank}`}
               heroArtwork={customAvatarUrl || getHeroArtwork(selectedHeroId, user?.characterClass)}
               level={stats.level}
               presenceStatus={myEffectivePresence}
               onSave={config => updateUser({ nitroProfile: config })}
             />
 
-            {/* 2. EQUIPPED COSMETICS & ANIMATION EFFECTS */}
+            {/* 2. PROFILE COSMETICS & ANIMATION EFFECTS */}
             <RpgScrollReveal>
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#1C2935]">
                   <div>
                     <h3 className="font-['Space_Grotesk'] font-bold text-base sm:text-lg text-[#F5F7FA] flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-[#FF3CAC]" />
-                      Equipped Cosmetics &amp; Animation Effects
+                      Profile Cosmetics &amp; Animation Effects
                     </h3>
                     <p className="text-xs text-[#A3AFBF] mt-0.5">
-                      Appearance loadout plus cosmetic Store FX across all 7 slots.
+                      Profile frames, backgrounds, name effects, badges, and cosmetic animation FX across all 7 slots.
                     </p>
                   </div>
                   <button
@@ -501,34 +590,34 @@ export const CharacterView: React.FC = () => {
                     onClick={() => setActiveTab('store')}
                     className="text-xs font-semibold text-[#00E5FF] hover:text-[#F5F7FA] inline-flex items-center gap-1 cursor-pointer"
                   >
-                    Browse Store Effects
+                    Browse Store
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                {/* Active 3D Cosmetics Summary */}
+                {/* Equipped Profile Cosmetics Summary */}
                 <div className="lq-surface rounded-2xl p-4 border border-[#1C2935] flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-semibold text-[#F5F7FA]">3D Loadout:</span>
+                    <span className="font-semibold text-[#F5F7FA]">Profile Look:</span>
                     <span className="px-2 py-0.5 rounded bg-[#050609] border border-[#1C2935] text-[#00E5FF]">
-                      Top: {humanConfig.topId.replace(/^top_/, '').replace(/_/g, ' ')}
+                      Theme: {nitroTheme.name}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-[#050609] border border-[#1C2935] text-[#A3AFBF]">
-                      Hair: {humanConfig.hairStyleId.replace(/_/g, ' ')}
+                      Frame: {nitro.frameId.replace(/_/g, ' ')}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-[#050609] border border-[#1C2935] text-[#A3AFBF]">
-                      Build: {Math.round((humanConfig.proportions?.buildScale ?? 1) * 100)}%
+                    <span className="px-2 py-0.5 rounded bg-[#050609] border border-[#1C2935] text-[#FF3CAC]">
+                      Name FX: {nitro.nameEffectId.replace(/-/g, ' ')}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-[#050609] border border-[#1C2935] text-[#A3FF12] tabular-nums">
-                      {cosmeticsState?.unlockedIds?.length || 0} Cosmetics Owned
+                      {(marketplaceState?.ownedItemIds?.length || 0) + (cosmeticsState?.unlockedIds?.length || 0)} Store Items Owned
                     </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('customization')}
+                    onClick={() => setShowNitroStudio(true)}
                     className="text-xs font-semibold text-[#00E5FF] hover:underline cursor-pointer"
                   >
-                    Edit 3D Gear →
+                    Customize Look →
                   </button>
                 </div>
 

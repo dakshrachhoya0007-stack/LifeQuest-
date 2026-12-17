@@ -31,7 +31,6 @@ export const StorylineView: React.FC = () => {
     kingdoms,
     selectedHeroId,
     heroLocked,
-    setShowHeroSelectModal,
     campaignProgress,
     evaluateChapterRequirements,
     claimCampaignChapterReward,
@@ -102,13 +101,9 @@ export const StorylineView: React.FC = () => {
               Hero Oath: {heroDef.name}
             </span>
           ) : (
-            <button
-              type="button"
-              onClick={() => setShowHeroSelectModal(true)}
-              className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl text-xs font-bold font-['Space_Grotesk'] text-[#FFB547] shrink-0 cursor-pointer"
-            >
-              Hero Path: {heroDef.name}
-            </button>
+            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#050609] border border-[#00E5FF]/45 text-xs font-bold font-['Space_Grotesk'] text-[#00E5FF] shrink-0">
+              Path: {heroDef.name}
+            </span>
           )}
         </div>
 

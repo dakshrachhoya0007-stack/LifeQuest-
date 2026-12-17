@@ -504,6 +504,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
                   appearance={cosmeticsState?.appearance}
                   customAvatarUrl={customAvatarUrl}
                   nitroFrameId={userNitro.frameId}
+                  displayName={user.characterName || user.username}
                   size="sm"
                   presenceStatus={myEffectivePresence}
                   className="scale-75 -my-1.5 -mx-1"
@@ -567,18 +568,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
                     className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#A3AFBF] hover:bg-[#15202B] hover:text-[#F5F7FA] transition-colors cursor-pointer"
                   >
                     <User className="w-3.5 h-3.5 text-[#00E5FF]" />
-                    Athlete Profile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('customization');
-                      setShowPresenceMenu(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#A3AFBF] hover:bg-[#15202B] hover:text-[#00E5FF] transition-colors cursor-pointer"
-                  >
-                    <Palette className="w-3.5 h-3.5 text-[#A3FF12]" />
-                    Customize 3D Avatar
+                    Player Profile
                   </button>
                   <button
                     type="button"

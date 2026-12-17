@@ -274,7 +274,6 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   }
   if (
     activeTab === 'character' ||
-    activeTab === 'customization' ||
     activeTab === 'cards' ||
     activeTab === 'trophies'
   ) {

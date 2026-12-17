@@ -85,12 +85,34 @@ test('Human starter presets cover 5 diverse male & female modern athletes with v
     );
   }
 
-  // Playable hero definitions & images module point exclusively to modern human assets
+  // Playable hero definitions & images module use geometric Black Neon emblem assets with zero 3D viewers
   assert.equal(PLAYABLE_HEROES.length, 5);
   const imagesSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/assets/images.ts'), 'utf8');
-  assert.ok(imagesSrc.includes('buildHumanPortraitSvgDataUri'));
+  assert.ok(imagesSrc.includes('buildAthleteEmblemSvgDataUri'));
   assert.ok(!imagesSrc.includes("from './images/hero_fallen_knight"));
   assert.ok(!imagesSrc.includes("from './images/rpg_avatar_"));
+
+  // Confirm 3D character system modules and three.js packages are removed while Dungeons remain intact
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/world3d')), false);
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/components/Character/CharacterCustomizationView.tsx')),
+    false
+  );
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/components/HeroSelect/HeroSelectionModal.tsx')),
+    false
+  );
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/components/BossBattle/BossBattleView.tsx')),
+    true
+  );
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/components/Combat/ShadowDungeon/ShadowCombatArena.tsx')),
+    true
+  );
+  const pkgJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+  assert.equal(Boolean(pkgJson.dependencies?.three), false);
+  assert.equal(Boolean(pkgJson.devDependencies?.['@types/three']), false);
 });
 
 test('clampHumanProportions enforces realistic bounds and rejects NaN inputs', () => {

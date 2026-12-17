@@ -1,12 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { COSMETICS_CATALOG } from '../../data/expansionData';
-import {
-  getFacePresetMeta,
-  getModernEquipmentById,
-  getSkinToneSwatch,
-  resolveHumanAvatarConfig,
-} from '../../data/humanCharacterData';
 import {
   NITRO_AVATAR_FRAMES,
   sanitizeAnimatedMediaUrl,
@@ -14,279 +8,77 @@ import {
 import type {
   CharacterAppearance,
   CollectibleCardDef,
-  HumanAvatarConfig,
   NitroAvatarFrameId,
   PlayableHeroId,
   PresenceStatus,
 } from '../../types/game';
 import { PresenceBadge } from '../Brand/PresenceBadge';
 
-interface HumanAvatarPortraitProps {
-  config: HumanAvatarConfig;
+const CLASS_ACCENTS: Record<string, { primary: string; secondary: string; glyph: string }> = {
+  Warrior: { primary: '#00E5FF', secondary: '#A3FF12', glyph: 'WR' },
+  Mage: { primary: '#FF3CAC', secondary: '#00E5FF', glyph: 'MG' },
+  Ranger: { primary: '#A3FF12', secondary: '#FFB547', glyph: 'RN' },
+  Guardian: { primary: '#FFB547', secondary: '#00E5FF', glyph: 'GD' },
+};
+
+const AthleteEmblemFallback: React.FC<{
+  displayName?: string | null;
+  characterClass?: string | null;
+  accentHex?: string;
   className?: string;
-}
-
-export const HumanAvatarPortrait: React.FC<HumanAvatarPortraitProps> = ({
-  config,
-  className = 'w-full h-full',
-}) => {
-  const skin = getSkinToneSwatch(config.skinToneId);
-  const face = getFacePresetMeta(config.facePresetId);
-  const topItem = getModernEquipmentById(config.topId, 'top');
-  const jacketItem =
-    config.jacketId && config.jacketId !== 'jacket_none'
-      ? getModernEquipmentById(config.jacketId, 'jacket')
-      : undefined;
-
-  const hairColor = config.hairColorHex || '#17191F';
-  const eyeColor = config.eyeColorHex || '#38251A';
-  const accent = jacketItem?.accentHex || topItem?.accentHex || config.accentHex || '#00E5FF';
-  const topColor = jacketItem?.primaryHex || topItem?.primaryHex || '#15202B';
-  const innerTopColor = topItem?.primaryHex || '#0E1520';
-
-  const isFem = config.genderPresentation === 'feminine';
-  const jawW = isFem ? 19 * face.jawWidth : 22 * face.jawWidth;
-  const shoulderHalf = isFem ? 33 : 37;
-  const hasHeadphones = config.accessoryIds.includes('acc_headphones_studio');
-  const hasGlasses = config.accessoryIds.includes('acc_visor_shades');
-  const hasHeadband = config.accessoryIds.includes('acc_headband_pro');
-
-  const uid = useMemo(
-    () => `hap_${config.presetId}_${config.skinToneId}_${config.hairStyleId}`,
-    [config.presetId, config.skinToneId, config.hairStyleId]
-  );
+}> = ({ displayName, characterClass, accentHex, className = 'w-full h-full' }) => {
+  const preset = CLASS_ACCENTS[characterClass || 'Warrior'] || CLASS_ACCENTS.Warrior;
+  const primary = accentHex || preset.primary;
+  const trimmed = (displayName || '').trim();
+  const initials = trimmed
+    ? trimmed
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(w => w[0])
+        .join('')
+        .toUpperCase()
+    : preset.glyph;
 
   return (
     <svg
       viewBox="0 0 100 100"
       className={className}
-      aria-label={`Human athlete avatar (${config.presetId})`}
+      aria-label={`Player emblem (${initials})`}
     >
       <defs>
-        <radialGradient id={`${uid}_bg`} cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.22" />
-          <stop offset="62%" stopColor="#0B1018" stopOpacity="1" />
-          <stop offset="100%" stopColor="#050609" stopOpacity="1" />
+        <radialGradient id={`emblem_${initials}`} cx="50%" cy="30%" r="70%">
+          <stop offset="0%" stopColor={primary} stopOpacity="0.28" />
+          <stop offset="65%" stopColor="#0B1018" />
+          <stop offset="100%" stopColor="#050609" />
         </radialGradient>
-        <linearGradient id={`${uid}_skin`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={skin.baseHex} />
-          <stop offset="78%" stopColor={skin.baseHex} />
-          <stop offset="100%" stopColor={skin.shadowHex} />
-        </linearGradient>
       </defs>
-
-      {/* Studio backdrop */}
-      <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}_bg)`} />
-
-      {/* Back Hair Layer for long hairstyles */}
-      {config.hairStyleId === 'high_ponytail' && (
-        <path
-          d="M58 24 C74 22 80 42 75 68 C68 62 64 46 60 36 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'sleek_bob' && (
-        <path
-          d="M27 36 C24 52 25 68 32 74 L68 74 C75 68 76 52 73 36 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'wavy_medium' && (
-        <path
-          d="M26 32 C22 50 24 66 32 72 L68 72 C76 66 78 50 74 32 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'braided_locs' && (
-        <g fill={hairColor} stroke="#050609" strokeWidth="0.6" strokeOpacity="0.45">
-          <rect x="24" y="34" width="6" height="40" rx="3" />
-          <rect x="30" y="36" width="5.5" height="40" rx="2.7" />
-          <rect x="64.5" y="36" width="5.5" height="40" rx="2.7" />
-          <rect x="70" y="34" width="6" height="40" rx="3" />
-        </g>
-      )}
-
-      {/* Shoulders & Modern Athletic Top / Jacket */}
-      <path
-        d={`M${50 - shoulderHalf} 100 C${50 - shoulderHalf + 2} 80 ${50 - 16} 76 50 76 C${50 + 16} 76 ${50 + shoulderHalf - 2} 80 ${50 + shoulderHalf} 100 Z`}
-        fill={topColor}
+      <rect width="100" height="100" fill={`url(#emblem_${initials})`} />
+      <polygon
+        points="50,14 82,32 82,68 50,86 18,68 18,32"
+        fill="#0B1018"
+        fillOpacity="0.88"
+        stroke={primary}
+        strokeWidth="2.2"
       />
-      {jacketItem && (
-        <>
-          <path
-            d="M40 77 L50 96 L60 77 Z"
-            fill={innerTopColor}
-          />
-          <line x1="50" y1="81" x2="50" y2="100" stroke={accent} strokeWidth="1.4" />
-        </>
-      )}
-      {topItem?.meshStyle === 'hoodie' && !jacketItem && (
-        <path
-          d="M35 79 Q50 88 65 79"
-          fill="none"
-          stroke={skin.shadowHex}
-          strokeOpacity="0.35"
-          strokeWidth="2.5"
-        />
-      )}
-      {/* Subtle athletic collar trim */}
-      <path
-        d="M38 78 Q50 85 62 78"
+      <polygon
+        points="50,22 74,36 74,64 50,78 26,64 26,36"
         fill="none"
-        stroke={accent}
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        opacity="0.85"
+        stroke={preset.secondary}
+        strokeOpacity="0.35"
+        strokeWidth="1"
       />
-
-      {/* Neck & Collarbone Shadow */}
-      <path
-        d="M42 63 L42 78 Q50 83 58 78 L58 63 Z"
-        fill={skin.shadowHex}
-      />
-      <rect x="43.5" y="61" width="13" height="14" rx="4" fill={skin.baseHex} />
-
-      {/* Ears */}
-      <ellipse cx="29" cy="48" rx="3.2" ry="5.5" fill={skin.shadowHex} />
-      <ellipse cx="71" cy="48" rx="3.2" ry="5.5" fill={skin.shadowHex} />
-
-      {/* Head / Sculpted Jaw & Cheekbones */}
-      <path
-        d={`M${50 - 20} 42 C${50 - 20} 23 ${50 + 20} 23 ${50 + 20} 42 C${50 + 20} 54 ${50 + jawW * 0.72} 65 50 68 C${50 - jawW * 0.72} 65 ${50 - 20} 54 ${50 - 20} 42 Z`}
-        fill={`url(#${uid}_skin)`}
-      />
-
-      {/* Eyebrows */}
-      <path
-        d={`M35 41 Q40 ${39.2 - (face.browStrength - 1) * 2} 45 41.2`}
-        fill="none"
-        stroke={hairColor}
-        strokeWidth={1.9 * face.browStrength}
-        strokeLinecap="round"
-      />
-      <path
-        d={`M55 41.2 Q60 ${39.2 - (face.browStrength - 1) * 2} 65 41`}
-        fill="none"
-        stroke={hairColor}
-        strokeWidth={1.9 * face.browStrength}
-        strokeLinecap="round"
-      />
-
-      {/* Eyes */}
-      {[40, 60].map((cx, i) => (
-        <g key={i}>
-          <ellipse cx={cx} cy="45.8" rx={4.2 * face.eyeScale} ry={2.7 * face.eyeScale} fill="#F4F6F9" />
-          <circle cx={cx} cy="45.8" r={2.2 * face.eyeScale} fill={eyeColor} />
-          <circle cx={cx} cy="45.8" r={1.05 * face.eyeScale} fill="#080A0F" />
-          <circle cx={cx - 0.8} cy="45.0" r="0.65" fill="#FFFFFF" opacity="0.9" />
-          <path
-            d={`M${cx - 4.3} 45.2 Q${cx} 42.6 ${cx + 4.3} 45.2`}
-            fill="none"
-            stroke="#161922"
-            strokeWidth="0.9"
-            strokeOpacity="0.65"
-          />
-        </g>
-      ))}
-
-      {/* Nose */}
-      <path
-        d="M50 45 L49.4 53.2 Q50 54.4 51.6 53.3"
-        fill="none"
-        stroke={skin.shadowHex}
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-
-      {/* Lips */}
-      <path
-        d="M44.5 59 Q50 57.6 55.5 59 Q50 62.2 44.5 59 Z"
-        fill={skin.lipHex}
-      />
-
-      {/* Front Hair Styles */}
-      {config.hairStyleId === 'buzz_clean' && (
-        <path
-          d="M30.5 39 C30.5 22 69.5 22 69.5 39 C64 31 36 31 30.5 39 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'fade_short' && (
-        <path
-          d="M29.5 40 C29 21 71 21 70.5 40 C66 32 60 28 50 29 C40 28 34 32 29.5 40 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'textured_quiff' && (
-        <path
-          d="M29 41 C28 20 56 14 71 26 C73 31 71 38 70 41 C63 32 45 30 33 36 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'sleek_bob' && (
-        <path
-          d="M28.5 43 C29 20 71 20 71.5 43 C65 30 56 27 50 31 C44 27 35 30 28.5 43 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'high_ponytail' && (
-        <>
-          <circle cx="57" cy="24" r="4" fill={accent} />
-          <path
-            d="M29.5 40 C30 21 70 21 70.5 40 C64 30 36 30 29.5 40 Z"
-            fill={hairColor}
-          />
-        </>
-      )}
-      {config.hairStyleId === 'athletic_bun' && (
-        <>
-          <circle cx="50" cy="18" r="8.5" fill={hairColor} />
-          <rect x="44" y="23.5" width="12" height="2" rx="1" fill={accent} />
-          <path
-            d="M29.5 40 C30 22 70 22 70.5 40 C64 31 36 31 29.5 40 Z"
-            fill={hairColor}
-          />
-        </>
-      )}
-      {config.hairStyleId === 'wavy_medium' && (
-        <path
-          d="M28 43 C27 20 73 20 72 43 C65 34 57 32 50 35 C42 30 33 34 28 43 Z"
-          fill={hairColor}
-        />
-      )}
-      {config.hairStyleId === 'braided_locs' && (
-        <path
-          d="M29 40 C30 21 70 21 71 40 C64 32 56 30 50 32 C44 30 36 32 29 40 Z"
-          fill={hairColor}
-        />
-      )}
-
-      {/* Accessories */}
-      {hasHeadband && (
-        <path
-          d="M29.5 34.5 Q50 31 70.5 34.5 L70.5 38 Q50 34.5 29.5 38 Z"
-          fill="#FFB547"
-        />
-      )}
-      {hasGlasses && (
-        <g>
-          <rect x="33.5" y="42.2" width="14" height="7" rx="2.5" fill="#061520" fillOpacity="0.86" stroke={accent} strokeWidth="1" />
-          <rect x="52.5" y="42.2" width="14" height="7" rx="2.5" fill="#061520" fillOpacity="0.86" stroke={accent} strokeWidth="1" />
-          <line x1="47.5" y1="45" x2="52.5" y2="45" stroke={accent} strokeWidth="1.2" />
-        </g>
-      )}
-      {hasHeadphones && (
-        <g>
-          <path
-            d="M25.5 46 C25.5 18 74.5 18 74.5 46"
-            fill="none"
-            stroke="#1C2935"
-            strokeWidth="3.2"
-          />
-          <rect x="22" y="41" width="5.5" height="13" rx="2.5" fill="#141B24" stroke={accent} strokeWidth="0.9" />
-          <rect x="72.5" y="41" width="5.5" height="13" rx="2.5" fill="#141B24" stroke={accent} strokeWidth="0.9" />
-        </g>
-      )}
+      <text
+        x="50"
+        y="57"
+        textAnchor="middle"
+        fontFamily="Space Grotesk, sans-serif"
+        fontWeight="700"
+        fontSize="26"
+        fill="#F5F7FA"
+        letterSpacing="1"
+      >
+        {initials}
+      </text>
     </svg>
   );
 };
@@ -294,8 +86,8 @@ export const HumanAvatarPortrait: React.FC<HumanAvatarPortraitProps> = ({
 interface Character2DAvatarProps {
   heroId?: PlayableHeroId | string | null;
   characterClass?: string | null;
+  displayName?: string | null;
   appearance?: CharacterAppearance | null;
-  humanConfig?: HumanAvatarConfig | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   presenceStatus?: PresenceStatus;
   prestigeTier?: number;
@@ -317,10 +109,9 @@ const SIZE_MAP: Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', { box: string; radius: 
 };
 
 export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
-  heroId,
   characterClass,
+  displayName,
   appearance,
-  humanConfig,
   size = 'lg',
   presenceStatus,
   showBannerBackdrop = false,
@@ -338,11 +129,6 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
   useEffect(() => {
     setImgFailed(false);
   }, [safeCustom]);
-
-  const resolvedHuman = useMemo(
-    () => humanConfig || resolveHumanAvatarConfig(appearance, heroId, characterClass),
-    [humanConfig, appearance, heroId, characterClass]
-  );
 
   const nitroFrame = nitroFrameId ? NITRO_AVATAR_FRAMES[nitroFrameId] : null;
   const frameItem = appearance?.frameId
@@ -443,13 +229,18 @@ export const Character2DAvatar: React.FC<Character2DAvatarProps> = ({
         {safeCustom && !imgFailed ? (
           <img
             src={safeCustom}
-            alt="Player portrait"
+            alt={displayName ? `${displayName} profile picture` : 'Player profile picture'}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover object-top"
+            className="w-full h-full object-cover object-center"
           />
         ) : (
-          <HumanAvatarPortrait config={resolvedHuman} className="w-full h-full" />
+          <AthleteEmblemFallback
+            displayName={displayName}
+            characterClass={characterClass}
+            accentHex={frameColor}
+            className="w-full h-full"
+          />
         )}
 
         {showFrame && (

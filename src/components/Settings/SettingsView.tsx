@@ -69,7 +69,6 @@ export const SettingsView: React.FC = () => {
     startTutorial,
     selectedHeroId,
     heroLocked,
-    setShowHeroSelectModal,
     cosmeticsState,
     notificationPreferences,
     saveServerNotificationPreferences,
@@ -266,68 +265,45 @@ export const SettingsView: React.FC = () => {
             HERO PROFILE
           </h3>
 
-          {/* Dual Identity Preview: 3D Human Athlete Portrait vs Animated Frame */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#050609] border border-[#1C2935]">
-            <div className="flex items-center gap-3">
-              <Character2DAvatar
-                heroId={selectedHeroId}
-                characterClass={characterClass}
-                appearance={cosmeticsState?.appearance}
-                size="sm"
-                showBanner={false}
-              />
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold block">
-                  3D Human Athlete
-                </span>
-                <span className="text-xs font-bold text-[#F5F7FA] block truncate">
-                  {boundHero.name} · {characterClass}
-                </span>
+          {/* Profile Picture, Frame & Theme Studio Preview */}
+          <div className="p-4 rounded-xl bg-[#050609] border border-[#1C2935] flex flex-col sm:flex-row sm:items-center gap-4">
+            <Character2DAvatar
+              heroId={selectedHeroId}
+              characterClass={characterClass}
+              appearance={cosmeticsState?.appearance}
+              customAvatarUrl={customAvatarUrl}
+              displayName={characterName || username}
+              nitroFrameId={userNitro.frameId}
+              size="md"
+              presenceStatus={myEffectivePresence}
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#00E5FF] font-bold block">
+                Player Profile Identity
+              </span>
+              <span className="text-sm font-bold text-[#F5F7FA] block truncate">
+                {characterName || username || boundHero.name} · @{username || 'player'}
+              </span>
+              <span className="text-[11px] text-[#A3AFBF] block truncate">
+                Lv.{stats.level} · {stats.aetherRank} · {characterClass}
+              </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1.5">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('customization')}
-                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                  onClick={() => setShowAvatarModal(true)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#A3FF12] hover:text-[#F5F7FA] transition-colors cursor-pointer"
                 >
-                  Customize 3D Character →
+                  <Camera className="w-3.5 h-3.5" />
+                  Upload / Edit Photo →
                 </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 sm:border-l sm:border-[#1C2935] sm:pl-3">
-              <Character2DAvatar
-                heroId={selectedHeroId}
-                characterClass={characterClass}
-                appearance={cosmeticsState?.appearance}
-                customAvatarUrl={customAvatarUrl}
-                nitroFrameId={userNitro.frameId}
-                size="sm"
-                presenceStatus={myEffectivePresence}
-              />
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#FF3CAC] font-bold block">
-                  Profile Picture &amp; Frame
-                </span>
-                <span className="text-xs font-semibold text-[#F5F7FA] block truncate">
-                  {user?.email || user?.username}
-                </span>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAvatarModal(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#A3FF12] hover:text-[#F5F7FA] transition-colors cursor-pointer"
-                  >
-                    <Camera className="w-3 h-3" />
-                    Upload / Crop Photo →
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowNitroStudio(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
-                  >
-                    <Sparkles className="w-3 h-3 text-[#FF3CAC]" />
-                    Frame Studio →
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNitroStudio(true)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#FF3CAC]" />
+                  Banner, Frame &amp; Name FX →
+                </button>
               </div>
             </div>
           </div>
@@ -869,7 +845,7 @@ export const SettingsView: React.FC = () => {
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
               Your live presence syncs across Friends, Guilds, Chat, Arena, and Leaderboards.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {MANUAL_PRESENCE_OPTIONS.map(opt => {
                 const meta = PRESENCE_STATUS_META[opt];
                 const selected = myManualPresence === opt;
@@ -932,9 +908,7 @@ export const SettingsView: React.FC = () => {
               GUIDED TUTORIAL &amp; HERO OATH
             </h3>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              {heroLocked
-                ? `Replay the interactive 11-step tour anytime without affecting progress. Bound to ${boundHero.name}.`
-                : 'Replay the interactive 11-step tour or select your permanent account champion.'}
+              Replay the interactive 11-step tour anytime without affecting your progression or saved stats.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
@@ -943,13 +917,6 @@ export const SettingsView: React.FC = () => {
                 className="lq-btn lq-btn-primary px-4 py-2 rounded-xl font-['Space_Grotesk'] font-bold text-xs tracking-wider cursor-pointer"
               >
                 Replay Interactive Tutorial
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowHeroSelectModal(true)}
-                className="lq-btn lq-btn-secondary px-4 py-2 rounded-xl font-['Space_Grotesk'] font-bold text-xs tracking-wider cursor-pointer"
-              >
-                {heroLocked ? `Switch Preset (${boundHero.name})` : 'Choose Starting Athlete'}
               </button>
             </div>
           </div>

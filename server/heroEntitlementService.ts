@@ -188,7 +188,7 @@ export function createHeroEntitlementService(
 
       const heroId = String(body.heroId || '').trim() as PlayableHeroId;
       if (!VALID_HERO_IDS.has(heroId)) {
-        res.status(400).json({ success: false, error: 'Invalid 3D character preset.' });
+        res.status(400).json({ success: false, error: 'Invalid training archetype.' });
         return;
       }
 
@@ -206,7 +206,7 @@ export function createHeroEntitlementService(
             payload: {
               success: false,
               premiumRequired: true,
-              error: `${getHeroById(heroId).name} is a Premium-exclusive 3D character.`,
+              error: `${getHeroById(heroId).name} is a Premium-exclusive training archetype.`,
               status: buildStatus(ledger, auth.userId!),
             },
           };

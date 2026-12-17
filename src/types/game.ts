@@ -3084,7 +3084,16 @@ export interface CoopFriendshipMissionDef {
 }
 
 // --- AAA 6: COSMETIC MARKETPLACE & WALLET ---
-export type MarketplaceCategory = 'frame' | 'banner' | 'title' | 'aura' | 'outfit' | 'pack';
+export type MarketplaceCategory =
+  | 'frame'
+  | 'banner'
+  | 'title'
+  | 'aura'
+  | 'name_effect'
+  | 'badge'
+  | 'theme'
+  | 'outfit'
+  | 'pack';
 
 export interface MarketplaceItemDef {
   id: string;
@@ -3602,10 +3611,28 @@ export type NitroAvatarFrameId =
   | 'legendary-aegis'
   | 'holo-prismatic';
 
+export type NameEffectId =
+  | 'none'
+  | 'neon-cyan'
+  | 'electric-lime'
+  | 'magenta-pulse'
+  | 'solar-amber'
+  | 'prismatic';
+
+export type ProfileBadgeId =
+  | 'none'
+  | 'apex-bolt'
+  | 'cyber-shield'
+  | 'stellar-crest'
+  | 'flame-core'
+  | 'prism-crown';
+
 export interface NitroProfileConfig {
   themeId: NitroProfileThemeId;
   bannerPresetId: NitroBannerPresetId;
   frameId: NitroAvatarFrameId;
+  nameEffectId?: NameEffectId;
+  profileBadgeId?: ProfileBadgeId | string | null;
   customAvatarUrl?: string | null;
   customBannerUrl?: string | null;
 }

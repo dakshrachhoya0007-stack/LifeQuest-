@@ -243,6 +243,7 @@ test('VisionTrainingView removes Trust Level badges and unwanted Store/Heartland
   assert.equal(visionSrc.includes('log_workout'), false);
   assert.equal(visionSrc.includes('MANUAL_ACTIVITY_OPTIONS'), false);
   const sidebarSrc = fs.readFileSync(path.resolve('src/components/Navigation/Sidebar.tsx'), 'utf8');
-  assert.equal(sidebarSrc.includes("id: 'store'"), false);
+  assert.equal(sidebarSrc.includes("id: 'store'"), true);
+  assert.equal(sidebarSrc.includes("id: 'customization'"), false);
   assert.equal(sidebarSrc.includes("id: 'heartlands'"), false);
 });

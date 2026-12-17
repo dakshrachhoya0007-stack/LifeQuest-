@@ -4,7 +4,6 @@ import {
   getRpgAvatarForClass,
   HERO_ARTWORK_BY_ID,
 } from '../../assets/images';
-import { HUMAN_STARTER_PRESETS } from '../../data/humanCharacterData';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   CharacterClass,
@@ -44,13 +43,12 @@ import {
 } from 'lucide-react';
 import { getUserTimezone } from '../../services/unifiedBackendService';
 
-const PRESET_AVATARS = HUMAN_STARTER_PRESETS.map(preset => ({
-  id: preset.id,
-  label: preset.name,
-  focus: preset.focusLabel,
-  src: HERO_ARTWORK_BY_ID[preset.mappedHeroId],
-  config: preset.config,
-}));
+const EMBLEM_AVATARS = [
+  { id: 'warrior', label: 'Vanguard', focus: 'Power & Calisthenics', cls: 'Warrior' as CharacterClass, src: HERO_ARTWORK_BY_ID.fallen_knight },
+  { id: 'ranger', label: 'Strider', focus: 'Speed & Endurance', cls: 'Ranger' as CharacterClass, src: HERO_ARTWORK_BY_ID.ranger },
+  { id: 'mage', label: 'Tactician', focus: 'Mindfulness & Focus', cls: 'Mage' as CharacterClass, src: HERO_ARTWORK_BY_ID.arcane_mage },
+  { id: 'guardian', label: 'Sentinel', focus: 'Mobility & Recovery', cls: 'Guardian' as CharacterClass, src: HERO_ARTWORK_BY_ID.paladin },
+];
 
 const COMMON_ALLERGIES = ['Peanuts', 'Tree Nuts', 'Dairy', 'Gluten', 'Soy', 'Eggs', 'Shellfish', 'Sesame'];
 const COMMON_INTOLERANCES = ['Lactose', 'Gluten sensitivity', 'Fructose', 'Caffeine sensitivity', 'Histamine'];
@@ -84,7 +82,7 @@ export const OnboardingWizard: React.FC = () => {
   const [characterClass, setCharacterClass] = useState<CharacterClass>(user?.characterClass || 'Warrior');
   const [selectedAvatar, setSelectedAvatar] = useState(getRpgAvatarForClass(user?.characterClass || 'Warrior'));
 
-  const avatarOptions = PRESET_AVATARS;
+  const avatarOptions = EMBLEM_AVATARS;
 
   // Step 2: Fitness Profile
   const [preferredUnits, setPreferredUnits] = useState<UnitSystem>(user?.preferredUnits || 'metric');
@@ -371,22 +369,25 @@ export const OnboardingWizard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Avatar Selector */}
+              {/* Emblem Preview Selector */}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#00E5FF]">
-                    Select Athlete Appearance
+                    Profile Emblem Style
                   </label>
-                  <span className="text-[11px] text-[#A3AFBF]">Customizable anytime in 3D Studio</span>
+                  <span className="text-[11px] text-[#A3AFBF]">Upload custom photo anytime in Profile</span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {avatarOptions.map(av => {
                     const active = selectedAvatar === av.src;
                     return (
                       <button
                         key={av.id}
                         type="button"
-                        onClick={() => setSelectedAvatar(av.src)}
+                        onClick={() => {
+                          setSelectedAvatar(av.src);
+                          setCharacterClass(av.cls);
+                        }}
                         className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
                           active
                             ? 'bg-[#00E5FF]/15 border-[#00E5FF] ring-1 ring-[#00E5FF]/40'
@@ -394,7 +395,8 @@ export const OnboardingWizard: React.FC = () => {
                         }`}
                       >
                         <Character2DAvatar
-                          humanConfig={av.config}
+                          characterClass={av.cls}
+                          displayName={characterName || username}
                           size="sm"
                           showFrame={active}
                           showAura={false}
@@ -986,18 +988,18 @@ export const OnboardingWizard: React.FC = () => {
               <div className="text-center">
                 <div className="inline-flex justify-center mb-3">
                   <Character2DAvatar
-                    humanConfig={avatarOptions.find(a => a.src === selectedAvatar)?.config}
                     characterClass={characterClass}
+                    displayName={characterName || username}
                     size="md"
                     showFrame
                     showAura={false}
                   />
                 </div>
                 <h2 className="text-2xl font-bold font-['Space_Grotesk'] text-[#F5F7FA]">
-                  CONFIRM YOUR ATHLETE PROFILE
+                  CONFIRM YOUR PLAYER PROFILE
                 </h2>
                 <p className="text-xs text-[#00E5FF] mt-1">
-                  Review your configuration. Customize your 3D character or preferences anytime.
+                  Review your configuration. Upload a photo or update themes and preferences anytime.
                 </p>
               </div>
 

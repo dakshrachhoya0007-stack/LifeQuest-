@@ -2584,7 +2584,7 @@ export const upgradeConstellationNodeServer = async (params: {
 // -----------------------------------------------------------------------------
 
 export interface PresenceSyncStatePayload {
-  manualStatus: 'online' | 'away' | 'dnd';
+  manualStatus: 'online' | 'away' | 'dnd' | 'offline';
   effectiveStatus: PresenceStatus;
   autoAwayEnabled: boolean;
   autoAwayMinutes: number;
@@ -2594,7 +2594,7 @@ export interface PresenceSyncStatePayload {
 
 export const setPresenceStatusServer = async (params: {
   userId: string;
-  manualStatus?: 'online' | 'away' | 'dnd';
+  manualStatus?: 'online' | 'away' | 'dnd' | 'offline';
   isAutoAway?: boolean;
   autoAwayEnabled?: boolean;
   autoAwayMinutes?: number;

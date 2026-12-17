@@ -31,7 +31,6 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
 }) => {
   const {
     user,
-    selectedHeroId,
     cosmeticsState,
     uploadProfileAvatar,
     removeProfileAvatar,
@@ -293,8 +292,8 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
             ) : (
               <div className="py-4 flex flex-col items-center gap-3">
                 <Character2DAvatar
-                  heroId={selectedHeroId}
                   characterClass={user?.characterClass}
+                  displayName={user?.characterName || user?.username}
                   appearance={cosmeticsState?.appearance}
                   customAvatarUrl={currentCustomAvatar}
                   nitroFrameId={nitro.frameId}
@@ -302,7 +301,7 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
                 />
                 <p className="text-xs text-[#A3AFBF] text-center">
                   {currentCustomAvatar
-                    ? 'Replace your uploaded photo or restore your default 3D character portrait.'
+                    ? 'Replace your uploaded photo or restore your default athlete emblem.'
                     : 'Upload a custom photo from your device to personalize your profile across LIFEQUEST.'}
                 </p>
               </div>

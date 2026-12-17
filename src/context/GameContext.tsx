@@ -1093,12 +1093,12 @@ interface GameContextType {
   skipMigration: () => void;
   triggerManualCloudSave: () => Promise<boolean>;
   // Phase 7: Discord-Style Player Presence & Granular Privacy
-  myManualPresence: 'online' | 'away' | 'dnd';
+  myManualPresence: 'online' | 'away' | 'dnd' | 'offline';
   myEffectivePresence: PresenceStatus;
   autoAwayEnabled: boolean;
   autoAwayMinutes: number;
   presenceMap: Record<string, { status: PresenceStatus; lastActiveAt?: string | null; hidden?: boolean }>;
-  setManualPresenceStatus: (status: 'online' | 'away' | 'dnd') => Promise<void>;
+  setManualPresenceStatus: (status: 'online' | 'away' | 'dnd' | 'offline') => Promise<void>;
   updatePresencePreferences: (prefs: { autoAwayEnabled?: boolean; autoAwayMinutes?: number }) => Promise<void>;
   getPlayerPresence: (userId: string) => { status: PresenceStatus; lastActiveAt?: string | null; hidden?: boolean };
   queryPresencesBatch: (userIds: string[]) => Promise<void>;
@@ -1153,7 +1153,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
   '/storyline': 'dashboard',
   '/store': 'store',
   '/marketplace': 'store',
-  '/customization': 'customization',
+  '/customization': 'character',
   '/social': 'social',
   '/rivals': 'battle',
   '/mentor': 'mentor',
@@ -1640,7 +1640,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [hallLoading, setHallLoading] = useState<boolean>(false);
 
   // Phase 7: Presence State (WS + Heartbeat + Auto-Away)
-  const [myManualPresence, setMyManualPresence] = useState<'online' | 'away' | 'dnd'>('online');
+  const [myManualPresence, setMyManualPresence] = useState<'online' | 'away' | 'dnd' | 'offline'>('online');
   const [myEffectivePresence, setMyEffectivePresence] = useState<PresenceStatus>('online');
   const [autoAwayEnabled, setAutoAwayEnabled] = useState<boolean>(true);
   const [autoAwayMinutes, setAutoAwayMinutes] = useState<number>(5);
@@ -1649,7 +1649,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   >({});
   const presenceWsRef = useRef<WebSocket | null>(null);
   const presenceSessionIdRef = useRef<string>(createIdempotencyKey());
-  const myManualPresenceRef = useRef<'online' | 'away' | 'dnd'>('online');
+  const myManualPresenceRef = useRef<'online' | 'away' | 'dnd' | 'offline'>('online');
   const autoAwayEnabledRef = useRef<boolean>(true);
   const autoAwayMinutesRef = useRef<number>(5);
   const isAutoAwayRef = useRef<boolean>(false);
@@ -1743,7 +1743,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setActiveTabState('character');
       updateReclaimHonorObjective('view_attributes');
     } else if (tab === 'customization') {
-      setActiveTabState('customization');
+      setActiveTabState('character');
     } else if (tab === 'cards') {
       setCharacterSubTabState('overview');
       setActiveTabState('character');
@@ -2314,15 +2314,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               boot.data.profile.hero_selected_at || srvPrefs.heroSelectedAt || null
             );
 
-            // If user completed onboarding but hasn't locked their one-time hero yet, require Hero Selection immediately
-            const profileOnboarded = Boolean(
-              boot.data.profile.is_onboarded ?? localUser.isOnboarded
-            );
-            if (profileOnboarded && !serverLockedFlag) {
-              setShowHeroSelectModalState(true);
-            } else {
-              setShowHeroSelectModalState(false);
-            }
+            // 3D hero selection modal removed; preserve stored flag without forcing modal
+            setShowHeroSelectModalState(false);
 
             if (srvPrefs.reclaimHonor && typeof srvPrefs.reclaimHonor === 'object') {
               setReclaimHonorQuest({ ...DEFAULT_RECLAIM_HONOR, ...srvPrefs.reclaimHonor });
@@ -2528,9 +2521,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           setHeroLocked(Boolean(fallbackLocked));
           setHeroSelectedAt(fallbackPrefs.heroSelectedAt || null);
-          if (localUser.isOnboarded && !fallbackLocked) {
-            setShowHeroSelectModalState(true);
-          }
+          setShowHeroSelectModalState(false);
         }
         // Hydrate Real-Life Skill Tree + Phases 2-6 Ecosystem + Polish 2.0 Identity, Notifications, Seasons
         const srvProf = boot?.ok && boot.data?.profile ? boot.data.profile : prof;
@@ -2813,7 +2804,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
         const effectiveManual =
-          localUser.presenceStatus === 'away' || localUser.presenceStatus === 'dnd'
+          localUser.presenceStatus === 'away' ||
+          localUser.presenceStatus === 'dnd' ||
+          localUser.presenceStatus === 'offline'
             ? localUser.presenceStatus
             : 'online';
         myManualPresenceRef.current = effectiveManual;
@@ -2968,11 +2961,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const localHeroLocked = Boolean(localSnap?.heroLocked);
     setHeroLocked(localHeroLocked);
-    if (account.isOnboarded && !localHeroLocked) {
-      setShowHeroSelectModalState(true);
-    } else {
-      setShowHeroSelectModalState(false);
-    }
+    setShowHeroSelectModalState(false);
 
     cloudHydratedRef.current = true;
     setUnifiedBackendReady(true);
@@ -6428,7 +6417,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         writeLocalAccounts(accounts);
       }
     }
-    setShowHeroSelectModalState(true);
+    setShowHeroSelectModalState(false);
     let consumedPremiumIntent = false;
     try {
       if (localStorage.getItem(PENDING_PREMIUM_INTENT_KEY) === 'true') {
@@ -7657,7 +7646,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setMyEffectivePresence(normalizePresenceStatus(msg.self.effectiveStatus));
               if (msg.self.manualStatus) {
                 const normMan = normalizePresenceStatus(msg.self.manualStatus);
-                if (normMan === 'online' || normMan === 'away' || normMan === 'dnd') {
+                if (normMan === 'online' || normMan === 'away' || normMan === 'dnd' || normMan === 'offline') {
                   myManualPresenceRef.current = normMan;
                   setMyManualPresence(normMan);
                 }
@@ -7978,7 +7967,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     waterGlasses,
   ]);
 
-  const setManualPresenceStatus = async (status: 'online' | 'away' | 'dnd') => {
+  const setManualPresenceStatus = async (status: 'online' | 'away' | 'dnd' | 'offline') => {
     const uid = activeSessionUserIdRef.current || user?.id;
     sound.playClick();
     myManualPresenceRef.current = status;
