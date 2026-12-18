@@ -966,3 +966,31 @@ textarea:focus-visible {
   .lq-dashboard-stats > *,
   .lq-dungeons-view button:not(:disabled) { transition: none; }
 }
+
+/* SCREEN PASS 02 — STORE, SOCIAL AND AI MENTOR */
+.lq-store-view, .lq-social-view, .lq-mentor-view { width:100%; min-width:0; }
+.lq-store-view > *, .lq-social-view > *, .lq-mentor-view > * { min-width:0; }
+.lq-store-view [class*="grid"] > *,
+.lq-social-view [class*="grid"] > *,
+.lq-mentor-view [class*="grid"] > * { min-width:0; }
+.lq-store-view button, .lq-social-view button, .lq-mentor-view button,
+.lq-store-view a, .lq-social-view a, .lq-mentor-view a {
+  -webkit-tap-highlight-color: transparent;
+}
+.lq-store-view [class*="rounded-2xl"][class*="border"],
+.lq-social-view [class*="rounded-2xl"][class*="border"],
+.lq-mentor-view [class*="rounded-2xl"][class*="border"] {
+  box-shadow: 0 16px 42px -34px rgba(0,0,0,.9);
+}
+.lq-store-view button:not(:disabled):active,
+.lq-social-view button:not(:disabled):active,
+.lq-mentor-view button:not(:disabled):active { transform: scale(.985); }
+.lq-store-view button:focus-visible,
+.lq-social-view button:focus-visible,
+.lq-mentor-view button:focus-visible {
+  outline:2px solid #A5B4FC; outline-offset:3px;
+}
+@media(max-width:640px) {
+ .lq-store-view, .lq-social-view, .lq-mentor-view { padding-bottom:5rem; }
+ .lq-store-view [class*="grid"], .lq-social-view [class*="grid"] { min-width:0; }
+}
