@@ -773,7 +773,7 @@ export const FitnessIntelligenceView: React.FC = () => {
     (analytics?.previousWeeklySummary?.workoutCount || 0);
 
   return (
-    <div className="space-y-6 pb-14 max-w-[1320px] mx-auto">
+    <div className="lq-fitness-intelligence-view space-y-6 pb-14 max-w-[1320px] mx-auto">
       {/* Header Banner */}
       <FeatureBanner themeId="fitness">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
