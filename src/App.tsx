@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { GameProvider, useGame } from './context/GameContext';
 import { applyFeatureThemeToDocument, resolveFeatureTheme } from './theme/featureTheme';
 import { TopBar } from './components/Navigation/TopBar';
@@ -12,32 +12,40 @@ import { DataMigrationModal } from './components/Auth/DataMigrationModal';
 import { SupabaseConfigModal } from './components/Auth/SupabaseConfigModal';
 import { OnboardingWizard } from './components/Onboarding/OnboardingWizard';
 import { DashboardView } from './components/Dashboard/DashboardView';
-import { CharacterView } from './components/Character/CharacterView';
-import { NutritionView } from './components/Nutrition/NutritionView';
-import { VisionTrainingView } from './components/VisionTraining/VisionTrainingView';
-import { FitnessIntelligenceView } from './components/Fitness/FitnessIntelligenceView';
-import { BossBattleView } from './components/BossBattle/BossBattleView';
-import { SocialHubView } from './components/Social/SocialHubView';
-import { SeasonalProgressionView } from './components/Seasons/SeasonalProgressionView';
-import { ChatView } from './components/Chat/ChatView';
 import { PublicProfileModal } from './components/Social/PublicProfileModal';
-import { GuildsView } from './components/Guilds/GuildsView';
-import { ProgressionHubView } from './components/Progression/ProgressionHubView';
-import { HallOfLegendsView } from './components/Achievements/HallOfLegendsView';
-import { SettingsView } from './components/Settings/SettingsView';
 import { InteractiveTutorialOverlay } from './components/Tutorial/InteractiveTutorialOverlay';
 import { GlobalLegendUnlockModal } from './components/Achievements/GlobalLegendUnlockModal';
-import { StoreView } from './components/Store/StoreView';
 import { AnimationEffectOverlay } from './components/Store/AnimationEffectOverlay';
-import { BattleHubView } from './components/Battle/BattleHubView';
-import { AiMentorView } from './components/Mentor/AiMentorView';
-import { CommunityEventsView } from './components/Events/CommunityEventsView';
-import { RecordsMuseumView } from './components/Museum/RecordsMuseumView';
-import { NotificationCenterView } from './components/Notifications/NotificationCenterView';
-import { FeedbackCenterView } from './components/Feedback/FeedbackCenterView';
-import { SuperadminCommandCentre } from './components/Superadmin/SuperadminCommandCentre';
-import { PremiumMembershipView } from './components/Premium/PremiumMembershipView';
 import { PremiumPreRegisterModal } from './components/Premium/PremiumPreRegisterModal';
+
+// Heavy views load on demand so the first screen sends less JavaScript.
+const CharacterView = lazy(() => import('./components/Character/CharacterView').then(m => ({ default: m.CharacterView })));
+const NutritionView = lazy(() => import('./components/Nutrition/NutritionView').then(m => ({ default: m.NutritionView })));
+const VisionTrainingView = lazy(() => import('./components/VisionTraining/VisionTrainingView').then(m => ({ default: m.VisionTrainingView })));
+const FitnessIntelligenceView = lazy(() => import('./components/Fitness/FitnessIntelligenceView').then(m => ({ default: m.FitnessIntelligenceView })));
+const BossBattleView = lazy(() => import('./components/BossBattle/BossBattleView').then(m => ({ default: m.BossBattleView })));
+const SocialHubView = lazy(() => import('./components/Social/SocialHubView').then(m => ({ default: m.SocialHubView })));
+const SeasonalProgressionView = lazy(() => import('./components/Seasons/SeasonalProgressionView').then(m => ({ default: m.SeasonalProgressionView })));
+const ChatView = lazy(() => import('./components/Chat/ChatView').then(m => ({ default: m.ChatView })));
+const GuildsView = lazy(() => import('./components/Guilds/GuildsView').then(m => ({ default: m.GuildsView })));
+const ProgressionHubView = lazy(() => import('./components/Progression/ProgressionHubView').then(m => ({ default: m.ProgressionHubView })));
+const HallOfLegendsView = lazy(() => import('./components/Achievements/HallOfLegendsView').then(m => ({ default: m.HallOfLegendsView })));
+const SettingsView = lazy(() => import('./components/Settings/SettingsView').then(m => ({ default: m.SettingsView })));
+const StoreView = lazy(() => import('./components/Store/StoreView').then(m => ({ default: m.StoreView })));
+const BattleHubView = lazy(() => import('./components/Battle/BattleHubView').then(m => ({ default: m.BattleHubView })));
+const AiMentorView = lazy(() => import('./components/Mentor/AiMentorView').then(m => ({ default: m.AiMentorView })));
+const CommunityEventsView = lazy(() => import('./components/Events/CommunityEventsView').then(m => ({ default: m.CommunityEventsView })));
+const RecordsMuseumView = lazy(() => import('./components/Museum/RecordsMuseumView').then(m => ({ default: m.RecordsMuseumView })));
+const NotificationCenterView = lazy(() => import('./components/Notifications/NotificationCenterView').then(m => ({ default: m.NotificationCenterView })));
+const FeedbackCenterView = lazy(() => import('./components/Feedback/FeedbackCenterView').then(m => ({ default: m.FeedbackCenterView })));
+const SuperadminCommandCentre = lazy(() => import('./components/Superadmin/SuperadminCommandCentre').then(m => ({ default: m.SuperadminCommandCentre })));
+const PremiumMembershipView = lazy(() => import('./components/Premium/PremiumMembershipView').then(m => ({ default: m.PremiumMembershipView })));
+
+const ViewLoadingFallback: React.FC = () => (
+  <div role="status" className="flex items-center justify-center py-24 text-sm text-[#A3AFBF]">
+    Loading...
+  </div>
+);
 import {
   AetheriaAtmosphericBackdrop,
   CyberRouteProgressBar,
@@ -135,19 +143,21 @@ const MainAppContent: React.FC = () => {
   if (isSuperadminRoute) {
     return (
       <>
-        <SuperadminCommandCentre
-          onExitToGame={() => {
-            if (typeof window !== 'undefined' && window.location.pathname !== '/') {
-              window.history.pushState(null, '', '/');
-            }
-            if (isAuthenticated && user) {
-              setActiveTab('dashboard');
-            } else {
-              window.location.assign('/');
-            }
-          }}
-          onRequireSignIn={() => setShowAuthModal(true, 'login')}
-        />
+        <Suspense fallback={<ViewLoadingFallback />}>
+          <SuperadminCommandCentre
+            onExitToGame={() => {
+              if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+                window.history.pushState(null, '', '/');
+              }
+              if (isAuthenticated && user) {
+                setActiveTab('dashboard');
+              } else {
+                window.location.assign('/');
+              }
+            }}
+            onRequireSignIn={() => setShowAuthModal(true, 'login')}
+          />
+        </Suspense>
         <AuthModal
           isOpen={showAuthModal}
           initialMode={authMode}
@@ -291,7 +301,7 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="lq-app-shell relative min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col antialiased selection:bg-[#00E5FF] selection:text-[#050609]">
+    <div className="relative min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col antialiased selection:bg-[#00E5FF] selection:text-[#050609]">
       <CyberRouteProgressBar routeKey={activeTab} />
       <AetheriaAtmosphericBackdrop
         primaryRgb={activeFeatureTheme.primaryRgb}
@@ -313,9 +323,9 @@ const MainAppContent: React.FC = () => {
           onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
         />
 
-        <main className="lq-app-main flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
           <RpgPageTransition routeKey={activeTab}>
-            {renderCurrentView()}
+            <Suspense fallback={<ViewLoadingFallback />}>{renderCurrentView()}</Suspense>
           </RpgPageTransition>
         </main>
       </div>
