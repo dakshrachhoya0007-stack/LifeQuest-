@@ -92,7 +92,7 @@ export const NITRO_PROFILE_THEMES: Record<NitroProfileThemeId, NitroThemeMeta> =
     surfaceBg: 'linear-gradient(155deg, rgba(17, 26, 36, 0.97) 0%, rgba(5, 6, 9, 0.99) 100%)',
     borderGradient: 'linear-gradient(135deg, #00E5FF, #A3FF12, #FF3CAC, #FFB547)',
     glowRgba: '0, 229, 255',
-  },,
+  },
   'oceanic-drive': {
     id: 'oceanic-drive',
     name: 'Ocean Drive',
