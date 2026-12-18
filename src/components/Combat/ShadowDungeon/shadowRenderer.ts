@@ -506,6 +506,179 @@ function drawWeaponSilhouette(
   ctx.restore();
 }
 
+function drawBossIdentityCrest(
+  ctx: CanvasRenderingContext2D,
+  fighter: FighterEntity,
+  headX: number,
+  headY: number,
+  shoulderX: number,
+  shoulderY: number,
+  bodyFill: string,
+  rim: string,
+  isGhost: boolean
+): void {
+  if (!fighter.isBoss || isGhost) return;
+
+  const identity = `${fighter.name} ${fighter.title || ''}`.toLowerCase();
+  const pulse = 0.78 + Math.sin(fighter.animTime * 3.2) * 0.12;
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = rim;
+  ctx.fillStyle = bodyFill;
+  ctx.shadowColor = fighter.eyeHex;
+  ctx.shadowBlur = fighter.phase >= 2 ? 16 : 8;
+
+  // Ten bosses receive distinct silhouettes rather than sharing one generic horned crown.
+  if (identity.includes('mal’drak') || identity.includes('mal\'drak') || identity.includes('void beast')) {
+    // Mal'Drak: branching forest-antler crown.
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(headX + side * 5, headY - 6);
+      ctx.lineTo(headX + side * 13, headY - 20);
+      ctx.lineTo(headX + side * 21, headY - 25);
+      ctx.moveTo(headX + side * 13, headY - 20);
+      ctx.lineTo(headX + side * 11, headY - 31);
+      ctx.stroke();
+    }
+  } else if (identity.includes('ignar') || identity.includes('titan')) {
+    // Ignar-Golgoth: massive basalt shoulder plates and blunt crown ridge.
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(shoulderX + side * 7, shoulderY + 2);
+      ctx.lineTo(shoulderX + side * 22, shoulderY - 9);
+      ctx.lineTo(shoulderX + side * 28, shoulderY + 7);
+      ctx.lineTo(shoulderX + side * 12, shoulderY + 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(headX - 9, headY - 9);
+    ctx.lineTo(headX - 5, headY - 17);
+    ctx.lineTo(headX + 5, headY - 17);
+    ctx.lineTo(headX + 9, headY - 9);
+    ctx.stroke();
+  } else if (identity.includes('thalassos') || identity.includes('hydra')) {
+    // Thalassos: three swept-back fin crests.
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(headX + i * 4, headY - 7);
+      ctx.quadraticCurveTo(headX + i * 12 - 5, headY - 26, headX + i * 15 - 12, headY - 34);
+      ctx.quadraticCurveTo(headX + i * 8 - 2, headY - 19, headX + i * 4, headY - 7);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (identity.includes('skar') || identity.includes('dune sovereign')) {
+    // Skar'Koth: broad desert crown with crescent side blades.
+    ctx.beginPath();
+    ctx.moveTo(headX - 13, headY - 6);
+    ctx.lineTo(headX - 9, headY - 24);
+    ctx.lineTo(headX, headY - 15);
+    ctx.lineTo(headX + 9, headY - 24);
+    ctx.lineTo(headX + 13, headY - 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(headX, headY - 10, 19, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+  } else if (identity.includes('malakor') || identity.includes('void sovereign')) {
+    // Malakor: eclipse halo with a broken orbit.
+    ctx.beginPath();
+    ctx.arc(headX, headY - 8, 21, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(headX, headY - 8, 15, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+    ctx.fillStyle = fighter.eyeHex;
+    ctx.beginPath();
+    ctx.arc(headX, headY - 26, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (identity.includes('nyx') || identity.includes('stalker')) {
+    // Nyx'Vael: narrow assassin visor and swept blade-like crest.
+    ctx.beginPath();
+    ctx.moveTo(headX - 12, headY - 2);
+    ctx.lineTo(headX + 2, headY - 8);
+    ctx.lineTo(headX + 20, headY - 25);
+    ctx.lineTo(headX + 10, headY - 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(headX - 8, headY - 5);
+    ctx.lineTo(headX + 9, headY - 5);
+    ctx.stroke();
+  } else if (identity.includes('vaelgor') || identity.includes('magma')) {
+    // Vaelgor: jagged volcanic crown and glowing magma shoulder seams.
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(headX + i * 7, headY - 8);
+      ctx.lineTo(headX + i * 8, headY - 25 - (i === 0 ? 10 : 0));
+      ctx.lineTo(headX + i * 7 + 5, headY - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#FF9A3C';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 17, shoulderY + 2);
+    ctx.lineTo(shoulderX - 7, shoulderY + 8);
+    ctx.moveTo(shoulderX + 7, shoulderY + 8);
+    ctx.lineTo(shoulderX + 17, shoulderY + 2);
+    ctx.stroke();
+  } else if (identity.includes('koryx') || identity.includes('leviathan')) {
+    // Koryx: swept-back aquatic horns and gill fins.
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(headX + side * 5, headY - 7);
+      ctx.quadraticCurveTo(headX + side * 20, headY - 28, headX + side * 27, headY - 16);
+      ctx.stroke();
+      for (let g = 0; g < 3; g++) {
+        ctx.beginPath();
+        ctx.moveTo(shoulderX + side * (12 + g * 3), shoulderY + 4 + g * 4);
+        ctx.lineTo(shoulderX + side * (24 + g * 3), shoulderY + 1 + g * 4);
+        ctx.stroke();
+      }
+    }
+  } else if (identity.includes('aethel') || identity.includes('scarab')) {
+    // Aethel-Ra: scarab shell dome and mandible prongs.
+    ctx.beginPath();
+    ctx.arc(headX, headY - 7, 15, Math.PI, Math.PI * 2);
+    ctx.lineTo(headX + 12, headY - 5);
+    ctx.lineTo(headX - 12, headY - 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(headX + side * 7, headY + 2);
+      ctx.lineTo(headX + side * 15, headY + 12);
+      ctx.stroke();
+    }
+  } else if (identity.includes('vesperon') || identity.includes('astral')) {
+    // Vesperon: tall astral spire crown and orbiting star points.
+    ctx.beginPath();
+    ctx.moveTo(headX - 11, headY - 7);
+    ctx.lineTo(headX, headY - 39);
+    ctx.lineTo(headX + 11, headY - 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const [sx, sy] of [[-23, -21], [23, -21], [0, -46]]) {
+      ctx.beginPath();
+      ctx.moveTo(headX + sx, headY + sy - 4);
+      ctx.lineTo(headX + sx + 2, headY + sy);
+      ctx.lineTo(headX + sx, headY + sy + 4);
+      ctx.lineTo(headX + sx - 2, headY + sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 export function drawShadowFighter(
   ctx: CanvasRenderingContext2D,
   fighter: FighterEntity,
@@ -782,6 +955,8 @@ export function drawShadowFighter(
     ctx.strokeStyle = rim;
     ctx.stroke();
   }
+
+  drawBossIdentityCrest(ctx, fighter, headX, headY, shoulderX, shoulderY, bodyFill, rim, isGhost);
 
   // Glowing Shadow Eyes
   if (!isGhost && fighter.animState !== 'death') {
