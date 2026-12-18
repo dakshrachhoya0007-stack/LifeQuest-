@@ -919,6 +919,20 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 
+  // Atmospheric depth: distant stars, drifting embers and layered realm silhouettes.
+  // Deterministic placement keeps the scene visually stable between frames.
+  for (let i = 0; i < 54; i++) {
+    const sx = (i * 137.5 + tierNumber * 31) % ARENA_WIDTH;
+    const sy = 18 + ((i * 71) % 210);
+    const twinkle = 0.22 + (Math.sin(timeSec * 1.7 + i * 2.4) + 1) * 0.16;
+    ctx.globalAlpha = twinkle;
+    ctx.fillStyle = i % 7 === 0 ? palette.torchHex : '#DCEBFF';
+    ctx.beginPath();
+    ctx.arc(sx, sy, i % 9 === 0 ? 1.8 : 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
   // Subtle Moon / Rift Halo
   const moonX = ARENA_WIDTH * 0.52;
   const moonY = 128;
@@ -1012,6 +1026,29 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
     ctx.lineTo(botX, ARENA_HEIGHT);
     ctx.stroke();
   }
+
+  // Biome sigils carved into the arena floor, with a slow energy pulse.
+  ctx.save();
+  ctx.globalAlpha = 0.16 + Math.sin(timeSec * 1.35) * 0.045;
+  ctx.strokeStyle = palette.accentHex;
+  ctx.lineWidth = 1.4;
+  ctx.shadowColor = palette.accentHex;
+  ctx.shadowBlur = 9;
+  for (let i = 0; i < 5; i++) {
+    const runeX = 110 + i * 165 - camOffset * 0.22;
+    const runeY = GROUND_Y + 34 + (i % 2) * 13;
+    ctx.beginPath();
+    ctx.ellipse(runeX, runeY, 35 + (i % 3) * 7, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(runeX - 11, runeY);
+    ctx.lineTo(runeX, runeY - 8);
+    ctx.lineTo(runeX + 11, runeY);
+    ctx.lineTo(runeX, runeY + 8);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
 
   // 6. Dodge Afterimages
   for (const ghost of afterimages) {
@@ -1217,6 +1254,14 @@ export function renderShadowCombatFrame(input: ShadowRenderFrameInput): void {
     ctx.fillStyle = `rgba(5, 6, 9, ${Math.min(0.94, roomTransitionAlpha)})`;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
   }
+
+  // Cinematic edge falloff and biome-coloured horizon bloom.
+  const horizonGlow = ctx.createRadialGradient(ARENA_WIDTH * 0.5, GROUND_Y - 24, 35, ARENA_WIDTH * 0.5, GROUND_Y - 24, ARENA_WIDTH * 0.72);
+  horizonGlow.addColorStop(0, 'rgba(255,255,255,0)');
+  horizonGlow.addColorStop(0.72, 'rgba(0,0,0,0.08)');
+  horizonGlow.addColorStop(1, 'rgba(0,0,0,0.48)');
+  ctx.fillStyle = horizonGlow;
+  ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 
   ctx.restore();
 }
