@@ -138,7 +138,7 @@ export const PremiumCounterBanner: React.FC<PremiumCounterBannerProps> = ({
                 PRE-REGISTER TO SAVE ₹200
               </span>
               <span className="text-2xl sm:text-3xl font-['Space_Grotesk'] font-black text-[#FFB547] tabular-nums">
-                {isAlreadyRegistered ? <><span className="text-sm text-[#8390A2] line-through">₹{STANDARD_PREMIUM_PRICE_INR}</span>₹{FOUNDING_MEMBER_PLAN.priceInr}</> : <>₹{STANDARD_PREMIUM_PRICE_INR}</>}{' '}
+                {isAlreadyRegistered ? <><span className="text-sm text-[#8390A2] line-through">₹{STANDARD_PREMIUM_PRICE_INR}</span>₹{FOUNDING_MEMBER_PLAN.priceInr}</> : <><span className="text-sm text-[#8390A2] line-through">₹{STANDARD_PREMIUM_PRICE_INR}</span>₹{FOUNDING_MEMBER_PLAN.priceInr}</>}{' '}
                 <span className="text-xs font-sans font-semibold text-[#A3AFBF]">{isAlreadyRegistered ? 'Founding price' : 'Standard launch price'}</span>
               </span>
             </div>
