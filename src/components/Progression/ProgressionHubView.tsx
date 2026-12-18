@@ -63,7 +63,7 @@ export const ProgressionHubView: React.FC = () => {
   const activeTabId = progressionSubTab === 'skill-tree' ? 'skill-tree' : 'quests';
 
   return (
-    <div className="space-y-6">
+    <div className="lq-progression-view space-y-6">
       <FeatureBanner themeId={activeTabId === 'skill-tree' ? 'skill-tree' : 'quests'}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
