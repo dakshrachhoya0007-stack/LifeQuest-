@@ -417,17 +417,17 @@ export const PublicProfileModal: React.FC = () => {
     <RpgModalWrapper
       isOpen={Boolean(selectedPublicProfileId)}
       onClose={closePublicProfile}
-      panelClassName="w-full max-w-2xl"
+      panelClassName="w-full max-w-4xl"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Player Profile"
-        className="w-full max-h-[90vh] overflow-y-auto bg-[#0B1018]/98 border-2 rounded-2xl shadow-[0_26px_70px_-14px_rgba(0,229,255,0.2)]"
+        className="w-full max-h-[92vh] overflow-y-auto bg-[#0A0F18]/98 border rounded-[28px] shadow-[0_28px_90px_-24px_rgba(15,23,42,0.85)]"
         style={{ borderColor: `${playerNitroTheme.primaryHex}65` }}
       >
         {/* Header Bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-[#050609]/95 backdrop-blur-xl border-b border-[#1C2935]">
+        <div className="sticky top-0 z-20 flex items-center justify-between px-5 sm:px-7 py-4 bg-[#080D16]/95 backdrop-blur-xl border-b border-white/10">
           <div className="flex items-center gap-2.5">
             <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA] tracking-wide">
               Champion Profile
@@ -455,7 +455,7 @@ export const PublicProfileModal: React.FC = () => {
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-7 space-y-6">
           {actionNotice && (
             <div
               className={`p-3 rounded-xl border text-xs font-medium ${
@@ -509,14 +509,14 @@ export const PublicProfileModal: React.FC = () => {
               )}
             </div>
           ) : player ? (
-            <div ref={profileStageRef} className="space-y-6">
+            <div ref={profileStageRef} className="space-y-5">
               {/* Nitro Animated Banner Header */}
-              <div className="pub-profile-animate -mx-6 -mt-6 overflow-hidden relative">
+              <div className="pub-profile-animate -mx-4 sm:-mx-7 -mt-4 sm:-mt-7 overflow-hidden relative">
                 <NitroAnimatedBanner
                   bannerPresetId={playerNitro.bannerPresetId}
                   customBannerUrl={playerNitro.customBannerUrl}
                   rarityTier={playerRarity}
-                  heightClassName="h-28"
+                  heightClassName="h-32 sm:h-40"
                 />
                 {publicShowcaseFxId && getAnimationEffectById(publicShowcaseFxId) && (
                   <AnimationEffectPreviewer
@@ -527,7 +527,7 @@ export const PublicProfileModal: React.FC = () => {
               </div>
 
               {/* Identity Summary */}
-              <div className="pub-profile-animate -mt-12 relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#1C2935]">
+              <div className="pub-profile-animate -mt-10 sm:-mt-12 relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-white/10">
                 <div className="flex items-end gap-4 min-w-0">
                   <Character2DAvatar
                     characterClass={player.characterClass}
