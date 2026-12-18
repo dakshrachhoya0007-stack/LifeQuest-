@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { useGame } from '../../context/GameContext';
 import { NOTIFICATION_CATEGORY_META } from '../../data/polish2Data';
 import { MANUAL_PRESENCE_OPTIONS } from '../../utils/presence';
@@ -13,7 +12,6 @@ import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   AnimatedCounter,
   AnimatedProgressBar,
-  LQ_EASE,
   RpgDropdown,
 } from '../Motion/RpgMotionPrimitives';
 import {
@@ -67,7 +65,6 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
     setShowPremiumPreRegModal,
   } = useGame();
 
-  const prefersReduced = useReducedMotion();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showPresenceMenu, setShowPresenceMenu] = useState(false);
 
@@ -81,37 +78,6 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
     100,
     Math.round((stats.playerXP / Math.max(1, stats.playerXPNextLevel)) * 100)
   );
-
-  const primaryNavLinks: Array<{ id: string; label: string; badge?: number }> = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'battle', label: 'BATTLE' },
-    { id: 'fitness-intelligence', label: 'Fitness' },
-    { id: 'progression', label: 'Quests' },
-    { id: 'boss-battles', label: 'Dungeons' },
-    { id: 'store', label: 'Store' },
-  ];
-
-  const isNavActive = (id: string) => {
-    if (id === 'progression') {
-      return (
-        activeTab === 'progression' ||
-        activeTab === 'quests' ||
-        activeTab === 'achievements' ||
-        activeTab === 'skill-tree'
-      );
-    }
-    if (id === 'boss-battles') return activeTab === 'boss-battles' || activeTab === 'dungeons';
-    if (id === 'store') return activeTab === 'store' || activeTab === 'marketplace';
-    if (id === 'fitness-intelligence') {
-      return (
-        activeTab === 'fitness-intelligence' ||
-        activeTab === 'fitness' ||
-        activeTab === 'vision-training' ||
-        activeTab === 'aether-vision'
-      );
-    }
-    return activeTab === id;
-  };
 
   const userNitro = normalizeNitroProfile(user?.nitroProfile);
   const customAvatarUrl = resolveUserCustomAvatarUrl(user);
@@ -147,42 +113,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
           </button>
         </div>
 
-        {/* Zone 2: Clean Single-Row Navigation Links */}
-        <nav
-          aria-label="Primary Navigation Links"
-          className="hidden xl:flex items-center gap-6 text-xs font-medium tracking-wide"
-        >
-          {primaryNavLinks.map(link => {
-            const active = isNavActive(link.id);
-            return (
-              <button
-                key={link.id}
-                type="button"
-                onClick={() => setActiveTab(link.id)}
-                className={`relative py-2 whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  active ? 'text-[#F8FAFC] font-semibold' : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
-                }`}
-              >
-                <span>{link.label}</span>
-                {link.badge !== undefined && link.badge > 0 && (
-                  <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.2 rounded bg-[#EF4444] text-white font-bold">
-                    {link.badge}
-                  </span>
-                )}
-                {active && (
-                  <motion.span
-                    layoutId={prefersReduced ? undefined : 'topbar-active-underline'}
-                    transition={{ duration: 0.18, ease: LQ_EASE }}
-                    aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[1px] h-0.5 rounded-full bg-[#3B82F6]"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Zone 3: Command Menu, Progression HUD & Controls */}
+        {/* Utility controls stay in the header; primary navigation lives in one place: the sidebar. */}
+        {/* Zone 2: Command Menu, Progression HUD & Controls */}
         <div className="flex items-center gap-2 shrink-0">
           {onOpenCommandMenu && (
             <button
