@@ -15,7 +15,6 @@ import {
 } from '../../utils/exerciseCounters';
 import {
   Camera,
-  Check,
   Crown,
   Dumbbell,
   Edit,
