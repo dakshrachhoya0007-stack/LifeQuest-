@@ -860,3 +860,109 @@ textarea:focus-visible {
   }
   .lq-app-main .lq-feature-tabbar button { flex: 0 0 auto; }
 }
+
+
+/* ==========================================================================
+   SCREEN PASS 01 — DASHBOARD, BATTLE & SHADOW DUNGEONS
+   Real screen-level hierarchy, responsive rhythm and readable controls.
+   ========================================================================== */
+.lq-dashboard-view,
+.lq-battle-view,
+.lq-dungeons-view {
+  width: 100%;
+  min-width: 0;
+  color: #F8FAFC;
+}
+.lq-dashboard-view > *,
+.lq-battle-view > *,
+.lq-dungeons-view > * {
+  min-width: 0;
+}
+.lq-dashboard-view h1,
+.lq-dashboard-view h2,
+.lq-battle-view h1,
+.lq-dungeons-view h1 {
+  letter-spacing: -0.035em;
+}
+.lq-dashboard-action {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 0% 50%, rgba(59,130,246,.13), transparent 58%),
+    linear-gradient(115deg, #172438 0%, #111A24 58%, #19152B 100%) !important;
+  border-color: rgba(96,165,250,.26) !important;
+  box-shadow: 0 18px 42px -30px rgba(59,130,246,.48);
+}
+.lq-dashboard-action > div:first-child > div:first-child {
+  background: linear-gradient(145deg, rgba(59,130,246,.2), rgba(139,92,246,.18)) !important;
+  border-color: rgba(129,140,248,.32) !important;
+  color: #93C5FD !important;
+}
+.lq-dashboard-stats {
+  background: linear-gradient(145deg, rgba(23,34,52,.96), rgba(13,17,26,.98)) !important;
+  border-color: rgba(148,163,184,.18) !important;
+  box-shadow: 0 16px 40px -32px rgba(0,0,0,.9);
+}
+.lq-dashboard-stats > * {
+  min-width: 0;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+.lq-dashboard-stats > button:hover {
+  background-color: rgba(59,130,246,.09) !important;
+}
+.lq-dashboard-stats > *:first-child span { color: #FBBF24 !important; }
+.lq-dashboard-stats > button:nth-child(2) span { color: #A78BFA !important; }
+.lq-dashboard-stats > button:nth-child(3) span { color: #60A5FA !important; }
+.lq-dashboard-stats > button:nth-child(4) span { color: #34D399 !important; }
+.lq-dashboard-stats > button:nth-child(5) span { color: #22D3EE !important; }
+.lq-dashboard-stats > button:nth-child(6) span { color: #F472B6 !important; }
+.lq-dashboard-activity {
+  background: linear-gradient(145deg, rgba(23,34,52,.88), rgba(13,17,26,.98)) !important;
+  border-color: rgba(148,163,184,.18) !important;
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] {
+  padding: 5px;
+  border: 1px solid rgba(148,163,184,.16);
+  border-radius: 17px;
+  background: rgba(13,17,26,.72);
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] button {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] button:not([class*="from-"]) {
+  background: transparent;
+  border-color: transparent;
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] button:not([class*="from-"]):hover {
+  background: rgba(148,163,184,.09);
+}
+.lq-dungeons-view > [class*="rounded"] {
+  min-width: 0;
+}
+.lq-dungeons-view button:not(:disabled) {
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
+}
+.lq-dungeons-view button:not(:disabled):active {
+  transform: scale(.985);
+}
+.lq-dungeons-view button:focus-visible,
+.lq-battle-view button:focus-visible,
+.lq-dashboard-view button:focus-visible {
+  outline: 2px solid #93C5FD;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .lq-dashboard-view { gap: 1rem; padding-bottom: 5rem; }
+  .lq-dashboard-action { padding: 1rem !important; }
+  .lq-dashboard-stats { border-radius: 16px; }
+  .lq-dashboard-stats > * { padding: .85rem .75rem !important; }
+  .lq-battle-view > nav[aria-label="Battle Modes"] { gap: 5px; }
+  .lq-battle-view > nav[aria-label="Battle Modes"] button { padding-inline: .45rem; font-size: 11px; }
+  .lq-dungeons-view { gap: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-dashboard-stats > *,
+  .lq-dungeons-view button:not(:disabled) { transition: none; }
+}
