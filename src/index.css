@@ -670,3 +670,162 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   LIFEQUEST FULL EXPERIENCE PASS — layout, clarity and responsive polish
+   ========================================================================== */
+:root {
+  --lq-bg: #0A0D14;
+  --lq-panel: #111827;
+  --lq-panel-raised: #182235;
+  --lq-panel-soft: #202B3D;
+  --lq-line: rgba(148, 163, 184, .16);
+  --lq-copy: #F8FAFC;
+  --lq-copy-soft: #C7D0DE;
+  --lq-copy-muted: #94A3B8;
+  --lq-blue: #6685F5;
+  --lq-violet: #9B78F4;
+}
+.lq-app-shell {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(77, 99, 190, .11), transparent 34rem),
+    radial-gradient(ellipse at 92% 8%, rgba(126, 75, 170, .09), transparent 32rem),
+    var(--lq-bg);
+  color: var(--lq-copy);
+}
+.lq-app-shell > header {
+  background: rgba(12, 16, 26, .92) !important;
+  border-color: var(--lq-line) !important;
+  box-shadow: 0 8px 30px rgba(0,0,0,.16);
+}
+.lq-app-shell > header > div {
+  max-width: 1600px;
+  min-height: 48px;
+}
+.lq-app-main {
+  padding: clamp(14px, 2.1vw, 30px) clamp(12px, 2.2vw, 34px) 96px;
+}
+.lq-app-main > div {
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+}
+/* Unified heading rhythm across feature pages. */
+.lq-app-main h1 {
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  font-weight: 800;
+}
+.lq-app-main h2 {
+  letter-spacing: -.025em;
+  line-height: 1.18;
+}
+.lq-app-main p {
+  color: inherit;
+}
+.lq-app-main p.text-\[\#CBD5E1\],
+.lq-app-main p.text-\[\#A3AFBF\],
+.lq-app-main p.text-\[\#94A3B8\] {
+  color: var(--lq-copy-soft) !important;
+}
+/* Give existing reusable cards a consistent finish without changing their layout or data. */
+.lq-app-main .lq-surface,
+.lq-app-main .lq-surface-elevated,
+.lq-app-main .lq-card,
+.lq-app-main .ff-glass-card,
+.lq-app-main .cyber-card-hover {
+  border-color: var(--lq-line);
+  box-shadow: 0 12px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.lq-app-main .lq-card-interactive:hover,
+.lq-app-main .cyber-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(124, 143, 255, .46);
+  box-shadow: 0 18px 38px rgba(0,0,0,.26), 0 0 22px rgba(111,126,245,.08);
+}
+.lq-app-main .lq-btn-primary,
+.lq-app-main .lq-btn-arcane,
+.lq-app-main .ff-btn-primary {
+  border-radius: 12px;
+  background: linear-gradient(135deg, #607CF0, #9274EE);
+  border-color: rgba(177,166,255,.36);
+  box-shadow: 0 7px 20px rgba(103,120,245,.17);
+}
+.lq-app-main .lq-btn-secondary,
+.lq-app-main .ff-btn-secondary {
+  border-radius: 12px;
+  border-color: var(--lq-line);
+}
+/* Sidebar is the single source of primary navigation; reduce duplicate visual noise. */
+.lq-app-shell aside[aria-label] {
+  background: rgba(12,16,26,.96);
+  border-color: var(--lq-line);
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] {
+  padding: 12px 10px 18px;
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] button {
+  min-height: 42px;
+  border-radius: 12px;
+  padding-inline: 12px;
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] button[aria-current="page"] {
+  background: linear-gradient(100deg, rgba(99,115,239,.20), rgba(139,111,245,.075));
+  box-shadow: inset 0 0 0 1px rgba(139,148,255,.16);
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] button span.block.truncate.text-\[10px\] {
+  display: none;
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] > div > p {
+  margin: 8px 0 5px;
+  letter-spacing: .15em;
+  color: #77849A;
+}
+/* Header controls have one consistent hit area and visual language. */
+.lq-app-shell header button {
+  min-height: 38px;
+}
+.lq-app-shell header button:focus-visible,
+.lq-app-shell aside button:focus-visible,
+.lq-app-main button:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 3px;
+}
+/* Responsive app frame: keep navigation and content from fighting for width. */
+@media (min-width: 1024px) {
+  .lq-app-shell > div.relative.z-10 {
+    max-width: 1600px;
+  }
+  .lq-app-shell aside {
+    width: 248px;
+    flex: 0 0 auto;
+  }
+  .lq-app-shell aside[class*="w-\[76px\]"] {
+    width: 76px;
+  }
+}
+@media (max-width: 1023px) {
+  .lq-app-main { padding: 16px 14px 100px; }
+  .lq-app-shell aside {
+    box-shadow: 24px 0 64px rgba(0,0,0,.46);
+  }
+}
+@media (max-width: 640px) {
+  .lq-app-main { padding: 13px 11px 94px; }
+  .lq-app-main h1 { font-size: clamp(1.45rem, 7vw, 2rem); }
+  .lq-app-main .rounded-2xl { border-radius: 16px; }
+  .lq-app-shell > header { padding-inline: 12px; }
+  .lq-app-shell > header span { letter-spacing: .09em; }
+  .lq-app-shell nav[aria-label="Mobile Primary Navigation"] {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    background: rgba(12,16,26,.97);
+    border-color: var(--lq-line);
+    box-shadow: 0 -10px 30px rgba(0,0,0,.22);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-app-main .lq-card-interactive:hover,
+  .lq-app-main .cyber-card-hover:hover { transform: none; }
+}
