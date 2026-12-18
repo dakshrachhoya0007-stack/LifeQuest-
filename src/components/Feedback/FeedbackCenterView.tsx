@@ -183,7 +183,7 @@ export const FeedbackCenterView: React.FC = () => {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-12">
+    <div className="lq-feedback-view mx-auto max-w-6xl space-y-6 pb-12">
       {/* Black Neon Header */}
       <motion.section
         initial={prefersReduced ? false : { opacity: 0, y: 10 }}
