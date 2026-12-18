@@ -14,9 +14,15 @@ import {
   ARENA_MAX_MATCH_DURATION_SECONDS,
   BATTLE_COUNTRY_MAP,
   BATTLE_REWARDS_CATALOG,
+  COMPETITIVE_RANK_TIERS,
   GUILD_WAR_FORMAT_PRESETS,
+  RANKED_SEASON_DURATION_DAYS,
+  RANKED_SEASON_REWARDS,
+  getCompetitiveRankDef,
+  getCompetitiveRankIndex,
   getCountryByCode,
   resolveArenaDivision,
+  resolveCompetitiveRank,
 } from '../src/data/battleData.ts';
 import { TERRITORY_BLUEPRINTS } from '../src/data/expansionData.ts';
 import type {
@@ -36,15 +42,23 @@ import type {
   BattleEconomyState,
   BattleMatchDispute,
   BattleOverviewResponse,
+  BattleRankedStanding,
+  BattleSeasonHistoryEntry,
   BattleSuspiciousReview,
   CharacterClass,
+  CompetitiveRankTier,
   CountryTournament,
   CountryTournamentStage,
   CountryTournamentTier,
+  GuildRankedStanding,
   GuildWarFormat,
   GuildWarRecord,
   GuildWarRuleConfig,
   PresenceStatus,
+  RankedCategory,
+  RankedLeaderboardEntry,
+  RankedPointTransaction,
+  RankedSeasonInfo,
   SuperadminBattleOverviewResponse,
 } from '../src/types/game.ts';
 
@@ -63,6 +77,8 @@ interface BattleWalletRecord {
 interface BattleCompetitionConfig {
   seasonNumber: number;
   seasonName: string;
+  seasonStartsAt: string;
+  seasonEndsAt: string;
   arenaDefaultCoinsWinner: number;
   arenaDefaultCoinsLoser: number;
   maxArenaDurationSeconds: number;
@@ -77,6 +93,9 @@ interface BattleLedgerFile {
   tournaments: CountryTournament[];
   guildWars: GuildWarRecord[];
   arenaLadders: Record<string, ArenaLadderEntry>; // key: `${seasonNumber}:${mode}:${userId}`
+  guildRankedStandings: Record<string, GuildRankedStanding>; // key: `${seasonNumber}:${guildId}`
+  rankedTransactions: RankedPointTransaction[];
+  seasonHistory: BattleSeasonHistoryEntry[];
   arenaQueue: ArenaQueueTicket[];
   arenaMatches: ArenaMatchRecord[];
   wallets: Record<string, BattleWalletRecord>;
@@ -93,13 +112,16 @@ export interface CreateBattleServiceOptions {
   broadcastDomainEvent?: (eventType: string, payload: unknown, targetUserIds?: string[]) => void;
   getKnownUserIds?: () => string[];
   getPresenceStatus?: (targetUserId: string, viewerId: string | null) => PresenceStatus;
+  getAvatarUrl?: (userId: string) => string | null;
   getProfileSnapshot?: (userId: string) => {
     id: string;
     username?: string;
     characterName?: string;
     characterClass?: string;
+    avatarUrl?: string | null;
     level?: number;
     guild?: Record<string, any> | null;
+    friendIds?: string[];
     blockedIds?: string[];
   } | null;
   grantDirectCosmetic?: (params: {
@@ -267,29 +289,42 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     }
   };
 
-  const defaultConfig = (): BattleCompetitionConfig => ({
-    seasonNumber: 1,
-    seasonName: 'Season 1: Kinetic Vanguard',
-    arenaDefaultCoinsWinner: 40,
-    arenaDefaultCoinsLoser: 15,
-    maxArenaDurationSeconds: ARENA_MAX_MATCH_DURATION_SECONDS,
-    guildWarDailyContributionCap: 400,
-    rivalWarCooldownHours: 48,
-  });
+  const defaultConfig = (): BattleCompetitionConfig => {
+    const nowMs = getNowMs();
+    const endsMs = nowMs + RANKED_SEASON_DURATION_DAYS * 24 * 60 * 60 * 1000;
+    return {
+      seasonNumber: 1,
+      seasonName: 'Season 1: Kinetic Vanguard',
+      seasonStartsAt: new Date(nowMs).toISOString(),
+      seasonEndsAt: new Date(endsMs).toISOString(),
+      arenaDefaultCoinsWinner: 40,
+      arenaDefaultCoinsLoser: 15,
+      maxArenaDurationSeconds: ARENA_MAX_MATCH_DURATION_SECONDS,
+      guildWarDailyContributionCap: 400,
+      rivalWarCooldownHours: 48,
+    };
+  };
 
   const readLedger = (): BattleLedgerFile => {
     const nowMs = getNowMs();
+    const fallbackCfg = defaultConfig();
     try {
       if (fs.existsSync(LEDGER_PATH)) {
         const raw = JSON.parse(fs.readFileSync(LEDGER_PATH, 'utf8'));
         if (raw && typeof raw === 'object') {
           return {
             version: Number(raw.version || 1),
-            config: { ...defaultConfig(), ...(raw.config || {}) },
+            config: { ...fallbackCfg, ...(raw.config || {}) },
             userCountries: raw.userCountries && typeof raw.userCountries === 'object' ? raw.userCountries : {},
             tournaments: Array.isArray(raw.tournaments) ? raw.tournaments : createInitialTournaments(nowMs, 1),
             guildWars: Array.isArray(raw.guildWars) ? raw.guildWars : [],
             arenaLadders: raw.arenaLadders && typeof raw.arenaLadders === 'object' ? raw.arenaLadders : {},
+            guildRankedStandings:
+              raw.guildRankedStandings && typeof raw.guildRankedStandings === 'object'
+                ? raw.guildRankedStandings
+                : {},
+            rankedTransactions: Array.isArray(raw.rankedTransactions) ? raw.rankedTransactions : [],
+            seasonHistory: Array.isArray(raw.seasonHistory) ? raw.seasonHistory : [],
             arenaQueue: Array.isArray(raw.arenaQueue) ? raw.arenaQueue : [],
             arenaMatches: Array.isArray(raw.arenaMatches) ? raw.arenaMatches : [],
             wallets: raw.wallets && typeof raw.wallets === 'object' ? raw.wallets : {},
@@ -309,14 +344,16 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
       // ignore corrupted read and reinitialize cleanly
     }
 
-    const cfg = defaultConfig();
     return {
       version: 1,
-      config: cfg,
+      config: fallbackCfg,
       userCountries: {},
-      tournaments: createInitialTournaments(nowMs, cfg.seasonNumber),
+      tournaments: createInitialTournaments(nowMs, fallbackCfg.seasonNumber),
       guildWars: [],
       arenaLadders: {},
+      guildRankedStandings: {},
+      rankedTransactions: [],
+      seasonHistory: [],
       arenaQueue: [],
       arenaMatches: [],
       wallets: {},
@@ -343,9 +380,14 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
       `Athlete_${userId.slice(0, 6)}`;
     const characterClass = ((snap?.characterClass as CharacterClass) || 'Warrior') as CharacterClass;
     const level = Math.max(1, Number(snap?.level || 1));
+    const avatarUrl =
+      (snap?.avatarUrl && String(snap.avatarUrl).trim()) ||
+      (opts.getAvatarUrl ? opts.getAvatarUrl(userId) : null) ||
+      null;
     const guild = snap?.guild && typeof snap.guild === 'object' ? snap.guild : null;
-    const blockedIds = Array.isArray(snap?.blockedIds) ? snap!.blockedIds : [];
-    return { username, characterClass, level, guild, blockedIds };
+    const friendIds = Array.isArray(snap?.friendIds) ? snap!.friendIds.map(String) : [];
+    const blockedIds = Array.isArray(snap?.blockedIds) ? snap!.blockedIds.map(String) : [];
+    return { username, characterClass, level, avatarUrl, guild, friendIds, blockedIds };
   };
 
   const ensureWallet = (ledger: BattleLedgerFile, userId: string): BattleWalletRecord => {
@@ -407,6 +449,12 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     return { ok: true, balance: wallet.battleCoins };
   };
 
+  const modeToRankedCategory = (mode: ArenaMode): RankedCategory => {
+    if (mode === '2v2') return 'team_2v2';
+    if (mode === '4v4') return 'team_4v4';
+    return 'solo_1v1';
+  };
+
   const ensureArenaLadder = (
     ledger: BattleLedgerFile,
     userId: string,
@@ -417,9 +465,11 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     const snap = resolveUserSnapshot(userId);
     const country = ledger.userCountries[userId]?.code ?? null;
     if (!ledger.arenaLadders[key]) {
+      const initialRank = resolveCompetitiveRank(0);
       ledger.arenaLadders[key] = {
         userId,
         username: snap.username,
+        avatarUrl: snap.avatarUrl,
         characterClass: snap.characterClass,
         level: snap.level,
         countryCode: country,
@@ -428,6 +478,10 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         rating: 1000,
         peakRating: 1000,
         division: resolveArenaDivision(1000),
+        battlePoints: 0,
+        peakBattlePoints: 0,
+        rankTier: initialRank.tier,
+        peakRankTier: initialRank.tier,
         wins: 0,
         losses: 0,
         draws: 0,
@@ -438,12 +492,164 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         updatedAt: new Date(getNowMs()).toISOString(),
       };
     } else {
-      ledger.arenaLadders[key].username = snap.username;
-      ledger.arenaLadders[key].characterClass = snap.characterClass;
-      ledger.arenaLadders[key].level = snap.level;
-      ledger.arenaLadders[key].countryCode = country;
+      const cur = ledger.arenaLadders[key];
+      cur.username = snap.username;
+      cur.avatarUrl = snap.avatarUrl;
+      cur.characterClass = snap.characterClass;
+      cur.level = snap.level;
+      cur.countryCode = country;
+      if (typeof cur.battlePoints !== 'number' || !Number.isFinite(cur.battlePoints)) {
+        cur.battlePoints = 0;
+      }
+      if (typeof cur.peakBattlePoints !== 'number' || !Number.isFinite(cur.peakBattlePoints)) {
+        cur.peakBattlePoints = cur.battlePoints;
+      }
+      cur.rankTier = cur.rankTier || resolveCompetitiveRank(cur.battlePoints).tier;
+      cur.peakRankTier = cur.peakRankTier || resolveCompetitiveRank(cur.peakBattlePoints).tier;
     }
     return ledger.arenaLadders[key];
+  };
+
+  const ensureGuildRankedStanding = (
+    ledger: BattleLedgerFile,
+    params: {
+      guildId: string;
+      guildName: string;
+      guildTag?: string;
+      countryCode?: string | null;
+      seasonNumber?: number;
+    }
+  ): GuildRankedStanding => {
+    const season = params.seasonNumber ?? ledger.config.seasonNumber;
+    const key = `${season}:${params.guildId}`;
+    if (!ledger.guildRankedStandings[key]) {
+      const initial = resolveCompetitiveRank(0);
+      ledger.guildRankedStandings[key] = {
+        category: 'guild',
+        seasonNumber: season,
+        guildId: params.guildId,
+        guildName: params.guildName,
+        guildTag: params.guildTag || 'GLD',
+        countryCode: params.countryCode ?? null,
+        battlePoints: 0,
+        peakBattlePoints: 0,
+        rankTier: initial.tier,
+        peakRankTier: initial.tier,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        winRate: 0,
+        currentWinStreak: 0,
+        bestWinStreak: 0,
+        totalWarPoints: 0,
+        contributorCount: 0,
+        topContributors: [],
+        updatedAt: new Date(getNowMs()).toISOString(),
+      };
+    } else {
+      const cur = ledger.guildRankedStandings[key];
+      if (params.guildName) cur.guildName = params.guildName;
+      if (params.guildTag) cur.guildTag = params.guildTag;
+      if (params.countryCode && !cur.countryCode) cur.countryCode = params.countryCode;
+    }
+    return ledger.guildRankedStandings[key];
+  };
+
+  const toRankedStanding = (entry: ArenaLadderEntry): BattleRankedStanding => {
+    const bp = Math.max(0, Math.round(entry.battlePoints ?? 0));
+    const peakBp = Math.max(bp, Math.round(entry.peakBattlePoints ?? bp));
+    const total = entry.wins + entry.losses + entry.draws;
+    const snap = resolveUserSnapshot(entry.userId);
+    return {
+      category: modeToRankedCategory(entry.mode),
+      seasonNumber: entry.seasonNumber,
+      userId: entry.userId,
+      username: snap.username,
+      avatarUrl: snap.avatarUrl ?? entry.avatarUrl ?? null,
+      countryCode: entry.countryCode,
+      level: snap.level,
+      battlePoints: bp,
+      peakBattlePoints: peakBp,
+      rankTier: entry.rankTier || resolveCompetitiveRank(bp).tier,
+      peakRankTier: entry.peakRankTier || resolveCompetitiveRank(peakBp).tier,
+      wins: entry.wins,
+      losses: entry.losses,
+      draws: entry.draws,
+      winRate: total > 0 ? Math.round((entry.wins / total) * 100) : 0,
+      currentWinStreak: entry.currentWinStreak,
+      bestWinStreak: entry.bestWinStreak,
+      protectionMatchesRemaining: entry.protectionMatchesRemaining,
+      updatedAt: entry.updatedAt,
+    };
+  };
+
+  const refreshGuildContributorProjection = (
+    ledger: BattleLedgerFile,
+    guildId: string,
+    guildName: string,
+    guildTag: string,
+    countryCode?: string | null
+  ) => {
+    const season = ledger.config.seasonNumber;
+    const standing = ensureGuildRankedStanding(ledger, {
+      guildId,
+      guildName,
+      guildTag,
+      countryCode,
+      seasonNumber: season,
+    });
+    const contribMap = new Map<string, { userId: string; username: string; points: number }>();
+    let totalWarPts = 0;
+    for (const w of ledger.guildWars) {
+      if (w.status !== 'active' && w.status !== 'completed') continue;
+      for (const c of w.contributions) {
+        if (c.guildId !== guildId || c.points <= 0) continue;
+        totalWarPts += c.points;
+        const prev = contribMap.get(c.userId) || {
+          userId: c.userId,
+          username: c.username,
+          points: 0,
+        };
+        prev.points += c.points;
+        contribMap.set(c.userId, prev);
+      }
+    }
+    standing.totalWarPoints = totalWarPts;
+    standing.contributorCount = contribMap.size;
+    standing.topContributors = Array.from(contribMap.values())
+      .sort((a, b) => b.points - a.points)
+      .slice(0, 10)
+      .map(c => ({
+        ...c,
+        avatarUrl: resolveUserSnapshot(c.userId).avatarUrl,
+      }));
+    standing.updatedAt = new Date(getNowMs()).toISOString();
+  };
+
+  const recordRankedTransaction = (
+    ledger: BattleLedgerFile,
+    tx: Omit<RankedPointTransaction, 'id' | 'createdAt'> & { userId?: string; guildId?: string }
+  ) => {
+    ledger.rankedTransactions.unshift({
+      id: `rtx_${crypto.randomUUID()}`,
+      seasonNumber: tx.seasonNumber,
+      category: tx.category,
+      matchOrWarId: tx.matchOrWarId,
+      outcome: tx.outcome,
+      baseDelta: tx.baseDelta,
+      performanceBonus: tx.performanceBonus,
+      fairPlayBonus: tx.fairPlayBonus,
+      totalDelta: tx.totalDelta,
+      pointsBefore: tx.pointsBefore,
+      pointsAfter: tx.pointsAfter,
+      rankBefore: tx.rankBefore,
+      rankAfter: tx.rankAfter,
+      antiFarmNote: tx.antiFarmNote ?? null,
+      createdAt: new Date(getNowMs()).toISOString(),
+    });
+    if (ledger.rankedTransactions.length > 2000) {
+      ledger.rankedTransactions = ledger.rankedTransactions.slice(0, 2000);
+    }
   };
 
   const getActiveSuspension = (
@@ -716,6 +922,179 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         idempotencyKey: `gwar_reward:${war.id}:${c.userId}`,
       });
     }
+
+    // Settle Guild Ranked Battle Points strictly for completed head-to-head Guild Wars with verified activity
+    const hasVerifiedActivity = war.challengerScore > 0 || war.defenderScore > 0;
+    if (war.defenderGuildId && hasVerifiedActivity) {
+      const season = ledger.config.seasonNumber;
+      const challengerCountry = ledger.userCountries[war.declaredByUserId]?.code ?? null;
+      const defenderCountry = war.acceptedByUserId
+        ? ledger.userCountries[war.acceptedByUserId]?.code ?? null
+        : null;
+
+      refreshGuildContributorProjection(
+        ledger,
+        war.challengerGuildId,
+        war.challengerGuildName,
+        war.challengerGuildTag,
+        challengerCountry
+      );
+      refreshGuildContributorProjection(
+        ledger,
+        war.defenderGuildId,
+        war.defenderGuildName || 'Defender Guild',
+        war.defenderGuildTag || 'DEF',
+        defenderCountry
+      );
+
+      // Repeat-guild 24h anti-farm check
+      const dayAgoMs = nowMs - 24 * 60 * 60 * 1000;
+      const recentSameGuildWars = ledger.guildWars.filter(
+        other =>
+          other.id !== war.id &&
+          other.status === 'completed' &&
+          other.resolvedAt &&
+          Date.parse(other.resolvedAt) >= dayAgoMs &&
+          ((other.challengerGuildId === war.challengerGuildId && other.defenderGuildId === war.defenderGuildId) ||
+            (other.challengerGuildId === war.defenderGuildId && other.defenderGuildId === war.challengerGuildId))
+      ).length;
+      const guildFarmCapped = recentSameGuildWars >= 3;
+
+      const settleSide = (
+        gid: string,
+        gname: string,
+        gtag: string,
+        myScore: number,
+        oppScore: number,
+        countryCode: string | null
+      ) => {
+        const idemKey = `ranked_gwar:${war.id}:${gid}`;
+        if (ledger.usedIdempotencyKeys[idemKey]) return;
+        ledger.usedIdempotencyKeys[idemKey] = new Date(nowMs).toISOString();
+
+        const standing = ensureGuildRankedStanding(ledger, {
+          guildId: gid,
+          guildName: gname,
+          guildTag: gtag,
+          countryCode,
+          seasonNumber: season,
+        });
+        const isDraw = myScore === oppScore;
+        const won = myScore > oppScore;
+        const pointsBefore = standing.battlePoints;
+        const rankBefore = standing.rankTier;
+
+        let baseDelta = isDraw ? 5 : won ? 25 : -10;
+        let performanceBonus = 0;
+        let fairPlayBonus = 0;
+        let antiFarmNote: string | null = null;
+
+        if (guildFarmCapped && (won || isDraw)) {
+          baseDelta = 0;
+          antiFarmNote = 'Repeat guild war daily cap reached (max 3 ranked settlements/24h per opponent guild).';
+        } else {
+          const scoreGap = Math.abs(myScore - oppScore);
+          const rawPerf = myScore > 0 ? Math.min(10, Math.max(1, Math.round(myScore / 40) + Math.min(4, Math.floor(scoreGap / 50)))) : 0;
+          const rawFair = myScore > 0 ? 5 : 0;
+          if (won || isDraw) {
+            performanceBonus = rawPerf;
+            fairPlayBonus = rawFair;
+          } else {
+            performanceBonus = Math.min(5, rawPerf);
+            fairPlayBonus = Math.min(3, rawFair);
+          }
+        }
+
+        const totalDelta =
+          guildFarmCapped && (won || isDraw)
+            ? 0
+            : won || isDraw
+            ? baseDelta + performanceBonus + fairPlayBonus
+            : Math.min(-1, baseDelta + performanceBonus + fairPlayBonus);
+
+        const nextBp = Math.max(0, pointsBefore + totalDelta);
+        const nextRank = resolveCompetitiveRank(nextBp);
+
+        standing.battlePoints = nextBp;
+        standing.peakBattlePoints = Math.max(standing.peakBattlePoints, nextBp);
+        standing.rankTier = nextRank.tier;
+        if (getCompetitiveRankIndex(nextRank.tier) > getCompetitiveRankIndex(standing.peakRankTier)) {
+          standing.peakRankTier = nextRank.tier;
+        }
+        if (isDraw) {
+          standing.draws += 1;
+          standing.currentWinStreak = 0;
+        } else if (won) {
+          standing.wins += 1;
+          standing.currentWinStreak += 1;
+          standing.bestWinStreak = Math.max(standing.bestWinStreak, standing.currentWinStreak);
+        } else {
+          standing.losses += 1;
+          standing.currentWinStreak = 0;
+        }
+        const totalGames = standing.wins + standing.losses + standing.draws;
+        standing.winRate = totalGames > 0 ? Math.round((standing.wins / totalGames) * 100) : 0;
+        standing.updatedAt = new Date(nowMs).toISOString();
+
+        recordRankedTransaction(ledger, {
+          seasonNumber: season,
+          category: 'guild',
+          guildId: gid,
+          matchOrWarId: war.id,
+          outcome: isDraw ? 'draw' : won ? 'win' : 'loss',
+          baseDelta,
+          performanceBonus,
+          fairPlayBonus,
+          totalDelta: nextBp - pointsBefore,
+          pointsBefore,
+          pointsAfter: nextBp,
+          rankBefore,
+          rankAfter: nextRank.tier,
+          antiFarmNote,
+        });
+      };
+
+      settleSide(
+        war.challengerGuildId,
+        war.challengerGuildName,
+        war.challengerGuildTag,
+        war.challengerScore,
+        war.defenderScore,
+        challengerCountry
+      );
+      settleSide(
+        war.defenderGuildId,
+        war.defenderGuildName || 'Defender Guild',
+        war.defenderGuildTag || 'DEF',
+        war.defenderScore,
+        war.challengerScore,
+        defenderCountry
+      );
+    }
+  };
+
+  const computeRepeatOpponentCount24h = (
+    ledger: BattleLedgerFile,
+    userId: string,
+    opponentIds: string[],
+    currentMatchId: string,
+    nowMs: number
+  ): number => {
+    if (opponentIds.length === 0) return 0;
+    const oppSet = new Set(opponentIds);
+    const dayAgo = nowMs - 24 * 60 * 60 * 1000;
+    let count = 0;
+    for (const m of ledger.arenaMatches) {
+      if (m.id === currentMatchId || m.queueType !== 'ranked' || m.status !== 'completed') continue;
+      if (!m.completedAt || Date.parse(m.completedAt) < dayAgo) continue;
+      const meInMatch = m.participants.find(x => x.userId === userId);
+      if (!meInMatch) continue;
+      const facedSameOpp = m.participants.some(
+        x => x.team !== meInMatch.team && oppSet.has(x.userId)
+      );
+      if (facedSameOpp) count += 1;
+    }
+    return count;
   };
 
   const finalizeArenaMatchInternal = (
@@ -726,7 +1105,8 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     if (match.status === 'completed' || match.status === 'voided' || match.status === 'cancelled') {
       return;
     }
-    const nowIso = new Date(getNowMs()).toISOString();
+    const nowMs = getNowMs();
+    const nowIso = new Date(nowMs).toISOString();
 
     if (optsFinalize?.voidMatch) {
       match.status = 'voided';
@@ -758,7 +1138,6 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     match.status = 'completed';
     match.completedAt = nowIso;
 
-    // Separate ladder ELO updates strictly for match.mode ('1v1' | '2v2' | '4v4') when Ranked
     const alphaMembers = match.participants.filter(p => p.team === 'alpha');
     const bravoMembers = match.participants.filter(p => p.team === 'bravo');
     const alphaAvg =
@@ -769,71 +1148,195 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
       bravoMembers.length > 0
         ? bravoMembers.reduce((s, p) => s + p.ratingBefore, 0) / bravoMembers.length
         : 1000;
+    const rankedCategory = modeToRankedCategory(match.mode);
 
     for (const p of match.participants) {
       const ladder = ensureArenaLadder(ledger, p.userId, match.mode, match.seasonNumber);
       const isDraw = winnerTeam === 'draw';
-      const won = !isDraw && p.team === winnerTeam;
+      const won = !isDraw && p.team === winnerTeam && !p.disconnected;
       const opponentAvg = p.team === 'alpha' ? bravoAvg : alphaAvg;
       const expected = 1 / (1 + Math.pow(10, (opponentAvg - ladder.rating) / 400));
       const actual = isDraw ? 0.5 : won ? 1 : 0;
 
-      // Calibration K-factor boosts legitimate new/smurf accounts upward smoothly on early wins
-      const kFactor =
-        ladder.calibrationMatchesPlayed < 5 ? 42 : 24;
+      const kFactor = ladder.calibrationMatchesPlayed < 5 ? 42 : 24;
       let rawDelta = Math.round(kFactor * (actual - expected));
       if (won && rawDelta < 12) rawDelta = 12;
       if (!won && !isDraw && rawDelta > -8) rawDelta = -8;
 
+      const bpBefore = Math.max(0, Math.round(ladder.battlePoints ?? 0));
+      const rankBefore = ladder.rankTier || resolveCompetitiveRank(bpBefore).tier;
+
       if (match.queueType === 'ranked') {
-        const prevDiv = ladder.division;
-        // Demotion shield protection after promotion
-        if (!won && !isDraw && ladder.protectionMatchesRemaining > 0) {
-          const floorForDiv = ARENA_DIVISIONS.find(d => d.division === prevDiv)?.minRating ?? 0;
-          const candidate = ladder.rating + rawDelta;
-          if (candidate < floorForDiv) {
-            rawDelta = Math.max(floorForDiv - ladder.rating, -4);
+        const rankedIdemKey = `ranked_match:${match.id}:${p.userId}`;
+        if (!ledger.usedIdempotencyKeys[rankedIdemKey]) {
+          ledger.usedIdempotencyKeys[rankedIdemKey] = nowIso;
+
+          // Update MMR / ELO rating (preserved for matchmaking & legacy contracts)
+          const prevDiv = ladder.division;
+          if (!won && !isDraw && ladder.protectionMatchesRemaining > 0) {
+            const floorForDiv = ARENA_DIVISIONS.find(d => d.division === prevDiv)?.minRating ?? 0;
+            const candidate = ladder.rating + rawDelta;
+            if (candidate < floorForDiv) {
+              rawDelta = Math.max(floorForDiv - ladder.rating, -4);
+            }
           }
-          ladder.protectionMatchesRemaining = Math.max(0, ladder.protectionMatchesRemaining - 1);
-        }
+          const teammateDisconnected =
+            match.mode !== '1v1' &&
+            match.participants.some(o => o.team === p.team && o.userId !== p.userId && o.disconnected);
+          if (!won && !isDraw && teammateDisconnected) {
+            rawDelta = Math.round(rawDelta * 0.45);
+          }
 
-        // Loss mitigation when a teammate disconnected in 2v2/4v4
-        const teammateDisconnected =
-          match.mode !== '1v1' &&
-          match.participants.some(o => o.team === p.team && o.userId !== p.userId && o.disconnected);
-        if (!won && !isDraw && teammateDisconnected) {
-          rawDelta = Math.round(rawDelta * 0.45);
-        }
+          ladder.rating = Math.max(100, ladder.rating + rawDelta);
+          ladder.peakRating = Math.max(ladder.peakRating, ladder.rating);
+          ladder.calibrationMatchesPlayed += 1;
+          ladder.division = resolveArenaDivision(ladder.rating);
 
-        ladder.rating = Math.max(100, ladder.rating + rawDelta);
-        ladder.peakRating = Math.max(ladder.peakRating, ladder.rating);
-        ladder.calibrationMatchesPlayed += 1;
-        const newDiv = resolveArenaDivision(ladder.rating);
-        if (divisionRankIndex(newDiv) > divisionRankIndex(prevDiv)) {
-          const def = ARENA_DIVISIONS.find(d => d.division === newDiv);
-          ladder.protectionMatchesRemaining = def?.protectionMatchesAfterPromo ?? 2;
+          // Update 18-Tier Free Fire–style Battle Points
+          const opponentIds = match.participants
+            .filter(o => o.team !== p.team)
+            .map(o => o.userId);
+          const repeatCount = computeRepeatOpponentCount24h(
+            ledger,
+            p.userId,
+            opponentIds,
+            match.id,
+            nowMs
+          );
+          const repeatFarmCapped = repeatCount >= 3;
+          const anyFlaggedReview = ledger.suspiciousQueue.some(
+            s => s.referenceId === match.id && s.userId === p.userId && s.status === 'pending'
+          );
+
+          let baseDelta = p.disconnected ? -10 : isDraw ? 5 : won ? 25 : -10;
+          let performanceBonus = 0;
+          let fairPlayBonus = 0;
+          let antiFarmNote: string | null = null;
+
+          if (repeatFarmCapped && (won || isDraw)) {
+            baseDelta = 0;
+            antiFarmNote = 'Repeat-opponent daily cap reached (max 3 ranked matches/24h vs same opponent).';
+          } else if (!p.disconnected && !anyFlaggedReview) {
+            const targetReps = Math.max(1, match.exercise.targetReps);
+            const effortRatio = p.verifiedReps > 0 ? Math.min(1, p.verifiedReps / targetReps) : 0;
+            const repPoints = p.verifiedReps > 0 ? Math.min(7, Math.max(1, Math.round(effortRatio * 7))) : 0;
+            const marginPoints =
+              won && p.verifiedReps > 0
+                ? Math.min(3, Math.floor(Math.abs(alphaSum - bravoSum) / 25))
+                : 0;
+            const rawPerf = Math.min(10, repPoints + marginPoints);
+            const rawFair = p.cameraVerified && p.verifiedReps > 0 ? 5 : 0;
+
+            if (won || isDraw) {
+              performanceBonus = rawPerf;
+              fairPlayBonus = rawFair;
+            } else {
+              // Clean losing effort softens the -10 deduction while keeping losses net-negative
+              performanceBonus = Math.min(5, rawPerf);
+              fairPlayBonus = teammateDisconnected ? Math.min(4, rawFair) : Math.min(3, rawFair);
+            }
+          } else if (anyFlaggedReview) {
+            antiFarmNote = 'Fair-play bonus withheld due to flagged telemetry review.';
+          }
+
+          let candidateDelta =
+            repeatFarmCapped && (won || isDraw)
+              ? 0
+              : p.disconnected
+              ? -10
+              : won || isDraw
+              ? baseDelta + performanceBonus + fairPlayBonus
+              : Math.min(-1, baseDelta + performanceBonus + fairPlayBonus);
+
+          let candidateBp = Math.max(0, bpBefore + candidateDelta);
+          const oldRankInfo = resolveCompetitiveRank(bpBefore);
+
+          // Rank-tier demotion protection on newly promoted division
+          if (!won && !isDraw && !p.disconnected && ladder.protectionMatchesRemaining > 0) {
+            if (candidateBp < oldRankInfo.def.minPoints) {
+              candidateBp = oldRankInfo.def.minPoints;
+              antiFarmNote = antiFarmNote || 'Rank protection shield absorbed demotion.';
+            }
+            ladder.protectionMatchesRemaining = Math.max(0, ladder.protectionMatchesRemaining - 1);
+          }
+
+          const newRankInfo = resolveCompetitiveRank(candidateBp);
+          const promoted = newRankInfo.index > oldRankInfo.index;
+          const demoted = newRankInfo.index < oldRankInfo.index;
+
+          if (promoted) {
+            ladder.protectionMatchesRemaining = newRankInfo.def.protectionMatchesAfterPromo || 1;
+          }
+
+          ladder.battlePoints = candidateBp;
+          ladder.peakBattlePoints = Math.max(ladder.peakBattlePoints ?? 0, candidateBp);
+          ladder.rankTier = newRankInfo.tier;
+          if (
+            getCompetitiveRankIndex(newRankInfo.tier) >
+            getCompetitiveRankIndex(ladder.peakRankTier)
+          ) {
+            ladder.peakRankTier = newRankInfo.tier;
+          }
+
+          if (isDraw) {
+            ladder.draws += 1;
+            ladder.currentWinStreak = 0;
+          } else if (won) {
+            ladder.wins += 1;
+            ladder.currentWinStreak += 1;
+            ladder.bestWinStreak = Math.max(ladder.bestWinStreak, ladder.currentWinStreak);
+          } else {
+            ladder.losses += 1;
+            ladder.currentWinStreak = 0;
+          }
+          ladder.updatedAt = nowIso;
+
+          const actualBpDelta = candidateBp - bpBefore;
+          p.ratingDelta = rawDelta;
+          p.divisionAfter = ladder.division;
+          p.battlePointsBefore = bpBefore;
+          p.battlePointsDelta = actualBpDelta;
+          p.battlePointsAfter = candidateBp;
+          p.rankTierBefore = rankBefore;
+          p.rankTierAfter = newRankInfo.tier;
+          p.promoted = promoted;
+          p.demoted = demoted;
+          p.performanceBonus = performanceBonus;
+          p.fairPlayBonus = fairPlayBonus;
+          p.antiFarmNote = antiFarmNote;
+
+          recordRankedTransaction(ledger, {
+            seasonNumber: match.seasonNumber,
+            category: rankedCategory,
+            userId: p.userId,
+            matchOrWarId: match.id,
+            outcome: p.disconnected ? 'forfeit' : isDraw ? 'draw' : won ? 'win' : 'loss',
+            baseDelta,
+            performanceBonus,
+            fairPlayBonus,
+            totalDelta: actualBpDelta,
+            pointsBefore: bpBefore,
+            pointsAfter: candidateBp,
+            rankBefore,
+            rankAfter: newRankInfo.tier,
+            antiFarmNote,
+          });
         }
-        ladder.division = newDiv;
-        if (isDraw) {
-          ladder.draws += 1;
-          ladder.currentWinStreak = 0;
-        } else if (won) {
-          ladder.wins += 1;
-          ladder.currentWinStreak += 1;
-          ladder.bestWinStreak = Math.max(ladder.bestWinStreak, ladder.currentWinStreak);
-        } else {
-          ladder.losses += 1;
-          ladder.currentWinStreak = 0;
-        }
-        ladder.updatedAt = nowIso;
-        p.ratingDelta = rawDelta;
-        p.divisionAfter = ladder.division;
       } else {
         p.ratingDelta = 0;
         p.divisionAfter = ladder.division;
+        p.battlePointsBefore = bpBefore;
+        p.battlePointsDelta = 0;
+        p.battlePointsAfter = bpBefore;
+        p.rankTierBefore = rankBefore;
+        p.rankTierAfter = rankBefore;
+        p.promoted = false;
+        p.demoted = false;
+        p.performanceBonus = 0;
+        p.fairPlayBonus = 0;
       }
 
-      // Battle Coins only granted if participant has verified exercise contribution or opponent forfeited
+      // Battle Coins only granted if participant has verified exercise contribution
       const hasParticipationProof = p.verifiedReps > 0 || p.score > 0;
       if (hasParticipationProof) {
         const coins = won
@@ -860,6 +1363,130 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
       { matchId: match.id, status: match.status, winnerTeam: match.winnerTeam, match },
       match.participants.map(p => p.userId)
     );
+  };
+
+  const getEligibleSeasonRewards = (peakTier: CompetitiveRankTier) => {
+    const peakIdx = getCompetitiveRankIndex(peakTier);
+    const out: Array<{ id: string; kind: 'badge' | 'frame' | 'title' | 'victory_fx'; name: string }> = [];
+    for (const band of RANKED_SEASON_REWARDS) {
+      if (peakIdx >= getCompetitiveRankIndex(band.minTier)) {
+        for (const r of band.rewards) {
+          out.push(r);
+        }
+      }
+    }
+    return out;
+  };
+
+  const rolloverSeasonInternal = (ledger: BattleLedgerFile, nowMs: number): boolean => {
+    const endingSeason = ledger.config.seasonNumber;
+    const endingName = ledger.config.seasonName;
+    const archivedAt = new Date(nowMs).toISOString();
+
+    // Archive Solo 1v1, Team 2v2, Team 4v4 per category with final leaderboard positions
+    for (const mode of VALID_MODES) {
+      const cat = modeToRankedCategory(mode);
+      const entries = Object.values(ledger.arenaLadders)
+        .filter(
+          e =>
+            e.seasonNumber === endingSeason &&
+            e.mode === mode &&
+            (e.wins + e.losses + e.draws > 0 || (e.battlePoints ?? 0) > 0)
+        )
+        .sort((a, b) => (b.battlePoints ?? 0) - (a.battlePoints ?? 0) || b.wins - a.wins);
+
+      entries.forEach((entry, idx) => {
+        const finalBp = Math.max(0, Math.round(entry.battlePoints ?? 0));
+        const peakBp = Math.max(finalBp, Math.round(entry.peakBattlePoints ?? finalBp));
+        const finalTier = entry.rankTier || resolveCompetitiveRank(finalBp).tier;
+        const peakTier = entry.peakRankTier || resolveCompetitiveRank(peakBp).tier;
+        const rewards = getEligibleSeasonRewards(peakTier);
+
+        ledger.seasonHistory.unshift({
+          id: `shist_${crypto.randomUUID()}`,
+          seasonNumber: endingSeason,
+          seasonName: endingName,
+          category: cat,
+          userId: entry.userId,
+          guildId: null,
+          guildName: null,
+          finalBattlePoints: finalBp,
+          peakBattlePoints: peakBp,
+          finalRankTier: finalTier,
+          peakRankTier: peakTier,
+          finalLeaderboardPosition: idx + 1,
+          wins: entry.wins,
+          losses: entry.losses,
+          draws: entry.draws,
+          rewardsGranted: rewards,
+          archivedAt,
+        });
+
+        for (const r of rewards) {
+          if (r.kind === 'frame' && opts.grantDirectCosmetic) {
+            void opts.grantDirectCosmetic({
+              userId: entry.userId,
+              cosmeticId: r.id,
+              sourceRef: `season_${endingSeason}_${cat}_${r.id}`,
+            });
+          } else if (r.kind === 'title' && opts.grantDirectTitle) {
+            void opts.grantDirectTitle({
+              userId: entry.userId,
+              titleId: r.id,
+              sourceRef: `season_${endingSeason}_${cat}_${r.id}`,
+            });
+          }
+        }
+      });
+    }
+
+    // Archive Guild Ranked standings
+    const guildEntries = Object.values(ledger.guildRankedStandings)
+      .filter(
+        g =>
+          g.seasonNumber === endingSeason &&
+          (g.wins + g.losses + g.draws > 0 || g.battlePoints > 0)
+      )
+      .sort((a, b) => b.battlePoints - a.battlePoints || b.wins - a.wins);
+
+    guildEntries.forEach((g, idx) => {
+      const rewards = getEligibleSeasonRewards(g.peakRankTier);
+      ledger.seasonHistory.unshift({
+        id: `shist_${crypto.randomUUID()}`,
+        seasonNumber: endingSeason,
+        seasonName: endingName,
+        category: 'guild',
+        userId: null,
+        guildId: g.guildId,
+        guildName: g.guildName,
+        finalBattlePoints: g.battlePoints,
+        peakBattlePoints: g.peakBattlePoints,
+        finalRankTier: g.rankTier,
+        peakRankTier: g.peakRankTier,
+        finalLeaderboardPosition: idx + 1,
+        wins: g.wins,
+        losses: g.losses,
+        draws: g.draws,
+        rewardsGranted: rewards,
+        archivedAt,
+      });
+    });
+
+    if (ledger.seasonHistory.length > 3000) {
+      ledger.seasonHistory = ledger.seasonHistory.slice(0, 3000);
+    }
+
+    const nextSeason = endingSeason + 1;
+    const nextEnds = nowMs + RANKED_SEASON_DURATION_DAYS * 24 * 60 * 60 * 1000;
+    ledger.config.seasonNumber = nextSeason;
+    ledger.config.seasonName = `Season ${nextSeason}: Kinetic Vanguard`;
+    ledger.config.seasonStartsAt = archivedAt;
+    ledger.config.seasonEndsAt = new Date(nextEnds).toISOString();
+    ledger.tournaments = [
+      ...createInitialTournaments(nowMs, nextSeason),
+      ...ledger.tournaments.filter(t => t.seasonNumber < nextSeason),
+    ];
+    return true;
   };
 
   const sweepTimeouts = (ledger: BattleLedgerFile): boolean => {
@@ -901,6 +1528,11 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         m.completedAt = new Date(nowMs).toISOString();
         changed = true;
       }
+    }
+
+    if (ledger.config.seasonEndsAt && Date.parse(ledger.config.seasonEndsAt) <= nowMs) {
+      rolloverSeasonInternal(ledger, nowMs);
+      changed = true;
     }
 
     return changed;
@@ -1075,7 +1707,7 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     );
     if (eligible.length < totalNeeded) return null;
 
-    // Sort by rating then enqueue time so teams are skill-balanced
+    // Sort by skill MMR + Battle Points band so teams are evenly matched
     const sorted = [...eligible].sort((a, b) => a.rating - b.rating);
     const selected = sorted.slice(0, totalNeeded);
 
@@ -1093,13 +1725,39 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
       }
     }
 
-    // Snake draft balancing (alpha/bravo alternating for even teams)
-    const alphaTickets: ArenaQueueTicket[] = [];
-    const bravoTickets: ArenaQueueTicket[] = [];
-    selected.forEach((ticket, index) => {
-      if (index % 2 === 0) alphaTickets.push(ticket);
-      else bravoTickets.push(ticket);
-    });
+    // Optimal balanced-average partitioning for 1v1, 2v2, and 4v4
+    let alphaTickets: ArenaQueueTicket[] = [];
+    let bravoTickets: ArenaQueueTicket[] = [];
+    if (neededPerTeam === 1) {
+      alphaTickets = [selected[0]];
+      bravoTickets = [selected[1]];
+    } else {
+      const totalRating = selected.reduce((sum, t) => sum + t.rating, 0);
+      let bestDiff = Number.POSITIVE_INFINITY;
+      let bestAlphaIndices: Set<number> = new Set([0]);
+
+      const search = (idx: number, chosen: number[], currentSum: number) => {
+        if (chosen.length === neededPerTeam) {
+          const alphaAvg = currentSum / neededPerTeam;
+          const bravoAvg = (totalRating - currentSum) / neededPerTeam;
+          const diff = Math.abs(alphaAvg - bravoAvg);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestAlphaIndices = new Set(chosen);
+          }
+          return;
+        }
+        if (idx >= selected.length) return;
+        search(idx + 1, [...chosen, idx], currentSum + selected[idx].rating);
+        search(idx + 1, chosen, currentSum);
+      };
+      // Fix player 0 into Alpha to eliminate mirror duplicates
+      search(1, [0], selected[0].rating);
+      selected.forEach((t, idx) => {
+        if (bestAlphaIndices.has(idx)) alphaTickets.push(t);
+        else bravoTickets.push(t);
+      });
+    }
 
     const exId = selected[0]?.preferredExerciseId || 'squat';
     const exercise: ArenaExerciseTemplate =
@@ -1110,9 +1768,12 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     const toParticipant = (t: ArenaQueueTicket, team: ArenaTeamSide): ArenaMatchParticipant => {
       const snap = resolveUserSnapshot(t.userId);
       const ladder = ensureArenaLadder(ledger, t.userId, mode, ledger.config.seasonNumber);
+      const bp = Math.max(0, Math.round(ladder.battlePoints ?? 0));
+      const rank = ladder.rankTier || resolveCompetitiveRank(bp).tier;
       return {
         userId: t.userId,
         username: snap.username,
+        avatarUrl: snap.avatarUrl,
         characterClass: snap.characterClass,
         level: snap.level,
         countryCode: ledger.userCountries[t.userId]?.code ?? null,
@@ -1127,6 +1788,11 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         ratingBefore: ladder.rating,
         ratingDelta: 0,
         divisionAfter: ladder.division,
+        battlePointsBefore: bp,
+        battlePointsDelta: 0,
+        battlePointsAfter: bp,
+        rankTierBefore: rank,
+        rankTierAfter: rank,
       };
     };
 
@@ -1753,6 +2419,13 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
           war.defenderScore += awardPts;
         }
 
+        refreshGuildContributorProjection(
+          ledger,
+          myGuildId,
+          String(myGuild.name || 'Guild'),
+          String(myGuild.tag || 'GLD'),
+          ledger.userCountries[auth.userId!]?.code ?? null
+        );
         settleGuildWarIfNeeded(ledger, war);
         writeLedger(ledger);
         opts.broadcastDomainEvent?.('battle:guild_war_update', { warId: war.id, war });
@@ -1793,8 +2466,18 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         // Leaderboard strictly isolated per mode
         const leaderboard = Object.values(ledger.arenaLadders)
           .filter(entry => entry.seasonNumber === season && entry.mode === modeParam)
-          .sort((a, b) => b.rating - a.rating || b.wins - a.wins)
-          .slice(0, 50);
+          .map(entry => {
+            const snap = resolveUserSnapshot(entry.userId);
+            return {
+              ...entry,
+              username: snap.username,
+              avatarUrl: snap.avatarUrl ?? entry.avatarUrl ?? null,
+              battlePoints: Math.max(0, Math.round(entry.battlePoints ?? 0)),
+              rankTier: entry.rankTier || resolveCompetitiveRank(entry.battlePoints ?? 0).tier,
+            };
+          })
+          .sort((a, b) => (b.battlePoints ?? 0) - (a.battlePoints ?? 0) || b.rating - a.rating || b.wins - a.wins)
+          .slice(0, 100);
 
         const queueTicket = ledger.arenaQueue.find(q => q.userId === auth.userId!) || null;
         const myMatches = ledger.arenaMatches.filter(m =>
@@ -1828,6 +2511,7 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
           candidates.push({
             userId: uid,
             username: other.username,
+            avatarUrl: other.avatarUrl,
             characterClass: other.characterClass,
             level: other.level,
             countryCode: ledger.userCountries[uid]?.code ?? null,
@@ -1835,9 +2519,30 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
               ? opts.getPresenceStatus(uid, auth.userId!)
               : 'offline',
             ratings: {
-              '1v1': { rating: l1.rating, division: l1.division, wins: l1.wins, losses: l1.losses },
-              '2v2': { rating: l2.rating, division: l2.division, wins: l2.wins, losses: l2.losses },
-              '4v4': { rating: l4.rating, division: l4.division, wins: l4.wins, losses: l4.losses },
+              '1v1': {
+                rating: l1.rating,
+                division: l1.division,
+                battlePoints: l1.battlePoints ?? 0,
+                rankTier: l1.rankTier || resolveCompetitiveRank(l1.battlePoints ?? 0).tier,
+                wins: l1.wins,
+                losses: l1.losses,
+              },
+              '2v2': {
+                rating: l2.rating,
+                division: l2.division,
+                battlePoints: l2.battlePoints ?? 0,
+                rankTier: l2.rankTier || resolveCompetitiveRank(l2.battlePoints ?? 0).tier,
+                wins: l2.wins,
+                losses: l2.losses,
+              },
+              '4v4': {
+                rating: l4.rating,
+                division: l4.division,
+                battlePoints: l4.battlePoints ?? 0,
+                rankTier: l4.rankTier || resolveCompetitiveRank(l4.battlePoints ?? 0).tier,
+                wins: l4.wins,
+                losses: l4.losses,
+              },
             },
           });
         }
@@ -2003,9 +2708,12 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
         const mkPart = (uid: string, team: ArenaTeamSide): ArenaMatchParticipant => {
           const snap = resolveUserSnapshot(uid);
           const ladder = ensureArenaLadder(ledger, uid, mode, ledger.config.seasonNumber);
+          const bp = Math.max(0, Math.round(ladder.battlePoints ?? 0));
+          const rank = ladder.rankTier || resolveCompetitiveRank(bp).tier;
           return {
             userId: uid,
             username: snap.username,
+            avatarUrl: snap.avatarUrl,
             characterClass: snap.characterClass,
             level: snap.level,
             countryCode: ledger.userCountries[uid]?.code ?? null,
@@ -2020,6 +2728,11 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
             ratingBefore: ladder.rating,
             ratingDelta: 0,
             divisionAfter: ladder.division,
+            battlePointsBefore: bp,
+            battlePointsDelta: 0,
+            battlePointsAfter: bp,
+            rankTierBefore: rank,
+            rankTierAfter: rank,
           };
         };
 
@@ -2332,6 +3045,255 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
       res.status(201).json({ success: true, dispute: outcome.dispute });
     });
 
+    // 4B. Competitive Ranked System (18 Tiers, Isolated Ladders, Top 100 Global/Country/Friends, Season History)
+    app.get('/api/battle/ranked/overview', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const data = await withLock(() => {
+        const ledger = readLedger();
+        if (sweepTimeouts(ledger)) writeLedger(ledger);
+        const season = ledger.config.seasonNumber;
+        const snap = resolveUserSnapshot(auth.userId!);
+        const myGuildId = snap.guild?.id ? String(snap.guild.id) : null;
+
+        const l1 = toRankedStanding(ensureArenaLadder(ledger, auth.userId!, '1v1', season));
+        const l2 = toRankedStanding(ensureArenaLadder(ledger, auth.userId!, '2v2', season));
+        const l4 = toRankedStanding(ensureArenaLadder(ledger, auth.userId!, '4v4', season));
+
+        let guildStanding: GuildRankedStanding | null = null;
+        if (myGuildId) {
+          refreshGuildContributorProjection(
+            ledger,
+            myGuildId,
+            String(snap.guild?.name || 'My Guild'),
+            String(snap.guild?.tag || 'GLD'),
+            ledger.userCountries[auth.userId!]?.code ?? null
+          );
+          guildStanding = ensureGuildRankedStanding(ledger, {
+            guildId: myGuildId,
+            guildName: String(snap.guild?.name || 'My Guild'),
+            guildTag: String(snap.guild?.tag || 'GLD'),
+            countryCode: ledger.userCountries[auth.userId!]?.code ?? null,
+            seasonNumber: season,
+          });
+        }
+
+        const myMatchIds = new Set(
+          ledger.arenaMatches
+            .filter(m => m.participants.some(p => p.userId === auth.userId!))
+            .map(m => m.id)
+        );
+        const recentTransactions = ledger.rankedTransactions
+          .filter(tx => {
+            if (tx.category === 'guild') return false;
+            return myMatchIds.has(tx.matchOrWarId);
+          })
+          .slice(0, 25);
+
+        const seasonHistory = ledger.seasonHistory
+          .filter(h => h.userId === auth.userId! || (myGuildId && h.guildId === myGuildId))
+          .slice(0, 40);
+
+        const seasonInfo: RankedSeasonInfo = {
+          seasonNumber: season,
+          seasonName: ledger.config.seasonName,
+          seasonStartsAt: ledger.config.seasonStartsAt,
+          seasonEndsAt: ledger.config.seasonEndsAt,
+          durationDays: RANKED_SEASON_DURATION_DAYS,
+        };
+
+        return {
+          season: seasonInfo,
+          standings: {
+            solo_1v1: l1,
+            team_2v2: l2,
+            team_4v4: l4,
+            guild: guildStanding,
+          },
+          recentTransactions,
+          seasonHistory,
+          seasonalRewardTiers: RANKED_SEASON_REWARDS,
+        };
+      });
+      res.json({ success: true, ...data });
+    });
+
+    app.get('/api/battle/ranked/leaderboard', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const catParam = String(req.query.category || 'solo_1v1').trim() as RankedCategory;
+      const category: RankedCategory = ['solo_1v1', 'team_2v2', 'team_4v4', 'guild'].includes(catParam)
+        ? catParam
+        : 'solo_1v1';
+      const scopeParam = String(req.query.scope || 'global').trim();
+      const scope: 'global' | 'country' | 'friends' =
+        scopeParam === 'country' || scopeParam === 'friends' ? scopeParam : 'global';
+      const limit = Math.max(1, Math.min(100, Number(req.query.limit || 100)));
+
+      const data = await withLock(() => {
+        const ledger = readLedger();
+        if (sweepTimeouts(ledger)) writeLedger(ledger);
+        const season = ledger.config.seasonNumber;
+        const mySnap = resolveUserSnapshot(auth.userId!);
+        const myCountry =
+          (typeof req.query.countryCode === 'string' && req.query.countryCode.trim().toUpperCase()) ||
+          ledger.userCountries[auth.userId!]?.code ||
+          null;
+        const friendSet = new Set<string>([auth.userId!, ...mySnap.friendIds]);
+
+        let rows: RankedLeaderboardEntry[] = [];
+
+        if (category === 'guild') {
+          const allGuilds = Object.values(ledger.guildRankedStandings).filter(
+            g => g.seasonNumber === season
+          );
+          const friendGuildIds = new Set<string>();
+          if (mySnap.guild?.id) friendGuildIds.add(String(mySnap.guild.id));
+          for (const fid of friendSet) {
+            const g = resolveUserSnapshot(fid).guild;
+            if (g?.id) friendGuildIds.add(String(g.id));
+          }
+
+          const filtered = allGuilds.filter(g => {
+            if (scope === 'country') {
+              return myCountry ? g.countryCode === myCountry : true;
+            }
+            if (scope === 'friends') {
+              return friendGuildIds.has(g.guildId);
+            }
+            return true;
+          });
+
+          filtered.sort(
+            (a, b) =>
+              b.battlePoints - a.battlePoints ||
+              b.wins - a.wins ||
+              b.winRate - a.winRate ||
+              b.totalWarPoints - a.totalWarPoints
+          );
+
+          rows = filtered.slice(0, limit).map((g, idx) => ({
+            position: idx + 1,
+            category: 'guild',
+            entityId: g.guildId,
+            displayName: g.guildName,
+            subtitleTag: `[${g.guildTag}]`,
+            avatarUrl: g.topContributors[0]?.avatarUrl ?? null,
+            countryCode: g.countryCode,
+            battlePoints: g.battlePoints,
+            rankTier: g.rankTier,
+            wins: g.wins,
+            losses: g.losses,
+            draws: g.draws,
+            winRate: g.winRate,
+            currentWinStreak: g.currentWinStreak,
+            contributorCount: g.contributorCount,
+          }));
+        } else {
+          const mode: ArenaMode =
+            category === 'team_2v2' ? '2v2' : category === 'team_4v4' ? '4v4' : '1v1';
+          ensureArenaLadder(ledger, auth.userId!, mode, season);
+
+          const entries = Object.values(ledger.arenaLadders)
+            .filter(e => e.seasonNumber === season && e.mode === mode && !isBotOrPlaceholderId(e.userId))
+            .map(e => toRankedStanding(e))
+            .filter(s => {
+              if (scope === 'country') {
+                return myCountry ? s.countryCode === myCountry : true;
+              }
+              if (scope === 'friends') {
+                return friendSet.has(s.userId);
+              }
+              return true;
+            })
+            .sort(
+              (a, b) =>
+                b.battlePoints - a.battlePoints ||
+                b.wins - a.wins ||
+                b.winRate - a.winRate ||
+                a.username.localeCompare(b.username)
+            );
+
+          rows = entries.slice(0, limit).map((s, idx) => ({
+            position: idx + 1,
+            category,
+            entityId: s.userId,
+            displayName: s.username,
+            subtitleTag: `Lv.${s.level}`,
+            avatarUrl: s.avatarUrl,
+            countryCode: s.countryCode,
+            battlePoints: s.battlePoints,
+            rankTier: s.rankTier,
+            wins: s.wins,
+            losses: s.losses,
+            draws: s.draws,
+            winRate: s.winRate,
+            currentWinStreak: s.currentWinStreak,
+          }));
+        }
+
+        return {
+          seasonNumber: season,
+          category,
+          scope,
+          myCountry,
+          entries: rows,
+        };
+      });
+
+      res.json({ success: true, ...data });
+    });
+
+    app.get('/api/battle/ranked/history/:userId?', async (req: Request, res: Response) => {
+      const auth = await resolveVerifiedCaller(req);
+      if (!auth.ok || !auth.userId) {
+        res.status(auth.status || 401).json({ success: false, error: auth.error });
+        return;
+      }
+      const targetUserId = String(req.params.userId || auth.userId).trim();
+      const data = await withLock(() => {
+        const ledger = readLedger();
+        if (sweepTimeouts(ledger)) writeLedger(ledger);
+        const season = ledger.config.seasonNumber;
+        const snap = resolveUserSnapshot(targetUserId);
+        const targetGuildId = snap.guild?.id ? String(snap.guild.id) : null;
+
+        const currentStandings = {
+          solo_1v1: toRankedStanding(ensureArenaLadder(ledger, targetUserId, '1v1', season)),
+          team_2v2: toRankedStanding(ensureArenaLadder(ledger, targetUserId, '2v2', season)),
+          team_4v4: toRankedStanding(ensureArenaLadder(ledger, targetUserId, '4v4', season)),
+          guild: targetGuildId
+            ? ensureGuildRankedStanding(ledger, {
+                guildId: targetGuildId,
+                guildName: String(snap.guild?.name || 'Guild'),
+                guildTag: String(snap.guild?.tag || 'GLD'),
+                countryCode: ledger.userCountries[targetUserId]?.code ?? null,
+                seasonNumber: season,
+              })
+            : null,
+        };
+
+        const history = ledger.seasonHistory.filter(
+          h => h.userId === targetUserId || (targetGuildId && h.guildId === targetGuildId)
+        );
+
+        return {
+          userId: targetUserId,
+          seasonNumber: season,
+          seasonName: ledger.config.seasonName,
+          currentStandings,
+          history,
+        };
+      });
+      res.json({ success: true, ...data });
+    });
+
     // 5. Battle Economy (Strictly Non-P2W Rewards & Battle Coins)
     app.get('/api/battle/economy', async (req: Request, res: Response) => {
       const auth = await resolveVerifiedCaller(req);
@@ -2633,11 +3595,7 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
           ledger.config.guildWarDailyContributionCap = Math.max(50, Math.min(2000, Number(body.guildWarDailyContributionCap)));
         }
         if (body.triggerSeasonReset === true) {
-          ledger.config.seasonNumber += 1;
-          ledger.tournaments = [
-            ...createInitialTournaments(getNowMs(), ledger.config.seasonNumber),
-            ...ledger.tournaments.filter(t => t.seasonNumber < ledger.config.seasonNumber),
-          ];
+          rolloverSeasonInternal(ledger, getNowMs());
         }
         ledger.auditLogs.unshift({
           id: `baudit_${crypto.randomUUID()}`,

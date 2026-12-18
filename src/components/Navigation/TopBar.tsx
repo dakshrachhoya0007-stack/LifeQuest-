@@ -5,7 +5,10 @@ import { NOTIFICATION_CATEGORY_META } from '../../data/polish2Data';
 import { MANUAL_PRESENCE_OPTIONS } from '../../utils/presence';
 import { GoldenWorldTreeEmblem } from '../Brand/GoldenWorldTreeEmblem';
 import { PresenceBadge } from '../Brand/PresenceBadge';
-import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import {
+  normalizeNitroProfile,
+  resolveUserCustomAvatarUrl,
+} from '../../data/nitroProfileThemes';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
   AnimatedCounter,
@@ -111,20 +114,20 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
   };
 
   const userNitro = normalizeNitroProfile(user?.nitroProfile);
-  const customAvatarUrl = extractCustomAvatarUrl(userNitro.customAvatarUrl || user?.googleAvatar);
+  const customAvatarUrl = resolveUserCustomAvatarUrl(user);
   const preRegReserved =
     myPremiumPreReg?.status === 'registered' ||
     myPremiumPreReg?.status === 'converted_to_paid';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#0B1018]/95 backdrop-blur-md border-b border-[#1C2935] px-4 sm:px-6 py-2.5">
+    <header className="sticky top-0 z-40 w-full bg-[#0D111A]/95 backdrop-blur-md border-b border-[#222B3B] px-4 sm:px-6 py-2.5">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Brand Wordmark & Mobile Drawer Toggle */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="lg:hidden p-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA] hover:border-[#00E5FF] transition-colors cursor-pointer"
+            className="lg:hidden p-2 rounded-lg bg-[#131926] border border-[#222B3B] text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#3B82F6] transition-colors cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             <Menu className="w-5 h-5" />
@@ -135,10 +138,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
             onClick={() => setActiveTab('dashboard')}
             className="group flex items-center gap-2.5 text-left focus:outline-none cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#111A24] border border-[#1C2935] flex items-center justify-center group-hover:border-[#00E5FF] transition-colors">
+            <div className="w-8 h-8 rounded-lg bg-[#131926] border border-[#222B3B] flex items-center justify-center group-hover:border-[#3B82F6] transition-colors">
               <GoldenWorldTreeEmblem className="w-5 h-5" />
             </div>
-            <span className="font-['Space_Grotesk'] font-bold tracking-[0.14em] text-base text-[#F5F7FA] group-hover:text-[#00E5FF] transition-colors whitespace-nowrap shrink-0">
+            <span className="font-['Space_Grotesk'] font-bold tracking-[0.14em] text-base text-[#F8FAFC] group-hover:text-[#60A5FA] transition-colors whitespace-nowrap shrink-0">
               LIFEQUEST
             </span>
           </button>
@@ -157,12 +160,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
                 type="button"
                 onClick={() => setActiveTab(link.id)}
                 className={`relative py-2 whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  active ? 'text-[#F5F7FA] font-semibold' : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
+                  active ? 'text-[#F8FAFC] font-semibold' : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
                 }`}
               >
                 <span>{link.label}</span>
                 {link.badge !== undefined && link.badge > 0 && (
-                  <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.2 rounded bg-[#FF5263] text-[#050609] font-bold">
+                  <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.2 rounded bg-[#EF4444] text-white font-bold">
                     {link.badge}
                   </span>
                 )}
@@ -171,7 +174,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
                     layoutId={prefersReduced ? undefined : 'topbar-active-underline'}
                     transition={{ duration: 0.18, ease: LQ_EASE }}
                     aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[1px] h-0.5 rounded-full bg-[#00E5FF]"
+                    className="absolute inset-x-0 -bottom-[1px] h-0.5 rounded-full bg-[#3B82F6]"
                   />
                 )}
               </button>
@@ -185,12 +188,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
             <button
               type="button"
               onClick={onOpenCommandMenu}
-              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111A24] border border-[#1C2935] text-xs text-[#A3AFBF] hover:text-[#F5F7FA] hover:border-[#00E5FF] transition-colors cursor-pointer"
+              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#131926] border border-[#222B3B] text-xs text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#3B82F6] transition-colors cursor-pointer"
               title="Open Quick Command Menu (⌘K)"
             >
-              <Search className="w-3.5 h-3.5 text-[#687586]" />
+              <Search className="w-3.5 h-3.5 text-[#94A3B8]" />
               <span>Quick Jump</span>
-              <kbd className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#050609] border border-[#1C2935] text-[#687586]">
+              <kbd className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#07090F] border border-[#222B3B] text-[#94A3B8]">
                 ⌘K
               </kbd>
             </button>
@@ -200,14 +203,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
           <button
             type="button"
             onClick={toggleSound}
-            className="lq-btn p-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#A3AFBF] hover:text-[#F5F7FA] hover:border-[#00E5FF] cursor-pointer"
+            className="lq-btn p-2 rounded-lg bg-[#131926] border border-[#222B3B] text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#3B82F6] cursor-pointer"
             title={stats.soundEnabled ? 'Mute Sound FX' : 'Enable Sound FX'}
             aria-label="Toggle Sound"
           >
             {stats.soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#00E5FF]" />
+              <Volume2 className="w-4 h-4 text-[#3B82F6]" />
             ) : (
-              <VolumeX className="w-4 h-4 text-[#687586]" />
+              <VolumeX className="w-4 h-4 text-[#94A3B8]" />
             )}
           </button>
 
@@ -215,7 +218,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
           <button
             type="button"
             onClick={() => setShowPremiumPreRegModal(true)}
-            className="lq-btn relative p-2 rounded-lg bg-[#111A24] border border-[#1C2935] text-[#FFB547] hover:border-[#FFB547] hover:text-[#F5F7FA] cursor-pointer"
+            className="lq-btn relative p-2 rounded-lg bg-[#131926] border border-[#222B3B] text-[#F59E0B] hover:border-[#F59E0B] hover:text-[#F8FAFC] cursor-pointer"
             title={preRegReserved ? 'Founding Member Reserved' : 'Founding Member Pre-Registration'}
             aria-label="Founding Member Pre-Registration"
           >
@@ -223,7 +226,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
             {preRegReserved && (
               <span
                 aria-hidden="true"
-                className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#A3FF12] border border-[#0B1018]"
+                className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#10B981] border border-[#0D111A]"
               />
             )}
           </button>

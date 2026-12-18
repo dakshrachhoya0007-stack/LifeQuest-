@@ -54,7 +54,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
   return (
     <nav
       aria-label="Mobile Primary Navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0B1018]/96 backdrop-blur-md border-t border-[#1C2935] px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D111A]/96 backdrop-blur-md border-t border-[#222B3B] px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))]"
     >
       <div className="max-w-md mx-auto grid grid-cols-5 gap-1">
         {items.map(item => {
@@ -66,12 +66,18 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
               onClick={() => setActiveTab(item.id)}
               className={`min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                 item.isActive
-                  ? 'text-[#F5F7FA] bg-[#15202B] border border-[#00E5FF]/35'
-                  : 'text-[#687586] hover:text-[#A3AFBF]'
+                  ? 'text-[#F8FAFC] bg-[#192233] border border-[#3B82F6]/50'
+                  : 'text-[#94A3B8] hover:text-[#CBD5E1]'
               }`}
             >
               <Icon
-                className={`w-4 h-4 ${item.isActive ? 'text-[#00E5FF]' : 'text-current'}`}
+                className={`w-4 h-4 ${
+                  item.isActive
+                    ? item.id === 'battle'
+                      ? 'text-[#EF4444]'
+                      : 'text-[#3B82F6]'
+                    : 'text-current'
+                }`}
               />
               <span className="truncate max-w-full px-1">{item.label}</span>
             </button>
@@ -81,10 +87,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
         <button
           type="button"
           onClick={onOpenMenu}
-          className="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#A3AFBF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+          className="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors cursor-pointer"
           aria-label="Open all features menu"
         >
-          <Menu className="w-4 h-4 text-[#00E5FF]" />
+          <Menu className="w-4 h-4 text-[#3B82F6]" />
           <span>More</span>
         </button>
       </div>

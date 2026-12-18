@@ -97,35 +97,35 @@ export const HallOfLegendsView: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs mb-1.5">
-              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF] flex items-center gap-1.5">
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#FBBF24] flex items-center gap-1.5">
                 <Globe2 className="w-3.5 h-3.5" />
                 One-Player-Only Worldwide Registry
               </span>
-              <span className="text-[#687586]" aria-hidden="true">·</span>
-              <span className="text-[#A3AFBF] tabular-nums">
+              <span className="text-[#64748B]" aria-hidden="true">·</span>
+              <span className="text-[#CBD5E1] tabular-nums">
                 {summary.claimedCount}/{summary.total} Claimed Globally
               </span>
               {summary.readyCount > 0 && (
                 <>
-                  <span className="text-[#687586]" aria-hidden="true">·</span>
-                  <span className="text-[#A3FF12] font-semibold tabular-nums">
+                  <span className="text-[#64748B]" aria-hidden="true">·</span>
+                  <span className="text-[#34D399] font-semibold tabular-nums">
                     {summary.readyCount} Ready to Claim
                   </span>
                 </>
               )}
             </div>
-            <h1 className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F5F7FA] tracking-wide text-balance">
+            <h1 className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F8FAFC] tracking-wide text-balance">
               HALL OF LEGENDS
             </h1>
-            <p className="text-xs sm:text-sm text-[#A3AFBF] mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#CBD5E1] mt-1 max-w-2xl">
               Five one-of-a-kind worldwide honors. Only the very first player in LifeQuest to fulfill each milestone claims it forever—locking it permanently to their profile globally.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {user?.legendTitle && (
-              <div className="flex items-center gap-2 rounded-xl bg-[#050609] border border-[#FFB547]/40 px-3 py-2">
-                <span className="text-[11px] text-[#A3AFBF]">Active Title:</span>
+              <div className="flex items-center gap-2 rounded-xl bg-[#07090F] border border-[#F59E0B]/40 px-3 py-2">
+                <span className="text-[11px] text-[#CBD5E1]">Active Title:</span>
                 <LegendTitleBadge
                   title={user.legendTitle}
                   style={user.legendTitleStyle}
@@ -140,7 +140,7 @@ export const HallOfLegendsView: React.FC = () => {
               onClick={refreshHallOfLegends}
               className="lq-btn lq-btn-secondary px-4 py-2.5 text-xs whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#00E5FF] ${hallLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#FBBF24] ${hallLoading ? 'animate-spin' : ''}`} />
               <span>Sync Registry</span>
             </button>
           </div>

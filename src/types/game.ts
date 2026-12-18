@@ -4636,6 +4636,7 @@ export interface ArenaExerciseTemplate {
 export interface ArenaLadderEntry {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   characterClass: CharacterClass;
   level: number;
   countryCode: string | null;
@@ -4644,6 +4645,10 @@ export interface ArenaLadderEntry {
   rating: number;
   peakRating: number;
   division: ArenaDivision;
+  battlePoints?: number;
+  peakBattlePoints?: number;
+  rankTier?: CompetitiveRankTier;
+  peakRankTier?: CompetitiveRankTier;
   wins: number;
   losses: number;
   draws: number;
@@ -4668,6 +4673,7 @@ export type ArenaMatchStatus =
 export interface ArenaMatchParticipant {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   characterClass: CharacterClass;
   level: number;
   countryCode: string | null;
@@ -4682,6 +4688,16 @@ export interface ArenaMatchParticipant {
   ratingBefore: number;
   ratingDelta: number;
   divisionAfter: ArenaDivision;
+  battlePointsBefore?: number;
+  battlePointsDelta?: number;
+  battlePointsAfter?: number;
+  rankTierBefore?: CompetitiveRankTier;
+  rankTierAfter?: CompetitiveRankTier;
+  promoted?: boolean;
+  demoted?: boolean;
+  performanceBonus?: number;
+  fairPlayBonus?: number;
+  antiFarmNote?: string | null;
 }
 
 export interface ArenaMatchRecord {
@@ -4723,11 +4739,22 @@ export interface ArenaQueueTicket {
 export interface ArenaOpponentCandidate {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   characterClass: CharacterClass;
   level: number;
   countryCode: string | null;
   presenceStatus: PresenceStatus;
-  ratings: Record<ArenaMode, { rating: number; division: ArenaDivision; wins: number; losses: number }>;
+  ratings: Record<
+    ArenaMode,
+    {
+      rating: number;
+      division: ArenaDivision;
+      battlePoints?: number;
+      rankTier?: CompetitiveRankTier;
+      wins: number;
+      losses: number;
+    }
+  >;
 }
 
 export type BattleRewardCategory =
@@ -4941,3 +4968,177 @@ export interface HeroEntitlementStatus {
   unlockedHeroIds: PlayableHeroId[];
   grandfatheredHeroIds: PlayableHeroId[];
 }
+
+// ==============================================================================
+// FREE FIRE–INSPIRED 18-TIER COMPETITIVE BATTLE RANKING SYSTEM
+// ==============================================================================
+
+export type CompetitiveRankTier =
+  | 'Bronze III'
+  | 'Bronze II'
+  | 'Bronze I'
+  | 'Silver III'
+  | 'Silver II'
+  | 'Silver I'
+  | 'Gold III'
+  | 'Gold II'
+  | 'Gold I'
+  | 'Platinum III'
+  | 'Platinum II'
+  | 'Platinum I'
+  | 'Diamond III'
+  | 'Diamond II'
+  | 'Diamond I'
+  | 'Heroic'
+  | 'Master'
+  | 'Grandmaster';
+
+export type RankedCategory = 'solo_1v1' | 'team_2v2' | 'team_4v4' | 'guild';
+
+export interface CompetitiveRankTierDef {
+  tier: CompetitiveRankTier;
+  index: number;
+  majorGroup: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Heroic' | 'Master' | 'Grandmaster';
+  minPoints: number;
+  maxPoints: number | null;
+  accentHex: string;
+  glowHex: string;
+  protectionMatchesAfterPromo: number;
+  shortLabel: string;
+}
+
+export interface BattleRankedStanding {
+  category: RankedCategory;
+  seasonNumber: number;
+  userId: string;
+  username: string;
+  avatarUrl: string | null;
+  countryCode: string | null;
+  level: number;
+  battlePoints: number;
+  peakBattlePoints: number;
+  rankTier: CompetitiveRankTier;
+  peakRankTier: CompetitiveRankTier;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate: number;
+  currentWinStreak: number;
+  bestWinStreak: number;
+  protectionMatchesRemaining: number;
+  updatedAt: string;
+}
+
+export interface GuildRankedStanding {
+  category: 'guild';
+  seasonNumber: number;
+  guildId: string;
+  guildName: string;
+  guildTag: string;
+  countryCode: string | null;
+  battlePoints: number;
+  peakBattlePoints: number;
+  rankTier: CompetitiveRankTier;
+  peakRankTier: CompetitiveRankTier;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate: number;
+  currentWinStreak: number;
+  bestWinStreak: number;
+  totalWarPoints: number;
+  contributorCount: number;
+  topContributors: Array<{
+    userId: string;
+    username: string;
+    avatarUrl: string | null;
+    points: number;
+  }>;
+  updatedAt: string;
+}
+
+export interface RankedLeaderboardEntry {
+  position: number;
+  category: RankedCategory;
+  entityId: string; // userId for Solo/Team, guildId for Guild
+  displayName: string;
+  subtitleTag?: string | null;
+  avatarUrl: string | null;
+  countryCode: string | null;
+  battlePoints: number;
+  rankTier: CompetitiveRankTier;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate: number;
+  currentWinStreak: number;
+  contributorCount?: number;
+}
+
+export interface RankedSeasonInfo {
+  seasonNumber: number;
+  seasonName: string;
+  seasonStartsAt: string;
+  seasonEndsAt: string;
+  durationDays: number;
+}
+
+export interface BattleSeasonHistoryEntry {
+  id: string;
+  seasonNumber: number;
+  seasonName: string;
+  category: RankedCategory;
+  userId: string | null;
+  guildId: string | null;
+  guildName: string | null;
+  finalBattlePoints: number;
+  peakBattlePoints: number;
+  finalRankTier: CompetitiveRankTier;
+  peakRankTier: CompetitiveRankTier;
+  finalLeaderboardPosition: number | null;
+  wins: number;
+  losses: number;
+  draws: number;
+  rewardsGranted: Array<{
+    id: string;
+    kind: 'badge' | 'frame' | 'title' | 'victory_fx';
+    name: string;
+  }>;
+  archivedAt: string;
+}
+
+export interface RankedPointTransaction {
+  id: string;
+  seasonNumber: number;
+  category: RankedCategory;
+  matchOrWarId: string;
+  outcome: 'win' | 'loss' | 'draw' | 'forfeit' | 'season_reset';
+  baseDelta: number;
+  performanceBonus: number;
+  fairPlayBonus: number;
+  totalDelta: number;
+  pointsBefore: number;
+  pointsAfter: number;
+  rankBefore: CompetitiveRankTier;
+  rankAfter: CompetitiveRankTier;
+  antiFarmNote?: string | null;
+  createdAt: string;
+}
+
+export interface RankedOverviewResponse {
+  season: RankedSeasonInfo;
+  standings: {
+    solo_1v1: BattleRankedStanding;
+    team_2v2: BattleRankedStanding;
+    team_4v4: BattleRankedStanding;
+    guild: GuildRankedStanding | null;
+  };
+  recentTransactions: RankedPointTransaction[];
+  seasonHistory: BattleSeasonHistoryEntry[];
+  seasonalRewardTiers: Array<{
+    minTier: CompetitiveRankTier;
+    label: string;
+    rewards: Array<{ id: string; kind: 'badge' | 'frame' | 'title' | 'victory_fx'; name: string }>;
+  }>;
+}
+

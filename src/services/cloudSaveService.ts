@@ -229,7 +229,7 @@ export const updateCloudProfile = async (
   profile: {
     username: string;
     character_name?: string | null;
-    avatar_url?: string;
+    avatar_url?: string | null;
     character_class?: string;
     preferred_units?: string;
     age_years?: number | null;
@@ -319,9 +319,11 @@ export const updateCloudProfile = async (
     // Fallback strictly uses UPDATE (not upsert/insert) with allowed preference columns only
     const extendedUpdate: Record<string, any> = {
       username: profile.username,
-      avatar_url: profile.avatar_url || null,
       updated_at: new Date().toISOString(),
     };
+    if (profile.avatar_url !== undefined) {
+      extendedUpdate.avatar_url = profile.avatar_url || null;
+    }
     if (profile.character_name !== undefined) extendedUpdate.character_name = profile.character_name;
     if (profile.character_class) extendedUpdate.character_class = profile.character_class;
     if (profile.preferred_units) extendedUpdate.preferred_units = profile.preferred_units;

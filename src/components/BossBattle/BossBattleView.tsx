@@ -231,39 +231,39 @@ export const BossBattleView: React.FC = () => {
       <FeatureBanner themeId="boss-battles">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-[#00E5FF]">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[#A78BFA]">
               Real-Time 2D Shadow Combat · Multi-Room Gauntlet
             </span>
-            <h1 className="mt-1 font-['Space_Grotesk'] text-2xl font-black tracking-tight text-[#F5F7FA] sm:text-3xl">
+            <h1 className="mt-1 font-['Space_Grotesk'] text-2xl font-black tracking-tight text-[#F8FAFC] sm:text-3xl">
               SHADOW DUNGEONS
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-right font-mono text-xs tabular-nums">
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Frontier</div>
-              <div className="text-lg font-black text-[#00E5FF]">Lv. {frontierLevel}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Frontier</div>
+              <div className="text-lg font-black text-[#A78BFA]">Lv. {frontierLevel}</div>
             </div>
-            <div className="h-7 w-px bg-[#1C2935]" />
+            <div className="h-7 w-px bg-[#222B3B]" />
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Cleared</div>
-              <div className="text-lg font-black text-[#F5F7FA]">{highestCleared}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Cleared</div>
+              <div className="text-lg font-black text-[#F8FAFC]">{highestCleared}</div>
             </div>
-            <div className="h-7 w-px bg-[#1C2935]" />
+            <div className="h-7 w-px bg-[#222B3B]" />
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Victories</div>
-              <div className="text-lg font-black text-[#FFB547]">{totalWins}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Victories</div>
+              <div className="text-lg font-black text-[#FBBF24]">{totalWins}</div>
             </div>
-            <div className="h-7 w-px bg-[#1C2935]" />
+            <div className="h-7 w-px bg-[#222B3B]" />
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Daily Clears</div>
-              <div className={`text-lg font-black ${dailyRemaining <= 0 ? 'text-[#FF5263]' : 'text-[#00E5FF]'}`}>
+              <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Daily Clears</div>
+              <div className={`text-lg font-black ${dailyRemaining <= 0 ? 'text-[#EF4444]' : 'text-[#22D3EE]'}`}>
                 {dailyCompletionsToday} / {dailyCompletionLimit}
               </div>
             </div>
-            <div className="h-7 w-px bg-[#1C2935]" />
+            <div className="h-7 w-px bg-[#222B3B]" />
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#687586]">Verified STR</div>
-              <div className="text-lg font-black text-[#A3FF12]">{verifiedPlayerStrength}</div>
+              <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Verified STR</div>
+              <div className="text-lg font-black text-[#34D399]">{verifiedPlayerStrength}</div>
             </div>
           </div>
         </div>
@@ -287,21 +287,21 @@ export const BossBattleView: React.FC = () => {
         ) : (
           <div className="space-y-6">
             {/* Floor Tier Progression & Quick Launch Header */}
-            <div className="rounded-2xl border border-[#1C2935] bg-[#111A24] p-4 sm:p-5">
-              <div className="flex flex-col justify-between gap-4 border-b border-[#1C2935] pb-4 md:flex-row md:items-center">
+            <div className="rounded-2xl border border-[#222B3B] bg-[#131926] p-4 sm:p-5">
+              <div className="flex flex-col justify-between gap-4 border-b border-[#222B3B] pb-4 md:flex-row md:items-center">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00E5FF]">
-                    <Flame className="h-3.5 w-3.5 text-[#FFB547]" />
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A78BFA]">
+                    <Flame className="h-3.5 w-3.5 text-[#FBBF24]" />
                     <span>
                       Tier {currentTierIdx + 1} · Floors {tierStart}–{tierEnd}
                     </span>
-                    <span className="text-[#687586]">·</span>
-                    <span className="text-[#FFB547]">{tierTemplate.difficulty}</span>
+                    <span className="text-[#64748B]">·</span>
+                    <span className="text-[#FBBF24]">{tierTemplate.difficulty}</span>
                   </div>
-                  <h2 className="mt-1 font-['Space_Grotesk'] text-xl font-black tracking-tight text-[#F5F7FA]">
+                  <h2 className="mt-1 font-['Space_Grotesk'] text-xl font-black tracking-tight text-[#F8FAFC]">
                     {activeEnc?.bossName || previewBossSpec.template.bossName}
                   </h2>
-                  <p className="text-xs text-[#A3AFBF]">
+                  <p className="text-xs text-[#CBD5E1]">
                     {previewBossSpec.template.bossTitle} — {previewBossSpec.template.realmName} ·{' '}
                     {tierEnd >= 100
                       ? 'Final 10th Boss Tier (Floors 91–100) — Sovereign unleashes Phase 2 Enrage at 50% HP.'
@@ -316,22 +316,22 @@ export const BossBattleView: React.FC = () => {
                     onClick={() => setArmoryOpen(v => !v)}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       armoryOpen
-                        ? 'border-[#FFB547]/60 bg-[#FFB547]/15 text-[#FFB547]'
-                        : 'border-[#1C2935] bg-[#0B1018] text-[#A3AFBF] hover:border-[#00E5FF]/45 hover:text-[#F5F7FA]'
+                        ? 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-[#FBBF24]'
+                        : 'border-[#222B3B] bg-[#0D111A] text-[#CBD5E1] hover:border-[#8B5CF6]/55 hover:text-[#F8FAFC]'
                     }`}
                   >
-                    <Shield className="h-3.5 w-3.5 text-[#FFB547]" />
+                    <Shield className="h-3.5 w-3.5 text-[#FBBF24]" />
                     <span>{armoryOpen ? 'Hide Shadow Armory' : 'Shadow Armory'}</span>
                   </button>
 
-                  <label className="text-xs font-medium text-[#A3AFBF]" htmlFor="dungeon-floor-select">
+                  <label className="text-xs font-medium text-[#CBD5E1]" htmlFor="dungeon-floor-select">
                     Floor
                   </label>
                   <select
                     id="dungeon-floor-select"
                     value={selectedLevel}
                     onChange={e => setSelectedLevel(Number(e.target.value))}
-                    className="rounded-lg border border-[#1C2935] bg-[#0B1018] px-3 py-1.5 font-mono text-xs font-bold text-[#F5F7FA] focus:border-[#00E5FF] focus:outline-none"
+                    className="rounded-lg border border-[#222B3B] bg-[#0D111A] px-3 py-1.5 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#8B5CF6] focus:outline-none"
                   >
                     {Array.from({ length: maxSelectableLevel }, (_, i) => i + 1).map(lv => (
                       <option key={lv} value={lv}>
@@ -347,7 +347,7 @@ export const BossBattleView: React.FC = () => {
                       verifiedPlayerStrength < previewBossSpec.requiredStrength
                     }
                     onClick={() => void handleStartEncounter(selectedLevel)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#00E5FF] px-4 py-1.5 text-xs font-bold text-[#050609] shadow-md shadow-[#00E5FF]/15 transition hover:brightness-110 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-[#8B5CF6]/25 transition hover:brightness-110 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <Swords className="h-3.5 w-3.5" />
                     {dailyRemaining <= 0
@@ -406,7 +406,7 @@ export const BossBattleView: React.FC = () => {
                     <span>
                       Boss Tier Progress: Stage <strong className="text-[#F5F7FA]">{stageInTier}</strong> / 10
                     </span>
-                    <span className="font-mono text-[#00E5FF]">
+                    <span className="font-mono text-[#A78BFA]">
                       {tierEnd >= 100 && 10 - stageInTier === 0
                         ? 'Floor 100 Final Sovereign Chamber'
                         : 10 - stageInTier === 0

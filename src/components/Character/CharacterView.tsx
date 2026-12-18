@@ -50,16 +50,20 @@ import {
 import { AvatarCropUploadModal } from '../Profile/AvatarCropUploadModal';
 import { AnimationEffectPreviewer } from '../Store/AnimationEffectPreviewer';
 import {
-  extractCustomAvatarUrl,
   getNameEffectClass,
   NITRO_PROFILE_THEMES,
   normalizeNitroProfile,
   PROFILE_BADGE_PRESETS,
   resolveProfileRarityTier,
+  resolveUserCustomAvatarUrl,
 } from '../../data/nitroProfileThemes';
 import { getHeroArtwork } from '../../assets/images';
 import { MANUAL_PRESENCE_OPTIONS, PRESENCE_STATUS_META } from '../../utils/presence';
 import { PresenceBadge } from '../Brand/PresenceBadge';
+import { fetchRankedHistoryServer } from '../../services/battleService';
+import type { BattleSeasonHistoryEntry, RankedOverviewResponse } from '../../types/game';
+import { RankTierBadge } from '../Battle/RankTierBadge';
+import { Swords } from 'lucide-react';
 
 export const CharacterView: React.FC = () => {
   const {
@@ -98,14 +102,36 @@ export const CharacterView: React.FC = () => {
   const [savingBio, setSavingBio] = useState(false);
   const [stagePlayKey, setStagePlayKey] = useState(0);
   const heroStageCardRef = useRef<HTMLDivElement | null>(null);
+  const [rankedData, setRankedData] = useState<{
+    seasonNumber: number;
+    seasonName: string;
+    currentStandings: RankedOverviewResponse['standings'];
+    history: BattleSeasonHistoryEntry[];
+  } | null>(null);
 
   useEffect(() => {
     setBioDraft(user?.bio || '');
   }, [user?.bio]);
 
+  useEffect(() => {
+    if (!user?.id) {
+      setRankedData(null);
+      return;
+    }
+    let active = true;
+    fetchRankedHistoryServer(user.id)
+      .then(res => {
+        if (active) setRankedData(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
   const nitro = normalizeNitroProfile(user?.nitroProfile);
   const nitroTheme = NITRO_PROFILE_THEMES[nitro.themeId];
-  const customAvatarUrl = extractCustomAvatarUrl(nitro.customAvatarUrl || user?.googleAvatar);
+  const customAvatarUrl = resolveUserCustomAvatarUrl(user);
   const profileRarity = resolveProfileRarityTier({
     level: stats.level,
     hasLegendTitle: Boolean(user?.legendTitle),
@@ -334,10 +360,10 @@ export const CharacterView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAvatarModal(true)}
-                    className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#050609] border border-[#00E5FF]/55 hover:border-[#A3FF12] text-xs font-semibold text-[#00E5FF] hover:text-[#A3FF12] transition-colors cursor-pointer whitespace-nowrap"
+                    className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D111A] border border-[#3B82F6]/55 hover:border-[#60A5FA] text-xs font-semibold text-[#60A5FA] hover:text-[#F8FAFC] transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Camera className="w-3.5 h-3.5" />
-                    {customAvatarUrl ? 'Change Photo' : 'Upload Photo'}
+                    {customAvatarUrl ? 'Change / Replace Photo' : 'Upload Photo'}
                   </button>
                 </div>
 
@@ -900,7 +926,109 @@ export const CharacterView: React.FC = () => {
               </div>
             </RpgScrollReveal>
 
-            {/* 4. ACHIEVEMENTS & TITLES */}
+            {/* 4. COMPETITIVE BATTLE RANKS & SEASON HISTORY */}
+            {rankedData && (
+              <RpgScrollReveal>
+                <section className="lq-surface rounded-2xl p-5 border border-[#EF4444]/30 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F8FAFC] flex items-center gap-2">
+                        <Swords className="w-4 h-4 text-[#EF4444]" />
+                        Competitive Battle Ranks · {rankedData.seasonName}
+                      </h3>
+                      <p className="text-xs text-[#CBD5E1] mt-0.5">
+                        Match-earned Free Fire–style ranks across isolated Solo, Team, and Guild ladders.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('battle')}
+                      className="lq-btn lq-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                    >
+                      Open Battle
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {[
+                      { label: 'Solo Ranked (1v1)', standing: rankedData.currentStandings.solo_1v1 },
+                      { label: 'Team Ranked (2v2)', standing: rankedData.currentStandings.team_2v2 },
+                      { label: 'Team Ranked (4v4)', standing: rankedData.currentStandings.team_4v4 },
+                    ].map(item => (
+                      <div
+                        key={item.label}
+                        className="p-3.5 rounded-xl bg-[#0D111A] border border-[#222B3B] space-y-2"
+                      >
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#F97316] block">
+                          {item.label}
+                        </span>
+                        <RankTierBadge
+                          rankTier={item.standing.rankTier}
+                          battlePoints={item.standing.battlePoints}
+                          size="sm"
+                        />
+                        <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                          {item.standing.wins}W-{item.standing.losses}L · {item.standing.winRate}% WR · Peak {item.standing.peakRankTier}
+                        </p>
+                      </div>
+                    ))}
+
+                    <div className="p-3.5 rounded-xl bg-[#0D111A] border border-[#222B3B] space-y-2">
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#F97316] block">
+                        Guild Ranked
+                      </span>
+                      {rankedData.currentStandings.guild ? (
+                        <>
+                          <RankTierBadge
+                            rankTier={rankedData.currentStandings.guild.rankTier}
+                            battlePoints={rankedData.currentStandings.guild.battlePoints}
+                            size="sm"
+                          />
+                          <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums truncate">
+                            [{rankedData.currentStandings.guild.guildTag}] · {rankedData.currentStandings.guild.wins}W-{rankedData.currentStandings.guild.losses}L
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-xs text-[#94A3B8]">No guild standing yet.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {rankedData.history.length > 0 && (
+                    <div className="pt-3 border-t border-[#222B3B] space-y-2">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-[#FBBF24] block">
+                        Previous Season Rank Badges ({rankedData.history.length})
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {rankedData.history.slice(0, 6).map(h => (
+                          <div
+                            key={h.id}
+                            className="p-2.5 rounded-xl bg-[#0D111A] border border-[#222B3B] flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-semibold text-[#F8FAFC] block truncate">
+                                {h.seasonName} · {h.category.replace('_', ' ')}
+                              </span>
+                              <span className="text-[10px] font-mono text-[#94A3B8] tabular-nums">
+                                Peak {h.peakRankTier} · {h.wins}W-{h.losses}L
+                              </span>
+                            </div>
+                            <RankTierBadge
+                              rankTier={h.finalRankTier}
+                              battlePoints={h.finalBattlePoints}
+                              size="xs"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              </RpgScrollReveal>
+            )}
+
+            {/* 5. ACHIEVEMENTS & TITLES */}
             <RpgScrollReveal>
               <section className="lq-surface rounded-2xl p-5 border border-[#1C2935] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">

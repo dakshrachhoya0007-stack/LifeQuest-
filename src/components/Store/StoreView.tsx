@@ -86,36 +86,36 @@ export const StoreView: React.FC = () => {
   return (
     <div className="space-y-6 pb-16 max-w-[1360px] mx-auto">
       {/* Header Banner */}
-      <FeatureBanner data-tutorial-id="shop-bazaar" themeId="achievements" className="space-y-5">
+      <FeatureBanner data-tutorial-id="shop-bazaar" themeId="store" className="space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#FBBF24]">
                 LIFEQUEST Store
               </span>
-              <span className="text-[#687586]" aria-hidden="true">·</span>
-              <span className="text-[#A3AFBF] font-medium tabular-nums">
+              <span className="text-[#94A3B8]" aria-hidden="true">·</span>
+              <span className="text-[#CBD5E1] font-medium tabular-nums">
                 Level {stats.level} · {stats.aetherRank} Rank
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] flex items-center gap-2.5">
-              <ShoppingBag className="w-7 h-7 text-[#00E5FF]" />
+            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F8FAFC] flex items-center gap-2.5">
+              <ShoppingBag className="w-7 h-7 text-[#F59E0B]" />
               Store &amp; Animation Effects
             </h1>
-            <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-2xl">
               Preview and unlock pure-cosmetic Animation Effects, avatar frames, banners, and combat tonics with Gold.
             </p>
           </div>
 
           {/* Gold Balance */}
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="lq-surface border-[#FFB547]/45 rounded-xl px-4 py-2.5 flex items-center gap-3">
-              <Coins className="w-5 h-5 text-[#FFB547]" />
+            <div className="lq-surface border-[#F59E0B]/45 rounded-xl px-4 py-2.5 flex items-center gap-3">
+              <Coins className="w-5 h-5 text-[#F59E0B]" />
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#FFB547] font-bold block">
+                <span className="text-[10px] uppercase tracking-wider text-[#FBBF24] font-bold block">
                   Gold
                 </span>
-                <span className="font-mono text-lg font-black text-[#FFB547] tabular-nums">
+                <span className="font-mono text-lg font-black text-[#FBBF24] tabular-nums">
                   <AnimatedCounter value={displayGold} />
                 </span>
               </div>
@@ -124,9 +124,9 @@ export const StoreView: React.FC = () => {
         </div>
 
         {/* Store Mode Switcher */}
-        <div className="pt-4 border-t border-[#1C2935] flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-4 border-t border-[#222B3B] flex flex-wrap items-center justify-between gap-3">
           <FeatureTabBar
-            themeId="achievements"
+            themeId="store"
             layoutId="store-mode-pill"
             ariaLabel="Store sections"
             activeId={storeMode}

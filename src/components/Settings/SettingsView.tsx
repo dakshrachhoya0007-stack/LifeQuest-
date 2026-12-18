@@ -28,7 +28,10 @@ import { FeatureBanner } from '../Theme/FeatureThemePrimitives';
 import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
 import { NitroProfileCustomizerModal } from '../Profile/NitroProfilePrimitives';
 import { AvatarCropUploadModal } from '../Profile/AvatarCropUploadModal';
-import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import {
+  normalizeNitroProfile,
+  resolveUserCustomAvatarUrl,
+} from '../../data/nitroProfileThemes';
 import {
   User,
   Shield,
@@ -129,7 +132,7 @@ export const SettingsView: React.FC = () => {
   const [showNitroStudio, setShowNitroStudio] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const userNitro = normalizeNitroProfile(user?.nitroProfile);
-  const customAvatarUrl = extractCustomAvatarUrl(userNitro.customAvatarUrl || user?.googleAvatar);
+  const customAvatarUrl = resolveUserCustomAvatarUrl(user);
 
   useEffect(() => {
     if (!showResetConfirm) return;
@@ -291,17 +294,17 @@ export const SettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAvatarModal(true)}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#A3FF12] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#60A5FA] hover:text-[#F8FAFC] transition-colors cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  Upload / Edit Photo →
+                  {customAvatarUrl ? 'Change / Remove Photo →' : 'Upload Photo →'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowNitroStudio(true)}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#00E5FF] hover:text-[#F5F7FA] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#A855F7] hover:text-[#F8FAFC] transition-colors cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#FF3CAC]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#A855F7]" />
                   Banner, Frame &amp; Name FX →
                 </button>
               </div>

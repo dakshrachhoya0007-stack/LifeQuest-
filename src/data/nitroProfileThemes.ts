@@ -371,6 +371,22 @@ export function extractCustomAvatarUrl(raw?: string | null): string | null {
   return sanitizeAnimatedMediaUrl(trimmed);
 }
 
+export function resolveUserCustomAvatarUrl(
+  user?: {
+    avatar?: string | null;
+    googleAvatar?: string | null;
+    nitroProfile?: Partial<NitroProfileConfig> | null;
+  } | null
+): string | null {
+  if (!user) return null;
+  return (
+    extractCustomAvatarUrl(user.nitroProfile?.customAvatarUrl) ||
+    extractCustomAvatarUrl(user.avatar) ||
+    extractCustomAvatarUrl(user.googleAvatar) ||
+    null
+  );
+}
+
 export function isAnimatedImageUrl(url?: string | null): boolean {
   if (!url) return false;
   const lower = url.toLowerCase();

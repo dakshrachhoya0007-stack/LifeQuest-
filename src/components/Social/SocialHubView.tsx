@@ -50,24 +50,25 @@ export const SocialHubView: React.FC = () => {
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1.5 text-xs">
-              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
+              <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#C084FC]">
                 Fellowship of Aetheria
               </span>
-              <span className="text-[#687586]" aria-hidden="true">·</span>
-              <span className="text-[#A3AFBF] font-medium tabular-nums">
+              <span className="text-[#64748B]" aria-hidden="true">·</span>
+              <span className="text-[#CBD5E1] font-medium tabular-nums">
                 {acceptedFriendsCount} {acceptedFriendsCount === 1 ? 'Companion' : 'Companions'}
               </span>
-              <span className="text-[#687586]" aria-hidden="true">·</span>
-              <span className="text-[#A3AFBF] font-medium tabular-nums">
+              <span className="text-[#64748B]" aria-hidden="true">·</span>
+              <span className="text-[#CBD5E1] font-medium tabular-nums">
                 {activePartiesCount} Active {activePartiesCount === 1 ? 'Party' : 'Parties'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] tracking-wide text-[#F5F7FA] text-balance">
+            <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] tracking-wide text-[#F8FAFC] text-balance">
               FELLOWSHIP &amp; SOCIAL
             </h1>
           </div>
 
           <FeatureTabBar
+            themeId="social"
             tabs={tabs}
             activeId={socialSubTab}
             onSelect={setSocialSubTab}

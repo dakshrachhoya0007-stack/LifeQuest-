@@ -93,20 +93,20 @@ export const AiMentorView: React.FC = () => {
       <FeatureBanner themeId="mentor">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#0B1018] border border-[#00E5FF]/35 flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[#0D111A] border border-[#06B6D4]/45 flex items-center justify-center shrink-0">
               <GoldenWorldTreeEmblem className="w-8 h-8" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#00E5FF] font-semibold uppercase tracking-widest">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#22D3EE] font-semibold uppercase tracking-widest">
                 <span className="font-['Space_Grotesk']">Master Eldric</span>
-                <span className="text-[#687586]" aria-hidden="true">
+                <span className="text-[#64748B]" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-[#A3AFBF] normal-case tracking-normal font-medium">
+                <span className="text-[#CBD5E1] normal-case tracking-normal font-medium">
                   AI Fitness &amp; Progression Mentor
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-[#F5F7FA] mt-0.5 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold font-['Space_Grotesk'] text-[#F8FAFC] mt-0.5 tracking-tight">
                 AI Coaching Sanctuary
               </h1>
             </div>
@@ -119,14 +119,14 @@ export const AiMentorView: React.FC = () => {
               onClick={() => void requestMentorDailyGuidance()}
               className="lq-btn lq-btn-secondary min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
             >
-              <CalendarCheck className="w-4 h-4 text-[#00E5FF]" />
+              <CalendarCheck className="w-4 h-4 text-[#22D3EE]" />
               <span>Daily Guidance</span>
             </button>
             <button
               type="button"
               disabled={mentorLoading}
               onClick={() => void requestMentorWorkoutRecommendation()}
-              className="lq-btn lq-btn-primary min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
+              className="lq-btn min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer bg-gradient-to-r from-[#06B6D4] to-[#3B82F6] text-[#07090F] font-bold shadow-md shadow-[#06B6D4]/20 hover:brightness-110"
             >
               <Dumbbell className="w-4 h-4" />
               <span>Recommend Workout</span>
@@ -137,7 +137,7 @@ export const AiMentorView: React.FC = () => {
               onClick={() => void requestMentorProgressAnalysis()}
               className="lq-btn lq-btn-secondary min-h-[42px] px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-50 cursor-pointer"
             >
-              <Activity className="w-4 h-4 text-[#00E5FF]" />
+              <Activity className="w-4 h-4 text-[#22D3EE]" />
               <span>Progress Analysis</span>
             </button>
             <button
@@ -153,9 +153,9 @@ export const AiMentorView: React.FC = () => {
         </div>
 
         {/* Grounding & safety note */}
-        <div className="mt-4 pt-3 border-t border-[#1C2935] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A3AFBF]">
+        <div className="mt-4 pt-3 border-t border-[#222B3B] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#CBD5E1]">
           <span className="flex items-center gap-2">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#00E5FF] shrink-0" />
+            <ShieldAlert className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
             <span>
               Grounded in your training data ({fitnessIntelState?.analytics?.totalWorkouts || 0}{' '}
               sessions); not medical advice.
@@ -164,7 +164,7 @@ export const AiMentorView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('fitness-intelligence')}
-            className="text-[#00E5FF] font-semibold hover:underline cursor-pointer"
+            className="text-[#22D3EE] font-semibold hover:underline cursor-pointer"
           >
             Open Fitness Intelligence →
           </button>

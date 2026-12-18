@@ -1103,24 +1103,32 @@ export const fetchLeaderboardServer = async (
   });
   if (!res.ok) return res as RpcResult<LeaderboardEntry[]>;
 
-  return {
-    ok: true,
-    data: (res.data || []).map(row => ({
-      rank: Number(row.rank),
-      userId: row.user_id,
-      name: row.username || 'Champion',
-      avatar: resolveSocialRpgAvatar(row.avatar_url, row.character_class),
-      characterClass: (row.character_class || 'Warrior') as CharacterClass,
-      level: Number(row.level || 1),
-      aetherRank: (row.aether_rank || 'Dormant') as any,
-      streak: Number(row.streak || 0),
-      score: Number(row.score || 0),
-      isCurrent: Boolean(row.is_current_user),
-      legendTitle: row.legend_title ?? null,
-      legendTitleStyle: (row.legend_style as GlobalTitleStyle) ?? null,
-      legendEmblem: row.legend_emblem ?? null,
-    })),
-  };
+  const entries: LeaderboardEntry[] = (res.data || []).map(row => ({
+    rank: Number(row.rank),
+    userId: row.user_id,
+    name: row.username || 'Champion',
+    avatar: resolveSocialRpgAvatar(row.avatar_url, row.character_class),
+    characterClass: (row.character_class || 'Warrior') as CharacterClass,
+    level: Number(row.level || 1),
+    aetherRank: (row.aether_rank || 'Dormant') as any,
+    streak: Number(row.streak || 0),
+    score: Number(row.score || 0),
+    isCurrent: Boolean(row.is_current_user),
+    legendTitle: row.legend_title ?? null,
+    legendTitleStyle: (row.legend_style as GlobalTitleStyle) ?? null,
+    legendEmblem: row.legend_emblem ?? null,
+  }));
+
+  if (entries.length > 0) {
+    const batchAvatars = await resolvePlayerAvatarsBatchServer(entries.map(e => e.userId));
+    for (const e of entries) {
+      if (batchAvatars[e.userId]) {
+        e.avatar = batchAvatars[e.userId]!;
+      }
+    }
+  }
+
+  return { ok: true, data: entries };
 };
 
 export const fetchGuildsServer = async (userId: string): Promise<RpcResult<Guild[]>> => {
@@ -1381,29 +1389,37 @@ export const searchChampionsServer = async (
     res = await callRpc<any[]>('rpc_search_champions', { p_query: query });
   }
   if (!res.ok) return res as RpcResult<ChampionSummary[]>;
-  return {
-    ok: true,
-    data: (res.data || []).map(row => ({
-      id: row.id,
-      username: row.username || 'Champion',
-      avatarUrl: resolveSocialRpgAvatar(row.avatar_url, row.character_class),
-      characterClass: (row.character_class || 'Warrior') as CharacterClass,
-      level: Number(row.level || 1),
-      aetherRank: (row.aether_rank || 'Dormant') as any,
-      currentStreak: Number(row.current_streak || 0),
-      bio: row.bio || '',
-      profileVisibility: (row.profile_visibility || 'public') as ProfileVisibility,
-      relationshipStatus: (row.relationship_status || 'none') as RelationshipStatus,
-      friendshipId: row.friendship_id || null,
-      guildId: row.guild_id || null,
-      guildName: row.guild_name || null,
-      guildTag: row.guild_tag || null,
-      achievementCount: typeof row.achievement_count === 'number' ? Number(row.achievement_count) : undefined,
-      legendTitle: row.legend_title ?? null,
-      legendTitleStyle: (row.legend_style as GlobalTitleStyle) ?? null,
-      legendEmblem: row.legend_emblem ?? null,
-    })),
-  };
+  const champions: ChampionSummary[] = (res.data || []).map(row => ({
+    id: row.id,
+    username: row.username || 'Champion',
+    avatarUrl: resolveSocialRpgAvatar(row.avatar_url, row.character_class),
+    characterClass: (row.character_class || 'Warrior') as CharacterClass,
+    level: Number(row.level || 1),
+    aetherRank: (row.aether_rank || 'Dormant') as any,
+    currentStreak: Number(row.current_streak || 0),
+    bio: row.bio || '',
+    profileVisibility: (row.profile_visibility || 'public') as ProfileVisibility,
+    relationshipStatus: (row.relationship_status || 'none') as RelationshipStatus,
+    friendshipId: row.friendship_id || null,
+    guildId: row.guild_id || null,
+    guildName: row.guild_name || null,
+    guildTag: row.guild_tag || null,
+    achievementCount: typeof row.achievement_count === 'number' ? Number(row.achievement_count) : undefined,
+    legendTitle: row.legend_title ?? null,
+    legendTitleStyle: (row.legend_style as GlobalTitleStyle) ?? null,
+    legendEmblem: row.legend_emblem ?? null,
+  }));
+
+  if (champions.length > 0) {
+    const batchAvatars = await resolvePlayerAvatarsBatchServer(champions.map(c => c.id));
+    for (const c of champions) {
+      if (batchAvatars[c.id]) {
+        c.avatarUrl = batchAvatars[c.id]!;
+      }
+    }
+  }
+
+  return { ok: true, data: champions };
 };
 
 export const getPublicPlayerProfileServer = async (
@@ -1416,6 +1432,13 @@ export const getPublicPlayerProfileServer = async (
   if (res.data && res.data.success === false && !res.data.blocked) {
     return { ok: false, error: res.data.error || 'Could not load player profile.' };
   }
+  const playerData = res.data?.player ? { ...res.data.player } : res.data?.player;
+  if (playerData && targetUserId) {
+    const batchAvatars = await resolvePlayerAvatarsBatchServer([targetUserId]);
+    if (batchAvatars[targetUserId]) {
+      playerData.avatarUrl = batchAvatars[targetUserId];
+    }
+  }
   return {
     ok: true,
     data: {
@@ -1424,7 +1447,7 @@ export const getPublicPlayerProfileServer = async (
       blocked: Boolean(res.data?.blocked),
       blockedByMe: Boolean(res.data?.blockedByMe),
       error: res.data?.error,
-      player: res.data?.player,
+      player: playerData,
     },
   };
 };
@@ -3042,6 +3065,21 @@ export const selectPlayableHeroServer = async (params: {
   }
 };
 
+export const fetchProfileAvatarServer = async (
+  userId: string
+): Promise<{ ok: boolean; avatarUrl?: string | null }> => {
+  if (!userId) return { ok: false };
+  try {
+    const headers = await getLifequestAuthHeaders(userId, false);
+    const res = await fetchWithTimeout('/api/profile/avatar', { headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false };
+    return { ok: true, avatarUrl: data?.avatarUrl || null };
+  } catch {
+    return { ok: false };
+  }
+};
+
 export const uploadProfileAvatarServer = async (params: {
   userId: string;
   fileBlob: Blob;
@@ -3077,7 +3115,6 @@ export const uploadProfileAvatarServer = async (params: {
         const pub = supabase.storage.from('avatars').getPublicUrl(objectPath);
         if (pub?.data?.publicUrl) {
           storageUrl = pub.data.publicUrl;
-          void callRpc('rpc_set_profile_avatar', { p_avatar_url: storageUrl });
         }
       }
     } catch {
@@ -3100,12 +3137,21 @@ export const uploadProfileAvatarServer = async (params: {
     if (!res.ok) {
       return { ok: false, error: data?.error || 'Failed to upload profile picture.' };
     }
+    const finalAvatarUrl = data.avatarUrl || storageUrl || null;
+    if (supabase && finalAvatarUrl) {
+      await callRpc('rpc_set_profile_avatar', { p_avatar_url: finalAvatarUrl }).catch(() => null);
+    }
     return {
       ok: true,
-      avatarUrl: data.avatarUrl || storageUrl || null,
+      avatarUrl: finalAvatarUrl,
     };
   } catch (err: any) {
-    if (storageUrl) return { ok: true, avatarUrl: storageUrl };
+    if (storageUrl) {
+      if (supabase) {
+        await callRpc('rpc_set_profile_avatar', { p_avatar_url: storageUrl }).catch(() => null);
+      }
+      return { ok: true, avatarUrl: storageUrl };
+    }
     return { ok: false, error: err?.message || 'Network error.' };
   }
 };

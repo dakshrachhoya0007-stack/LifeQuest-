@@ -142,7 +142,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
       ref={stageRef}
       data-tutorial-id="castle-courtyard"
       aria-label="Player Progression and Control Panel"
-      className="relative rounded-2xl overflow-hidden border border-[#1C2935] bg-[#111A24]"
+      className="relative rounded-2xl overflow-hidden border border-[#222B3B] bg-[#131926]"
     >
       {/* Restrained Atmospheric Backdrop */}
       <div className="absolute inset-0 pointer-events-none select-none">
@@ -156,20 +156,20 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 56% 72% at 50% 45%, rgba(0, 229, 255, 0.08) 0%, rgba(11, 16, 24, 0.94) 58%, #050609 100%)',
+              'radial-gradient(ellipse 56% 72% at 50% 45%, rgba(59, 130, 246, 0.12) 0%, rgba(13, 17, 26, 0.94) 58%, #07090F 100%)',
           }}
         />
       </div>
 
       {/* A. COMPACT HORIZONTAL PLAYER IDENTITY & PROGRESSION BAR */}
-      <div className="hero-stage-stagger relative z-20 px-5 sm:px-7 py-4 border-b border-[#1C2935] bg-[#0B1018]/95 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div className="hero-stage-stagger relative z-20 px-5 sm:px-7 py-4 border-b border-[#222B3B] bg-[#0D111A]/95 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         {/* Left: Compact Typographic Player Identity */}
         <div className="flex items-stretch gap-3.5 min-w-0">
           <span
             aria-hidden="true"
             className="w-1 rounded-full shrink-0"
             style={{
-              background: `linear-gradient(180deg, ${nitroTheme.primaryHex || '#00E5FF'} 0%, #A3FF12 100%)`,
+              background: `linear-gradient(180deg, #3B82F6 0%, #06B6D4 100%)`,
             }}
           />
 
@@ -219,30 +219,30 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#A3AFBF] mt-1 tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#CBD5E1] mt-1 tabular-nums">
               {user?.username && (
-                <span className="text-[#00E5FF] font-semibold">@{user.username}</span>
+                <span className="text-[#60A5FA] font-semibold">@{user.username}</span>
               )}
               {user?.username && (
-                <span className="text-[#687586]" aria-hidden="true">
+                <span className="text-[#94A3B8]" aria-hidden="true">
                   ·
                 </span>
               )}
-              <span className="text-[#00E5FF] font-medium">{stats.aetherRank} Rank</span>
-              <span className="text-[#687586]" aria-hidden="true">
+              <span className="text-[#60A5FA] font-medium">{stats.aetherRank} Rank</span>
+              <span className="text-[#94A3B8]" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#A3FF12] font-semibold">{stats.currentStreak}d Streak</span>
-              <span className="text-[#687586]" aria-hidden="true">
+              <span className="text-[#10B981] font-semibold">{stats.currentStreak}d Streak</span>
+              <span className="text-[#94A3B8]" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#FFB547] font-mono font-semibold">
+              <span className="text-[#F59E0B] font-mono font-semibold">
                 {stats.gold.toLocaleString()} Gold
               </span>
             </div>
 
             {user?.bio?.trim() && (
-              <p className="text-xs text-[#687586] mt-1 truncate max-w-2xl">
+              <p className="text-xs text-[#94A3B8] mt-1 truncate max-w-2xl">
                 {user.bio.trim()}
               </p>
             )}
@@ -252,26 +252,26 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
         {/* Right: Level Crest, XP Bar & Quick Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-3 sm:gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-[210px] sm:min-w-[245px]">
-            <div className="w-10 h-10 rounded-xl bg-[#15202B] border border-[#00E5FF]/45 flex flex-col items-center justify-center shrink-0">
-              <span className="text-[9px] uppercase tracking-wider text-[#A3AFBF] leading-none">
+            <div className="w-10 h-10 rounded-xl bg-[#192233] border border-[#3B82F6]/55 flex flex-col items-center justify-center shrink-0">
+              <span className="text-[9px] uppercase tracking-wider text-[#CBD5E1] leading-none">
                 Lv
               </span>
-              <span className="font-mono font-bold text-sm text-[#00E5FF] tabular-nums leading-tight">
+              <span className="font-mono font-bold text-sm text-[#60A5FA] tabular-nums leading-tight">
                 {stats.level}
               </span>
             </div>
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between text-[11px] font-mono mb-1 tabular-nums">
-                <span className="text-[#00E5FF] font-semibold">{xpPercent}%</span>
-                <span className="text-[#A3AFBF]">
+                <span className="text-[#60A5FA] font-semibold">{xpPercent}%</span>
+                <span className="text-[#CBD5E1]">
                   {stats.playerXP.toLocaleString()} / {stats.playerXPNextLevel.toLocaleString()} XP
                 </span>
               </div>
               <AnimatedProgressBar
                 percentage={xpPercent}
-                className="w-full h-2 rounded-full bg-[#050609] border border-[#1C2935] overflow-hidden"
-                barClassName="bg-gradient-to-r from-[#00E5FF] to-[#A3FF12]"
+                className="w-full h-2 rounded-full bg-[#07090F] border border-[#222B3B] overflow-hidden"
+                barClassName="bg-gradient-to-r from-[#3B82F6] to-[#06B6D4]"
               />
             </div>
           </div>
@@ -280,7 +280,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('boss-battles')}
-              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-[#FF3CAC]/40 text-[#FF3CAC]"
+              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-[#8B5CF6]/45 text-[#A78BFA] hover:border-[#A855F7]"
             >
               <Swords className="w-3.5 h-3.5" />
               Dungeons
@@ -288,18 +288,18 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('battle')}
-              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-[#EF4444]/45 text-[#F87171] hover:border-[#F97316]"
             >
-              <Trophy className="w-3.5 h-3.5 text-[#FFB547]" />
+              <Trophy className="w-3.5 h-3.5 text-[#F97316]" />
               Battle
             </button>
             <button
               type="button"
               onClick={() => onNavigate('store')}
-              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-[#FF3CAC]/35 text-[#FF3CAC]"
+              className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border-[#F59E0B]/45 text-[#FBBF24] hover:border-[#FBBF24]"
             >
               <Palette className="w-3.5 h-3.5" />
-              Themes &amp; FX
+              Store &amp; FX
             </button>
             <button
               type="button"
@@ -307,7 +307,7 @@ export const HeroCommandStage: React.FC<HeroCommandStageProps> = ({
               className="lq-btn lq-btn-secondary px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               title="Notifications"
             >
-              <Bell className="w-3.5 h-3.5 text-[#00E5FF]" />
+              <Bell className="w-3.5 h-3.5 text-[#3B82F6]" />
               <span className="tabular-nums">
                 {unreadNotificationsCount > 0 ? unreadNotificationsCount : 'Alerts'}
               </span>

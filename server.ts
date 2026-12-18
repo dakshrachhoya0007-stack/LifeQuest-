@@ -1961,6 +1961,7 @@ async function startServer() {
     getKnownUserIds: () => presenceHelper.getKnownUserIds(),
     getPresenceStatus: (targetUserId, viewerId) =>
       presenceHelper.computeEffectivePresenceForTarget(targetUserId, viewerId).status,
+    getAvatarUrl: userId => avatarStorageService.getAvatarUrlSync(userId),
     getProfileSnapshot: userId => presenceHelper.getProfileSnapshot(userId),
     grantDirectCosmetic: params => customizationService.grantDirectCosmetic(params),
     grantDirectTitle: params => identityService.grantDirectTitle(params),

@@ -40,6 +40,7 @@ import {
   getNameEffectClass,
   normalizeNitroProfile,
   resolveProfileRarityTier,
+  resolveUserCustomAvatarUrl,
 } from '../../data/nitroProfileThemes';
 import { fetchPublicAnimationEffectsServer } from '../../services/unifiedBackendService';
 import { getAnimationEffectById } from '../../data/animationEffectsData';
@@ -64,8 +65,12 @@ import {
   Flag,
   Trophy,
   Layers,
+  Swords,
 } from 'lucide-react';
 import { LegendTitleBadge } from './LegendTitleBadge';
+import { fetchRankedHistoryServer } from '../../services/battleService';
+import type { BattleSeasonHistoryEntry, RankedOverviewResponse } from '../../types/game';
+import { RankTierBadge } from '../Battle/RankTierBadge';
 
 export const PublicProfileModal: React.FC = () => {
   const {
@@ -119,6 +124,12 @@ export const PublicProfileModal: React.FC = () => {
   const [favoriteCardIds, setFavoriteCardIds] = useState<string[]>([]);
   const [publicTrophyState, setPublicTrophyState] = useState<TrophyShowcaseState | null>(null);
   const [publicShowcaseFxId, setPublicShowcaseFxId] = useState<string | null>(null);
+  const [publicRankedData, setPublicRankedData] = useState<{
+    seasonNumber: number;
+    seasonName: string;
+    currentStandings: RankedOverviewResponse['standings'];
+    history: BattleSeasonHistoryEntry[];
+  } | null>(null);
 
   const prefersReduced = useReducedMotion();
   const profileStageRef = useRef<HTMLDivElement | null>(null);
@@ -137,6 +148,7 @@ export const PublicProfileModal: React.FC = () => {
     setFavoriteCardIds([]);
     setPublicTrophyState(null);
     setPublicShowcaseFxId(null);
+    setPublicRankedData(null);
     setShowReportBox(false);
     const res = await getPublicPlayerProfile(targetId);
     if (!res.success || !res.data) {
@@ -145,10 +157,11 @@ export const PublicProfileModal: React.FC = () => {
     } else {
       setProfile(res.data);
       if (res.data.accessible && !res.data.blocked) {
-        const [cosRes, endRes, animRes] = await Promise.all([
+        const [cosRes, endRes, animRes, rkRes] = await Promise.all([
           fetchPublicCosmeticsServer(targetId),
           fetchEndorsementsSummaryServer(user?.id, targetId),
           fetchPublicAnimationEffectsServer(targetId, user?.id),
+          fetchRankedHistoryServer(targetId).catch(() => null),
         ]);
         if (cosRes.ok && cosRes.appearance) {
           setPublicAppearance(cosRes.appearance);
@@ -162,6 +175,9 @@ export const PublicProfileModal: React.FC = () => {
               animRes.equippedBySlot.character_entrance ||
               null
           );
+        }
+        if (rkRes) {
+          setPublicRankedData(rkRes);
         }
 
         if (res.data.player?.showAchievements !== false) {
@@ -518,8 +534,8 @@ export const PublicProfileModal: React.FC = () => {
                     appearance={publicAppearance}
                     customAvatarUrl={
                       extractCustomAvatarUrl(player.avatarUrl) ||
-                      (isSelfProfile ? extractCustomAvatarUrl(user?.avatar) : null) ||
-                      playerNitro.customAvatarUrl
+                      playerNitro.customAvatarUrl ||
+                      (isSelfProfile ? resolveUserCustomAvatarUrl(user) : null)
                     }
                     displayName={player.characterName || player.username}
                     nitroFrameId={playerNitro.frameId}
@@ -822,6 +838,79 @@ export const PublicProfileModal: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* Competitive Battle Ranks & Previous Season Badges */}
+                  {publicRankedData && (
+                    <div className="p-4 rounded-xl bg-[#0D111A] border border-[#EF4444]/35 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5 font-['Space_Grotesk']">
+                          <Swords className="w-3.5 h-3.5 text-[#EF4444]" />
+                          Competitive Battle Ranks · {publicRankedData.seasonName}
+                        </span>
+                        <span className="text-[10px] font-mono text-[#F97316] uppercase">
+                          18-Tier Ladder
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        {[
+                          { label: 'Solo 1v1', st: publicRankedData.currentStandings.solo_1v1 },
+                          { label: 'Team 2v2', st: publicRankedData.currentStandings.team_2v2 },
+                          { label: 'Team 4v4', st: publicRankedData.currentStandings.team_4v4 },
+                        ].map(item => (
+                          <div
+                            key={item.label}
+                            className="p-2.5 rounded-lg bg-[#131926] border border-[#222B3B] space-y-1.5"
+                          >
+                            <span className="text-[10px] font-mono text-[#CBD5E1] block">
+                              {item.label}
+                            </span>
+                            <RankTierBadge
+                              rankTier={item.st.rankTier}
+                              battlePoints={item.st.battlePoints}
+                              size="xs"
+                            />
+                            <span className="text-[10px] font-mono text-[#94A3B8] block tabular-nums">
+                              {item.st.wins}W-{item.st.losses}L · {item.st.winRate}% WR
+                            </span>
+                          </div>
+                        ))}
+                        <div className="p-2.5 rounded-lg bg-[#131926] border border-[#222B3B] space-y-1.5">
+                          <span className="text-[10px] font-mono text-[#CBD5E1] block">
+                            Guild Ranked
+                          </span>
+                          {publicRankedData.currentStandings.guild ? (
+                            <>
+                              <RankTierBadge
+                                rankTier={publicRankedData.currentStandings.guild.rankTier}
+                                battlePoints={publicRankedData.currentStandings.guild.battlePoints}
+                                size="xs"
+                              />
+                              <span className="text-[10px] font-mono text-[#94A3B8] block truncate">
+                                [{publicRankedData.currentStandings.guild.guildTag}]
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[11px] text-[#94A3B8] block">Unranked</span>
+                          )}
+                        </div>
+                      </div>
+                      {publicRankedData.history.length > 0 && (
+                        <div className="pt-2 border-t border-[#222B3B] flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-mono uppercase text-[#FBBF24]">
+                            Past Seasons:
+                          </span>
+                          {publicRankedData.history.slice(0, 4).map(h => (
+                            <RankTierBadge
+                              key={h.id}
+                              rankTier={h.finalRankTier}
+                              size="xs"
+                              showPointsLabel={false}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Worldwide Exclusive One-of-One Legend Titles */}
                   {playerOwnedLegends.length > 0 && (

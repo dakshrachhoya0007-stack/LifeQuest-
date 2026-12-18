@@ -419,33 +419,33 @@ export const SkillTreeView: React.FC = () => {
       <FeatureBanner themeId="skill-tree">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#0B1018] border border-[#00E5FF]/40 flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-[#0D111A] border border-[#10B981]/45 flex items-center justify-center shrink-0">
               <GoldenWorldTreeEmblem className="w-11 h-11" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#A3AFBF]">
-                <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF]">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#CBD5E1]">
+                <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#34D399]">
                   The Living Matrix
                 </span>
-                <span className="text-[#687586]" aria-hidden="true">·</span>
-                <span className="tabular-nums font-mono text-[#F5F7FA]">
+                <span className="text-[#64748B]" aria-hidden="true">·</span>
+                <span className="tabular-nums font-mono text-[#F8FAFC]">
                   {constellation.unlockedNodeCount} / {constellation.totalNodeCount} Nodes
                 </span>
-                <span className="text-[#687586]" aria-hidden="true">·</span>
+                <span className="text-[#64748B]" aria-hidden="true">·</span>
                 <span className="tabular-nums font-mono">
                   {constellation.totalRanksEarned} / {constellation.totalPossibleRanks} Ranks
                 </span>
-                <span className="text-[#687586]" aria-hidden="true">·</span>
-                <span className="tabular-nums text-[#A3FF12] font-semibold">
+                <span className="text-[#64748B]" aria-hidden="true">·</span>
+                <span className="tabular-nums text-[#34D399] font-semibold">
                   {totalConstellationAvailable} Ready
                 </span>
-                <span className="text-[#687586]" aria-hidden="true">·</span>
-                <span className="tabular-nums font-mono">
+                <span className="text-[#64748B]" aria-hidden="true">·</span>
+                <span className="tabular-nums font-mono text-[#22D3EE]">
                   <AnimatedCounter value={totalXpDisplay} /> Attribute XP
                 </span>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-black font-['Space_Grotesk'] tracking-wide text-[#F5F7FA] mt-1">
+              <h1 className="text-xl sm:text-2xl font-black font-['Space_Grotesk'] tracking-wide text-[#F8FAFC] mt-1">
                 NEURAL SKILL CONSTELLATION
               </h1>
             </div>
@@ -457,23 +457,23 @@ export const SkillTreeView: React.FC = () => {
               type="button"
               onClick={() => setShowSourcesDrawer(v => !v)}
               aria-expanded={showSourcesDrawer}
-              className="px-4 py-2.5 rounded-xl bg-[#0B1018]/95 border border-[#FFB547]/45 hover:border-[#FFB547] transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
+              className="px-4 py-2.5 rounded-xl bg-[#0D111A]/95 border border-[#F59E0B]/45 hover:border-[#F59E0B] transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
             >
               <div>
-                <div className="text-[10px] font-['Space_Grotesk'] uppercase tracking-widest text-[#FFB547] font-bold">
+                <div className="text-[10px] font-['Space_Grotesk'] uppercase tracking-widest text-[#FBBF24] font-bold">
                   Skill Points
                 </div>
-                <div className="font-mono text-lg font-black text-[#F5F7FA] tabular-nums leading-tight">
+                <div className="font-mono text-lg font-black text-[#F8FAFC] tabular-nums leading-tight">
                   {constellation.availableSkillPoints}{' '}
-                  <span className="text-xs font-normal text-[#A3AFBF]">
+                  <span className="text-xs font-normal text-[#CBD5E1]">
                     SP · {constellation.earnedSkillPoints} Earned
                   </span>
                 </div>
               </div>
               {showSourcesDrawer ? (
-                <ChevronUp className="w-4 h-4 text-[#FFB547] shrink-0" />
+                <ChevronUp className="w-4 h-4 text-[#FBBF24] shrink-0" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-[#FFB547] shrink-0" />
+                <ChevronDown className="w-4 h-4 text-[#FBBF24] shrink-0" />
               )}
             </button>
 
@@ -481,7 +481,7 @@ export const SkillTreeView: React.FC = () => {
               <div
                 role="tablist"
                 aria-label="Skill Tree View Mode"
-                className="flex items-center p-1 rounded-xl bg-[#0B1018] border border-[#1C2935]"
+                className="flex items-center p-1 rounded-xl bg-[#0D111A] border border-[#222B3B]"
               >
                 <button
                   type="button"
@@ -490,8 +490,8 @@ export const SkillTreeView: React.FC = () => {
                   onClick={() => setViewMode('constellation')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     viewMode === 'constellation'
-                      ? 'bg-[#00E5FF] text-[#050609] font-bold'
-                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
+                      ? 'bg-[#10B981] text-[#07090F] font-bold shadow-sm shadow-[#10B981]/30'
+                      : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <Stars className="w-3.5 h-3.5" />
@@ -504,8 +504,8 @@ export const SkillTreeView: React.FC = () => {
                   onClick={() => setViewMode('ledger')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     viewMode === 'ledger'
-                      ? 'bg-[#00E5FF] text-[#050609] font-bold'
-                      : 'text-[#A3AFBF] hover:text-[#F5F7FA]'
+                      ? 'bg-[#10B981] text-[#07090F] font-bold shadow-sm shadow-[#10B981]/30'
+                      : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <BarChart3 className="w-3.5 h-3.5" />

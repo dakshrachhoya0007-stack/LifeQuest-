@@ -12,15 +12,18 @@ import {
   fetchBattleOverviewServer,
   fetchCountryTournamentsServer,
   fetchGuildWarsServer,
+  fetchRankedOverviewServer,
 } from '../../services/battleService';
 import type {
   BattleOverviewResponse,
   CountryTournament,
   GuildWarRecord,
+  RankedOverviewResponse,
 } from '../../types/game';
 import { CountryTournamentsTab } from './CountryTournamentsTab';
 import { GuildWarsTab } from './GuildWarsTab';
 import { ArenaPvpTab } from './ArenaPvpTab';
+import { RankedOverviewPanel } from './RankedOverviewPanel';
 
 export type BattleModeTab = 'tournaments' | 'guild_wars' | 'arena';
 
@@ -28,6 +31,7 @@ export const BattleHubView: React.FC = () => {
   const { user, guilds } = useGame();
   const [subTab, setSubTab] = useState<BattleModeTab>('arena');
   const [overview, setOverview] = useState<BattleOverviewResponse | null>(null);
+  const [rankedOverview, setRankedOverview] = useState<RankedOverviewResponse | null>(null);
   const [tournaments, setTournaments] = useState<CountryTournament[]>([]);
   const [guildWarsData, setGuildWarsData] = useState<{
     wars: GuildWarRecord[];
@@ -47,14 +51,16 @@ export const BattleHubView: React.FC = () => {
 
   const loadAllBattleData = useCallback(async () => {
     try {
-      const [ov, tr, gw] = await Promise.all([
+      const [ov, tr, gw, rk] = await Promise.all([
         fetchBattleOverviewServer(),
         fetchCountryTournamentsServer(),
         fetchGuildWarsServer(),
+        fetchRankedOverviewServer().catch(() => null),
       ]);
       setOverview(ov);
       setTournaments(tr.tournaments);
       setGuildWarsData(gw);
+      if (rk) setRankedOverview(rk);
       setError(null);
     } catch (err: any) {
       setError(err?.message || 'Unable to load Battle data.');
@@ -105,22 +111,22 @@ export const BattleHubView: React.FC = () => {
       <FeatureBanner className="rounded-2xl p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-mono uppercase tracking-wider text-[#00E5FF]">
-              Competitive Play · {overview?.seasonName || 'Season 1'}
+            <div className="text-xs font-mono uppercase tracking-wider text-[#F97316]">
+              Competitive Play · {rankedOverview?.season?.seasonName || overview?.seasonName || 'Season 1'}
             </div>
-            <h1 className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F5F7FA] tracking-tight">
+            <h1 className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F8FAFC] tracking-tight">
               BATTLE
             </h1>
-            <p className="text-xs sm:text-sm text-[#A3AFBF]">
-              Compete in Country Battle, Guild War, or real-time 1v1, 2v2, and 4v4 Arena.
+            <p className="text-xs sm:text-sm text-[#CBD5E1]">
+              Climb from Bronze III to Grandmaster across isolated Country Battle, Guild War, and 1v1, 2v2, and 4v4 Arena ladders.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             {overview && (
-              <div className="px-4 py-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935] flex items-center gap-2 text-xs font-mono">
-                <Coins className="w-4 h-4 text-[#FFB547]" />
-                <span className="font-bold text-[#F5F7FA] tabular-nums">
+              <div className="px-4 py-2.5 rounded-xl bg-[#0D111A] border border-[#222B3B] flex items-center gap-2 text-xs font-mono">
+                <Coins className="w-4 h-4 text-[#FBBF24]" />
+                <span className="font-bold text-[#F8FAFC] tabular-nums">
                   {overview.battleCoins.toLocaleString()} BC
                 </span>
               </div>
@@ -128,7 +134,7 @@ export const BattleHubView: React.FC = () => {
             <button
               type="button"
               onClick={loadAllBattleData}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#111A24] border border-[#1C2935] text-xs font-semibold text-[#A3AFBF] hover:text-[#F5F7FA] flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#131926] border border-[#222B3B] text-xs font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#EF4444]/50 flex items-center gap-2 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Sync
@@ -136,6 +142,13 @@ export const BattleHubView: React.FC = () => {
           </div>
         </div>
       </FeatureBanner>
+
+      {/* Competitive Ranked Season & Top 100 Ladders */}
+      <RankedOverviewPanel
+        rankedOverview={rankedOverview}
+        currentUserId={user?.id || ''}
+        userCountryCode={overview?.userCountry.code || user?.countryCode || null}
+      />
 
       {/* Simplified 3-Tab Battle Navigation */}
       <nav aria-label="Battle Modes" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
@@ -149,8 +162,8 @@ export const BattleHubView: React.FC = () => {
               onClick={() => setSubTab(t.id)}
               className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-[#00E5FF] text-[#050609] border-[#00E5FF]'
-                  : 'bg-[#111A24] text-[#A3AFBF] border-[#1C2935] hover:text-[#F5F7FA] hover:border-[#00E5FF]/40'
+                  ? 'bg-gradient-to-r from-[#EF4444] to-[#F97316] text-[#07090F] border-transparent shadow-lg shadow-[#EF4444]/20'
+                  : 'bg-[#131926] text-[#CBD5E1] border-[#222B3B] hover:text-[#F8FAFC] hover:border-[#EF4444]/50'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -161,13 +174,13 @@ export const BattleHubView: React.FC = () => {
       </nav>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-[#FF5263]/10 border border-[#FF5263]/40 text-xs text-[#FF5263]">
+        <div className="p-4 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/40 text-xs text-[#EF4444]">
           {error}
         </div>
       )}
 
       {loading && !overview ? (
-        <div className="p-12 rounded-2xl bg-[#111A24] border border-[#1C2935] text-center text-xs text-[#A3AFBF]">
+        <div className="p-12 rounded-2xl bg-[#0D111A] border border-[#222B3B] text-center text-xs text-[#CBD5E1]">
           Loading Battle Modes...
         </div>
       ) : (
@@ -188,6 +201,7 @@ export const BattleHubView: React.FC = () => {
               knownGuilds={guildWarsData.knownGuilds}
               territories={guildWarsData.territories}
               seasonalChampionship={guildWarsData.seasonalChampionship}
+              guildRanked={rankedOverview?.standings?.guild || null}
               onRefresh={loadAllBattleData}
             />
           )}

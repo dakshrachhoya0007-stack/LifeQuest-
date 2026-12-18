@@ -46,11 +46,11 @@ const CATEGORY_META: Record<
   DynamicQuestCategory,
   { label: string; color: string; icon: React.ComponentType<{ className?: string }> }
 > = {
-  physical: { label: 'Physical', color: 'text-[#A3FF12]', icon: Dumbbell },
-  intellectual: { label: 'Intellectual', color: 'text-[#00E5FF]', icon: BookOpen },
-  discipline: { label: 'Discipline', color: 'text-[#00E5FF]', icon: Shield },
-  personal_growth: { label: 'Personal Growth', color: 'text-[#FFB547]', icon: TrendingUp },
-  social: { label: 'Social', color: 'text-[#FF3CAC]', icon: Users },
+  physical: { label: 'Physical', color: 'text-[#34D399]', icon: Dumbbell },
+  intellectual: { label: 'Intellectual', color: 'text-[#22D3EE]', icon: BookOpen },
+  discipline: { label: 'Discipline', color: 'text-[#60A5FA]', icon: Shield },
+  personal_growth: { label: 'Personal Growth', color: 'text-[#FBBF24]', icon: TrendingUp },
+  social: { label: 'Social', color: 'text-[#C084FC]', icon: Users },
 };
 
 const TIER_LABELS: Record<AdaptiveDifficultyTier, { label: string; note: string }> = {
@@ -421,8 +421,9 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   return (
     <div className={`space-y-6 ${embedded ? '' : 'pb-12'}`}>
       {/* Unified Quest & Achievement Sub-Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl bg-[#0B1018] border border-[#1C2935] p-3 sm:px-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl bg-[#0D111A] border border-[#222B3B] p-3 sm:px-4">
         <FeatureTabBar
+          themeId="quests"
           tabs={hubSubTabs}
           activeId={boardSection}
           onSelect={handleSelectBoardSection}
@@ -430,8 +431,8 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
           layoutId="quest-hub-subtab"
         />
 
-        <div className="flex items-center gap-2 text-xs text-[#A3AFBF] font-mono tabular-nums px-1 shrink-0">
-          <Clock className="w-3.5 h-3.5 text-[#00E5FF]" />
+        <div className="flex items-center gap-2 text-xs text-[#CBD5E1] font-mono tabular-nums px-1 shrink-0">
+          <Clock className="w-3.5 h-3.5 text-[#34D399]" />
           <span>Daily Reset: {countdowns.dailyLabel}</span>
         </div>
       </div>
@@ -443,23 +444,23 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             {/* Adaptive Daily Quests Section */}
             <section
               data-tutorial-id="quest-board"
-              className="rounded-2xl border border-[#1C2935] bg-[#0B1018] p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(5,6,9,0.85)] space-y-5"
+              className="rounded-2xl border border-[#222B3B] bg-[#0D111A] p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(7,9,15,0.85)] space-y-5"
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs mb-1">
-                    <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#00E5FF] flex items-center gap-1.5">
+                    <span className="font-['Space_Grotesk'] font-bold uppercase tracking-widest text-[#34D399] flex items-center gap-1.5">
                       <Compass className="w-3.5 h-3.5" />
                       Adaptive Cadence
                     </span>
-                    <span className="text-[#687586]" aria-hidden="true">·</span>
-                    <span className="text-[#F5F7FA] font-semibold">{activeTierMeta.label}</span>
-                    <span className="text-[#687586]" aria-hidden="true">·</span>
-                    <span className="text-[#A3AFBF] font-mono tabular-nums">
+                    <span className="text-[#64748B]" aria-hidden="true">·</span>
+                    <span className="text-[#F8FAFC] font-semibold">{activeTierMeta.label}</span>
+                    <span className="text-[#64748B]" aria-hidden="true">·</span>
+                    <span className="text-[#CBD5E1] font-mono tabular-nums">
                       Daily Reset in {countdowns.dailyLabel}
                     </span>
                   </div>
-                  <h2 className="font-['Space_Grotesk'] font-black text-xl sm:text-2xl text-[#F5F7FA] tracking-wide">
+                  <h2 className="font-['Space_Grotesk'] font-black text-xl sm:text-2xl text-[#F8FAFC] tracking-wide">
                     DAILY QUESTS
                   </h2>
                 </div>

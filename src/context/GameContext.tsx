@@ -111,7 +111,7 @@ import {
   normalizeGranularPrivacySettings,
   normalizePresenceStatus,
 } from '../utils/presence';
-import { normalizeNitroProfile } from '../data/nitroProfileThemes';
+import { extractCustomAvatarUrl, normalizeNitroProfile } from '../data/nitroProfileThemes';
 import { pushCyberToast } from '../utils/cyberToastBus';
 import { computeZeroBasedRpgAttributes } from '../utils/combatDamageScaling';
 import type {
@@ -424,6 +424,7 @@ import {
   equipAnimationEffectServer,
   fetchHeroEntitlementStatusServer,
   selectPlayableHeroServer,
+  fetchProfileAvatarServer,
   uploadProfileAvatarServer,
   removeProfileAvatarServer,
 } from '../services/unifiedBackendService';
@@ -2133,7 +2134,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             username: p?.username || metaUsername,
             characterName: p?.character_name || existing?.characterName || p?.username || metaUsername,
             email: sbUser.email || '',
-            avatar: p?.avatar_url || metaAvatar || characterWarriorAvatarImg,
+            avatar:
+              extractCustomAvatarUrl(p?.avatar_url) ||
+              extractCustomAvatarUrl(metaAvatar) ||
+              extractCustomAvatarUrl(existing?.avatar) ||
+              '',
             googleAvatar: googlePhoto,
             characterClass: (p?.character_class as CharacterClass) || existing?.characterClass || 'Warrior',
             bio: typeof p?.bio === 'string' ? p.bio : existing?.bio || '',
@@ -2188,12 +2193,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               } catch {
                 // ignore storage parse failure
               }
-              return normalizeNitroProfile(
+              const baseNitro = normalizeNitroProfile(
                 clientPrefs?.nitroProfile ||
                   p?.client_preferences?.nitroProfile ||
                   existing?.nitroProfile ||
                   localCached
               );
+              const dbAvatar =
+                extractCustomAvatarUrl(p?.avatar_url) ||
+                extractCustomAvatarUrl(clientPrefs?.nitroProfile?.customAvatarUrl) ||
+                extractCustomAvatarUrl(p?.client_preferences?.nitroProfile?.customAvatarUrl) ||
+                (p ? null : extractCustomAvatarUrl(localCached?.customAvatarUrl));
+              return {
+                ...baseNitro,
+                customAvatarUrl: dbAvatar,
+              };
             })(),
             appRole: (() => {
               const metaRole =
@@ -2285,7 +2299,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUnifiedBackendReady(true);
           if (boot.data.profile) {
             applyServerProfileToStats(boot.data.profile);
-            setUser(prev => buildUserFromProfile(boot.data.profile, prev));
+            const builtUser = buildUserFromProfile(boot.data.profile, localUser);
+            setUser(builtUser);
+            if (!extractCustomAvatarUrl(builtUser.nitroProfile?.customAvatarUrl) && !extractCustomAvatarUrl(builtUser.avatar)) {
+              const serverAvatarRes = await fetchProfileAvatarServer(sbUser.id);
+              const fetchedCustom = extractCustomAvatarUrl(serverAvatarRes.avatarUrl);
+              if (serverAvatarRes.ok && fetchedCustom) {
+                setUser(prev =>
+                  prev
+                    ? {
+                        ...prev,
+                        avatar: fetchedCustom,
+                        nitroProfile: normalizeNitroProfile({
+                          ...(prev.nitroProfile || {}),
+                          customAvatarUrl: fetchedCustom,
+                        }),
+                      }
+                    : prev
+                );
+              }
+            }
             if (typeof boot.data.profile.sound_enabled === 'boolean') {
               setStats(prev => ({ ...prev, soundEnabled: boot.data.profile.sound_enabled }));
             }
@@ -6252,10 +6285,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (updated.foodAllergies
           ? updated.foodAllergies.split(',').map(s => s.trim()).filter(Boolean)
           : []);
+      const avatarUrlForCloud =
+        mergedUpdates.avatar === ''
+          ? null
+          : extractCustomAvatarUrl(updated.avatar) ?? undefined;
       const res = await updateCloudProfile(updated.id, {
         username: updated.username,
         character_name: updated.characterName ?? updated.username,
-        avatar_url: updated.avatar,
+        avatar_url: avatarUrlForCloud,
         character_class: updated.characterClass,
         preferred_units: updated.preferredUnits,
         age_years: updated.ageYears ?? null,
@@ -6292,7 +6329,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       if (unifiedBackendReady || updates.nitroProfile) {
-        void saveClientPreferencesServer({
+        await saveClientPreferencesServer({
           soundEnabled: stats.soundEnabled,
           ageYears: updated.ageYears ?? null,
           ageGroup: updated.ageGroup ?? null,
@@ -10252,13 +10289,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!res.ok) {
       return { success: false, error: res.error || 'Could not remove profile picture.' };
     }
-    const defaultArt = getHeroArtwork(selectedHeroId, user.characterClass);
     const nextNitro = normalizeNitroProfile({
       ...(user.nitroProfile || {}),
       customAvatarUrl: null,
     });
     await updateUser({
-      avatar: defaultArt,
+      avatar: '',
+      googleAvatar: undefined,
       nitroProfile: nextNitro,
     });
     return { success: true };

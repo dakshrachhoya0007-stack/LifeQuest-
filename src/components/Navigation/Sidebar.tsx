@@ -31,7 +31,10 @@ import {
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
-import { extractCustomAvatarUrl, normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import {
+  normalizeNitroProfile,
+  resolveUserCustomAvatarUrl,
+} from '../../data/nitroProfileThemes';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
 
 interface SidebarProps {
@@ -78,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const prefersReduced = useReducedMotion();
   const heroDef = getHeroById(selectedHeroId);
   const nitro = normalizeNitroProfile(user?.nitroProfile);
-  const customAvatarUrl = extractCustomAvatarUrl(nitro.customAvatarUrl || user?.googleAvatar);
+  const customAvatarUrl = resolveUserCustomAvatarUrl(user);
 
   const incomingFriendCount = friends.filter(
     f => f.status === 'pending' && f.direction === 'incoming'
@@ -308,8 +311,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'
         } rounded-xl text-xs font-medium transition-all duration-150 group cursor-pointer ${
           isActive
-            ? 'text-[#F5F7FA]'
-            : 'text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-[#15202B]/80'
+            ? 'text-[#F8FAFC]'
+            : 'text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#192233]/80'
         }`}
       >
         {isActive && (
@@ -317,14 +320,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             layoutId={prefersReduced ? undefined : 'sidebar-active-pill'}
             transition={{ duration: 0.18, ease: LQ_EASE }}
             aria-hidden="true"
-            className="absolute inset-0 rounded-xl bg-[#15202B] border border-[#00E5FF]/50 shadow-[0_0_16px_-10px_rgba(0,229,255,0.5)]"
+            className="absolute inset-0 rounded-xl bg-[#192233] border border-[#3B82F6]/60 shadow-[0_0_18px_-8px_rgba(59,130,246,0.5)]"
           />
         )}
 
         <span
           aria-hidden="true"
           className={`absolute -left-1.5 top-1/2 -translate-y-1/2 w-[3px] rounded-r-full transition-all duration-150 ${
-            isActive ? 'h-5 bg-[#00E5FF]' : 'h-0 group-hover:h-3 bg-[#1C2935]'
+            isActive ? 'h-5 bg-[#3B82F6]' : 'h-0 group-hover:h-3 bg-[#222B3B]'
           }`}
         />
 
@@ -332,19 +335,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Icon
             className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
               isActive
-                ? 'text-[#00E5FF]'
+                ? 'text-[#60A5FA]'
+                : item.id === 'battle'
+                ? 'text-[#EF4444]'
+                : item.id === 'boss-battles'
+                ? 'text-[#8B5CF6]'
+                : item.id === 'store'
+                ? 'text-[#F59E0B]'
+                : item.id === 'mentor'
+                ? 'text-[#06B6D4]'
+                : item.id === 'social' || item.id === 'guilds'
+                ? 'text-[#A855F7]'
                 : item.magentaHighlight
-                ? 'text-[#FF3CAC]'
+                ? 'text-[#A855F7]'
                 : item.goldHighlight
-                ? 'text-[#FFB547]'
-                : 'text-[#687586] group-hover:text-[#F5F7FA]'
+                ? 'text-[#F59E0B]'
+                : 'text-[#94A3B8] group-hover:text-[#F8FAFC]'
             }`}
           />
           {!collapsed && (
             <div className="min-w-0 text-left">
               <span className="block truncate whitespace-nowrap font-semibold">{item.label}</span>
               {item.subtitle && (
-                <span className="block truncate text-[10px] text-[#687586] font-normal">
+                <span className="block truncate text-[10px] text-[#94A3B8] font-normal">
                   {item.subtitle}
                 </span>
               )}
@@ -356,10 +369,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span
             className={`relative z-10 text-[10px] font-mono px-1.5 py-0.5 rounded-md font-bold tabular-nums shrink-0 ${
               item.magentaHighlight
-                ? 'bg-[#FF3CAC] text-[#050609]'
+                ? 'bg-[#8B5CF6] text-white'
                 : item.goldHighlight
-                ? 'bg-[#FFB547] text-[#050609]'
-                : 'bg-[#00E5FF] text-[#050609]'
+                ? 'bg-[#F59E0B] text-[#07090F]'
+                : 'bg-[#3B82F6] text-white'
             }`}
           >
             {item.badge}
@@ -375,7 +388,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-[#050609]/80 backdrop-blur-xs lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-[#07090F]/80 backdrop-blur-xs lg:hidden transition-opacity"
         />
       )}
 
@@ -383,19 +396,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 ${
           collapsed ? 'lg:w-[76px] w-64' : 'w-64'
-        } bg-[#0B1018] border-r border-[#1C2935] flex flex-col transition-all duration-200 ease-out lg:translate-x-0 ${
+        } bg-[#0D111A] border-r border-[#222B3B] flex flex-col transition-all duration-200 ease-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } lg:static lg:h-[calc(100vh-57px)] lg:sticky lg:top-[57px] shrink-0`}
       >
         {/* Mobile Drawer Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1C2935] lg:hidden">
-          <span className="font-['Space_Grotesk'] font-bold text-[#F5F7FA] text-base tracking-[0.14em]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#222B3B] lg:hidden">
+          <span className="font-['Space_Grotesk'] font-bold text-[#F8FAFC] text-base tracking-[0.14em]">
             LIFEQUEST
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] hover:bg-[#15202B] cursor-pointer"
+            className="p-2 rounded-lg text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#192233] cursor-pointer"
             aria-label="Close navigation"
           >
             <X className="w-5 h-5" />

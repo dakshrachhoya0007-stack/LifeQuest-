@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  GuildRankedStanding,
   GuildWarFormat,
   GuildWarRecord,
   GuildWarScoringMode,
@@ -25,6 +26,8 @@ import {
   respondGuildWarServer,
 } from '../../services/battleService';
 import { BattleLiveCameraModal } from './BattleLiveCameraModal';
+import { RankTierBadge } from './RankTierBadge';
+import { Character2DAvatar } from '../Character/Character2DAvatar';
 
 interface GuildWarsTabProps {
   wars: GuildWarRecord[];
@@ -38,6 +41,7 @@ interface GuildWarsTabProps {
     wins: number;
     totalPoints: number;
   }>;
+  guildRanked?: GuildRankedStanding | null;
   onRefresh: () => Promise<void>;
 }
 
@@ -47,6 +51,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
   knownGuilds,
   territories,
   seasonalChampionship,
+  guildRanked,
   onRefresh,
 }) => {
   const [showBuilder, setShowBuilder] = useState(false);
@@ -149,18 +154,18 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Guild Command Banner */}
-      <div className="p-5 rounded-2xl bg-[#111A24] border border-[#1C2935] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-[#0D111A] border border-[#222B3B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="text-xs font-mono uppercase tracking-wider text-[#A3FF12] flex items-center gap-1.5">
+          <span className="text-xs font-mono uppercase tracking-wider text-[#F97316] flex items-center gap-1.5">
             <Flag className="w-4 h-4" />
             Guild Warfare Operations
           </span>
-          <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA]">
+          <h3 className="font-['Space_Grotesk'] font-bold text-lg text-[#F8FAFC]">
             {myGuild?.name
               ? `[${myGuild.tag || 'GLD'}] ${myGuild.name} · Role: ${String(myGuild.role || 'member').toUpperCase()}`
               : 'Not Currently in a Guild'}
           </h3>
-          <p className="text-xs text-[#A3AFBF]">
+          <p className="text-xs text-[#CBD5E1]">
             Join or lead a guild under Guilds to declare Open, Guild Clash, Territory, or Seasonal Championship wars.
           </p>
         </div>
@@ -169,19 +174,73 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
           type="button"
           disabled={!myGuildId}
           onClick={() => setShowBuilder(prev => !prev)}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#A3FF12] text-[#050609] font-bold text-xs uppercase tracking-wider flex items-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-40"
+          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#EF4444] to-[#F97316] text-[#07090F] font-bold text-xs uppercase tracking-wider flex items-center gap-2 hover:brightness-110 cursor-pointer disabled:opacity-40"
         >
           <Plus className="w-4 h-4" />
           {showBuilder ? 'Close Declaration Builder' : 'Declare Guild War'}
         </button>
       </div>
 
+      {/* Guild Competitive Rank Card */}
+      {guildRanked && (
+        <div className="p-5 rounded-2xl bg-[#0D111A] border border-[#EF4444]/35 grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono uppercase tracking-wider text-[#F97316]">
+                Isolated Guild Ranked Standing
+              </span>
+              <span className="text-xs font-mono text-[#CBD5E1] tabular-nums">
+                {guildRanked.wins}W-{guildRanked.losses}L-{guildRanked.draws}D · {guildRanked.winRate}% WR
+              </span>
+            </div>
+            <RankTierBadge
+              rankTier={guildRanked.rankTier}
+              battlePoints={guildRanked.battlePoints}
+              size="md"
+              showProgress
+            />
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] block">
+              Top Guild War Contributors ({guildRanked.contributorCount})
+            </span>
+            {guildRanked.topContributors.length === 0 ? (
+              <p className="text-xs text-[#94A3B8]">
+                Verified Guild War contributions from guildmates appear here.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {guildRanked.topContributors.slice(0, 4).map(c => (
+                  <div
+                    key={c.userId}
+                    className="px-3 py-2 rounded-xl bg-[#131926] border border-[#222B3B] flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Character2DAvatar
+                        size="xs"
+                        displayName={c.username}
+                        customAvatarUrl={c.avatarUrl}
+                      />
+                      <span className="font-semibold text-[#F8FAFC] truncate">{c.username}</span>
+                    </div>
+                    <span className="font-mono font-bold text-[#10B981] tabular-nums shrink-0">
+                      {c.points} pts
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {feedback && (
         <div
           className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
             feedback.kind === 'ok'
-              ? 'bg-[#A3FF12]/10 border-[#A3FF12]/40 text-[#A3FF12]'
-              : 'bg-[#FF5263]/10 border-[#FF5263]/40 text-[#FF5263]'
+              ? 'bg-[#10B981]/10 border-[#10B981]/45 text-[#10B981]'
+              : 'bg-[#EF4444]/10 border-[#EF4444]/45 text-[#EF4444]'
           }`}
         >
           {feedback.kind === 'ok' ? (
@@ -197,9 +256,9 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
       {showBuilder && (
         <form
           onSubmit={handleDeclare}
-          className="p-5 rounded-2xl bg-[#111A24] border border-[#A3FF12]/40 space-y-4"
+          className="p-5 rounded-2xl bg-[#0D111A] border border-[#EF4444]/45 space-y-4"
         >
-          <h4 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+          <h4 className="font-['Space_Grotesk'] font-bold text-base text-[#F8FAFC]">
             CONFIGURE GUILD WAR CHALLENGE
           </h4>
 
@@ -213,12 +272,12 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                   onClick={() => handleFormatSelect(f)}
                   className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                     format === f
-                      ? 'bg-[#15202B] border-[#A3FF12] text-[#F5F7FA]'
-                      : 'bg-[#0B1018] border-[#1C2935] text-[#A3AFBF]'
+                      ? 'bg-[#192233] border-[#EF4444] text-[#F8FAFC]'
+                      : 'bg-[#131926] border-[#222B3B] text-[#CBD5E1]'
                   }`}
                 >
                   <span className="block text-xs font-bold">{info.label}</span>
-                  <span className="block text-[11px] text-[#687586] mt-0.5">{info.tagline}</span>
+                  <span className="block text-[11px] text-[#94A3B8] mt-0.5">{info.tagline}</span>
                 </button>
               );
             })}
@@ -226,23 +285,23 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             <div>
-              <label className="block text-[#A3AFBF] mb-1">War Title (Optional)</label>
+              <label className="block text-[#CBD5E1] mb-1">War Title (Optional)</label>
               <input
                 type="text"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                placeholder="e.g. Neon Vanguard Skirmish"
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                placeholder="e.g. Crimson Vanguard Skirmish"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
               />
             </div>
 
             {format === 'rival' && (
               <div>
-                <label className="block text-[#A3AFBF] mb-1">Opposing Guild</label>
+                <label className="block text-[#CBD5E1] mb-1">Opposing Guild</label>
                 <select
                   value={defenderGuildId}
                   onChange={e => setDefenderGuildId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
                 >
                   <option value="">Open Challenge (Any Guild Can Accept)</option>
                   {opposingGuilds.map(g => (
@@ -256,11 +315,11 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
 
             {format === 'territory' && (
               <div>
-                <label className="block text-[#A3AFBF] mb-1">Target Sector</label>
+                <label className="block text-[#CBD5E1] mb-1">Target Sector</label>
                 <select
                   value={territoryId}
                   onChange={e => setTerritoryId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
                 >
                   {territories.map(t => (
                     <option key={String(t.id)} value={String(t.id)}>
@@ -272,23 +331,23 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
             )}
 
             <div>
-              <label className="block text-[#A3AFBF] mb-1">Duration (Hours)</label>
+              <label className="block text-[#CBD5E1] mb-1">Duration (Hours)</label>
               <input
                 type="number"
                 min={2}
                 max={168}
                 value={durationHours}
                 onChange={e => setDurationHours(Number(e.target.value || 24))}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
               />
             </div>
 
             <div>
-              <label className="block text-[#A3AFBF] mb-1">Scoring Rule</label>
+              <label className="block text-[#CBD5E1] mb-1">Scoring Rule</label>
               <select
                 value={scoringMode}
                 onChange={e => setScoringMode(e.target.value as GuildWarScoringMode)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
               >
                 <option value="total_verified_points">Total Verified Points</option>
                 <option value="weighted_workouts">Weighted Intensity (+15%)</option>
@@ -297,11 +356,11 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-[#A3AFBF] mb-1">Victory Condition</label>
+              <label className="block text-[#CBD5E1] mb-1">Victory Condition</label>
               <select
                 value={victoryCondition}
                 onChange={e => setVictoryCondition(e.target.value as GuildWarVictoryCondition)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
               >
                 <option value="highest_points">Highest Score at Timer End</option>
                 <option value="first_to_target">First Guild to Target Score</option>
@@ -311,20 +370,20 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
 
             {victoryCondition === 'first_to_target' && (
               <div>
-                <label className="block text-[#A3AFBF] mb-1">Target Score Threshold</label>
+                <label className="block text-[#CBD5E1] mb-1">Target Score Threshold</label>
                 <input
                   type="number"
                   min={50}
                   max={10000}
                   value={targetPoints}
                   onChange={e => setTargetPoints(Number(e.target.value || 500))}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-[#A3AFBF] mb-1">Min Eligible Members / Level</label>
+              <label className="block text-[#CBD5E1] mb-1">Min Eligible Members / Level</label>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"
@@ -333,7 +392,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                   value={minEligibleMembers}
                   onChange={e => setMinEligibleMembers(Number(e.target.value || 1))}
                   placeholder="Members"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
                 />
                 <input
                   type="number"
@@ -342,7 +401,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                   value={minLevel}
                   onChange={e => setMinLevel(Number(e.target.value || 1))}
                   placeholder="Min Lv"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-[#F5F7FA]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#131926] border border-[#222B3B] text-[#F8FAFC]"
                 />
               </div>
             </div>
@@ -352,14 +411,14 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
             <button
               type="button"
               onClick={() => setShowBuilder(false)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#0B1018] border border-[#1C2935] text-xs font-semibold text-[#A3AFBF] cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[#131926] border border-[#222B3B] text-xs font-semibold text-[#CBD5E1] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[44px] px-5 rounded-xl bg-[#A3FF12] text-[#050609] font-bold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-40"
+              className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#EF4444] to-[#F97316] text-[#07090F] font-bold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-40"
             >
               {submitting ? 'Declaring...' : 'Launch Declaration'}
             </button>
@@ -369,8 +428,8 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
 
       {/* Pending Challenges Accept / Reject */}
       {pendingWars.length > 0 && (
-        <div className="p-5 rounded-2xl bg-[#111A24] border border-[#FFB547]/40 space-y-3">
-          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#FFB547] flex items-center gap-2">
+        <div className="p-5 rounded-2xl bg-[#0D111A] border border-[#FBBF24]/45 space-y-3">
+          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#FBBF24] flex items-center gap-2">
             <Swords className="w-4 h-4" />
             PENDING GUILD WAR DECLARATIONS ({pendingWars.length})
           </h4>
@@ -383,11 +442,11 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
               return (
                 <div
                   key={w.id}
-                  className="p-4 rounded-xl bg-[#0B1018] border border-[#1C2935] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="p-4 rounded-xl bg-[#131926] border border-[#222B3B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div>
-                    <p className="font-bold text-[#F5F7FA]">{w.title}</p>
-                    <p className="text-[#A3AFBF] mt-0.5">
+                    <p className="font-bold text-[#F8FAFC]">{w.title}</p>
+                    <p className="text-[#CBD5E1] mt-0.5">
                       [{w.challengerGuildTag}] {w.challengerGuildName} ·{' '}
                       {w.rules.durationHours}h · Reward {w.rules.rewardBattleCoins} BC
                     </p>
@@ -398,7 +457,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                         type="button"
                         disabled={busyId === w.id}
                         onClick={() => handleRespond(w.id, 'accept')}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#A3FF12] text-[#050609] font-bold uppercase cursor-pointer"
+                        className="min-h-[44px] px-4 rounded-xl bg-[#10B981] text-[#07090F] font-bold uppercase cursor-pointer"
                       >
                         Accept
                       </button>
@@ -406,7 +465,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                         type="button"
                         disabled={busyId === w.id}
                         onClick={() => handleRespond(w.id, 'reject')}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#111A24] border border-[#FF5263]/40 text-[#FF5263] font-bold uppercase flex items-center gap-1 cursor-pointer"
+                        className="min-h-[44px] px-4 rounded-xl bg-[#0D111A] border border-[#EF4444]/40 text-[#EF4444] font-bold uppercase flex items-center gap-1 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                         Reject
@@ -422,11 +481,11 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
 
       {/* Active Wars */}
       <div className="space-y-4">
-        <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
+        <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F8FAFC]">
           ACTIVE GUILD WARS ({activeWars.length})
         </h4>
         {activeWars.length === 0 ? (
-          <div className="p-6 rounded-2xl bg-[#111A24] border border-[#1C2935] text-center text-xs text-[#687586]">
+          <div className="p-6 rounded-2xl bg-[#0D111A] border border-[#222B3B] text-center text-xs text-[#94A3B8]">
             No active Guild Wars running. Declare a war above to mobilize your guild!
           </div>
         ) : (
@@ -442,25 +501,25 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
             return (
               <div
                 key={w.id}
-                className="p-5 rounded-2xl bg-[#111A24] border border-[#1C2935] space-y-4"
+                className="p-5 rounded-2xl bg-[#0D111A] border border-[#222B3B] space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[#00E5FF]">
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-[#F97316]">
                       <span className="uppercase">{w.format} War</span>
-                      <span className="text-[#687586]">·</span>
-                      <span className="flex items-center gap-1 text-[#FFB547]">
+                      <span className="text-[#94A3B8]">·</span>
+                      <span className="flex items-center gap-1 text-[#FBBF24]">
                         <Clock className="w-3.5 h-3.5" />
                         {formatCountdown(w.endsAt)}
                       </span>
                       {w.territoryRegionName && (
                         <>
-                          <span className="text-[#687586]">·</span>
-                          <span className="text-[#A3FF12]">{w.territoryRegionName}</span>
+                          <span className="text-[#94A3B8]">·</span>
+                          <span className="text-[#10B981]">{w.territoryRegionName}</span>
                         </>
                       )}
                     </div>
-                    <h4 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] mt-0.5">
+                    <h4 className="font-['Space_Grotesk'] font-bold text-lg text-[#F8FAFC] mt-0.5">
                       {w.title}
                     </h4>
                   </div>
@@ -470,7 +529,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRespond(w.id, 'accept')}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#00E5FF] text-[#050609] font-bold text-xs uppercase cursor-pointer"
+                        className="min-h-[44px] px-4 rounded-xl bg-[#3B82F6] text-[#F8FAFC] font-bold text-xs uppercase cursor-pointer"
                       >
                         Enter Opposing Side
                       </button>
@@ -479,7 +538,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveContribWar(w)}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#A3FF12] text-[#050609] font-bold text-xs uppercase flex items-center gap-2 cursor-pointer"
+                        className="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#EF4444] to-[#F97316] text-[#07090F] font-bold text-xs uppercase flex items-center gap-2 cursor-pointer"
                       >
                         <Camera className="w-4 h-4" />
                         Log War Workout
@@ -491,30 +550,30 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                 {/* GvG Tug-of-War Bar */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-[#00E5FF]">
+                    <span className="text-[#3B82F6]">
                       [{w.challengerGuildTag}] {w.challengerGuildName} ·{' '}
                       <span className="font-mono tabular-nums">{w.challengerScore} pts</span>
                     </span>
-                    <span className="text-[#FF3CAC]">
+                    <span className="text-[#EF4444]">
                       <span className="font-mono tabular-nums">{w.defenderScore} pts</span> ·{' '}
                       {w.defenderGuildName
                         ? `[${w.defenderGuildTag}] ${w.defenderGuildName}`
                         : 'Awaiting Opposing Guild'}
                     </span>
                   </div>
-                  <div className="h-3 rounded-full bg-[#0B1018] border border-[#1C2935] overflow-hidden flex">
+                  <div className="h-3 rounded-full bg-[#131926] border border-[#222B3B] overflow-hidden flex">
                     <div
-                      className="bg-[#00E5FF] transition-all duration-300"
+                      className="bg-[#3B82F6] transition-all duration-300"
                       style={{ width: `${alphaPct}%` }}
                     />
-                    <div className="bg-[#FF3CAC] flex-1" />
+                    <div className="bg-[#EF4444] flex-1" />
                   </div>
                 </div>
 
                 {/* Member Contributions */}
                 {w.contributions.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-[#0B1018] border border-[#1C2935] space-y-2">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#687586] flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#131926] border border-[#222B3B] space-y-2">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5" />
                       Member Contributions
                     </span>
@@ -522,15 +581,15 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
                       {w.contributions.map(c => (
                         <div
                           key={c.userId}
-                          className="px-3 py-2 rounded-lg bg-[#111A24] border border-[#1C2935] flex items-center justify-between text-xs"
+                          className="px-3 py-2 rounded-lg bg-[#0D111A] border border-[#222B3B] flex items-center justify-between text-xs"
                         >
                           <div className="truncate">
-                            <span className="font-semibold text-[#F5F7FA]">{c.username}</span>
-                            <span className="text-[11px] text-[#687586] block truncate">
+                            <span className="font-semibold text-[#F8FAFC]">{c.username}</span>
+                            <span className="text-[11px] text-[#94A3B8] block truncate">
                               {c.guildName}
                             </span>
                           </div>
-                          <span className="font-mono font-bold text-[#A3FF12] tabular-nums shrink-0">
+                          <span className="font-mono font-bold text-[#10B981] tabular-nums shrink-0">
                             {c.points} pts
                           </span>
                         </div>
@@ -546,26 +605,26 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
 
       {/* Interactive Territory Map & Seasonal Guild Championship */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="p-5 rounded-2xl bg-[#111A24] border border-[#1C2935] space-y-3">
-          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-[#00E5FF]" />
+        <div className="p-5 rounded-2xl bg-[#0D111A] border border-[#222B3B] space-y-3">
+          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F8FAFC] flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-[#F97316]" />
             GUILD TERRITORY CONTROL SECTORS
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {territories.map(t => (
               <div
                 key={String(t.id)}
-                className="p-3.5 rounded-xl bg-[#0B1018] border border-[#1C2935] space-y-1 text-xs"
+                className="p-3.5 rounded-xl bg-[#131926] border border-[#222B3B] space-y-1 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <strong className="text-[#F5F7FA]">{String(t.name)}</strong>
-                  <span className="font-mono text-[10px] text-[#00E5FF]">
+                  <strong className="text-[#F8FAFC]">{String(t.name)}</strong>
+                  <span className="font-mono text-[10px] text-[#F97316]">
                     {t.activeWarId ? 'CONTESTED' : t.ownerGuildName ? 'CAPTURED' : 'UNCLAIMED'}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#687586]">{String(t.subtitle || '')}</p>
+                <p className="text-[11px] text-[#94A3B8]">{String(t.subtitle || '')}</p>
                 {t.ownerGuildName && (
-                  <p className="text-[11px] font-mono text-[#A3FF12]">
+                  <p className="text-[11px] font-mono text-[#10B981]">
                     Controlled by: {String(t.ownerGuildName)}
                   </p>
                 )}
@@ -574,13 +633,13 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#111A24] border border-[#1C2935] space-y-3">
-          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
-            <Crown className="w-4 h-4 text-[#FFB547]" />
+        <div className="p-5 rounded-2xl bg-[#0D111A] border border-[#222B3B] space-y-3">
+          <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F8FAFC] flex items-center gap-2">
+            <Crown className="w-4 h-4 text-[#FBBF24]" />
             SEASONAL GUILD CHAMPIONSHIP
           </h4>
           {seasonalChampionship.length === 0 ? (
-            <p className="text-xs text-[#687586]">
+            <p className="text-xs text-[#94A3B8]">
               No seasonal guild championship points recorded yet.
             </p>
           ) : (
@@ -588,17 +647,17 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
               {seasonalChampionship.map((row, idx) => (
                 <div
                   key={row.guildId}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#0B1018] border border-[#1C2935] flex items-center justify-between text-xs"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#131926] border border-[#222B3B] flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-[#00E5FF] tabular-nums">
+                    <span className="font-mono font-bold text-[#FBBF24] tabular-nums">
                       #{idx + 1}
                     </span>
-                    <span className="font-bold text-[#F5F7FA]">
+                    <span className="font-bold text-[#F8FAFC]">
                       [{row.guildTag}] {row.guildName}
                     </span>
                   </div>
-                  <div className="font-mono text-[#A3FF12] tabular-nums">
+                  <div className="font-mono text-[#10B981] tabular-nums">
                     {row.wins}W · {row.totalPoints.toLocaleString()} pts
                   </div>
                 </div>
@@ -607,17 +666,17 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
           )}
 
           {historyWars.length > 0 && (
-            <div className="pt-3 border-t border-[#1C2935] space-y-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#687586]">
+            <div className="pt-3 border-t border-[#222B3B] space-y-2">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
                 Recent War History
               </span>
               {historyWars.slice(0, 4).map(h => (
                 <div
                   key={h.id}
-                  className="text-xs flex items-center justify-between text-[#A3AFBF]"
+                  className="text-xs flex items-center justify-between text-[#CBD5E1]"
                 >
                   <span className="truncate">{h.title}</span>
-                  <span className="font-mono text-[#FFB547] shrink-0">
+                  <span className="font-mono text-[#FBBF24] shrink-0">
                     {h.winnerGuildName || h.status.toUpperCase()}
                   </span>
                 </div>

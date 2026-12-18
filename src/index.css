@@ -6,68 +6,79 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-cinzel: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 
-  --color-bg-primary: #050609;
-  --color-bg-secondary: #0B1018;
-  --color-bg-elevated: #111A24;
-  --color-surface-secondary: #15202B;
-  --color-border-subtle: #1C2935;
+  --color-bg-primary: #07090F;
+  --color-bg-secondary: #0D111A;
+  --color-bg-elevated: #131926;
+  --color-surface-secondary: #192233;
+  --color-border-subtle: #222B3B;
 
-  --color-neon-cyan: #00E5FF;
-  --color-neon-lime: #A3FF12;
-  --color-neon-magenta: #FF3CAC;
-  --color-neon-amber: #FFB547;
+  --color-electric-blue: #3B82F6;
+  --color-neon-violet: #8B5CF6;
+  --color-neon-cyan: #06B6D4;
+  --color-neon-lime: #10B981;
+  --color-neon-magenta: #A855F7;
+  --color-neon-amber: #F59E0B;
 
-  --color-success: #A3FF12;
-  --color-info: #00E5FF;
-  --color-warning: #FFB547;
-  --color-danger: #FF5263;
+  --color-success: #10B981;
+  --color-info: #3B82F6;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
 
-  --color-text-primary: #F5F7FA;
-  --color-text-secondary: #A3AFBF;
-  --color-text-muted: #687586;
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #94A3B8;
 }
 
 /* ==========================================================================
-   LIFEQUEST — BLACK NEON / FUTURE PERFORMANCE DESIGN SYSTEM
-   75% Dark Surfaces · 15% Neutral Text/UI · 10% Restrained Neon Accents
+   LIFEQUEST — MULTI-ACCENT FUTURISTIC GAMING DESIGN SYSTEM
+   Deep Charcoal Surfaces · Electric Blue Selection · Feature Color Coding
    ========================================================================== */
 :root {
-  --bg-primary: #050609;
-  --bg-secondary: #0B1018;
-  --bg-elevated: #111A24;
-  --bg-card: #111A24;
-  --bg-surface-hover: #15202B;
-  --border-subtle: #1C2935;
+  --bg-primary: #07090F;
+  --bg-secondary: #0D111A;
+  --bg-elevated: #131926;
+  --bg-card: #131926;
+  --bg-surface-hover: #192233;
+  --border-subtle: #222B3B;
 
-  --neon-cyan: #00E5FF;
-  --neon-lime: #A3FF12;
-  --neon-magenta: #FF3CAC;
-  --neon-amber: #FFB547;
+  --electric-blue: #3B82F6;
+  --electric-blue-bright: #60A5FA;
+  --neon-violet: #8B5CF6;
+  --neon-purple: #A855F7;
+  --neon-cyan: #06B6D4;
+  --neon-lime: #10B981;
+  --neon-magenta: #A855F7;
+  --neon-amber: #F59E0B;
+  --combat-crimson: #EF4444;
+  --combat-orange: #F97316;
 
-  --semantic-success: #A3FF12;
-  --semantic-info: #00E5FF;
-  --semantic-warning: #FFB547;
-  --semantic-danger: #FF5263;
+  --semantic-success: #10B981;
+  --semantic-info: #3B82F6;
+  --semantic-warning: #F59E0B;
+  --semantic-danger: #EF4444;
 
-  /* Compatibility aliases mapped strictly to Black Neon tokens */
-  --navy-deep: #1C2935;
-  --electric-blue: #00E5FF;
-  --cyan-accent: #00E5FF;
-  --cyan-soft: #00E5FF;
-  --gold-antique: #FFB547;
-  --gold-soft: #FFB547;
-  --accent-violet: #FF3CAC;
-  --accent-amethyst: #FF3CAC;
-  --accent-gold-glow: #FFB547;
-  --accent-cyan: #00E5FF;
-  --accent-emerald: #A3FF12;
-  --accent-ruby: #FF5263;
-  --accent-ice: #A3AFBF;
-  --accent-amber: #FFB547;
+  --navy-deep: #192233;
+  --cyan-accent: #06B6D4;
+  --cyan-soft: #22D3EE;
+  --gold-antique: #F59E0B;
+  --gold-soft: #FBBF24;
+  --accent-violet: #8B5CF6;
+  --accent-amethyst: #A855F7;
+  --accent-gold-glow: #FBBF24;
+  --accent-cyan: #06B6D4;
+  --accent-emerald: #10B981;
+  --accent-ruby: #EF4444;
+  --accent-ice: #CBD5E1;
+  --accent-amber: #F59E0B;
 
-  --text-primary: #F5F7FA;
-  --text-secondary: #A3AFBF;
-  --text-muted: #687586;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+
+  --lq-accent: #3B82F6;
+  --lq-accent-rgb: 59, 130, 246;
+  --lq-accent-secondary: #8B5CF6;
+  --lq-accent-secondary-rgb: 139, 92, 246;
 
   /* Motion & Elevation Tokens */
   --lq-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -80,18 +91,18 @@
   --lq-radius-lg: 1rem;
   --lq-radius-xl: 1.25rem;
 
-  --lq-border-subtle: #1C2935;
-  --lq-border-active: rgba(0, 229, 255, 0.52);
-  --lq-border-highlight: rgba(255, 60, 172, 0.45);
+  --lq-border-subtle: #222B3B;
+  --lq-border-active: rgba(59, 130, 246, 0.58);
+  --lq-border-highlight: rgba(139, 92, 246, 0.48);
   --lq-shadow-surface: 0 12px 32px -18px rgba(0, 0, 0, 0.88);
-  --lq-shadow-elevated: 0 20px 48px -20px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(245, 247, 250, 0.04);
-  --lq-shadow-neon: 0 16px 38px -18px rgba(0, 0, 0, 0.92), 0 0 22px -14px rgba(0, 229, 255, 0.24);
+  --lq-shadow-elevated: 0 20px 48px -20px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(248, 250, 252, 0.04);
+  --lq-shadow-neon: 0 16px 38px -18px rgba(0, 0, 0, 0.92), 0 0 22px -14px rgba(59, 130, 246, 0.28);
 }
 
 html,
 body {
-  background-color: #050609;
-  color: #F5F7FA;
+  background-color: #07090F;
+  color: #F8FAFC;
   font-family: var(--font-sans);
   line-height: 1.55;
   overflow-x: clip;
@@ -107,20 +118,20 @@ h1, h2, h3, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom Black Neon Scrollbars */
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #050609;
+  background: #07090F;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1C2935;
+  background: #222B3B;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00E5FF;
+  background: #3B82F6;
 }
 
 /* Focus Accessibility */
@@ -129,7 +140,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #00E5FF;
+  outline: 2px solid #3B82F6;
   outline-offset: 2px;
 }
 
@@ -137,8 +148,8 @@ textarea:focus-visible {
    SURFACE & COMPONENT PRIMITIVES
    ========================================================================== */
 .lq-surface {
-  background-color: #111A24;
-  border: 1px solid #1C2935;
+  background-color: #131926;
+  border: 1px solid #222B3B;
   box-shadow: var(--lq-shadow-surface);
   transition: border-color var(--lq-duration-base) var(--lq-ease),
               background-color var(--lq-duration-base) var(--lq-ease),
@@ -148,8 +159,8 @@ textarea:focus-visible {
 .lq-surface-elevated,
 .lq-card,
 .ff-glass-card {
-  background: linear-gradient(180deg, #15202B 0%, #111A24 100%);
-  border: 1px solid #1C2935;
+  background: linear-gradient(180deg, #192233 0%, #131926 100%);
+  border: 1px solid #222B3B;
   box-shadow: var(--lq-shadow-elevated);
   transition: border-color var(--lq-duration-base) var(--lq-ease),
               box-shadow var(--lq-duration-base) var(--lq-ease),
@@ -159,9 +170,9 @@ textarea:focus-visible {
 .lq-surface-gold,
 .lq-card-gold,
 .ff-gold-card {
-  background: linear-gradient(180deg, #15202B 0%, #111A24 100%);
-  border: 1px solid rgba(255, 60, 172, 0.38);
-  box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.92), 0 0 24px -16px rgba(255, 60, 172, 0.25), inset 0 1px 0 rgba(245, 247, 250, 0.05);
+  background: linear-gradient(180deg, #1B1810 0%, #131926 100%);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.92), 0 0 24px -16px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(248, 250, 252, 0.05);
   transition: border-color var(--lq-duration-base) var(--lq-ease),
               box-shadow var(--lq-duration-base) var(--lq-ease),
               transform var(--lq-duration-base) var(--lq-ease);
@@ -174,8 +185,8 @@ textarea:focus-visible {
 }
 .lq-card-interactive:hover {
   transform: translateY(-1px);
-  border-color: rgba(0, 229, 255, 0.45);
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.94), 0 0 18px -12px rgba(0, 229, 255, 0.22);
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.94), 0 0 20px -12px rgba(59, 130, 246, 0.28);
 }
 
 /* Interactive Buttons */
@@ -193,10 +204,10 @@ textarea:focus-visible {
 .lq-btn-primary,
 .lq-btn-arcane,
 .ff-btn-primary {
-  background-color: #00E5FF;
-  color: #050609;
-  border: 1px solid rgba(0, 229, 255, 0.8);
-  box-shadow: 0 8px 22px -10px rgba(0, 229, 255, 0.55);
+  background-color: #3B82F6;
+  color: #FFFFFF;
+  border: 1px solid rgba(96, 165, 250, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(59, 130, 246, 0.58);
   transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               border-color 180ms var(--lq-ease),
@@ -206,67 +217,86 @@ textarea:focus-visible {
 .lq-btn-primary:hover:not(:disabled),
 .lq-btn-arcane:hover:not(:disabled),
 .ff-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: 0 10px 26px -8px rgba(0, 229, 255, 0.72);
+  background-color: #60A5FA;
+  box-shadow: 0 10px 26px -8px rgba(59, 130, 246, 0.72);
 }
 .lq-btn-primary:active:not(:disabled),
 .lq-btn-arcane:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* Currency & Claim Accent Button (Neon Amber) */
+/* Currency & Claim Accent Button (Gold / Amber) */
 .lq-btn-gold {
-  background-color: #FFB547;
-  color: #050609;
-  border: 1px solid rgba(255, 181, 71, 0.75);
-  box-shadow: 0 8px 22px -10px rgba(255, 181, 71, 0.45);
+  background-color: #F59E0B;
+  color: #07090F;
+  border: 1px solid rgba(251, 191, 36, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(245, 158, 11, 0.48);
   transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               filter 180ms var(--lq-ease);
 }
 .lq-btn-gold:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: 0 10px 26px -8px rgba(255, 181, 71, 0.62);
+  background-color: #FBBF24;
+  box-shadow: 0 10px 26px -8px rgba(245, 158, 11, 0.65);
 }
 .lq-btn-gold:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* Completed Fitness / Action Button (Electric Lime) */
-.lq-btn-lime {
-  background-color: #A3FF12;
-  color: #050609;
-  border: 1px solid rgba(163, 255, 18, 0.8);
-  box-shadow: 0 8px 22px -10px rgba(163, 255, 18, 0.48);
+/* Success / Completed Fitness Button (Emerald) */
+.lq-btn-lime,
+.lq-btn-emerald {
+  background-color: #10B981;
+  color: #07090F;
+  border: 1px solid rgba(52, 211, 153, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(16, 185, 129, 0.5);
   transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               filter 180ms var(--lq-ease);
 }
-.lq-btn-lime:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: 0 10px 26px -8px rgba(163, 255, 18, 0.65);
+.lq-btn-lime:hover:not(:disabled),
+.lq-btn-emerald:hover:not(:disabled) {
+  background-color: #34D399;
+  box-shadow: 0 10px 26px -8px rgba(16, 185, 129, 0.68);
 }
 
-/* Rare / Special Reward Highlight Button (Neon Magenta) */
-.lq-btn-magenta {
-  background-color: #FF3CAC;
-  color: #050609;
-  border: 1px solid rgba(255, 60, 172, 0.8);
-  box-shadow: 0 8px 22px -10px rgba(255, 60, 172, 0.45);
+/* Special / Dungeon Highlight Button (Violet / Purple) */
+.lq-btn-magenta,
+.lq-btn-violet {
+  background-color: #8B5CF6;
+  color: #FFFFFF;
+  border: 1px solid rgba(167, 139, 250, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(139, 92, 246, 0.52);
   transition: transform 140ms var(--lq-ease),
               box-shadow 180ms var(--lq-ease),
               filter 180ms var(--lq-ease);
 }
-.lq-btn-magenta:hover:not(:disabled) {
+.lq-btn-magenta:hover:not(:disabled),
+.lq-btn-violet:hover:not(:disabled) {
+  background-color: #A855F7;
+  box-shadow: 0 10px 26px -8px rgba(168, 85, 247, 0.68);
+}
+
+/* Combat / Battle Action Button (Crimson / Orange) */
+.lq-btn-crimson {
+  background: linear-gradient(135deg, #EF4444 0%, #F97316 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(248, 113, 113, 0.8);
+  box-shadow: 0 8px 22px -10px rgba(239, 68, 68, 0.55);
+  transition: transform 140ms var(--lq-ease),
+              box-shadow 180ms var(--lq-ease),
+              filter 180ms var(--lq-ease);
+}
+.lq-btn-crimson:hover:not(:disabled) {
   filter: brightness(1.08);
-  box-shadow: 0 10px 26px -8px rgba(255, 60, 172, 0.62);
+  box-shadow: 0 10px 26px -8px rgba(249, 115, 22, 0.7);
 }
 
 .lq-btn-secondary,
 .ff-btn-secondary {
-  background-color: #111A24;
-  color: #F5F7FA;
-  border: 1px solid #1C2935;
+  background-color: #131926;
+  color: #F8FAFC;
+  border: 1px solid #222B3B;
   transition: transform 140ms var(--lq-ease),
               background-color 180ms var(--lq-ease),
               border-color 180ms var(--lq-ease),
@@ -274,26 +304,26 @@ textarea:focus-visible {
 }
 .lq-btn-secondary:hover:not(:disabled),
 .ff-btn-secondary:hover:not(:disabled) {
-  background-color: #15202B;
-  border-color: rgba(0, 229, 255, 0.55);
-  box-shadow: 0 8px 20px -12px rgba(0, 229, 255, 0.28);
+  background-color: #192233;
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 8px 20px -12px rgba(59, 130, 246, 0.32);
 }
 
 /* Inputs & Controls */
 .lq-input {
-  background-color: #0B1018;
-  color: #F5F7FA;
-  border: 1px solid #1C2935;
+  background-color: #0D111A;
+  color: #F8FAFC;
+  border: 1px solid #222B3B;
   border-radius: 0.75rem;
   transition: border-color 150ms var(--lq-ease), box-shadow 150ms var(--lq-ease);
 }
 .lq-input::placeholder {
-  color: #687586;
+  color: #94A3B8;
 }
 .lq-input:focus {
   outline: none;
-  border-color: #00E5FF;
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.18);
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
 }
 
 /* Shimmer Progress & Skeleton */

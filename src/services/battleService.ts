@@ -9,10 +9,14 @@ import type {
   BattleContinent,
   BattleEconomyState,
   BattleOverviewResponse,
+  BattleSeasonHistoryEntry,
   CountryTournament,
   GuildWarFormat,
   GuildWarRecord,
   GuildWarRuleConfig,
+  RankedCategory,
+  RankedLeaderboardEntry,
+  RankedOverviewResponse,
 } from '../types/game';
 
 function resolveFallbackUserId(): string | undefined {
@@ -40,6 +44,44 @@ async function battleRequest<T>(url: string, init?: RequestInit): Promise<T> {
 
 export async function fetchBattleOverviewServer(): Promise<BattleOverviewResponse> {
   return battleRequest<BattleOverviewResponse>('/api/battle/overview');
+}
+
+export async function fetchRankedOverviewServer(): Promise<RankedOverviewResponse> {
+  return battleRequest<RankedOverviewResponse>('/api/battle/ranked/overview');
+}
+
+export async function fetchRankedLeaderboardServer(params: {
+  category: RankedCategory;
+  scope: 'global' | 'country' | 'friends';
+  limit?: number;
+  countryCode?: string;
+}): Promise<{
+  seasonNumber: number;
+  category: RankedCategory;
+  scope: 'global' | 'country' | 'friends';
+  myCountry: string | null;
+  entries: RankedLeaderboardEntry[];
+}> {
+  const qs = new URLSearchParams({
+    category: params.category,
+    scope: params.scope,
+    limit: String(params.limit ?? 100),
+  });
+  if (params.countryCode) qs.set('countryCode', params.countryCode);
+  return battleRequest(`/api/battle/ranked/leaderboard?${qs.toString()}`);
+}
+
+export async function fetchRankedHistoryServer(userId?: string): Promise<{
+  userId: string;
+  seasonNumber: number;
+  seasonName: string;
+  currentStandings: RankedOverviewResponse['standings'];
+  history: BattleSeasonHistoryEntry[];
+}> {
+  const path = userId
+    ? `/api/battle/ranked/history/${encodeURIComponent(userId)}`
+    : '/api/battle/ranked/history';
+  return battleRequest(path);
 }
 
 export async function setPlayerCountryServer(countryCode: string): Promise<{

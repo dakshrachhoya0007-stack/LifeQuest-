@@ -15,8 +15,8 @@ interface AetheriaAtmosphericBackdropProps {
  * Fine sci-fi grid texture with ultra-subtle ambient cyan edge illumination.
  */
 export const AetheriaAtmosphericBackdrop: React.FC<AetheriaAtmosphericBackdropProps> = ({
-  primaryRgb = '0, 229, 255',
-  secondaryRgb = '163, 255, 18',
+  primaryRgb = '59, 130, 246',
+  secondaryRgb = '139, 92, 246',
 }) => {
   const prefersReduced = useReducedMotion();
 
@@ -35,23 +35,23 @@ export const AetheriaAtmosphericBackdrop: React.FC<AetheriaAtmosphericBackdropPr
         }}
       />
 
-      {/* Primary Restrained Cyan Ambient Glow */}
+      {/* Primary Feature Ambient Glow */}
       <div
         className={`absolute -top-44 left-1/4 w-[60vw] max-w-[820px] h-[48vh] rounded-full blur-[140px] transition-colors duration-700 ${
           prefersReduced ? '' : 'lq-aurora-drift'
         }`}
         style={{
-          background: `radial-gradient(circle at 50% 50%, rgba(${primaryRgb}, 0.08) 0%, rgba(0, 229, 255, 0.03) 48%, transparent 76%)`,
+          background: `radial-gradient(circle at 50% 50%, rgba(${primaryRgb}, 0.12) 0%, rgba(${primaryRgb}, 0.04) 48%, transparent 76%)`,
         }}
       />
 
-      {/* Secondary Restrained Edge Glow */}
+      {/* Secondary Edge Glow */}
       <div
         className={`absolute top-1/3 -right-28 w-[46vw] max-w-[620px] h-[44vh] rounded-full blur-[140px] transition-colors duration-700 ${
           prefersReduced ? '' : 'lq-aurora-drift-slow'
         }`}
         style={{
-          background: `radial-gradient(circle at 50% 50%, rgba(${secondaryRgb}, 0.05) 0%, rgba(0, 229, 255, 0.03) 52%, transparent 76%)`,
+          background: `radial-gradient(circle at 50% 50%, rgba(${secondaryRgb}, 0.08) 0%, rgba(${secondaryRgb}, 0.03) 52%, transparent 76%)`,
         }}
       />
 
@@ -101,7 +101,10 @@ export const CyberRouteProgressBar: React.FC<CyberRouteProgressBarProps> = ({ ro
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-left opacity-0 bg-gradient-to-r from-[#00E5FF] via-[#A3FF12] to-[#FF3CAC]"
+        className="h-full w-full origin-left opacity-0"
+        style={{
+          background: 'linear-gradient(90deg, var(--lq-accent, #3B82F6), var(--lq-accent-secondary, #8B5CF6), #F59E0B)',
+        }}
       />
     </div>
   );

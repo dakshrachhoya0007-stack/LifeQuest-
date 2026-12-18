@@ -13,14 +13,15 @@ import {
 import { useGame } from '../../context/GameContext';
 import { RpgModalWrapper } from '../Motion/RpgMotionPrimitives';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
-import { normalizeNitroProfile } from '../../data/nitroProfileThemes';
+import { normalizeNitroProfile, resolveUserCustomAvatarUrl } from '../../data/nitroProfileThemes';
 
 interface AvatarCropUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+const ALLOWED_EXTENSIONS = /\.(png|jpe?g|webp)$/i;
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const PREVIEW_SIZE = 240;
 const EXPORT_SIZE = 512;
@@ -50,7 +51,7 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const nitro = normalizeNitroProfile(user?.nitroProfile);
-  const currentCustomAvatar = nitro.customAvatarUrl || null;
+  const currentCustomAvatar = resolveUserCustomAvatarUrl(user);
 
   useEffect(() => {
     if (!isOpen) {
@@ -101,8 +102,14 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
     if (!file) return;
 
     setErrorMsg(null);
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
-      setErrorMsg('Please select a PNG, JPEG, or WebP image.');
+    const normalizedType = (file.type || '').toLowerCase();
+    const extValid = ALLOWED_EXTENSIONS.test(file.name || '');
+    if (normalizedType ? !ALLOWED_MIME_TYPES.has(normalizedType) : !extValid) {
+      setErrorMsg('Unsupported image format. Please choose a JPG, JPEG, PNG, or WebP picture.');
+      return;
+    }
+    if (file.size === 0) {
+      setErrorMsg('The selected image file is empty. Please choose another photo.');
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -111,6 +118,9 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
     }
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setErrorMsg('Unable to read the selected image file. Please try again.');
+    };
     reader.onload = () => {
       const result = typeof reader.result === 'string' ? reader.result : '';
       if (!result) {
@@ -120,14 +130,22 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
       const img = new Image();
       img.onload = () => {
         loadedImageRef.current = img;
-        setSourceMime(file.type === 'image/png' ? 'image/png' : 'image/webp');
+        const resolvedMime: 'image/png' | 'image/jpeg' | 'image/webp' =
+          normalizedType === 'image/png' || (!normalizedType && /\.png$/i.test(file.name))
+            ? 'image/png'
+            : normalizedType === 'image/jpeg' ||
+              normalizedType === 'image/jpg' ||
+              (!normalizedType && /\.jpe?g$/i.test(file.name))
+            ? 'image/jpeg'
+            : 'image/webp';
+        setSourceMime(resolvedMime);
         setZoom(1);
         setOffsetX(0);
         setOffsetY(0);
         setHasImage(true);
       };
       img.onerror = () => {
-        setErrorMsg('Selected file is not a valid image.');
+        setErrorMsg('Selected file is corrupted or not a supported JPG/PNG/WebP image.');
       };
       img.src = result;
     };
@@ -181,8 +199,7 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
       ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
       ctx.drawImage(img, dx, dy, drawW, drawH);
 
-      const exportMime: 'image/png' | 'image/webp' =
-        sourceMime === 'image/png' ? 'image/png' : 'image/webp';
+      const exportMime: 'image/png' | 'image/jpeg' | 'image/webp' = sourceMime;
 
       const dataUrl = exportCanvas.toDataURL(exportMime, 0.9);
       const blob = await new Promise<Blob | null>(resolve =>
@@ -245,17 +262,17 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
               <Camera className="w-4 h-4 text-[#00E5FF]" />
             </div>
             <div>
-              <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
+              <h2 className="font-['Space_Grotesk'] font-bold text-base text-[#F8FAFC]">
                 Profile Picture
               </h2>
-              <p className="text-[11px] text-[#A3AFBF]">PNG, JPEG, or WebP · Max 2 MB</p>
+              <p className="text-[11px] text-[#94A3B8]">JPG, JPEG, PNG, or WebP · Max 2 MB</p>
             </div>
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
+            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -266,7 +283,7 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
             onChange={handleFileChange}
             className="hidden"
           />
@@ -352,10 +369,10 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
               type="button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#111A24] border border-[#1C2935] hover:border-[#00E5FF] text-xs font-semibold text-[#F5F7FA] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#131926] border border-[#222B3B] hover:border-[#3B82F6] text-xs font-semibold text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-[#00E5FF]" />
-              {hasImage || currentCustomAvatar ? 'Choose Another Photo' : 'Upload Photo'}
+              <Upload className="w-3.5 h-3.5 text-[#3B82F6]" />
+              {hasImage ? 'Choose Another Photo' : currentCustomAvatar ? 'Replace Photo' : 'Upload Photo'}
             </button>
 
             {currentCustomAvatar && !hasImage && (
@@ -363,10 +380,10 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleRemoveAvatar()}
-                className="py-2.5 px-3.5 rounded-xl bg-[#FF5263]/12 border border-[#FF5263]/40 hover:bg-[#FF5263]/20 text-xs font-semibold text-[#FF5263] inline-flex items-center gap-1.5 cursor-pointer"
+                className="py-2.5 px-3.5 rounded-xl bg-[#EF4444]/12 border border-[#EF4444]/40 hover:bg-[#EF4444]/20 text-xs font-semibold text-[#EF4444] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Remove
+                Remove Picture
               </button>
             )}
 
@@ -375,7 +392,7 @@ export const AvatarCropUploadModal: React.FC<AvatarCropUploadModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSaveCropped()}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#00E5FF] hover:brightness-110 text-[#050609] font-['Space_Grotesk'] font-black text-xs tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#3B82F6] hover:bg-[#60A5FA] text-white font-['Space_Grotesk'] font-black text-xs tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                 {busy ? 'SAVING...' : 'SAVE PHOTO'}

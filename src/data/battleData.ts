@@ -4,9 +4,122 @@ import type {
   ArenaExerciseTemplate,
   BattleCountryDef,
   BattleRewardItemDef,
+  CompetitiveRankTier,
+  CompetitiveRankTierDef,
   GuildWarFormat,
   GuildWarRuleConfig,
 } from '../types/game';
+
+export const RANKED_POINTS_PER_DIVISION = 100;
+export const RANKED_SEASON_DURATION_DAYS = 30;
+
+export const COMPETITIVE_RANK_TIERS: CompetitiveRankTierDef[] = [
+  { tier: 'Bronze III', index: 0, majorGroup: 'Bronze', minPoints: 0, maxPoints: 99, accentHex: '#B45309', glowHex: '#D97706', protectionMatchesAfterPromo: 0, shortLabel: 'B-III' },
+  { tier: 'Bronze II', index: 1, majorGroup: 'Bronze', minPoints: 100, maxPoints: 199, accentHex: '#C26D27', glowHex: '#EA580C', protectionMatchesAfterPromo: 1, shortLabel: 'B-II' },
+  { tier: 'Bronze I', index: 2, majorGroup: 'Bronze', minPoints: 200, maxPoints: 299, accentHex: '#D97706', glowHex: '#F59E0B', protectionMatchesAfterPromo: 1, shortLabel: 'B-I' },
+  { tier: 'Silver III', index: 3, majorGroup: 'Silver', minPoints: 300, maxPoints: 399, accentHex: '#94A3B8', glowHex: '#CBD5E1', protectionMatchesAfterPromo: 1, shortLabel: 'S-III' },
+  { tier: 'Silver II', index: 4, majorGroup: 'Silver', minPoints: 400, maxPoints: 499, accentHex: '#CBD5E1', glowHex: '#E2E8F0', protectionMatchesAfterPromo: 1, shortLabel: 'S-II' },
+  { tier: 'Silver I', index: 5, majorGroup: 'Silver', minPoints: 500, maxPoints: 599, accentHex: '#E2E8F0', glowHex: '#F8FAFC', protectionMatchesAfterPromo: 1, shortLabel: 'S-I' },
+  { tier: 'Gold III', index: 6, majorGroup: 'Gold', minPoints: 600, maxPoints: 699, accentHex: '#D97706', glowHex: '#FBBF24', protectionMatchesAfterPromo: 1, shortLabel: 'G-III' },
+  { tier: 'Gold II', index: 7, majorGroup: 'Gold', minPoints: 700, maxPoints: 799, accentHex: '#F59E0B', glowHex: '#FCD34D', protectionMatchesAfterPromo: 1, shortLabel: 'G-II' },
+  { tier: 'Gold I', index: 8, majorGroup: 'Gold', minPoints: 800, maxPoints: 899, accentHex: '#FBBF24', glowHex: '#FDE68A', protectionMatchesAfterPromo: 2, shortLabel: 'G-I' },
+  { tier: 'Platinum III', index: 9, majorGroup: 'Platinum', minPoints: 900, maxPoints: 999, accentHex: '#06B6D4', glowHex: '#22D3EE', protectionMatchesAfterPromo: 2, shortLabel: 'P-III' },
+  { tier: 'Platinum II', index: 10, majorGroup: 'Platinum', minPoints: 1000, maxPoints: 1099, accentHex: '#22D3EE', glowHex: '#67E8F9', protectionMatchesAfterPromo: 2, shortLabel: 'P-II' },
+  { tier: 'Platinum I', index: 11, majorGroup: 'Platinum', minPoints: 1100, maxPoints: 1199, accentHex: '#38BDF8', glowHex: '#7DD3FC', protectionMatchesAfterPromo: 2, shortLabel: 'P-I' },
+  { tier: 'Diamond III', index: 12, majorGroup: 'Diamond', minPoints: 1200, maxPoints: 1299, accentHex: '#3B82F6', glowHex: '#60A5FA', protectionMatchesAfterPromo: 2, shortLabel: 'D-III' },
+  { tier: 'Diamond II', index: 13, majorGroup: 'Diamond', minPoints: 1300, maxPoints: 1399, accentHex: '#6366F1', glowHex: '#818CF8', protectionMatchesAfterPromo: 2, shortLabel: 'D-II' },
+  { tier: 'Diamond I', index: 14, majorGroup: 'Diamond', minPoints: 1400, maxPoints: 1499, accentHex: '#8B5CF6', glowHex: '#A78BFA', protectionMatchesAfterPromo: 2, shortLabel: 'D-I' },
+  { tier: 'Heroic', index: 15, majorGroup: 'Heroic', minPoints: 1500, maxPoints: 1599, accentHex: '#EF4444', glowHex: '#F97316', protectionMatchesAfterPromo: 2, shortLabel: 'HER' },
+  { tier: 'Master', index: 16, majorGroup: 'Master', minPoints: 1600, maxPoints: 1699, accentHex: '#A855F7', glowHex: '#EC4899', protectionMatchesAfterPromo: 2, shortLabel: 'MST' },
+  { tier: 'Grandmaster', index: 17, majorGroup: 'Grandmaster', minPoints: 1700, maxPoints: null, accentHex: '#F59E0B', glowHex: '#EF4444', protectionMatchesAfterPromo: 3, shortLabel: 'GM' },
+];
+
+export function resolveCompetitiveRank(battlePoints: number): {
+  def: CompetitiveRankTierDef;
+  tier: CompetitiveRankTier;
+  index: number;
+  points: number;
+  pointsInDivision: number;
+  nextThreshold: number | null;
+  pointsToNext: number;
+  progressPercent: number;
+} {
+  const safe = Math.max(0, Math.round(Number(battlePoints) || 0));
+  let matched = COMPETITIVE_RANK_TIERS[0];
+  for (let i = COMPETITIVE_RANK_TIERS.length - 1; i >= 0; i--) {
+    if (safe >= COMPETITIVE_RANK_TIERS[i].minPoints) {
+      matched = COMPETITIVE_RANK_TIERS[i];
+      break;
+    }
+  }
+  const next = COMPETITIVE_RANK_TIERS[matched.index + 1] ?? null;
+  const pointsInDivision = safe - matched.minPoints;
+  const nextThreshold = next ? next.minPoints : null;
+  const pointsToNext = next ? Math.max(0, next.minPoints - safe) : 0;
+  const progressPercent = next
+    ? Math.max(0, Math.min(100, Math.round((pointsInDivision / RANKED_POINTS_PER_DIVISION) * 100)))
+    : 100;
+  return {
+    def: matched,
+    tier: matched.tier,
+    index: matched.index,
+    points: safe,
+    pointsInDivision,
+    nextThreshold,
+    pointsToNext,
+    progressPercent,
+  };
+}
+
+export function getCompetitiveRankIndex(tier?: string | null): number {
+  const idx = COMPETITIVE_RANK_TIERS.findIndex(t => t.tier === tier);
+  return idx >= 0 ? idx : 0;
+}
+
+export function getCompetitiveRankDef(tier?: string | null): CompetitiveRankTierDef {
+  return COMPETITIVE_RANK_TIERS[getCompetitiveRankIndex(tier)];
+}
+
+export const RANKED_SEASON_REWARDS: Array<{
+  minTier: CompetitiveRankTier;
+  label: string;
+  rewards: Array<{ id: string; kind: 'badge' | 'frame' | 'title' | 'victory_fx'; name: string }>;
+}> = [
+  {
+    minTier: 'Bronze III',
+    label: 'Bronze – Silver Competitors',
+    rewards: [
+      { id: 'ranked_badge_contender', kind: 'badge', name: 'Season Vanguard Crest' },
+    ],
+  },
+  {
+    minTier: 'Gold III',
+    label: 'Gold – Platinum Tacticians',
+    rewards: [
+      { id: 'ranked_badge_gold', kind: 'badge', name: 'Aurelian Season Emblem' },
+      { id: 'frame_electric_blue', kind: 'frame', name: 'Ranked Electric Frame' },
+    ],
+  },
+  {
+    minTier: 'Diamond III',
+    label: 'Diamond Elite',
+    rewards: [
+      { id: 'ranked_badge_diamond', kind: 'badge', name: 'Diamond Sovereign Sigil' },
+      { id: 'fx_victory_pulse_ranked', kind: 'victory_fx', name: 'Kinetic Pulse Victory FX' },
+      { id: 'title_champion_spark', kind: 'title', name: 'Title: Season Duelist' },
+    ],
+  },
+  {
+    minTier: 'Heroic',
+    label: 'Heroic – Grandmaster Legends',
+    rewards: [
+      { id: 'ranked_badge_grandmaster', kind: 'badge', name: 'Grandmaster Crimson Seal' },
+      { id: 'frame_crimson_sovereign', kind: 'frame', name: 'Heroic Flame Frame' },
+      { id: 'fx_match_apex_ranked', kind: 'victory_fx', name: 'Grandmaster Finisher FX' },
+      { id: 'title_grandmaster_vanguard', kind: 'title', name: 'Title: Ranked Sovereign' },
+    ],
+  },
+];
 
 export const BATTLE_COUNTRIES: BattleCountryDef[] = [
   { code: 'IN', name: 'India', continent: 'Asia', accentHex: '#00E5FF' },
