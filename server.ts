@@ -1797,18 +1797,32 @@ async function startServer() {
         5,
         Math.round((workout.durationSeconds || 0) / 60) || (workout.setsCount || 1) * 3
       );
+      const metadata = {
+        durationMinutes,
+        repetitions: workout.totalReps || 0,
+        exerciseName: workout.exerciseName,
+      };
       const awarded = await skillTreeController.awardVerifiedActivityInternal({
         userId,
         activityType,
-        idempotencyKey: `fitness_workout:${workout.id}`,
+        idempotencyKey: \`fitness_workout:\${workout.id}\`,
         sourceType: 'fitness_workout',
         sourceId: workout.id,
-        metadata: {
-          durationMinutes,
-          repetitions: workout.totalReps || 0,
-        },
+        metadata,
         timezone,
         createdAtIso: workout.performedAt,
+      });
+      // Keep structured Fitness Intelligence sessions in step with the Battle Pass.
+      // The season service deduplicates this server-persisted workout ID.
+      const profile = presenceHelper.getProfileSnapshot(userId);
+      await seasonService.applyVerifiedSeasonProgress({
+        userId,
+        username: String(profile?.username || 'Champion'),
+        characterClass: (profile?.characterClass as any) || 'Warrior',
+        activityType,
+        idempotencyKey: \`fitness-intel-season:\${workout.id}\`,
+        metadata,
+        timezone,
       });
       if (!awarded) return undefined;
       return {
