@@ -84,7 +84,7 @@ export const StoreView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 pb-16 max-w-[1360px] mx-auto">
+    <div className="lq-store-view space-y-6 pb-16 max-w-[1360px] mx-auto">
       {/* Header Banner */}
       <FeatureBanner data-tutorial-id="shop-bazaar" themeId="store" className="space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
