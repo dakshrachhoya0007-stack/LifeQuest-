@@ -107,7 +107,7 @@ export const BattleHubView: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-[1380px] mx-auto space-y-6">
+    <div className="lq-battle-view max-w-[1380px] mx-auto space-y-6">
       <FeatureBanner className="rounded-2xl p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
