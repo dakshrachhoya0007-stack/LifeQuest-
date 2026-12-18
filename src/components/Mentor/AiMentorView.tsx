@@ -88,7 +88,7 @@ export const AiMentorView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-14 max-w-[1320px] mx-auto">
+    <div className="lq-mentor-view space-y-6 pb-14 max-w-[1320px] mx-auto">
       {/* Header */}
       <FeatureBanner themeId="mentor">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
