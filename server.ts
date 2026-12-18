@@ -1835,11 +1835,23 @@ async function startServer() {
 
   const visionProofRegistry = createAetherVisionProofRegistry(__dirname);
 
+  let battleServiceController: ReturnType<typeof createBattleService> | null = null;
+
   const workoutService = createWorkoutService(__dirname, {
     creditGold: (userId, amount, source, key) =>
       aaaEconomyCardsService.creditGold(userId, amount, source, key),
     verifyVisionProof: verifyAetherVisionProof,
     consumeVisionProofJti: visionProofRegistry.consumeJti,
+    onVerifiedWorkout: async ({ userId, session }) => {
+      await battleServiceController?.applyVerifiedGuildWarContribution({
+        userId,
+        idempotencyKey: session.id,
+        exerciseType: session.exerciseType,
+        durationMinutes: session.durationMinutes,
+        repetitions: session.repetitions,
+        verifiedWithAetherVision: session.verifiedWithAetherVision,
+      });
+    },
   });
 
   const dungeonService = createDungeonService(__dirname, {
@@ -1955,7 +1967,7 @@ async function startServer() {
   superadminService.registerRoutes(app);
   premiumPreregService.registerRoutes(app);
 
-  const battleService = createBattleService(__dirname, {
+  battleServiceController = createBattleService(__dirname, {
     broadcastDomainEvent: (eventType, payload, targetUserIds) =>
       presenceHelper.broadcastDomainEvent(eventType, payload, targetUserIds),
     getKnownUserIds: () => presenceHelper.getKnownUserIds(),
@@ -1978,7 +1990,7 @@ async function startServer() {
       });
     },
   });
-  battleService.registerRoutes(app);
+  battleServiceController.registerRoutes(app);
 
   registerEcosystemDispatcherRoutes(app, {
     weeklyBoss: weeklyBossService,
