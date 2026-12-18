@@ -78,6 +78,8 @@ export interface WorkoutServiceDeps {
     durationMinutes: number;
   }) => { ok: boolean; error?: string; payload?: AetherVisionProofPayload };
   consumeVisionProofJti?: (jti: string, expiresAt?: number) => boolean;
+  /** Runs only after a fresh, single-use Aether Vision proof has been verified and persisted. */
+  onVerifiedWorkout?: (params: { userId: string; session: StoredWorkoutSession }) => Promise<void> | void;
 }
 
 export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps = {}) {
@@ -375,6 +377,16 @@ export function createWorkoutService(rootDir: string, deps: WorkoutServiceDeps =
         status: outcome.status,
         error: outcome.error,
       };
+    }
+
+    // Fan the same proof-backed session out to competitive systems exactly once.
+    // Consumers receive the persisted server record, never client-supplied metrics.
+    if (!outcome.deduplicated && deps.onVerifiedWorkout) {
+      try {
+        await deps.onVerifiedWorkout({ userId: cleanUserId, session: outcome.session });
+      } catch {
+        // A downstream feature outage must not discard a successfully verified workout.
+      }
     }
 
     let wallet: any = undefined;
