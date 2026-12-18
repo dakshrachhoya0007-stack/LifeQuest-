@@ -27,79 +27,44 @@ interface BiomePalette {
 }
 
 function getBiomePalette(artworkKey: string, tierNumber: number): BiomePalette {
+  // Each realm has its own colour identity so floors feel like new destinations.
   switch (artworkKey) {
     case 'mountain_titan':
       return {
-        skyTop: '#050609',
-        skyBottom: '#15202B',
-        farSilhouettes: '#0B1018',
-        pillarColor: '#111A24',
-        floorTop: '#111A24',
-        floorBottom: '#050609',
-        torchHex: '#FFB547',
-        fogHex: 'rgba(255, 181, 71, 0.12)',
-        accentHex: '#FFB547',
+        skyTop: '#100907', skyBottom: '#44251B', farSilhouettes: '#21130F',
+        pillarColor: '#291811', floorTop: '#3A2118', floorBottom: '#100907',
+        torchHex: '#FF9A3C', fogHex: 'rgba(255, 116, 48, 0.17)', accentHex: '#FF9A3C',
       };
     case 'abyssal_hydra':
       return {
-        skyTop: '#050609',
-        skyBottom: '#111A24',
-        farSilhouettes: '#0B1018',
-        pillarColor: '#111A24',
-        floorTop: '#15202B',
-        floorBottom: '#050609',
-        torchHex: '#00E5FF',
-        fogHex: 'rgba(0, 229, 255, 0.12)',
-        accentHex: '#00E5FF',
+        skyTop: '#03121C', skyBottom: '#075064', farSilhouettes: '#062633',
+        pillarColor: '#0A3440', floorTop: '#0B4652', floorBottom: '#03121C',
+        torchHex: '#39E6E6', fogHex: 'rgba(0, 210, 220, 0.18)', accentHex: '#39E6E6',
       };
     case 'dune_sovereign':
       return {
-        skyTop: '#050609',
-        skyBottom: '#15202B',
-        farSilhouettes: '#0B1018',
-        pillarColor: '#111A24',
-        floorTop: '#15202B',
-        floorBottom: '#050609',
-        torchHex: '#FFB547',
-        fogHex: 'rgba(255, 181, 71, 0.12)',
-        accentHex: '#FFB547',
+        skyTop: '#170D1B', skyBottom: '#59351F', farSilhouettes: '#281A20',
+        pillarColor: '#39251F', floorTop: '#563823', floorBottom: '#160D17',
+        torchHex: '#FFC56E', fogHex: 'rgba(255, 190, 105, 0.17)', accentHex: '#FFC56E',
       };
     case 'void_sovereign':
       return {
-        skyTop: '#050609',
-        skyBottom: '#15202B',
-        farSilhouettes: '#0B1018',
-        pillarColor: '#111A24',
-        floorTop: '#111A24',
-        floorBottom: '#050609',
-        torchHex: '#FF3CAC',
-        fogHex: 'rgba(255, 60, 172, 0.14)',
-        accentHex: '#FF3CAC',
+        skyTop: '#09071B', skyBottom: '#281443', farSilhouettes: '#110D29',
+        pillarColor: '#1C1436', floorTop: '#24183D', floorBottom: '#080716',
+        torchHex: '#F06BFF', fogHex: 'rgba(205, 78, 255, 0.18)', accentHex: '#F06BFF',
       };
     case 'void_stalker':
     default:
       return tierNumber >= 6
         ? {
-            skyTop: '#050609',
-            skyBottom: '#15202B',
-            farSilhouettes: '#0B1018',
-            pillarColor: '#111A24',
-            floorTop: '#111A24',
-            floorBottom: '#050609',
-            torchHex: '#FF3CAC',
-            fogHex: 'rgba(255, 60, 172, 0.13)',
-            accentHex: '#FF3CAC',
+            skyTop: '#10071B', skyBottom: '#35133D', farSilhouettes: '#1A1027',
+            pillarColor: '#24152F', floorTop: '#2B1937', floorBottom: '#0A0712',
+            torchHex: '#FF62B0', fogHex: 'rgba(255, 70, 170, 0.17)', accentHex: '#FF62B0',
           }
         : {
-            skyTop: '#050609',
-            skyBottom: '#111A24',
-            farSilhouettes: '#0B1018',
-            pillarColor: '#111A24',
-            floorTop: '#15202B',
-            floorBottom: '#050609',
-            torchHex: '#00E5FF',
-            fogHex: 'rgba(0, 229, 255, 0.12)',
-            accentHex: '#00E5FF',
+            skyTop: '#07111F', skyBottom: '#17344C', farSilhouettes: '#0A1D30',
+            pillarColor: '#102A3C', floorTop: '#17364A', floorBottom: '#060D18',
+            torchHex: '#65D8FF', fogHex: 'rgba(75, 190, 255, 0.16)', accentHex: '#65D8FF',
           };
   }
 }
