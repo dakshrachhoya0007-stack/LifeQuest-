@@ -829,3 +829,33 @@ textarea:focus-visible {
   .lq-app-main .lq-card-interactive:hover,
   .lq-app-main .cyber-card-hover:hover { transform: none; }
 }
+
+/* Shared feature headers, tabs and cards use one predictable component language. */
+.lq-app-main .lq-feature-banner {
+  border-radius: 22px;
+  padding: clamp(18px, 2.2vw, 28px);
+  min-width: 0;
+}
+.lq-app-main .lq-feature-card {
+  border-radius: 18px;
+  background-color: rgba(20, 28, 43, .92);
+}
+.lq-app-main .lq-feature-tabbar {
+  border-radius: 13px;
+  scrollbar-width: none;
+}
+.lq-app-main .lq-feature-tabbar::-webkit-scrollbar { display: none; }
+.lq-app-main .lq-feature-tabbar button {
+  min-height: 42px;
+  border-radius: 10px;
+}
+@media (max-width: 640px) {
+  .lq-app-main .lq-feature-banner { padding: 16px; border-radius: 17px; }
+  .lq-app-main .lq-feature-tabbar {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .lq-app-main .lq-feature-tabbar button { flex: 0 0 auto; }
+}
