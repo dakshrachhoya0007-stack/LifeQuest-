@@ -10,6 +10,7 @@ import {
 import { AnimatedCounter, AnimatedProgressBar } from '../Motion/RpgMotionPrimitives';
 import {
   FOUNDING_MEMBER_PLAN,
+  STANDARD_PREMIUM_PRICE_INR,
   formatCurrencyFromMinor,
 } from '../../data/premiumPricingData';
 import type {
@@ -104,7 +105,7 @@ export const PremiumCounterBanner: React.FC<PremiumCounterBannerProps> = ({
               )}
             </div>
             <p className="text-xs sm:text-sm text-[#A3AFBF] leading-relaxed">
-              Live verified global count from player registrations. Reserving your Founding Member spot is free today—no Gold or card is charged until launch.
+              Live verified global count. Pre-register free to lock ₹99 instead of ₹299 at launch—no card or payment today.
             </p>
           </div>
 
@@ -134,13 +135,11 @@ export const PremiumCounterBanner: React.FC<PremiumCounterBannerProps> = ({
           <div className="border-b border-[#1C2935] pb-3 flex items-baseline justify-between gap-2">
             <div>
               <span className="text-[11px] uppercase tracking-wider text-[#00E5FF] block font-semibold">
-                Single Launch Plan
+                PRE-REGISTER TO SAVE ₹200
               </span>
               <span className="text-2xl sm:text-3xl font-['Space_Grotesk'] font-black text-[#FFB547] tabular-nums">
-                ₹{FOUNDING_MEMBER_PLAN.priceInr}{' '}
-                <span className="text-xs font-sans font-semibold text-[#A3AFBF]">
-                  Founding Member
-                </span>
+                {isAlreadyRegistered ? <><span className="text-sm text-[#8390A2] line-through">₹{STANDARD_PREMIUM_PRICE_INR}</span>₹{FOUNDING_MEMBER_PLAN.priceInr}</> : <>₹{STANDARD_PREMIUM_PRICE_INR}</>}{' '}
+                <span className="text-xs font-sans font-semibold text-[#A3AFBF]">{isAlreadyRegistered ? 'Founding price' : 'Standard launch price'}</span>
               </span>
             </div>
             <span className="text-[11px] font-mono text-[#A3FF12] text-right">
