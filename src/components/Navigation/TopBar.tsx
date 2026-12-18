@@ -43,7 +43,6 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, onOpenCommandMe
   const {
     user,
     stats,
-    activeTab,
     setActiveTab,
     toggleSound,
     setShowAuthModal,
