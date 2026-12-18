@@ -233,7 +233,7 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="lq-settings-view space-y-6 pb-12">
       {/* Banner */}
       <FeatureBanner themeId="dashboard">
         <div>
