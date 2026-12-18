@@ -45,10 +45,10 @@ export const EMPTY_ATTRIBUTE_BONUSES: RpgAttributeBonuses = {
 
 /**
  * Update 06:
- * Computes verified RPG attributes strictly from real-world progress, starting at ZERO across all 6 attributes
- * for brand-new accounts. Hero archetype affinities activate only once real qualifying activity exists,
- * so newly created accounts always initialize to 0 across Strength, Discipline, Intelligence, Vitality,
- * Agility, and Resilience.
+ * Every character starts with a base value of 1 in all six RPG attributes.
+ * Verified real-world progress, earned bonuses, and hero affinities add on top of that baseline;
+ * a new account therefore starts evenly at 1 Strength, Discipline, Intelligence, Vitality,
+ * Agility, and Resilience rather than receiving a zero-stat character.
  */
 export function computeZeroBasedRpgAttributes(input: ZeroBasedAttributeInput): RpgAttributes {
   const bonuses = {
@@ -103,14 +103,18 @@ export function computeZeroBasedRpgAttributes(input: ZeroBasedAttributeInput): R
     verifiedSessions.length > 0 ||
     input.claimedPeriodHabitsCount > 0;
 
+  // A universal base point gives every new character a fair, playable starting profile.
+  // All progression formulas below remain additive, so existing earned progress is preserved.
   return {
     strength:
+      1 +
       Math.floor(cappedStrengthWorkouts / 2) +
       Math.floor(cappedStrengthReps / 40) +
       (hasStrengthTrainingHistory ? Math.floor(Math.max(1, input.level) / 2) : 0) +
       (input.heroId === 'fallen_knight' && hasStrengthTrainingHistory ? 2 : 0) +
       Math.max(0, Number(bonuses.strength || 0)),
     discipline:
+      1 +
       Math.max(0, input.claimedPeriodHabitsCount) * 2 +
       Math.max(0, input.currentStreak) * 2 +
       Math.max(0, input.claimedQuestsCount) * 2 +
@@ -118,6 +122,7 @@ export function computeZeroBasedRpgAttributes(input: ZeroBasedAttributeInput): R
       (input.heroId === 'paladin' && hasDisciplineHistory ? 1 : 0) +
       Math.max(0, Number(bonuses.discipline || 0)),
     intelligence:
+      1 +
       Math.max(0, input.claimedMindfulnessHabitsCount) * 2 +
       input.meals.filter(m => Boolean(m.nutritionEstimate?.isImageEstimate)).length * 2 +
       verifiedSessions.length +
@@ -125,17 +130,20 @@ export function computeZeroBasedRpgAttributes(input: ZeroBasedAttributeInput): R
       (input.heroId === 'arcane_mage' && hasIntelHistory ? 3 : 0) +
       Math.max(0, Number(bonuses.intelligence || 0)),
     vitality:
+      1 +
       input.meals.length * 2 +
       Math.floor(Math.max(0, input.waterGlasses) / 2) +
       Math.max(0, input.claimedRecoveryHabitsCount) * 2 +
       (input.heroId === 'ranger' && hasVitalityHistory ? 1 : 0) +
       Math.max(0, Number(bonuses.vitality || 0)),
     agility:
+      1 +
       agilitySessionsCount * 2 +
       Math.floor(Math.max(0, input.totalWorkoutsCompleted) / 2) +
       ((input.heroId === 'shadowblade' || input.heroId === 'ranger') && hasAgilityHistory ? 2 : 0) +
       Math.max(0, Number(bonuses.agility || 0)),
     resilience:
+      1 +
       Math.max(0, input.currentStreak) * 2 +
       Math.max(0, input.totalBossesDefeated) * 3 +
       (hasResilienceHistory ? Math.floor(Math.max(1, input.level) / 2) : 0) +
