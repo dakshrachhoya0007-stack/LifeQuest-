@@ -699,7 +699,7 @@ export function registerSkillTreeRoutes(
 
       for (const w of workouts) {
         const wid = String(w?.id || '').trim();
-        if (!wid) continue;
+        if (!wid || w?.verifiedWithAetherVision !== true) continue;
         const exType = String(w?.exerciseType || 'gym').toLowerCase();
         const durationMinutes = Math.max(0, Math.min(240, Number(w?.durationMinutes || 0)));
         const rawReps = w?.repetitions ?? w?.reps ?? 0;
