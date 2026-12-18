@@ -801,8 +801,9 @@ textarea:focus-visible {
     width: 248px;
     flex: 0 0 auto;
   }
-  .lq-app-shell aside[class*="w-\[76px\]"] {
+  .lq-app-shell aside[class*="lg:w-[76px]"] {
     width: 76px;
+    flex-basis: 76px;
   }
 }
 @media (max-width: 1023px) {
