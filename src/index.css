@@ -758,7 +758,7 @@ textarea:focus-visible {
   border-color: var(--lq-line);
 }
 /* Sidebar is the single source of primary navigation; reduce duplicate visual noise. */
-.lq-app-shell aside[aria-label] {
+.lq-app-shell aside {
   background: rgba(12,16,26,.96);
   border-color: var(--lq-line);
 }
