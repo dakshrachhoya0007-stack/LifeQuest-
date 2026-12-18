@@ -57,7 +57,7 @@ export const FeatureBanner: React.FC<FeatureBannerProps> = ({
   return (
     <div
       {...rest}
-      className={`rounded-2xl bg-[#131926] p-5 sm:p-6 transition-colors duration-200 ${className}`}
+      className={`lq-feature-banner rounded-2xl bg-[#131926] p-5 sm:p-6 transition-colors duration-200 ${className}`}
       style={{
         border: `1px solid rgba(${theme.primaryRgb}, 0.28)`,
         backgroundImage: `radial-gradient(ellipse 72% 96% at 6% 0%, rgba(${theme.primaryRgb}, 0.14), transparent 64%), radial-gradient(ellipse 58% 82% at 94% 100%, rgba(${theme.secondaryRgb}, 0.08), transparent 62%)`,
@@ -85,7 +85,7 @@ export const FeatureSurfaceCard: React.FC<FeatureSurfaceCardProps> = ({
   const theme = useActiveFeatureTheme(themeId);
   return (
     <div
-      className={`rounded-2xl bg-[#131926] transition-all duration-200 ${className}`}
+      className={`lq-feature-card rounded-2xl bg-[#131926] transition-all duration-200 ${className}`}
       style={{
         border: highlighted ? `1px solid rgba(${theme.primaryRgb}, 0.55)` : '1px solid #222B3B',
         boxShadow: highlighted
@@ -131,7 +131,7 @@ export function FeatureTabBar<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl bg-[#0D111A] border border-[#222B3B] overflow-x-auto max-w-full ${className}`}
+      className={`lq-feature-tabbar flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl bg-[#0D111A] border border-[#222B3B] overflow-x-auto max-w-full ${className}`}
     >
       {tabs.map(tab => {
         const Icon = tab.icon;
