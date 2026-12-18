@@ -670,3 +670,140 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   LIFEQUEST EXPERIENCE REFRESH — unified, accessible premium UI layer
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+  --bg-primary: #090B12;
+  --bg-secondary: #101521;
+  --bg-elevated: #171F2E;
+  --bg-card: #141B28;
+  --bg-surface-hover: #202B3D;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --text-primary: #F8FAFC;
+  --text-secondary: #C4CDDA;
+  --text-muted: #91A0B4;
+  --lq-accent: #7C8CFF;
+  --lq-accent-rgb: 124, 140, 255;
+  --lq-accent-secondary: #B17CFF;
+  --lq-accent-secondary-rgb: 177, 124, 255;
+  --lq-radius-md: 14px;
+  --lq-radius-lg: 20px;
+  --lq-radius-xl: 26px;
+  --lq-border-subtle: rgba(148, 163, 184, 0.16);
+}
+html, body { background: #090B12; color: #F8FAFC; }
+body {
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgba(79, 94, 190, .13), transparent 34rem),
+    radial-gradient(ellipse at 92% 16%, rgba(125, 71, 166, .10), transparent 30rem);
+}
+::selection { background: rgba(124, 140, 255, .35); color: #fff; }
+:focus-visible { outline-color: #A5B4FC !important; }
+
+/* Consistent elevated surfaces, softer borders and calmer glow. */
+.lq-surface, .lq-surface-elevated, .lq-card, .ff-glass-card,
+.lq-card-gold, .ff-gold-card {
+  border-color: var(--border-subtle);
+  border-radius: 18px;
+  box-shadow: 0 14px 38px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.lq-surface-elevated, .lq-card, .ff-glass-card {
+  background: linear-gradient(145deg, rgba(29,39,57,.94), rgba(17,24,37,.96));
+}
+.lq-surface, .lq-card-gold, .ff-gold-card {
+  background: linear-gradient(145deg, rgba(24,33,49,.96), rgba(15,21,33,.98));
+}
+.lq-card-interactive:hover, .cyber-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(124,140,255,.48);
+  box-shadow: 0 20px 42px rgba(0,0,0,.30), 0 0 24px rgba(124,140,255,.09);
+}
+.lq-btn-primary, .lq-btn-arcane, .ff-btn-primary {
+  background: linear-gradient(135deg, #6678F5, #8D6CF4);
+  border: 1px solid rgba(177,166,255,.42);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(103,120,245,.20);
+}
+.lq-btn-primary:hover:not(:disabled), .lq-btn-arcane:hover:not(:disabled),
+.ff-btn-primary:hover:not(:disabled) { background: linear-gradient(135deg,#7C8CFF,#A17CFF); }
+.lq-btn-secondary, .ff-btn-secondary {
+  border-radius: 12px;
+  background: rgba(255,255,255,.045);
+  border-color: rgba(148,163,184,.18);
+}
+.lq-btn-gold, .lq-btn-lime, .lq-btn-violet, .lq-btn-crimson { border-radius: 12px; }
+
+/* Navigation: clearer active state, calmer chrome, more breathing room. */
+aside[class*="bg-[#0D111A]"] {
+  background: rgba(12,16,26,.96);
+  border-color: rgba(148,163,184,.14);
+  box-shadow: 12px 0 36px rgba(0,0,0,.12);
+}
+aside nav[aria-label="Main Navigation"] { padding-top: 14px; padding-bottom: 18px; }
+aside nav[aria-label="Main Navigation"] button {
+  min-height: 42px;
+  border-radius: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+aside nav[aria-label="Main Navigation"] button[aria-current="page"] {
+  background: linear-gradient(100deg, rgba(99,115,239,.20), rgba(139,111,245,.08));
+}
+aside nav[aria-label="Main Navigation"] button[aria-current="page"] > span:first-child {
+  background: #8995FF;
+}
+aside nav[aria-label="Main Navigation"] button:hover { background-color: rgba(255,255,255,.045); }
+aside nav[aria-label="Main Navigation"] button span { letter-spacing: .005em; }
+aside .rounded-xl.bg-\[\#111A24\] {
+  background: linear-gradient(145deg, rgba(36,46,66,.9), rgba(19,26,40,.95));
+  border-color: rgba(148,163,184,.18);
+}
+
+/* Dashboard hierarchy: give primary actions and progress room to breathe. */
+main { min-width: 0; }
+main > div { isolation: isolate; }
+main section[aria-label="Recommended Next Action"] {
+  background: linear-gradient(110deg, rgba(43,51,91,.78), rgba(23,31,48,.96) 58%, rgba(37,28,59,.78));
+  border-color: rgba(139,148,255,.24);
+  border-radius: 22px;
+  box-shadow: 0 18px 46px rgba(0,0,0,.22);
+}
+main section[aria-label="Recommended Next Action"] > div:first-child > div:first-child {
+  color: #C4C8FF !important;
+  background: rgba(124,140,255,.14) !important;
+  border-color: rgba(160,164,255,.22) !important;
+}
+main section[aria-label="Recommended Next Action"] span:first-child {
+  color: #B8BCFF !important;
+}
+main section[aria-label="Milestones and Quick Snapshot"] {
+  border-radius: 20px;
+  background: rgba(19,27,41,.92);
+  border-color: var(--border-subtle);
+}
+main section[aria-label="Recent Activity"] {
+  border-radius: 20px;
+  background: rgba(19,27,41,.92);
+  border-color: var(--border-subtle);
+}
+
+/* Better readability and mobile touch targets. */
+p, label { text-wrap: pretty; }
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 1023px) {
+  main { padding: 18px 14px 96px !important; }
+  aside { box-shadow: 24px 0 60px rgba(0,0,0,.45); }
+}
+@media (max-width: 640px) {
+  main { padding: 14px 12px 92px !important; }
+  main section[aria-label="Recommended Next Action"] { padding: 16px !important; border-radius: 18px; }
+  main section[aria-label="Milestones and Quick Snapshot"] { border-radius: 16px; }
+  .lq-surface-elevated, .lq-card, .ff-glass-card { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
