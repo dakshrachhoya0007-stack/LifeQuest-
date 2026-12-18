@@ -44,7 +44,7 @@ export const SocialHubView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 pb-14 max-w-[1360px] mx-auto">
+    <div className="lq-social-view space-y-6 pb-14 max-w-[1360px] mx-auto">
       {/* Unified Fellowship Hub Header */}
       <FeatureBanner themeId="social" className="relative overflow-hidden">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">

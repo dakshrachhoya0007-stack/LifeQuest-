@@ -107,7 +107,7 @@ export const FitnessView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="lq-fitness-view space-y-6 pb-12">
       {/* Fitness Banner */}
       <FeatureBanner themeId="fitness" data-tutorial-id="fitness-tracker">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

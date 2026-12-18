@@ -220,7 +220,7 @@ export const CharacterView: React.FC = () => {
   const activeSubTab = characterSubTab === 'trophies' ? 'trophies' : 'overview';
 
   return (
-    <div className="space-y-6 pb-14 max-w-[1360px] mx-auto">
+    <div className="lq-profile-view space-y-6 pb-14 max-w-[1360px] mx-auto">
       {/* Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 pb-2">
         <div>

@@ -201,7 +201,7 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const acceptedFriends = friends.filter(f => f.status === 'accepted');
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="lq-leaderboard-view space-y-6 pb-12">
       {/* Header & 12-Category Filter Selector */}
       <div className="lq-surface rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">

@@ -670,3 +670,397 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   LIFEQUEST FULL EXPERIENCE PASS — layout, clarity and responsive polish
+   ========================================================================== */
+:root {
+  --lq-bg: #0A0D14;
+  --lq-panel: #111827;
+  --lq-panel-raised: #182235;
+  --lq-panel-soft: #202B3D;
+  --lq-line: rgba(148, 163, 184, .16);
+  --lq-copy: #F8FAFC;
+  --lq-copy-soft: #C7D0DE;
+  --lq-copy-muted: #94A3B8;
+  --lq-blue: #6685F5;
+  --lq-violet: #9B78F4;
+}
+.lq-app-shell {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(77, 99, 190, .11), transparent 34rem),
+    radial-gradient(ellipse at 92% 8%, rgba(126, 75, 170, .09), transparent 32rem),
+    var(--lq-bg);
+  color: var(--lq-copy);
+}
+.lq-app-shell > header {
+  background: rgba(12, 16, 26, .92) !important;
+  border-color: var(--lq-line) !important;
+  box-shadow: 0 8px 30px rgba(0,0,0,.16);
+}
+.lq-app-shell > header > div {
+  max-width: 1600px;
+  min-height: 48px;
+}
+.lq-app-main {
+  padding: clamp(14px, 2.1vw, 30px) clamp(12px, 2.2vw, 34px) 96px;
+}
+.lq-app-main > div {
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+}
+/* Unified heading rhythm across feature pages. */
+.lq-app-main h1 {
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  font-weight: 800;
+}
+.lq-app-main h2 {
+  letter-spacing: -.025em;
+  line-height: 1.18;
+}
+.lq-app-main p {
+  color: inherit;
+}
+.lq-app-main p.text-\[\#CBD5E1\],
+.lq-app-main p.text-\[\#A3AFBF\],
+.lq-app-main p.text-\[\#94A3B8\] {
+  color: var(--lq-copy-soft) !important;
+}
+/* Give existing reusable cards a consistent finish without changing their layout or data. */
+.lq-app-main .lq-surface,
+.lq-app-main .lq-surface-elevated,
+.lq-app-main .lq-card,
+.lq-app-main .ff-glass-card,
+.lq-app-main .cyber-card-hover {
+  border-color: var(--lq-line);
+  box-shadow: 0 12px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.lq-app-main .lq-card-interactive:hover,
+.lq-app-main .cyber-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(124, 143, 255, .46);
+  box-shadow: 0 18px 38px rgba(0,0,0,.26), 0 0 22px rgba(111,126,245,.08);
+}
+.lq-app-main .lq-btn-primary,
+.lq-app-main .lq-btn-arcane,
+.lq-app-main .ff-btn-primary {
+  border-radius: 12px;
+  background: linear-gradient(135deg, #607CF0, #9274EE);
+  border-color: rgba(177,166,255,.36);
+  box-shadow: 0 7px 20px rgba(103,120,245,.17);
+}
+.lq-app-main .lq-btn-secondary,
+.lq-app-main .ff-btn-secondary {
+  border-radius: 12px;
+  border-color: var(--lq-line);
+}
+/* Sidebar is the single source of primary navigation; reduce duplicate visual noise. */
+.lq-app-shell aside {
+  background: rgba(12,16,26,.96);
+  border-color: var(--lq-line);
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] {
+  padding: 12px 10px 18px;
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] button {
+  min-height: 42px;
+  border-radius: 12px;
+  padding-inline: 12px;
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] button[aria-current="page"] {
+  background: linear-gradient(100deg, rgba(99,115,239,.20), rgba(139,111,245,.075));
+  box-shadow: inset 0 0 0 1px rgba(139,148,255,.16);
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] button span.block.truncate.text-\[10px\] {
+  display: none;
+}
+.lq-app-shell aside nav[aria-label="Main Navigation"] > div > p {
+  margin: 8px 0 5px;
+  letter-spacing: .15em;
+  color: #77849A;
+}
+/* Header controls have one consistent hit area and visual language. */
+.lq-app-shell header button {
+  min-height: 38px;
+}
+.lq-app-shell header button:focus-visible,
+.lq-app-shell aside button:focus-visible,
+.lq-app-main button:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 3px;
+}
+/* Responsive app frame: keep navigation and content from fighting for width. */
+@media (min-width: 1024px) {
+  .lq-app-shell > div.relative.z-10 {
+    max-width: 1600px;
+  }
+  .lq-app-shell aside {
+    width: 248px;
+    flex: 0 0 auto;
+  }
+  .lq-app-shell aside[class*="lg:w-[76px]"] {
+    width: 76px;
+    flex-basis: 76px;
+  }
+}
+@media (max-width: 1023px) {
+  .lq-app-main { padding: 16px 14px 100px; }
+  .lq-app-shell aside {
+    box-shadow: 24px 0 64px rgba(0,0,0,.46);
+  }
+}
+@media (max-width: 640px) {
+  .lq-app-main { padding: 13px 11px 94px; }
+  .lq-app-main h1 { font-size: clamp(1.45rem, 7vw, 2rem); }
+  .lq-app-main .rounded-2xl { border-radius: 16px; }
+  .lq-app-shell > header { padding-inline: 12px; }
+  .lq-app-shell > header span { letter-spacing: .09em; }
+  .lq-app-shell nav[aria-label="Mobile Primary Navigation"] {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    background: rgba(12,16,26,.97);
+    border-color: var(--lq-line);
+    box-shadow: 0 -10px 30px rgba(0,0,0,.22);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-app-main .lq-card-interactive:hover,
+  .lq-app-main .cyber-card-hover:hover { transform: none; }
+}
+
+/* Shared feature headers, tabs and cards use one predictable component language. */
+.lq-app-main .lq-feature-banner {
+  border-radius: 22px;
+  padding: clamp(18px, 2.2vw, 28px);
+  min-width: 0;
+}
+.lq-app-main .lq-feature-card {
+  border-radius: 18px;
+  background-color: rgba(20, 28, 43, .92);
+}
+.lq-app-main .lq-feature-tabbar {
+  border-radius: 13px;
+  scrollbar-width: none;
+}
+.lq-app-main .lq-feature-tabbar::-webkit-scrollbar { display: none; }
+.lq-app-main .lq-feature-tabbar button {
+  min-height: 42px;
+  border-radius: 10px;
+}
+@media (max-width: 640px) {
+  .lq-app-main .lq-feature-banner { padding: 16px; border-radius: 17px; }
+  .lq-app-main .lq-feature-tabbar {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .lq-app-main .lq-feature-tabbar button { flex: 0 0 auto; }
+}
+
+
+/* ==========================================================================
+   SCREEN PASS 01 — DASHBOARD, BATTLE & SHADOW DUNGEONS
+   Real screen-level hierarchy, responsive rhythm and readable controls.
+   ========================================================================== */
+.lq-dashboard-view,
+.lq-battle-view,
+.lq-dungeons-view {
+  width: 100%;
+  min-width: 0;
+  color: #F8FAFC;
+}
+.lq-dashboard-view > *,
+.lq-battle-view > *,
+.lq-dungeons-view > * {
+  min-width: 0;
+}
+.lq-dashboard-view h1,
+.lq-dashboard-view h2,
+.lq-battle-view h1,
+.lq-dungeons-view h1 {
+  letter-spacing: -0.035em;
+}
+.lq-dashboard-action {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 0% 50%, rgba(59,130,246,.13), transparent 58%),
+    linear-gradient(115deg, #172438 0%, #111A24 58%, #19152B 100%) !important;
+  border-color: rgba(96,165,250,.26) !important;
+  box-shadow: 0 18px 42px -30px rgba(59,130,246,.48);
+}
+.lq-dashboard-action > div:first-child > div:first-child {
+  background: linear-gradient(145deg, rgba(59,130,246,.2), rgba(139,92,246,.18)) !important;
+  border-color: rgba(129,140,248,.32) !important;
+  color: #93C5FD !important;
+}
+.lq-dashboard-stats {
+  background: linear-gradient(145deg, rgba(23,34,52,.96), rgba(13,17,26,.98)) !important;
+  border-color: rgba(148,163,184,.18) !important;
+  box-shadow: 0 16px 40px -32px rgba(0,0,0,.9);
+}
+.lq-dashboard-stats > * {
+  min-width: 0;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+.lq-dashboard-stats > button:hover {
+  background-color: rgba(59,130,246,.09) !important;
+}
+.lq-dashboard-stats > *:first-child span { color: #FBBF24 !important; }
+.lq-dashboard-stats > button:nth-child(2) span { color: #A78BFA !important; }
+.lq-dashboard-stats > button:nth-child(3) span { color: #60A5FA !important; }
+.lq-dashboard-stats > button:nth-child(4) span { color: #34D399 !important; }
+.lq-dashboard-stats > button:nth-child(5) span { color: #22D3EE !important; }
+.lq-dashboard-stats > button:nth-child(6) span { color: #F472B6 !important; }
+.lq-dashboard-activity {
+  background: linear-gradient(145deg, rgba(23,34,52,.88), rgba(13,17,26,.98)) !important;
+  border-color: rgba(148,163,184,.18) !important;
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] {
+  padding: 5px;
+  border: 1px solid rgba(148,163,184,.16);
+  border-radius: 17px;
+  background: rgba(13,17,26,.72);
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] button {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] button:not([class*="from-"]) {
+  background: transparent;
+  border-color: transparent;
+}
+.lq-battle-view > nav[aria-label="Battle Modes"] button:not([class*="from-"]):hover {
+  background: rgba(148,163,184,.09);
+}
+.lq-dungeons-view > [class*="rounded"] {
+  min-width: 0;
+}
+.lq-dungeons-view button:not(:disabled) {
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
+}
+.lq-dungeons-view button:not(:disabled):active {
+  transform: scale(.985);
+}
+.lq-dungeons-view button:focus-visible,
+.lq-battle-view button:focus-visible,
+.lq-dashboard-view button:focus-visible {
+  outline: 2px solid #93C5FD;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .lq-dashboard-view { gap: 1rem; padding-bottom: 5rem; }
+  .lq-dashboard-action { padding: 1rem !important; }
+  .lq-dashboard-stats { border-radius: 16px; }
+  .lq-dashboard-stats > * { padding: .85rem .75rem !important; }
+  .lq-battle-view > nav[aria-label="Battle Modes"] { gap: 5px; }
+  .lq-battle-view > nav[aria-label="Battle Modes"] button { padding-inline: .45rem; font-size: 11px; }
+  .lq-dungeons-view { gap: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-dashboard-stats > *,
+  .lq-dungeons-view button:not(:disabled) { transition: none; }
+}
+
+/* SCREEN PASS 02 — STORE, SOCIAL AND AI MENTOR */
+.lq-store-view, .lq-social-view, .lq-mentor-view { width:100%; min-width:0; }
+.lq-store-view > *, .lq-social-view > *, .lq-mentor-view > * { min-width:0; }
+.lq-store-view [class*="grid"] > *,
+.lq-social-view [class*="grid"] > *,
+.lq-mentor-view [class*="grid"] > * { min-width:0; }
+.lq-store-view button, .lq-social-view button, .lq-mentor-view button,
+.lq-store-view a, .lq-social-view a, .lq-mentor-view a {
+  -webkit-tap-highlight-color: transparent;
+}
+.lq-store-view [class*="rounded-2xl"][class*="border"],
+.lq-social-view [class*="rounded-2xl"][class*="border"],
+.lq-mentor-view [class*="rounded-2xl"][class*="border"] {
+  box-shadow: 0 16px 42px -34px rgba(0,0,0,.9);
+}
+.lq-store-view button:not(:disabled):active,
+.lq-social-view button:not(:disabled):active,
+.lq-mentor-view button:not(:disabled):active { transform: scale(.985); }
+.lq-store-view button:focus-visible,
+.lq-social-view button:focus-visible,
+.lq-mentor-view button:focus-visible {
+  outline:2px solid #A5B4FC; outline-offset:3px;
+}
+@media(max-width:640px) {
+ .lq-store-view, .lq-social-view, .lq-mentor-view { padding-bottom:5rem; }
+ .lq-store-view [class*="grid"], .lq-social-view [class*="grid"] { min-width:0; }
+}
+
+/* SCREEN PASS 03 — FITNESS AND PLAYER PROFILE */
+.lq-fitness-view, .lq-profile-view { width:100%; min-width:0; }
+.lq-fitness-view > *, .lq-profile-view > * { min-width:0; }
+.lq-fitness-view button, .lq-profile-view button {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
+}
+.lq-fitness-view button:not(:disabled):active,
+.lq-profile-view button:not(:disabled):active { transform:scale(.985); }
+.lq-fitness-view [class*="rounded-2xl"][class*="border"],
+.lq-profile-view [class*="rounded-2xl"][class*="border"] {
+  box-shadow:0 16px 42px -34px rgba(0,0,0,.9);
+}
+.lq-fitness-view button:focus-visible,
+.lq-profile-view button:focus-visible { outline:2px solid #6EE7B7; outline-offset:3px; }
+@media(max-width:640px) {
+ .lq-fitness-view, .lq-profile-view { padding-bottom:5rem; }
+ .lq-fitness-view [class*="grid"], .lq-profile-view [class*="grid"] { min-width:0; }
+}
+
+
+/* SCREEN PASS 04 — QUESTS, PROGRESSION, ACHIEVEMENTS, RANKING & ACCOUNT */
+.lq-progression-view, .lq-quests-view, .lq-achievements-view,
+.lq-leaderboard-view, .lq-feedback-view, .lq-settings-view,
+.lq-fitness-intelligence-view {
+  width:100%;
+  min-width:0;
+  color:#F8FAFC;
+}
+.lq-progression-view > *, .lq-quests-view > *, .lq-achievements-view > *,
+.lq-leaderboard-view > *, .lq-feedback-view > *, .lq-settings-view > *,
+.lq-fitness-intelligence-view > * { min-width:0; }
+.lq-progression-view button, .lq-quests-view button, .lq-achievements-view button,
+.lq-leaderboard-view button, .lq-feedback-view button, .lq-settings-view button,
+.lq-fitness-intelligence-view button {
+  -webkit-tap-highlight-color:transparent;
+}
+.lq-progression-view [class*="rounded-2xl"][class*="border"],
+.lq-quests-view [class*="rounded-2xl"][class*="border"],
+.lq-achievements-view [class*="rounded-2xl"][class*="border"],
+.lq-leaderboard-view [class*="rounded-2xl"][class*="border"],
+.lq-feedback-view [class*="rounded-2xl"][class*="border"],
+.lq-settings-view [class*="rounded-2xl"][class*="border"],
+.lq-fitness-intelligence-view [class*="rounded-2xl"][class*="border"] {
+  box-shadow:0 14px 38px -32px rgba(0,0,0,.88);
+}
+.lq-progression-view button:focus-visible, .lq-quests-view button:focus-visible,
+.lq-achievements-view button:focus-visible, .lq-leaderboard-view button:focus-visible,
+.lq-feedback-view button:focus-visible, .lq-settings-view button:focus-visible,
+.lq-fitness-intelligence-view button:focus-visible {
+  outline:2px solid #A5B4FC;
+  outline-offset:3px;
+}
+.lq-leaderboard-view [class*="grid"], .lq-feedback-view [class*="grid"],
+.lq-settings-view [class*="grid"], .lq-fitness-intelligence-view [class*="grid"] {
+  min-width:0;
+}
+@media(max-width:640px) {
+  .lq-progression-view, .lq-quests-view, .lq-achievements-view,
+  .lq-leaderboard-view, .lq-feedback-view, .lq-settings-view,
+  .lq-fitness-intelligence-view { padding-bottom:4.5rem; }
+  .lq-progression-view [class*="grid"], .lq-quests-view [class*="grid"],
+  .lq-achievements-view [class*="grid"] { min-width:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .lq-progression-view *, .lq-quests-view *, .lq-achievements-view *,
+  .lq-leaderboard-view *, .lq-feedback-view *, .lq-settings-view *,
+  .lq-fitness-intelligence-view * { scroll-behavior:auto; }
+}

@@ -291,7 +291,7 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col antialiased selection:bg-[#00E5FF] selection:text-[#050609]">
+    <div className="lq-app-shell relative min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col antialiased selection:bg-[#00E5FF] selection:text-[#050609]">
       <CyberRouteProgressBar routeKey={activeTab} />
       <AetheriaAtmosphericBackdrop
         primaryRgb={activeFeatureTheme.primaryRgb}
@@ -313,7 +313,7 @@ const MainAppContent: React.FC = () => {
           onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
         />
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
+        <main className="lq-app-main flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
           <RpgPageTransition routeKey={activeTab}>
             {renderCurrentView()}
           </RpgPageTransition>
