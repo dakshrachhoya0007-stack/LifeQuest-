@@ -1805,7 +1805,7 @@ async function startServer() {
       const awarded = await skillTreeController.awardVerifiedActivityInternal({
         userId,
         activityType,
-        idempotencyKey: \`fitness_workout:\${workout.id}\`,
+        idempotencyKey: 'fitness_workout:' + workout.id,
         sourceType: 'fitness_workout',
         sourceId: workout.id,
         metadata,
@@ -1820,7 +1820,7 @@ async function startServer() {
         username: String(profile?.username || 'Champion'),
         characterClass: (profile?.characterClass as any) || 'Warrior',
         activityType,
-        idempotencyKey: \`fitness-intel-season:\${workout.id}\`,
+        idempotencyKey: 'fitness-intel-season:' + workout.id,
         metadata,
         timezone,
       });
