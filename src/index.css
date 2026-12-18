@@ -1064,3 +1064,188 @@ textarea:focus-visible {
   .lq-leaderboard-view *, .lq-feedback-view *, .lq-settings-view *,
   .lq-fitness-intelligence-view * { scroll-behavior:auto; }
 }
+
+
+/* ==========================================================================
+   LIFEQUEST COLOR + MOTION SYSTEM — expressive accents, subtle movement
+   No business logic changes. Honors reduced-motion preferences.
+   ========================================================================== */
+:root {
+  --lq-accent: #60A5FA;
+  --lq-accent-rgb: 96,165,250;
+  --lq-accent-2: #8B5CF6;
+  --lq-accent-2-rgb: 139,92,246;
+  --lq-motion-fast: 160ms;
+  --lq-motion-base: 240ms;
+  --lq-motion-slow: 650ms;
+}
+
+/* Feature identity: each area has its own accent, while the dark surfaces stay unified. */
+.lq-dashboard-view { --lq-accent:#60A5FA; --lq-accent-rgb:96,165,250; --lq-accent-2:#22D3EE; --lq-accent-2-rgb:34,211,238; }
+.lq-battle-view { --lq-accent:#FB7185; --lq-accent-rgb:251,113,133; --lq-accent-2:#F97316; --lq-accent-2-rgb:249,115,22; }
+.lq-dungeons-view { --lq-accent:#A78BFA; --lq-accent-rgb:167,139,250; --lq-accent-2:#C084FC; --lq-accent-2-rgb:192,132,252; }
+.lq-fitness-view, .lq-fitness-intelligence-view { --lq-accent:#34D399; --lq-accent-rgb:52,211,153; --lq-accent-2:#22D3EE; --lq-accent-2-rgb:34,211,238; }
+.lq-store-view { --lq-accent:#FBBF24; --lq-accent-rgb:251,191,36; --lq-accent-2:#FB923C; --lq-accent-2-rgb:251,146,60; }
+.lq-social-view { --lq-accent:#C084FC; --lq-accent-rgb:192,132,252; --lq-accent-2:#60A5FA; --lq-accent-2-rgb:96,165,250; }
+.lq-mentor-view { --lq-accent:#22D3EE; --lq-accent-rgb:34,211,238; --lq-accent-2:#818CF8; --lq-accent-2-rgb:129,140,248; }
+.lq-quests-view, .lq-progression-view { --lq-accent:#34D399; --lq-accent-rgb:52,211,153; --lq-accent-2:#60A5FA; --lq-accent-2-rgb:96,165,250; }
+.lq-achievements-view, .lq-leaderboard-view { --lq-accent:#FBBF24; --lq-accent-rgb:251,191,36; --lq-accent-2:#F472B6; --lq-accent-2-rgb:244,114,182; }
+.lq-profile-view { --lq-accent:#F472B6; --lq-accent-rgb:244,114,182; --lq-accent-2:#A78BFA; --lq-accent-2-rgb:167,139,250; }
+.lq-feedback-view, .lq-settings-view { --lq-accent:#60A5FA; --lq-accent-rgb:96,165,250; --lq-accent-2:#34D399; --lq-accent-2-rgb:52,211,153; }
+
+/* Ambient color field: slow enough to feel premium, not distracting. */
+@keyframes lqAmbientFloat {
+  0%,100% { background-position: 0% 0%, 100% 100%, 0 0; }
+  50% { background-position: 16% 12%, 84% 88%, 0 0; }
+}
+@keyframes lqContentArrive {
+  from { opacity:0; transform:translate3d(0,10px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes lqAccentSweep {
+  0% { transform:translateX(-160%) skewX(-18deg); opacity:0; }
+  18% { opacity:1; }
+  100% { transform:translateX(280%) skewX(-18deg); opacity:0; }
+}
+@keyframes lqSoftGlow {
+  0%,100% { box-shadow:0 0 0 rgba(var(--lq-accent-rgb),0); }
+  50% { box-shadow:0 0 24px -14px rgba(var(--lq-accent-rgb),.42); }
+}
+@keyframes lqProgressShimmer {
+  from { background-position:180% 0; }
+  to { background-position:-80% 0; }
+}
+@keyframes lqOrbit {
+  to { transform:rotate(360deg); }
+}
+
+.lq-dashboard-view, .lq-battle-view, .lq-dungeons-view,
+.lq-fitness-view, .lq-fitness-intelligence-view, .lq-store-view,
+.lq-social-view, .lq-mentor-view, .lq-profile-view,
+.lq-quests-view, .lq-progression-view, .lq-achievements-view,
+.lq-leaderboard-view, .lq-feedback-view, .lq-settings-view {
+  background-image:
+    radial-gradient(ellipse 70% 30% at 8% 0%, rgba(var(--lq-accent-rgb),.105), transparent 72%),
+    radial-gradient(ellipse 55% 28% at 94% 3%, rgba(var(--lq-accent-2-rgb),.075), transparent 72%);
+  background-repeat:no-repeat;
+  animation:lqAmbientFloat 18s ease-in-out infinite;
+}
+.lq-app-main .lq-feature-banner {
+  position:relative;
+  overflow:hidden;
+  background-color:rgba(18,25,39,.92);
+  background-image:
+    radial-gradient(ellipse 65% 150% at 0% 0%, rgba(var(--lq-accent-rgb),.17), transparent 72%),
+    radial-gradient(ellipse 48% 130% at 100% 100%, rgba(var(--lq-accent-2-rgb),.12), transparent 72%);
+  border-color:rgba(var(--lq-accent-rgb),.28);
+}
+.lq-app-main .lq-feature-banner::after {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:34%;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.055),transparent);
+  transform:translateX(-180%) skewX(-18deg);
+  animation:lqAccentSweep 7.5s ease-in-out infinite;
+}
+.lq-app-main .lq-feature-card,
+.lq-app-main .lq-dashboard-stats,
+.lq-app-main .lq-dashboard-activity {
+  transition:transform var(--lq-motion-base) cubic-bezier(.2,.8,.2,1),
+    border-color var(--lq-motion-base) ease,
+    box-shadow var(--lq-motion-base) ease,
+    background-color var(--lq-motion-base) ease;
+}
+.lq-app-main .lq-feature-card:hover,
+.lq-app-main .lq-dashboard-stats:hover,
+.lq-app-main .lq-dashboard-activity:hover {
+  transform:translateY(-3px);
+  border-color:rgba(var(--lq-accent-rgb),.42) !important;
+  box-shadow:0 18px 44px -28px rgba(0,0,0,.9),0 0 26px -18px rgba(var(--lq-accent-rgb),.45);
+}
+.lq-app-main .lq-feature-card:focus-within {
+  border-color:rgba(var(--lq-accent-rgb),.52);
+  box-shadow:0 0 0 1px rgba(var(--lq-accent-rgb),.13);
+}
+/* Buttons receive a tactile press and a restrained color highlight. */
+.lq-app-main button:not(:disabled),
+.lq-app-shell aside button:not(:disabled) {
+  transition:transform var(--lq-motion-fast) ease,filter var(--lq-motion-fast) ease,
+    box-shadow var(--lq-motion-base) ease,border-color var(--lq-motion-base) ease;
+}
+.lq-app-main button:not(:disabled):active { transform:scale(.975); }
+.lq-app-main button[class*="bg-"]:hover:not(:disabled) {
+  filter:brightness(1.09);
+}
+.lq-app-main button[class*="border"]:hover:not(:disabled) {
+  border-color:rgba(var(--lq-accent-rgb),.44);
+}
+/* Colored indicators and progress bars use the active feature's accent. */
+.lq-app-main [role="progressbar"] > div,
+.lq-app-main [role="progressbar"] > span {
+  background-image:linear-gradient(90deg,var(--lq-accent),var(--lq-accent-2),var(--lq-accent));
+  background-size:220% 100%;
+  animation:lqProgressShimmer 4s linear infinite;
+}
+.lq-app-main .lq-feature-tabbar [aria-selected="true"] {
+  box-shadow:0 0 18px -10px rgba(var(--lq-accent-rgb),.8);
+}
+/* Soft stagger on direct screen sections; avoid animating every nested element. */
+.lq-dashboard-view > :nth-child(1),
+.lq-battle-view > :nth-child(1),
+.lq-dungeons-view > :nth-child(1),
+.lq-store-view > :nth-child(1),
+.lq-social-view > :nth-child(1),
+.lq-mentor-view > :nth-child(1),
+.lq-fitness-view > :nth-child(1),
+.lq-profile-view > :nth-child(1),
+.lq-quests-view > :nth-child(1),
+.lq-progression-view > :nth-child(1) {
+  animation:lqContentArrive 480ms cubic-bezier(.16,1,.3,1) both;
+}
+.lq-dashboard-view > :nth-child(2),
+.lq-battle-view > :nth-child(2),
+.lq-dungeons-view > :nth-child(2),
+.lq-store-view > :nth-child(2),
+.lq-social-view > :nth-child(2),
+.lq-mentor-view > :nth-child(2),
+.lq-fitness-view > :nth-child(2),
+.lq-profile-view > :nth-child(2),
+.lq-quests-view > :nth-child(2),
+.lq-progression-view > :nth-child(2) {
+  animation:lqContentArrive 560ms 70ms cubic-bezier(.16,1,.3,1) both;
+}
+.lq-dashboard-view > :nth-child(3),
+.lq-battle-view > :nth-child(3),
+.lq-dungeons-view > :nth-child(3),
+.lq-store-view > :nth-child(3),
+.lq-social-view > :nth-child(3),
+.lq-mentor-view > :nth-child(3),
+.lq-fitness-view > :nth-child(3),
+.lq-profile-view > :nth-child(3),
+.lq-quests-view > :nth-child(3),
+.lq-progression-view > :nth-child(3) {
+  animation:lqContentArrive 620ms 130ms cubic-bezier(.16,1,.3,1) both;
+}
+@media(hover:hover) {
+  .lq-app-main .lq-feature-banner:hover {
+    border-color:rgba(var(--lq-accent-rgb),.48);
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .lq-dashboard-view, .lq-battle-view, .lq-dungeons-view,
+  .lq-fitness-view, .lq-fitness-intelligence-view, .lq-store-view,
+  .lq-social-view, .lq-mentor-view, .lq-profile-view,
+  .lq-quests-view, .lq-progression-view, .lq-achievements-view,
+  .lq-leaderboard-view, .lq-feedback-view, .lq-settings-view,
+  .lq-app-main .lq-feature-banner::after,
+  .lq-app-main [role="progressbar"] > div,
+  .lq-app-main [role="progressbar"] > span {
+    animation:none !important;
+  }
+  .lq-app-main .lq-feature-card:hover,
+  .lq-app-main .lq-dashboard-stats:hover,
+  .lq-app-main .lq-dashboard-activity:hover,
+  .lq-app-main button:not(:disabled):active { transform:none; }
+}
