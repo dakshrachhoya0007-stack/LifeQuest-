@@ -6,6 +6,9 @@ import type {
 
 export const PREMIUM_CAMPAIGN_KEY = 'lifequest_premium_launch_v1';
 
+export const STANDARD_PREMIUM_PRICE_INR = 299;
+export const STANDARD_PREMIUM_PRICE_MINOR = 29900;
+
 export interface FoundingMemberPlanSpec {
   id: 'founding_member';
   name: string;
