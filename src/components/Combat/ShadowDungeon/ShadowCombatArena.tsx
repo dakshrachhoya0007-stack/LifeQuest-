@@ -180,6 +180,32 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   });
   const justPressedRef = useRef<Set<ControlActionKey>>(new Set());
   const touchAxisRef = useRef<number>(0);
+  const pendingRoomClearRef = useRef<Parameters<ShadowCombatArenaProps['onRoomClear']>[0] | null>(null);
+
+  // Keep a failed room-clear request available for an explicit retry. A transient
+  // network error must never leave the player trapped on the cleared-room overlay.
+  const submitRoomClear = useCallback(async (
+    payload: Parameters<ShadowCombatArenaProps['onRoomClear']>[0]
+  ) => {
+    setRoomClearBusy(true);
+    setSyncError(null);
+    try {
+      const res = await onRoomClear(payload);
+      if (!res.success) {
+        setSyncError(res.error || 'Could not verify room clear. Please retry.');
+        return;
+      }
+      pendingRoomClearRef.current = null;
+      if (res.encounterCompleted) {
+        simRef.current.outcomePhase = 'victory';
+        setVictoryRewards(res.rewards || null);
+      }
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : 'Connection failed while saving the room clear.');
+    } finally {
+      setRoomClearBusy(false);
+    }
+  }, [onRoomClear]);
 
   // Sync audio flag
   useEffect(() => {
@@ -198,6 +224,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
       });
       setVictoryRewards(null);
       setSyncError(null);
+      pendingRoomClearRef.current = null;
     } else if (sim.roomIndex !== encounter.currentRoomIndex && encounter.status === 'active') {
       const split = splitRoomWaveEnemies(encounter, encounter.currentRoomIndex);
       sim.roomIndex = encounter.currentRoomIndex;
@@ -374,18 +401,8 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
               remainingHp: Math.max(1, Math.round(sim.player.hp)),
               damageDealt: Math.max(sim.damageDealtInRoom, expectedMinDamage),
             };
-            setRoomClearBusy(true);
-            void onRoomClear(payload).then(res => {
-              setRoomClearBusy(false);
-              if (!res.success) {
-                setSyncError(res.error || 'Could not verify room clear.');
-                return;
-              }
-              if (res.encounterCompleted) {
-                sim.outcomePhase = 'victory';
-                setVictoryRewards(res.rewards || null);
-              }
-            });
+            pendingRoomClearRef.current = payload;
+            void submitRoomClear(payload);
           }
         } else if (sim.outcomePhase === 'defeat' && !sim.defeatSubmitted) {
           sim.outcomeDelayTimer -= dt;
@@ -498,7 +515,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
     encounter.level,
     encounter.rooms,
     profile,
-    onRoomClear,
+    submitRoomClear,
     onEncounterDefeat,
   ]);
 
@@ -774,8 +791,21 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
         )}
 
         {syncError && (
-          <div className="absolute inset-x-4 top-3 z-30 mx-auto max-w-lg rounded-xl border border-[#FF5263]/50 bg-[#050609]/95 px-4 py-2 text-center text-xs font-semibold text-[#FF5263]">
-            {syncError}
+          <div className="absolute inset-x-4 top-3 z-30 mx-auto flex max-w-lg flex-col items-center gap-2 rounded-xl border border-[#FF5263]/50 bg-[#050609]/95 px-4 py-3 text-center text-xs font-semibold text-[#FF8A98] shadow-xl">
+            <span>{syncError}</span>
+            {pendingRoomClearRef.current && (
+              <button
+                type="button"
+                disabled={roomClearBusy}
+                onClick={() => {
+                  const pending = pendingRoomClearRef.current;
+                  if (pending) void submitRoomClear(pending);
+                }}
+                className="rounded-lg border border-[#FF5263]/50 bg-[#FF5263]/15 px-3 py-1.5 font-bold text-[#FFB5BE] transition hover:bg-[#FF5263]/25 disabled:cursor-wait disabled:opacity-60"
+              >
+                {roomClearBusy ? 'Retrying save…' : 'Retry room save'}
+              </button>
+            )}
           </div>
         )}
 
