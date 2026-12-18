@@ -221,14 +221,14 @@ export const CharacterView: React.FC = () => {
   const activeSubTab = characterSubTab === 'trophies' ? 'trophies' : 'overview';
 
   return (
-    <div className="space-y-8 pb-14 max-w-[1360px] mx-auto">
+    <div className="space-y-6 pb-14 max-w-[1360px] mx-auto">
       {/* Section Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1C2935] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-2">
         <div>
-          <span className="text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">
+          <span className="text-[10px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.24em] text-[#60A5FA]">
             Athlete Profile
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA] tracking-tight mt-0.5">
+          <h1 className="text-3xl sm:text-4xl font-black font-['Space_Grotesk'] text-[#F5F7FA] tracking-tight mt-1">
             {user?.characterName || user?.username || heroDef.name}
           </h1>
         </div>
@@ -261,11 +261,11 @@ export const CharacterView: React.FC = () => {
         {activeSubTab === 'trophies' ? (
           <TrophyShowcasePanel />
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {/* 1. PLAYER PROFILE CARD: Uploaded Photo + Display Name + Level/XP + Status + Bio + Themes */}
             <div
               ref={heroStageCardRef}
-              className="relative rounded-3xl overflow-hidden border-2 transition-all duration-300"
+              className="relative rounded-[28px] overflow-hidden border transition-all duration-500"
               style={{
                 background: nitroTheme.surfaceBg,
                 borderColor: `${nitroTheme.primaryHex}80`,
@@ -276,7 +276,7 @@ export const CharacterView: React.FC = () => {
                 bannerPresetId={nitro.bannerPresetId}
                 customBannerUrl={nitro.customBannerUrl}
                 rarityTier={profileRarity}
-                heightClassName="h-36 sm:h-44"
+                heightClassName="h-28 sm:h-32"
               >
                 {stageOverlayFx && (
                   <div className="absolute inset-0 z-10 pointer-events-none opacity-85">
@@ -326,7 +326,7 @@ export const CharacterView: React.FC = () => {
                 </div>
               </NitroAnimatedBanner>
 
-              <div className="relative z-10 px-6 sm:px-8 pb-7 -mt-14 sm:-mt-16 flex flex-col lg:flex-row items-center lg:items-start gap-6 lg:gap-8">
+              <div className="relative z-10 px-5 sm:px-7 pb-6 -mt-10 sm:-mt-12 flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5">
                 {/* Avatar & Photo Upload */}
                 <div className="relative flex flex-col items-center shrink-0">
                   <div className="relative">
@@ -338,10 +338,10 @@ export const CharacterView: React.FC = () => {
                       displayName={displayName}
                       nitroFrameId={nitro.frameId}
                       presenceStatus={myEffectivePresence}
-                      size="xl"
+                      size="md"
                     />
                     <div
-                      className="mt-2.5 px-3 py-1 rounded-xl bg-[#050609]/95 border flex items-center justify-center gap-2 whitespace-nowrap"
+                      className="mt-2 px-2.5 py-1 rounded-lg bg-[#050609]/95 border flex items-center justify-center gap-2 whitespace-nowrap"
                       style={{ borderColor: `${nitroTheme.secondaryHex}75` }}
                     >
                       <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF]">
@@ -360,7 +360,7 @@ export const CharacterView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAvatarModal(true)}
-                    className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D111A] border border-[#3B82F6]/55 hover:border-[#60A5FA] text-xs font-semibold text-[#60A5FA] hover:text-[#F8FAFC] transition-colors cursor-pointer whitespace-nowrap"
+                    className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0D111A] border border-[#3B82F6]/55 hover:border-[#60A5FA] text-xs font-semibold text-[#60A5FA] hover:text-[#F8FAFC] transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     {customAvatarUrl ? 'Change / Replace Photo' : 'Upload Photo'}
@@ -368,7 +368,7 @@ export const CharacterView: React.FC = () => {
                 </div>
 
                 {/* Identity, Presence, Bio, XP Bar */}
-                <div className="flex-1 min-w-0 w-full flex flex-col justify-between gap-5 pt-2 lg:pt-16">
+                <div className="flex-1 min-w-0 w-full flex flex-col justify-between gap-4 pt-1 sm:pt-10">
                   <div className="space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="min-w-0 space-y-1 text-center sm:text-left">
@@ -438,7 +438,7 @@ export const CharacterView: React.FC = () => {
                     </div>
 
                     {/* Player Bio */}
-                    <div className="rounded-xl bg-[#050609]/85 border border-[#1C2935] p-3.5 space-y-2">
+                    <div className="rounded-2xl bg-[#050609]/55 border border-white/10 p-3.5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-mono uppercase tracking-widest text-[#687586] font-bold">
                           Player Bio
@@ -538,7 +538,7 @@ export const CharacterView: React.FC = () => {
                   </div>
 
                   {/* Level & XP Bar + Store/Customize Actions */}
-                  <div className="pt-4 border-t border-[#1C2935] space-y-4">
+                  <div className="pt-4 border-t border-white/10 space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-mono tabular-nums">
                         <span className="text-[#A3AFBF] uppercase tracking-wider text-[10px]">
