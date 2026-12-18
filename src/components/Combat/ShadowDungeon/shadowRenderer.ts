@@ -378,6 +378,18 @@ function drawLimbSegment(
   ctx.strokeStyle = rimColor;
   ctx.lineWidth = 1.25;
   ctx.stroke();
+
+  // Fine specular edge gives the articulated fighters a more dimensional, game-sprite finish.
+  ctx.save();
+  ctx.globalAlpha = 0.24;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(0.7, w1 * 0.16);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1 + nx * w1 * 0.48, y1 + ny * w1 * 0.48);
+  ctx.lineTo(x2 + nx * w2 * 0.48, y2 + ny * w2 * 0.48);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawWeaponSilhouette(
@@ -666,6 +678,36 @@ export function drawShadowFighter(
       : 8.8;
   drawLimbSegment(ctx, hipX, hipY, shoulderX, shoulderY, 6.8, chestWidth, bodyFill, rim);
 
+  // Chest plate facets / athletic torso definition. Kept subtle so silhouette remains readable.
+  if (!isGhost) {
+    ctx.save();
+    ctx.globalAlpha = fighter.isBoss ? 0.72 : 0.42;
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = fighter.isBoss ? 2 : 1.25;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - chestWidth * 0.55, shoulderY + 9);
+    ctx.lineTo(hipX - 4, hipY - 12);
+    ctx.moveTo(shoulderX + chestWidth * 0.55, shoulderY + 9);
+    ctx.lineTo(hipX + 4, hipY - 12);
+    ctx.moveTo(shoulderX - chestWidth * 0.58, shoulderY + 17);
+    ctx.quadraticCurveTo(hipX, hipY - 2, shoulderX + chestWidth * 0.58, shoulderY + 17);
+    ctx.stroke();
+    if (fighter.isBoss || fighter.isMiniBoss) {
+      ctx.shadowColor = fighter.eyeHex;
+      ctx.shadowBlur = 9;
+      ctx.fillStyle = fighter.eyeHex;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY + 4);
+      ctx.lineTo(shoulderX + 5, shoulderY + 13);
+      ctx.lineTo(shoulderX, shoulderY + 21);
+      ctx.lineTo(shoulderX - 5, shoulderY + 13);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // Armor Pauldrons
   if (
     fighter.armorStyle === 'citadel_plate' ||
@@ -704,6 +746,16 @@ export function drawShadowFighter(
   ctx.strokeStyle = rim;
   ctx.lineWidth = 1.4;
   ctx.stroke();
+  if (!isGhost && (fighter.isBoss || fighter.isMiniBoss)) {
+    ctx.save();
+    ctx.strokeStyle = rim;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(headX, headY, 12.5, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   if (fighter.isBoss || fighter.armorStyle === 'sovereign_mail') {
     // Sovereign Horns / Crown
@@ -741,6 +793,12 @@ export function drawShadowFighter(
     ctx.moveTo(headX + 2.5, headY - 2.2);
     ctx.lineTo(headX + 8.5, headY - 3.6);
     ctx.lineTo(headX + 6.5, headY + 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(headX - 7.5, headY - 3.6);
+    ctx.lineTo(headX - 2.5, headY - 2.2);
+    ctx.lineTo(headX - 3.5, headY + 0.6);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
