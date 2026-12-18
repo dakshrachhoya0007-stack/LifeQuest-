@@ -1849,6 +1849,97 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
     return admin;
   };
 
+  /**
+   * Adds a persisted Aether Vision workout to every active Guild War joined by the
+   * caller's current guild. This is an internal server callback; the public
+   * contribution endpoint continues to require its own battle-scoped proof.
+   */
+  const applyVerifiedGuildWarContribution = async (params: {
+    userId: string;
+    idempotencyKey: string;
+    exerciseType: string;
+    durationMinutes: number;
+    repetitions: number;
+    verifiedWithAetherVision: boolean;
+  }) => {
+    if (!params.verifiedWithAetherVision || !params.userId || !params.idempotencyKey) {
+      return { applied: false, pointsAwarded: 0, warIds: [] as string[] };
+    }
+    return withLock(() => {
+      const ledger = readLedger();
+      sweepTimeouts(ledger);
+      if (checkNotSuspended(ledger, params.userId)) {
+        return { applied: false, pointsAwarded: 0, warIds: [] as string[] };
+      }
+      const snap = resolveUserSnapshot(params.userId);
+      const guild = snap.guild;
+      if (!guild?.id) return { applied: false, pointsAwarded: 0, warIds: [] as string[] };
+      const guildId = String(guild.id);
+      const nowIso = new Date(getNowMs()).toISOString();
+      const exercise = ARENA_EXERCISE_TEMPLATES.find(item => item.id === params.exerciseType);
+      const reps = Math.max(0, Math.min(500, Math.round(Number(params.repetitions) || 0)));
+      const minutes = Math.max(0, Math.min(180, Math.round(Number(params.durationMinutes) || 0)));
+      const rawPoints = reps > 0
+        ? Math.min(350, reps * (exercise?.pointsPerRep ?? 2))
+        : Math.min(350, minutes * 4);
+      if (rawPoints <= 0) return { applied: false, pointsAwarded: 0, warIds: [] as string[] };
+
+      let pointsAwarded = 0;
+      const warIds: string[] = [];
+      for (const war of ledger.guildWars) {
+        if (war.status !== 'active') continue;
+        if (guildId !== war.challengerGuildId && guildId !== war.defenderGuildId) continue;
+        if (snap.level < war.rules.minPlayerLevel) continue;
+        const eventKey = 'guild-war-fitness:' + war.id + ':' + params.userId + ':' + params.idempotencyKey;
+        if (ledger.usedIdempotencyKeys[eventKey]) continue;
+        const weighted = war.rules.scoringMode === 'weighted_workouts'
+          ? Math.round(rawPoints * 1.15)
+          : rawPoints;
+        const existing = war.contributions.find(item => item.userId === params.userId);
+        const current = existing?.points ?? 0;
+        const award = Math.max(0, Math.min(weighted, ledger.config.guildWarDailyContributionCap - current));
+        ledger.usedIdempotencyKeys[eventKey] = nowIso;
+        if (award <= 0) continue;
+        if (existing) {
+          existing.points += award;
+          existing.verifiedSessions += 1;
+          existing.lastContributedAt = nowIso;
+        } else {
+          war.contributions.push({
+            userId: params.userId,
+            username: snap.username,
+            guildId,
+            guildName: String(guild.name || 'Guild'),
+            points: award,
+            verifiedSessions: 1,
+            territoryRegionId: war.territoryRegionId ?? null,
+            lastContributedAt: nowIso,
+          });
+        }
+        if (guildId === war.challengerGuildId) war.challengerScore += award;
+        else war.defenderScore += award;
+        refreshGuildContributorProjection(
+          ledger,
+          guildId,
+          String(guild.name || 'Guild'),
+          String(guild.tag || 'GLD'),
+          ledger.userCountries[params.userId]?.code ?? null
+        );
+        settleGuildWarIfNeeded(ledger, war);
+        pointsAwarded += award;
+        warIds.push(war.id);
+      }
+      if (warIds.length > 0) {
+        writeLedger(ledger);
+        for (const warId of warIds) {
+          const war = ledger.guildWars.find(item => item.id === warId);
+          if (war) opts.broadcastDomainEvent?.('battle:guild_war_update', { warId, war });
+        }
+      }
+      return { applied: pointsAwarded > 0, pointsAwarded, warIds };
+    });
+  };
+
   const registerRoutes = (app: Express) => {
     // 1. Overview & User-Controlled Country Selection
     app.get('/api/battle/overview', async (req: Request, res: Response) => {
@@ -3792,5 +3883,6 @@ export function createBattleService(rootDir: string, opts: CreateBattleServiceOp
   return {
     registerRoutes,
     readLedger,
+    applyVerifiedGuildWarContribution,
   };
 }
