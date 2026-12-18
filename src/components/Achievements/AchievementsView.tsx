@@ -92,7 +92,7 @@ export const AchievementsView: React.FC<{ embedded?: boolean }> = ({ embedded = 
   const claimedCount = achievements.filter(a => a.claimed).length;
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="lq-achievements-view space-y-6 pb-12">
       {/* Banner / Progress Toolbar */}
       <div
         data-tutorial-id="achievements-rewards"
