@@ -35,7 +35,7 @@ export const ProfileScreen: React.FC = () => {
   const maxWeeklyXp = Math.max(...game.weeklyXpHistory.map(d => d.xp), 400);
 
   return (
-    <div className="space-y-4 animate-page-enter pb-4">
+    <div className="lq-profile-view space-y-4 animate-page-enter pb-4">
       {/* Big Hero Header */}
       <Card variant="highlighted" className="space-y-4">
         <div className="flex items-start justify-between gap-3">
