@@ -227,7 +227,7 @@ export const BossBattleView: React.FC = () => {
   const showActiveArena = Boolean(activeEnc && activeEnc.rooms?.length > 0);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="lq-dungeons-view space-y-6 pb-8">
       <FeatureBanner themeId="boss-battles">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
