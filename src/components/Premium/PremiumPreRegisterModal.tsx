@@ -133,7 +133,7 @@ export const PremiumPreRegisterModal: React.FC = () => {
                   <Crown className="h-7 w-7 shrink-0 text-[#F6C76B]" />
                 </div>
                 <div className="mt-5 flex items-end justify-between gap-3 border-t border-white/10 pt-4">
-                  <div><span className="font-['Space_Grotesk'] text-4xl font-black text-[#F6C76B]">₹{FOUNDING_MEMBER_PLAN.priceInr}</span><span className="ml-2 text-[10px] text-[#AAB5C5]">founding launch price</span></div>
+                  <div><span className="font-['Space_Grotesk'] text-4xl font-black text-[#F6C76B]">₹{FOUNDING_MEMBER_PLAN.priceInr}</span><span className="ml-2 text-[10px] text-[#AAB5C5]"><span className="mr-2 line-through text-[#8390A2]">₹{STANDARD_PREMIUM_PRICE_INR}</span>founding launch price</span></div>
                   <div className="rounded-lg bg-emerald-400/10 px-3 py-2 text-right"><span className="block text-[9px] font-bold uppercase tracking-wider text-emerald-300">Pay today</span><strong className="text-lg text-emerald-300">₹0</strong></div>
                 </div>
               </div>
@@ -153,7 +153,7 @@ export const PremiumPreRegisterModal: React.FC = () => {
 
               <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-[#C8D1DE]">
                 <input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#F6C76B]" />
-                <span>I agree to reserve the Founding Member price of <strong className="text-white">₹{FOUNDING_MEMBER_PLAN.priceInr}</strong>. instead of the standard ₹{STANDARD_PREMIUM_PRICE_INR} launch price. I understand this is free now and does not automatically charge me at launch.</span>
+                <span>I agree to reserve the Founding Member price of <strong className="text-white">₹{FOUNDING_MEMBER_PLAN.priceInr}</strong> instead of the standard ₹{STANDARD_PREMIUM_PRICE_INR} launch price. I understand this is free now and does not automatically charge me at launch.</span>
               </label>
 
               {errorMsg && <div role="alert" className="rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-4 py-3 text-xs text-rose-200">{errorMsg}</div>}
