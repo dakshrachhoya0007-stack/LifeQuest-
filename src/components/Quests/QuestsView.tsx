@@ -419,7 +419,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   const showAchievementsSection = boardSection === 'all' || boardSection === 'achievements';
 
   return (
-    <div className={`space-y-6 ${embedded ? '' : 'pb-12'}`}>
+    <div className={`lq-quests-view space-y-6 ${embedded ? '' : 'pb-12'}`}>
       {/* Unified Quest & Achievement Sub-Navigation */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl bg-[#0D111A] border border-[#222B3B] p-3 sm:px-4">
         <FeatureTabBar
