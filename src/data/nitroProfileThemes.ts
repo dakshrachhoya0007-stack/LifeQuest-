@@ -93,6 +93,54 @@ export const NITRO_PROFILE_THEMES: Record<NitroProfileThemeId, NitroThemeMeta> =
     borderGradient: 'linear-gradient(135deg, #00E5FF, #A3FF12, #FF3CAC, #FFB547)',
     glowRgba: '0, 229, 255',
   },
+  'oceanic-drive': {
+    id: 'oceanic-drive',
+    name: 'Ocean Drive',
+    subtitle: 'Deep ocean blue with crisp ice highlights',
+    rarity: 'Rare',
+    primaryHex: '#38BDF8',
+    secondaryHex: '#2563EB',
+    accentHex: '#7DD3FC',
+    surfaceBg: 'linear-gradient(155deg, rgba(8, 30, 48, 0.98) 0%, rgba(5, 12, 22, 0.99) 100%)',
+    borderGradient: 'linear-gradient(135deg, #38BDF8, #2563EB, #0B1726)',
+    glowRgba: '56, 189, 248',
+  },
+  'jade-motion': {
+    id: 'jade-motion',
+    name: 'Jade Motion',
+    subtitle: 'Rich jade green with fresh mint accents',
+    rarity: 'Epic',
+    primaryHex: '#10B981',
+    secondaryHex: '#34D399',
+    accentHex: '#6EE7B7',
+    surfaceBg: 'linear-gradient(155deg, rgba(7, 38, 31, 0.98) 0%, rgba(5, 15, 15, 0.99) 100%)',
+    borderGradient: 'linear-gradient(135deg, #10B981, #34D399, #064E3B)',
+    glowRgba: '16, 185, 129',
+  },
+  'sunset-rush': {
+    id: 'sunset-rush',
+    name: 'Sunset Rush',
+    subtitle: 'Warm orange, coral and golden-hour energy',
+    rarity: 'Epic',
+    primaryHex: '#F97316',
+    secondaryHex: '#FB7185',
+    accentHex: '#FDBA74',
+    surfaceBg: 'linear-gradient(155deg, rgba(49, 23, 18, 0.98) 0%, rgba(18, 10, 12, 0.99) 100%)',
+    borderGradient: 'linear-gradient(135deg, #F97316, #FB7185, #FBBF24)',
+    glowRgba: '249, 115, 22',
+  },
+  'rose-gold': {
+    id: 'rose-gold',
+    name: 'Rose Gold',
+    subtitle: 'Soft rose, champagne and premium warmth',
+    rarity: 'Legendary',
+    primaryHex: '#F472B6',
+    secondaryHex: '#F59E0B',
+    accentHex: '#FBCFE8',
+    surfaceBg: 'linear-gradient(155deg, rgba(48, 20, 36, 0.98) 0%, rgba(17, 10, 17, 0.99) 100%)',
+    borderGradient: 'linear-gradient(135deg, #F472B6, #F59E0B, #FBCFE8)',
+    glowRgba: '244, 114, 182',
+  },
 };
 
 export interface NitroBannerPresetMeta {
@@ -412,11 +460,19 @@ export function resolveProfileRarityTier(params: {
     prestigeTier >= 2 ||
     level >= 20 ||
     nitroThemeId === 'solar-sovereign' ||
-    nitroThemeId === 'aether-prism'
+    nitroThemeId === 'aether-prism' ||
+    nitroThemeId === 'rose-gold'
   ) {
     return 'legendary';
   }
-  if (prestigeTier >= 1 || level >= 10 || nitroThemeId === 'nitro-synth' || nitroThemeId === 'crimson-overdrive') {
+  if (
+    prestigeTier >= 1 ||
+    level >= 10 ||
+    nitroThemeId === 'nitro-synth' ||
+    nitroThemeId === 'crimson-overdrive' ||
+    nitroThemeId === 'jade-motion' ||
+    nitroThemeId === 'sunset-rush'
+  ) {
     return 'epic';
   }
   if (level >= 4 || nitroThemeId === 'cyber-night' || nitroThemeId === 'emerald-matrix') {

@@ -560,11 +560,12 @@ export const NitroProfileCustomizerModal: React.FC<NitroProfileCustomizerModalPr
                       key={tid}
                       type="button"
                       onClick={() => setDraft(prev => ({ ...prev, themeId: tid }))}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        selected
-                          ? 'border-[#00E5FF] bg-[#111A24] shadow-[0_0_16px_rgba(0,229,255,0.22)]'
-                          : 'border-[#1C2935] bg-[#050609]/70 hover:border-[#00E5FF]/50'
-                      }`}
+                      className="p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer hover:-translate-y-0.5"
+                      style={{
+                        borderColor: selected ? t.primaryHex : 'rgba(28, 41, 53, 0.9)',
+                        background: selected ? `linear-gradient(145deg, ${t.primaryHex}20, rgba(5, 6, 9, 0.88))` : 'rgba(5, 6, 9, 0.7)',
+                        boxShadow: selected ? `0 0 18px ${t.primaryHex}30` : 'none',
+                      }}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <span
