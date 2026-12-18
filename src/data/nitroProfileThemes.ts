@@ -460,11 +460,19 @@ export function resolveProfileRarityTier(params: {
     prestigeTier >= 2 ||
     level >= 20 ||
     nitroThemeId === 'solar-sovereign' ||
-    nitroThemeId === 'aether-prism'
+    nitroThemeId === 'aether-prism' ||
+    nitroThemeId === 'rose-gold'
   ) {
     return 'legendary';
   }
-  if (prestigeTier >= 1 || level >= 10 || nitroThemeId === 'nitro-synth' || nitroThemeId === 'crimson-overdrive') {
+  if (
+    prestigeTier >= 1 ||
+    level >= 10 ||
+    nitroThemeId === 'nitro-synth' ||
+    nitroThemeId === 'crimson-overdrive' ||
+    nitroThemeId === 'jade-motion' ||
+    nitroThemeId === 'sunset-rush'
+  ) {
     return 'epic';
   }
   if (level >= 4 || nitroThemeId === 'cyber-night' || nitroThemeId === 'emerald-matrix') {
