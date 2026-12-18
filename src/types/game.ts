@@ -3595,7 +3595,11 @@ export type NitroProfileThemeId =
   | 'crimson-overdrive'
   | 'emerald-matrix'
   | 'solar-sovereign'
-  | 'aether-prism';
+  | 'aether-prism'
+  | 'oceanic-drive'
+  | 'jade-motion'
+  | 'sunset-rush'
+  | 'rose-gold';
 
 export type NitroBannerPresetId =
   | 'cyber-aurora'
