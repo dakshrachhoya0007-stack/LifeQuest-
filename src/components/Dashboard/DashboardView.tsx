@@ -207,7 +207,7 @@ export const DashboardView: React.FC = () => {
   const RecommendedIcon = recommendedAction.icon;
 
   return (
-    <div className="space-y-6 pb-14 max-w-[1360px] mx-auto">
+    <div className="lq-dashboard-view space-y-6 pb-14 max-w-[1360px] mx-auto">
       {/* 1. HERO & PLAYER PROGRESSION STAGE */}
       <HeroCommandStage
         user={user}
@@ -226,7 +226,7 @@ export const DashboardView: React.FC = () => {
       <RpgScrollReveal>
         <section
           aria-label="Recommended Next Action"
-          className="rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 sm:px-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="lq-dashboard-action rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 sm:px-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-4 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-[#15202B] border border-[#1C2935] flex items-center justify-center shrink-0 text-[#00E5FF]">
@@ -269,7 +269,7 @@ export const DashboardView: React.FC = () => {
       <RpgScrollReveal delay={0.05}>
         <section
           aria-label="Milestones and Quick Snapshot"
-          className="bg-[#111A24] border border-[#1C2935] rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-6 divide-y lg:divide-y-0 lg:divide-x divide-[#1C2935]"
+          className="lq-dashboard-stats bg-[#111A24] border border-[#1C2935] rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-6 divide-y lg:divide-y-0 lg:divide-x divide-[#1C2935]"
         >
           <div className="p-4 flex flex-col justify-between gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFB547] flex items-center gap-1.5">
@@ -368,7 +368,7 @@ export const DashboardView: React.FC = () => {
       <RpgScrollReveal delay={0.07}>
         <section
           aria-label="Recent Activity"
-          className="rounded-2xl bg-[#111A24] border border-[#1C2935] overflow-hidden"
+          className="lq-dashboard-activity rounded-2xl bg-[#111A24] border border-[#1C2935] overflow-hidden"
         >
           <div className="px-5 py-3.5 flex items-center justify-between gap-3">
             <button
