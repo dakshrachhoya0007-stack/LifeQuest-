@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
-import { FOUNDING_MEMBER_PLAN, formatCurrencyFromMinor } from '../../data/premiumPricingData';
+import { FOUNDING_MEMBER_PLAN, STANDARD_PREMIUM_PRICE_INR, formatCurrencyFromMinor } from '../../data/premiumPricingData';
 import { PremiumCounterBanner } from './PremiumCounterBanner';
 import { RpgScrollReveal } from '../Motion/RpgMotionPrimitives';
 
@@ -218,14 +218,15 @@ export const PremiumMembershipView: React.FC = () => {
               <div>
                 <p className="text-sm font-bold text-white">LIFEQUEST Founding Member</p>
                 <div className="mt-2 flex items-end gap-2">
-                  <span className="font-['Space_Grotesk'] text-5xl font-black tracking-tight text-[#F6C76B]">₹{FOUNDING_MEMBER_PLAN.priceInr}</span>
-                  <span className="pb-2 text-[11px] text-[#AAB5C5]">launch price</span>
+                  <span className="font-['Space_Grotesk'] text-5xl font-black tracking-tight text-[#F6C76B]">₹{isRegistered ? FOUNDING_MEMBER_PLAN.priceInr : STANDARD_PREMIUM_PRICE_INR}</span>
+                  <span className="pb-2 text-[11px] text-[#AAB5C5]">{isRegistered ? 'founding price' : 'standard launch price'}</span>
                 </div>
-                <p className="mt-2 text-xs text-[#AAB5C5]">One simple plan. No payment during pre-registration.</p>
+                <p className="mt-2 text-xs text-[#AAB5C5]">{isRegistered ? 'Your reservation locks the founding price.' : 'Pre-register free to lock ₹99 instead of ₹299 at launch.'}</p>
               </div>
               <div className="space-y-3 border-y border-white/10 py-4 text-xs">
                 <div className="flex items-center justify-between text-[#C5CEDA]"><span>Due today</span><strong className="text-lg text-emerald-300">₹0</strong></div>
-                <div className="flex items-center justify-between text-[#C5CEDA]"><span>Launch payment</span><strong className="text-white">₹{FOUNDING_MEMBER_PLAN.priceInr}</strong></div>
+                <div className="flex items-center justify-between text-[#C5CEDA]"><span>{isRegistered ? "Your reserved price" : "Standard launch price"}</span><strong className="text-white">₹{isRegistered ? FOUNDING_MEMBER_PLAN.priceInr : STANDARD_PREMIUM_PRICE_INR}</strong></div>
+                {isRegistered && <div className="flex items-center justify-between text-[#C5CEDA]"><span>Standard price</span><strong className="text-[#8390A2] line-through">₹{STANDARD_PREMIUM_PRICE_INR}</strong></div>}
                 <div className="flex items-center justify-between text-[#C5CEDA]"><span>Payment method</span><strong className="text-white">Razorpay at launch</strong></div>
               </div>
               {premiumCampaign?.paymentsLaunched ? (
