@@ -994,3 +994,23 @@ textarea:focus-visible {
  .lq-store-view, .lq-social-view, .lq-mentor-view { padding-bottom:5rem; }
  .lq-store-view [class*="grid"], .lq-social-view [class*="grid"] { min-width:0; }
 }
+
+/* SCREEN PASS 03 — FITNESS AND PLAYER PROFILE */
+.lq-fitness-view, .lq-profile-view { width:100%; min-width:0; }
+.lq-fitness-view > *, .lq-profile-view > * { min-width:0; }
+.lq-fitness-view button, .lq-profile-view button {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
+}
+.lq-fitness-view button:not(:disabled):active,
+.lq-profile-view button:not(:disabled):active { transform:scale(.985); }
+.lq-fitness-view [class*="rounded-2xl"][class*="border"],
+.lq-profile-view [class*="rounded-2xl"][class*="border"] {
+  box-shadow:0 16px 42px -34px rgba(0,0,0,.9);
+}
+.lq-fitness-view button:focus-visible,
+.lq-profile-view button:focus-visible { outline:2px solid #6EE7B7; outline-offset:3px; }
+@media(max-width:640px) {
+ .lq-fitness-view, .lq-profile-view { padding-bottom:5rem; }
+ .lq-fitness-view [class*="grid"], .lq-profile-view [class*="grid"] { min-width:0; }
+}
