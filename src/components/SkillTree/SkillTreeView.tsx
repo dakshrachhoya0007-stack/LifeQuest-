@@ -240,6 +240,11 @@ export const SkillTreeView: React.FC = () => {
           message: res.error || 'Requirements not yet met for this star.',
         });
       }
+    } catch (err: any) {
+      setConstellationFeedback({
+        type: 'error',
+        message: err?.message || 'The skill could not be saved. Your points were not changed; please retry.',
+      });
     } finally {
       setIsMutating(false);
     }
@@ -370,6 +375,8 @@ export const SkillTreeView: React.FC = () => {
       } else {
         setReconcileNotice('Could not complete skill tree synchronization right now.');
       }
+    } catch (err: any) {
+      setReconcileNotice(err?.message || 'Skill history could not sync. Please retry.');
     } finally {
       setReconciling(false);
     }
