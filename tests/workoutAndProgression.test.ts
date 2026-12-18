@@ -132,10 +132,16 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lq-workout-test-'));
   let goldCredits = 0;
+  let verifiedWorkoutDispatches = 0;
   const service = createWorkoutService(tmpDir, {
     creditGold: async (_userId, amount) => {
       goldCredits += amount;
       return { wallet: { gold: goldCredits } };
+    },
+    onVerifiedWorkout: async ({ userId, session }) => {
+      assert.equal(userId, 'hero-1');
+      assert.equal(session.verifiedWithAetherVision, true);
+      verifiedWorkoutDispatches += 1;
     },
   });
 
@@ -176,6 +182,7 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
   if (!('session' in first)) throw new Error('Expected session in verified response');
   assert.equal(first.deduplicated, false);
   assert.equal(first.session.xp_awarded, 76); // round(30 + 8*1.75 + 18*1.8) = 76
+  assert.equal(verifiedWorkoutDispatches, 1, 'fresh verified sessions dispatch once');
   assert.equal(goldCredits, first.session.gold_awarded);
   assert.equal(first.exerciseCounters.pushup.reps, 18);
 
@@ -194,6 +201,7 @@ test('Only AI-verified training grants balanced capped rewards and workoutServic
 
   if (!('session' in replay)) throw new Error('Expected session in replay response');
   assert.equal(replay.deduplicated, true);
+  assert.equal(verifiedWorkoutDispatches, 1, 'duplicate sessions do not dispatch again');
   assert.equal(goldCredits, first.session.gold_awarded);
   assert.equal(replay.exerciseCounters.pushup.reps, 18);
   assert.equal(replay.exerciseCounters.pushup.sessions, 1);
