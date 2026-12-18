@@ -1014,3 +1014,53 @@ textarea:focus-visible {
  .lq-fitness-view, .lq-profile-view { padding-bottom:5rem; }
  .lq-fitness-view [class*="grid"], .lq-profile-view [class*="grid"] { min-width:0; }
 }
+
+
+/* SCREEN PASS 04 — QUESTS, PROGRESSION, ACHIEVEMENTS, RANKING & ACCOUNT */
+.lq-progression-view, .lq-quests-view, .lq-achievements-view,
+.lq-leaderboard-view, .lq-feedback-view, .lq-settings-view,
+.lq-fitness-intelligence-view {
+  width:100%;
+  min-width:0;
+  color:#F8FAFC;
+}
+.lq-progression-view > *, .lq-quests-view > *, .lq-achievements-view > *,
+.lq-leaderboard-view > *, .lq-feedback-view > *, .lq-settings-view > *,
+.lq-fitness-intelligence-view > * { min-width:0; }
+.lq-progression-view button, .lq-quests-view button, .lq-achievements-view button,
+.lq-leaderboard-view button, .lq-feedback-view button, .lq-settings-view button,
+.lq-fitness-intelligence-view button {
+  -webkit-tap-highlight-color:transparent;
+}
+.lq-progression-view [class*="rounded-2xl"][class*="border"],
+.lq-quests-view [class*="rounded-2xl"][class*="border"],
+.lq-achievements-view [class*="rounded-2xl"][class*="border"],
+.lq-leaderboard-view [class*="rounded-2xl"][class*="border"],
+.lq-feedback-view [class*="rounded-2xl"][class*="border"],
+.lq-settings-view [class*="rounded-2xl"][class*="border"],
+.lq-fitness-intelligence-view [class*="rounded-2xl"][class*="border"] {
+  box-shadow:0 14px 38px -32px rgba(0,0,0,.88);
+}
+.lq-progression-view button:focus-visible, .lq-quests-view button:focus-visible,
+.lq-achievements-view button:focus-visible, .lq-leaderboard-view button:focus-visible,
+.lq-feedback-view button:focus-visible, .lq-settings-view button:focus-visible,
+.lq-fitness-intelligence-view button:focus-visible {
+  outline:2px solid #A5B4FC;
+  outline-offset:3px;
+}
+.lq-leaderboard-view [class*="grid"], .lq-feedback-view [class*="grid"],
+.lq-settings-view [class*="grid"], .lq-fitness-intelligence-view [class*="grid"] {
+  min-width:0;
+}
+@media(max-width:640px) {
+  .lq-progression-view, .lq-quests-view, .lq-achievements-view,
+  .lq-leaderboard-view, .lq-feedback-view, .lq-settings-view,
+  .lq-fitness-intelligence-view { padding-bottom:4.5rem; }
+  .lq-progression-view [class*="grid"], .lq-quests-view [class*="grid"],
+  .lq-achievements-view [class*="grid"] { min-width:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .lq-progression-view *, .lq-quests-view *, .lq-achievements-view *,
+  .lq-leaderboard-view *, .lq-feedback-view *, .lq-settings-view *,
+  .lq-fitness-intelligence-view * { scroll-behavior:auto; }
+}
