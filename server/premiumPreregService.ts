@@ -13,6 +13,7 @@ import {
   DEFAULT_REGIONAL_PRICING_CONFIGS,
   FOUNDING_MEMBER_PLAN,
   FOUNDING_MEMBER_PRICING_CONFIG,
+  STANDARD_PREMIUM_PRICE_MINOR,
   PREMIUM_CAMPAIGN_KEY,
   detectCountryFromClientSignals,
   formatCurrencyFromMinor,
@@ -759,8 +760,24 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
       }
 
       const planInterval: PremiumPlanInterval = 'monthly';
-      const amountMinor = FOUNDING_MEMBER_PLAN.priceMinor;
-      const pricing = { ...FOUNDING_MEMBER_PRICING_CONFIG };
+      // Verify the discount from the authenticated server-side registration record.
+      const bearer = getBearerFromReq(req);
+      let hasFoundingReservation = false;
+      if ((isSupabaseAuthConfigured() || deps.callSupabaseRpc) && bearer) {
+        const registrationRpc = await runRpc('rpc_get_my_premium_preregistration', bearer, { p_campaign_key: PREMIUM_CAMPAIGN_KEY });
+        if (registrationRpc.ok && registrationRpc.data) {
+          const status = registrationRpc.data.registration?.status;
+          hasFoundingReservation = Boolean(registrationRpc.data.registered) || status === 'registered' || status === 'converted_to_paid';
+        } else if (!isSupabaseSchemaMissing(registrationRpc)) {
+          res.status(502).json({ success: false, error: registrationRpc.error || 'Could not verify your Founding Member reservation.' });
+          return;
+        }
+      } else {
+        const registration = readLedger().registrations.find(item => item.userId === auth.userId && item.campaignKey === PREMIUM_CAMPAIGN_KEY);
+        hasFoundingReservation = Boolean(registration && (registration.status === 'registered' || registration.status === 'converted_to_paid'));
+      }
+      const amountMinor = hasFoundingReservation ? FOUNDING_MEMBER_PLAN.priceMinor : STANDARD_PREMIUM_PRICE_MINOR;
+      const pricing = { ...FOUNDING_MEMBER_PRICING_CONFIG, monthlyAmountMinor: amountMinor };
 
       // Server-side Razorpay Order creation (never trusts client price)
       const basicAuth = Buffer.from(`${rzpKeyId}:${rzpKeySecret}`).toString('base64');
@@ -778,6 +795,7 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
             userId: auth.userId,
             planInterval,
             countryCode: pricing.countryCode,
+            foundingMemberDiscount: hasFoundingReservation,
           },
         }),
       });
@@ -815,6 +833,7 @@ export function createPremiumPreregService(deps: PremiumPreregServiceDeps) {
         amountMinor,
         currencyCode: pricing.currencyCode,
         planInterval,
+        foundingMemberDiscount: hasFoundingReservation,
       });
     });
 
