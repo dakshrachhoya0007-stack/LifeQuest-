@@ -556,7 +556,7 @@ export const ShadowCombatArena: React.FC<ShadowCombatArenaProps> = ({
   const equippedWeapon = useMemo(() => profile.weapon, [profile.weapon]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#1C2935] bg-[#050609] shadow-2xl">
+    <div className="lq-dungeons-view relative overflow-hidden rounded-2xl border border-[#1C2935] bg-[#050609] shadow-2xl">
       {/* Top Tactical Dungeon Header & Room Progress Strip */}
       <div className="border-b border-[#1C2935] bg-[#0B1018]/95 px-4 py-3 sm:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
