@@ -10,12 +10,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
-import {
-  FOUNDING_MEMBER_PLAN,
-  formatCurrencyFromMinor,
-} from '../../data/premiumPricingData';
+import { FOUNDING_MEMBER_PLAN, formatCurrencyFromMinor } from '../../data/premiumPricingData';
 import { PremiumCounterBanner } from './PremiumCounterBanner';
 import { RpgScrollReveal } from '../Motion/RpgMotionPrimitives';
+
+const benefitIcons = [Crown, Sparkles, Trophy, ShieldCheck, CheckCircle2];
 
 export const PremiumMembershipView: React.FC = () => {
   const {
@@ -27,7 +26,6 @@ export const PremiumMembershipView: React.FC = () => {
     requestPreRegisterFlow,
     cancelPremiumPreRegistration,
     attemptFuturePremiumCheckout,
-    setActiveTab,
   } = useGame();
 
   const [cancelling, setCancelling] = useState(false);
@@ -48,13 +46,11 @@ export const PremiumMembershipView: React.FC = () => {
     const res = await cancelPremiumPreRegistration();
     setCancelling(false);
     setConfirmCancel(false);
-    if (!res.success && res.error) {
-      setCheckoutNotice(res.error);
-    } else {
-      setCheckoutNotice(
-        'Your free Founding Member pre-registration has been cancelled. You can re-register anytime.'
-      );
-    }
+    setCheckoutNotice(
+      !res.success && res.error
+        ? res.error
+        : 'Your free Founding Member reservation has been cancelled. You can reserve again anytime.'
+    );
   };
 
   const handleLaunchCheckout = async () => {
@@ -63,37 +59,63 @@ export const PremiumMembershipView: React.FC = () => {
     setCheckoutBusy(false);
     setCheckoutNotice(
       res.error ||
-        'LIFEQUEST — Founding Member checkout (₹99) opens on official launch via Razorpay. Your free pre-registration reserves your spot with ₹0 due today.'
+        'Your Founding Member checkout is being prepared. Your pre-registration itself never charged you.'
     );
   };
 
   return (
-    <div className="max-w-[1360px] mx-auto space-y-8 pb-16">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#1C2935] pb-5">
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-['Space_Grotesk'] font-bold uppercase tracking-[0.22em] text-[#FFB547]">
-            Single Official Pre-Registration · ₹{FOUNDING_MEMBER_PLAN.priceInr}
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-['Space_Grotesk'] font-black text-[#F5F7FA] flex items-center gap-3">
-            <Crown className="w-7 h-7 text-[#FFB547] shrink-0" />
-            {FOUNDING_MEMBER_PLAN.name}
-          </h1>
-          <p className="text-sm text-[#A3AFBF] max-w-2xl">
-            {FOUNDING_MEMBER_PLAN.tagline} Pre-registration is free today and reserves your Founding Member status at launch.
-          </p>
+    <div className="lq-premium-view max-w-[1360px] mx-auto space-y-7 pb-16">
+      {/* Premium campaign hero */}
+      <section className="lq-premium-hero relative overflow-hidden rounded-[28px] border border-[#F6C76B]/30 bg-[#0B1018] p-6 sm:p-9 lg:p-11">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-[#F6C76B]/15 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 left-1/3 h-72 w-72 rounded-full bg-[#8B5CF6]/15 blur-3xl" />
+        <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
+          <div className="space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#F6C76B]/35 bg-[#F6C76B]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.2em] text-[#F6C76B]">
+              <Crown className="h-3.5 w-3.5" />
+              The Founding Member Pass
+            </div>
+            <div className="space-y-3">
+              <h1 className="max-w-2xl font-['Space_Grotesk'] text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl">
+                Be here at the beginning<span className="text-[#F6C76B]">.</span>
+              </h1>
+              <p className="max-w-xl text-sm leading-relaxed text-[#B7C1D0] sm:text-base">
+                Claim your place among the first LIFEQUEST members. Reserve now for free; decide about paid activation when we officially launch.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-300">
+                <ShieldCheck className="h-4 w-4" /> ₹0 charged today
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3.5 py-2.5 text-xs font-semibold text-[#D5DCE7]">
+                <Lock className="h-4 w-4 text-[#F6C76B]" /> No card details
+              </div>
+            </div>
+          </div>
+          <div className="relative mx-auto w-full max-w-sm">
+            <div className="absolute inset-4 rounded-[32px] bg-[#F6C76B]/15 blur-2xl" />
+            <div className="relative rounded-[26px] border border-[#F6C76B]/40 bg-gradient-to-br from-[#272116] via-[#151923] to-[#10131B] p-6 shadow-[0_24px_80px_-28px_rgba(246,199,107,.4)]">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-[.22em] text-[#E8C77F]">Founding edition</span>
+                <Crown className="h-5 w-5 text-[#F6C76B]" />
+              </div>
+              <div className="py-8 text-center">
+                <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full border border-[#F6C76B]/45 bg-[#F6C76B]/10 shadow-[0_0_50px_-15px_rgba(246,199,107,.55)]">
+                  <Crown className="h-12 w-12 text-[#F6C76B]" />
+                </div>
+                <p className="text-3xl font-black tracking-tight text-white">FOUNDING</p>
+                <p className="mt-1 text-[10px] font-bold uppercase tracking-[.32em] text-[#D7B96F]">Member · LIFEQUEST</p>
+              </div>
+              <div className="flex items-center justify-between border-t border-white/10 pt-4 text-[10px] font-semibold uppercase tracking-wider text-[#9CA8B8]">
+                <span>Early supporter</span>
+                <span className="text-[#F6C76B]">Founding class</span>
+              </div>
+            </div>
+          </div>
         </div>
+      </section>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('seasons')}
-          className="self-start md:self-auto px-4 py-2 rounded-xl bg-[#0B1018] hover:bg-[#111A24] border border-[#1C2935] text-xs font-semibold text-[#F5F7FA] transition-colors whitespace-nowrap cursor-pointer"
-        >
-          View Seasonal Battle Pass
-        </button>
-      </div>
-
-      {/* Live Global Counter & Founding Member Reservation */}
+      {/* Live count and primary reservation action */}
       <PremiumCounterBanner
         campaign={premiumCampaign}
         myRegistration={myPremiumPreReg}
@@ -102,74 +124,52 @@ export const PremiumMembershipView: React.FC = () => {
         onRefreshClick={() => void refreshPremiumCampaign()}
       />
 
-      {/* User Pre-Registration Status Dossier */}
+      {/* Reservation status */}
       {user && myPremiumPreReg && (
-        <section className="rounded-2xl border border-[#1C2935] bg-[#0B1018]/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-['Space_Grotesk'] font-bold uppercase tracking-wider">
+        <section className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
               {isRegistered ? (
-                <span className="text-[#A3FF12] flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Founding Member Reserved
-                </span>
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
               ) : (
-                <span className="text-[#A3AFBF] flex items-center gap-1.5">
-                  <XCircle className="w-4 h-4 text-[#FF5263]" />
-                  Pre-Registration Cancelled
-                </span>
+                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
               )}
-              <span className="text-[#687586]">·</span>
-              <span className="text-[#FFB547] tabular-nums">
-                {formatCurrencyFromMinor({
-                  amountMinor: myPremiumPreReg.displayedAmountMinor,
-                  currencyCode: myPremiumPreReg.displayCurrency,
-                  minorUnitMultiplier: myPremiumPreReg.minorUnitMultiplier,
-                })}
-              </span>
-              <span className="text-[#687586]">·</span>
-              <span className="text-[#00E5FF]">{myPremiumPreReg.countryName}</span>
+              <div className="space-y-1">
+                <p className="font-['Space_Grotesk'] text-sm font-bold text-white">
+                  {isRegistered ? 'Your Founding Member spot is reserved' : 'Your reservation is cancelled'}
+                </p>
+                <p className="text-xs text-[#AAB5C5]">
+                  {isRegistered
+                    ? `Reserved at ${formatCurrencyFromMinor({
+                        amountMinor: myPremiumPreReg.displayedAmountMinor,
+                        currencyCode: myPremiumPreReg.displayCurrency,
+                        minorUnitMultiplier: myPremiumPreReg.minorUnitMultiplier,
+                      })}. Nothing has been charged.`
+                    : 'You can join the founding group again whenever you are ready.'}
+                </p>
+                <p className="text-[10px] text-[#7F8B9C]">
+                  {isRegistered ? `Saved ${new Date(myPremiumPreReg.registeredAt).toLocaleString()}` : 'Reservation inactive'}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-[#A3AFBF] tabular-nums">
-              Recorded {new Date(myPremiumPreReg.registeredAt).toLocaleString()} · Zero payment or Gold deducted
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
             {isRegistered ? (
               confirmCancel ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={cancelling}
-                    onClick={() => void handleCancelPreReg()}
-                    className="px-3.5 py-2 rounded-lg bg-[#FF5263] hover:brightness-110 text-xs font-bold text-[#050609] cursor-pointer"
-                  >
-                    {cancelling ? 'Cancelling...' : 'Confirm Cancel'}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={cancelling} onClick={() => void handleCancelPreReg()} className="rounded-xl bg-rose-500 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">
+                    {cancelling ? 'Cancelling…' : 'Confirm cancellation'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmCancel(false)}
-                    className="px-3 py-2 rounded-lg bg-[#0B1018] border border-[#1C2935] text-xs text-[#A3AFBF] cursor-pointer"
-                  >
-                    Keep Spot
+                  <button type="button" onClick={() => setConfirmCancel(false)} className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-semibold text-white">
+                    Keep my spot
                   </button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmCancel(true)}
-                  className="px-4 py-2 rounded-xl bg-[#0B1018] hover:bg-[#111A24] border border-[#1C2935] text-xs font-semibold text-[#A3AFBF] hover:text-[#F5F7FA] cursor-pointer"
-                >
-                  Cancel Reservation
+                <button type="button" onClick={() => setConfirmCancel(true)} className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-semibold text-[#AAB5C5] hover:text-white">
+                  Cancel reservation
                 </button>
               )
             ) : (
-              <button
-                type="button"
-                onClick={() => requestPreRegisterFlow('IN')}
-                className="px-4 py-2 rounded-xl bg-[#FFB547] text-[#050609] font-['Space_Grotesk'] font-black text-xs uppercase tracking-wider cursor-pointer"
-              >
-                Re-Register Free
+              <button type="button" onClick={() => requestPreRegisterFlow('IN')} className="rounded-xl bg-[#F6C76B] px-4 py-2.5 text-xs font-black text-[#17130B]">
+                Reserve again
               </button>
             )}
           </div>
@@ -177,139 +177,99 @@ export const PremiumMembershipView: React.FC = () => {
       )}
 
       {checkoutNotice && (
-        <div className="rounded-xl border border-[#00E5FF]/45 bg-[#111A24] px-4 py-3 text-xs text-[#F5F7FA] flex items-center justify-between gap-4">
+        <div role="status" className="flex items-center justify-between gap-4 rounded-xl border border-sky-400/25 bg-sky-400/[.07] px-4 py-3 text-xs text-[#E7EDF6]">
           <span>{checkoutNotice}</span>
-          <button
-            type="button"
-            onClick={() => setCheckoutNotice(null)}
-            className="text-[#A3AFBF] hover:text-[#F5F7FA] font-semibold cursor-pointer"
-          >
-            Dismiss
-          </button>
+          <button type="button" onClick={() => setCheckoutNotice(null)} className="font-semibold text-[#AAB5C5] hover:text-white">Dismiss</button>
         </div>
       )}
 
-      {/* Single Active Founding Member Plan Card */}
+      {/* One plan, clear price and benefits */}
       <RpgScrollReveal>
-        <section className="rounded-2xl border border-[#FFB547]/45 bg-[#0B1018] p-6 sm:p-8 shadow-[0_20px_54px_-16px_rgba(0,229,255,0.16)]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-['Space_Grotesk'] font-bold uppercase tracking-[0.2em] text-[#00E5FF]">
-                <Sparkles className="w-4 h-4 text-[#FFB547]" />
-                One Simple Membership · Pre-Registration
-              </div>
-              <h2 className="font-['Space_Grotesk'] font-black text-2xl sm:text-3xl text-[#F5F7FA]">
-                {FOUNDING_MEMBER_PLAN.name}
-              </h2>
-              <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl font-['Space_Grotesk'] font-black text-[#FFB547] tabular-nums">
-                  ₹{FOUNDING_MEMBER_PLAN.priceInr}
-                </span>
-                <span className="text-sm text-[#A3AFBF] font-medium">
-                  INR · {FOUNDING_MEMBER_PLAN.cadenceLabel}
-                </span>
-              </div>
-
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {FOUNDING_MEMBER_PLAN.benefits.map(benefit => (
-                  <li
-                    key={benefit}
-                    className="rounded-xl bg-[#111A24] border border-[#1C2935] px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-medium text-[#F5F7FA]"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-[#A3FF12] shrink-0" />
-                    <span>{benefit}</span>
-                  </li>
-                ))}
-              </ul>
+        <section className="grid gap-5 lg:grid-cols-[1fr_360px]">
+          <div className="rounded-2xl border border-white/10 bg-[#0B1018] p-6 sm:p-8">
+            <div className="mb-6 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-[#F6C76B]">
+              <Sparkles className="h-4 w-4" /> What your founding reservation includes
             </div>
-
-            <div className="lg:col-span-5 rounded-2xl bg-[#111A24] border border-[#1C2935] p-6 space-y-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-['Space_Grotesk'] font-bold uppercase tracking-wider text-[#FFB547]">
-                  Launch Activation
-                </span>
-                <span className="font-mono text-[#00E5FF] flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  {premiumCampaign?.paymentsLaunched ? 'Checkout Active' : 'Pre-Registration Open'}
-                </span>
-              </div>
-              <p className="text-xs text-[#A3AFBF] leading-relaxed">
-                Reserving your spot today costs ₹0. When official Razorpay checkout opens, Founding Members receive priority notification to activate their ₹99 membership.
-              </p>
-
-              <div className="space-y-2.5">
-                {!isRegistered && (
-                  <button
-                    type="button"
-                    onClick={() => requestPreRegisterFlow('IN')}
-                    className="w-full py-3 px-4 rounded-xl bg-[#FFB547] hover:brightness-110 text-[#050609] font-['Space_Grotesk'] font-black text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    Reserve Founding Member (₹0 Today)
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  disabled={checkoutBusy}
-                  onClick={() => void handleLaunchCheckout()}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#0B1018] hover:bg-[#15202B] border border-[#1C2935] text-xs font-semibold text-[#F5F7FA] flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Lock className="w-3.5 h-3.5 text-[#FFB547]" />
-                  {premiumCampaign?.paymentsLaunched
-                    ? 'Continue to Razorpay (₹99)'
-                    : 'Razorpay Checkout Opens at Launch'}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2 text-[11px] text-[#A3AFBF] pt-1">
-                <ShieldCheck className="w-4 h-4 text-[#A3FF12] shrink-0" />
-                <span>
-                  Server-verified ₹99 INR pricing. Client price tampering is blocked server-side.
-                </span>
-              </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {FOUNDING_MEMBER_PLAN.benefits.map((benefit, index) => {
+                const Icon = benefitIcons[index] || CheckCircle2;
+                return (
+                  <div key={benefit} className="flex items-start gap-3 rounded-xl border border-white/[.07] bg-white/[.025] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#F6C76B]/30 hover:bg-[#F6C76B]/[.04]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F6C76B]/10 text-[#F6C76B]">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <span className="pt-1 text-xs font-semibold leading-relaxed text-[#E4EAF3]">{benefit}</span>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        </section>
-      </RpgScrollReveal>
-
-      {/* Community Milestones */}
-      <RpgScrollReveal delay={0.05}>
-        <section className="space-y-4">
-          <div>
-            <h2 className="font-['Space_Grotesk'] font-bold text-lg text-[#F5F7FA] flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#FFB547]" />
-              Founding Community Milestones
-            </h2>
-            <p className="text-xs text-[#A3AFBF]">
-              Milestones unlock strictly as genuine unique players reserve Founding Member status.
+            <p className="mt-5 text-[11px] leading-relaxed text-[#8390A2]">
+              Founding benefits activate with the official Premium launch. Early-access waves and selected future-feature access will be announced to registered members.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {(premiumCampaign?.milestones || []).map(m => (
-              <div
-                key={m.id}
-                className={`rounded-2xl border p-4 space-y-2 transition-colors ${
-                  m.achieved
-                    ? 'border-[#A3FF12]/55 bg-[#A3FF12]/10'
-                    : 'border-[#1C2935] bg-[#0B1018]/90'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#FFB547] tabular-nums">
-                    {m.targetCount.toLocaleString()} Players
-                  </span>
-                  <span
-                    className={`text-[11px] font-semibold ${
-                      m.achieved ? 'text-[#A3FF12]' : 'text-[#687586]'
-                    }`}
-                  >
-                    {m.achieved ? 'Achieved' : 'Upcoming'}
-                  </span>
+          <aside className="relative overflow-hidden rounded-2xl border border-[#F6C76B]/35 bg-gradient-to-b from-[#292315] to-[#10131B] p-6">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#F6C76B]/10 blur-3xl" />
+            <div className="relative space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-[.2em] text-[#E8C77F]">Single founding plan</span>
+                <Crown className="h-5 w-5 text-[#F6C76B]" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">LIFEQUEST Founding Member</p>
+                <div className="mt-2 flex items-end gap-2">
+                  <span className="font-['Space_Grotesk'] text-5xl font-black tracking-tight text-[#F6C76B]">₹{FOUNDING_MEMBER_PLAN.priceInr}</span>
+                  <span className="pb-2 text-[11px] text-[#AAB5C5]">launch price</span>
                 </div>
-                <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">{m.title}</h3>
-                <p className="text-xs text-[#A3AFBF] leading-relaxed">{m.rewardSummary}</p>
+                <p className="mt-2 text-xs text-[#AAB5C5]">One simple plan. No payment during pre-registration.</p>
+              </div>
+              <div className="space-y-3 border-y border-white/10 py-4 text-xs">
+                <div className="flex items-center justify-between text-[#C5CEDA]"><span>Due today</span><strong className="text-lg text-emerald-300">₹0</strong></div>
+                <div className="flex items-center justify-between text-[#C5CEDA]"><span>Launch payment</span><strong className="text-white">₹{FOUNDING_MEMBER_PLAN.priceInr}</strong></div>
+                <div className="flex items-center justify-between text-[#C5CEDA]"><span>Payment method</span><strong className="text-white">Razorpay at launch</strong></div>
+              </div>
+              {premiumCampaign?.paymentsLaunched ? (
+                <button type="button" disabled={checkoutBusy} onClick={() => void handleLaunchCheckout()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F6C76B] px-4 py-3 text-xs font-black uppercase tracking-wider text-[#17130B] disabled:opacity-60">
+                  <Lock className="h-4 w-4" /> {checkoutBusy ? 'Preparing checkout…' : 'Activate Founding Membership'}
+                </button>
+              ) : (
+                <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-center">
+                  <div className="flex items-center justify-center gap-2 text-xs font-bold text-emerald-300"><Clock className="h-4 w-4" /> Payment opens at launch</div>
+                  <p className="mt-1 text-[10px] text-[#AAB5C5]">You will be notified. No card or payment details needed now.</p>
+                </div>
+              )}
+              {!isRegistered && (
+                <button type="button" onClick={() => requestPreRegisterFlow('IN')} className="w-full rounded-xl bg-[#F6C76B] px-4 py-3 text-xs font-black uppercase tracking-wider text-[#17130B] shadow-[0_12px_30px_-12px_rgba(246,199,107,.8)] transition hover:brightness-110">
+                  <span className="inline-flex items-center gap-2"><Crown className="h-4 w-4" /> Reserve for free</span>
+                </button>
+              )}
+              <p className="text-center text-[10px] leading-relaxed text-[#8995A6]"><ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-300" /> Server-verified pricing · ₹0 due now</p>
+            </div>
+          </aside>
+        </section>
+      </RpgScrollReveal>
+
+      {/* Community milestones */}
+      <RpgScrollReveal delay={0.05}>
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#F6C76B]"><Trophy className="h-4 w-4" /> The community builds this</div>
+              <h2 className="mt-1 font-['Space_Grotesk'] text-xl font-black text-white">Founding milestones</h2>
+            </div>
+            <span className="text-[10px] text-[#8793A4]">Unlocked by genuine registrations</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {(premiumCampaign?.milestones || []).map(m => (
+              <div key={m.id} className={`rounded-2xl border p-4 transition duration-300 hover:-translate-y-1 ${
+                m.achieved ? 'border-emerald-400/35 bg-emerald-400/[.07]' : 'border-white/10 bg-[#0B1018]'
+              }`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-[#F6C76B]">{m.targetCount.toLocaleString()} members</span>
+                  <span className={`text-[10px] font-bold uppercase ${m.achieved ? 'text-emerald-300' : 'text-[#8793A4]'}`}>{m.achieved ? 'Unlocked' : 'Upcoming'}</span>
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-white">{m.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#9AA6B7]">{m.rewardSummary}</p>
               </div>
             ))}
           </div>
