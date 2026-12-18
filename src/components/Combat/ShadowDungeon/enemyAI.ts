@@ -1096,7 +1096,17 @@ export function stepEnemyAI(enemy: FighterEntity, ctx: EnemyAIStepContext): void
           playerBlocking || playerRecovering || isLightSpamming || roll < 0.38 * diffCfg.aggression;
         const atk = buildEnemyAttackSpec(enemy, heavyChoice ? 'heavy' : 'light', diffCfg);
         if (heavyChoice) {
-          createWindupAttack(enemy, atk, atk.startupSec, undefined, 0.5, isLightSpamming);
+          // Give the player a readable response window instead of an unannounced
+          // heavy hit. This is especially important on mobile, where animation
+          // details are harder to read than the telegraph banner.
+          createWindupAttack(
+            enemy,
+            atk,
+            atk.startupSec,
+            `${enemy.name} winds up a heavy strike — BLOCK or DODGE!`,
+            0.62,
+            isLightSpamming
+          );
           return;
         }
         if (Math.random() < diffCfg.comboChance * 0.92) {
