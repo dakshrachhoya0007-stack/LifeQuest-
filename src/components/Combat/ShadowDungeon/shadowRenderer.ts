@@ -736,6 +736,23 @@ function drawBossCinematicState(ctx: CanvasRenderingContext2D, fighter: FighterE
     ctx.fill();
   }
 
+  // Heavy-hit reaction: a fast expanding ring makes boss impacts readable without altering combat.
+  if (fighter.hitFlashTimer > 0 && fighter.hp > 0) {
+    const hitProgress = Math.max(0, Math.min(1, fighter.hitFlashTimer / 0.16));
+    const radius = 28 + (1 - hitProgress) * 48;
+    ctx.globalAlpha = hitProgress * 0.78;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2 + hitProgress * 2;
+    ctx.beginPath();
+    ctx.ellipse(0, -52, radius, radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = hitProgress * 0.28;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, -52, 18 + (1 - hitProgress) * 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Defeat: a short, readable energy collapse around the fallen boss.
   if (fighter.animState === 'death') {
     const progress = Math.max(0, Math.min(1, fighter.animTime / 1.15));
@@ -859,9 +876,6 @@ export function drawShadowFighter(
       ctx.save();
       ctx.translate(fighter.x, fighter.y);
       ctx.scale(fighter.facing * fighter.scale, fighter.scale);
-  // Cinematic boss effects and signature attack charge, rendered without changing combat state.
-  drawBossCinematicState(ctx, fighter);
-  drawBossAttackSignature(ctx, fighter);
       // Cinematic boss effects and signature attack charge, rendered without changing combat state.
       drawBossCinematicState(ctx, fighter);
       drawBossAttackSignature(ctx, fighter);
