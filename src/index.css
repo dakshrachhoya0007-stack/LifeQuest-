@@ -1094,7 +1094,7 @@ textarea:focus-visible {
 .lq-feedback-view, .lq-settings-view { --lq-accent:#60A5FA; --lq-accent-rgb:96,165,250; --lq-accent-2:#34D399; --lq-accent-2-rgb:52,211,153; }
 
 /* Ambient color field: slow enough to feel premium, not distracting. */
-@keyframes lqAmbientFloat {
+@keyframes lqFeatureBackgroundDrift {
   0%,100% { background-position: 0% 0%, 100% 100%, 0 0; }
   50% { background-position: 16% 12%, 84% 88%, 0 0; }
 }
@@ -1128,7 +1128,7 @@ textarea:focus-visible {
     radial-gradient(ellipse 70% 30% at 8% 0%, rgba(var(--lq-accent-rgb),.105), transparent 72%),
     radial-gradient(ellipse 55% 28% at 94% 3%, rgba(var(--lq-accent-2-rgb),.075), transparent 72%);
   background-repeat:no-repeat;
-  animation:lqAmbientFloat 18s ease-in-out infinite;
+  animation:lqFeatureBackgroundDrift 18s ease-in-out infinite;
 }
 .lq-app-main .lq-feature-banner {
   position:relative;
@@ -1363,7 +1363,7 @@ textarea:focus-visible {
   top: -72px;
   right: -8%;
   background: radial-gradient(ellipse, var(--lq-accent, #3B82F6) 0%, transparent 70%);
-  animation: lqAmbientFloat 12s ease-in-out infinite alternate;
+  animation: lqDashboardGlowFloat 12s ease-in-out infinite alternate;
 }
 .lq-dashboard-view::after {
   width: min(36vw, 440px);
@@ -1371,9 +1371,9 @@ textarea:focus-visible {
   top: 38%;
   left: -10%;
   background: radial-gradient(ellipse, var(--lq-accent-secondary, #8B5CF6) 0%, transparent 72%);
-  animation: lqAmbientFloat 16s ease-in-out infinite alternate-reverse;
+  animation: lqDashboardGlowFloat 16s ease-in-out infinite alternate-reverse;
 }
-@keyframes lqAmbientFloat {
+@keyframes lqDashboardGlowFloat {
   0% { transform: translate3d(0, 0, 0) scale(.92); opacity: .14; }
   50% { transform: translate3d(24px, -18px, 0) scale(1.08); opacity: .28; }
   100% { transform: translate3d(-14px, 16px, 0) scale(1); opacity: .2; }
