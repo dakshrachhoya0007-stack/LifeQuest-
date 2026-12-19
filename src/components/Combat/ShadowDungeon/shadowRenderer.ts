@@ -866,8 +866,6 @@ export function drawShadowFighter(
       drawBossCinematicState(ctx, fighter);
       drawBossAttackSignature(ctx, fighter);
 
-  // Boss signature wind-up effects; purely visual and tied to the existing attack state.
-  drawBossAttackSignature(ctx, fighter);
       ctx.drawImage(
         spriteAdapter.image,
         f.sx,
