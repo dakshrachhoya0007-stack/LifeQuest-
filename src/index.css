@@ -1310,13 +1310,13 @@ textarea:focus-visible {
 }
 
 /* Bridge the older hard-coded cyan accent classes to the live page theme. */
-.text-\\[\\#00E5FF\\] { color: var(--lq-accent, #3B82F6) !important; }
-.text-\\[\\#06B6D4\\] { color: var(--lq-accent, #3B82F6) !important; }
-.border-\\[\\#00E5FF\\] { border-color: var(--lq-accent, #3B82F6) !important; }
-.hover\\:border-\\[\\#00E5FF\\]:hover { border-color: var(--lq-accent, #3B82F6) !important; }
-.hover\\:text-\\[\\#00E5FF\\]:hover { color: var(--lq-accent, #3B82F6) !important; }
-.bg-\\[\\#00E5FF\\]\\/10 { background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important; }
-.ring-\\[\\#00E5FF\\] { --tw-ring-color: var(--lq-accent, #3B82F6) !important; }
+.text-\[\#00E5FF\] { color: var(--lq-accent, #3B82F6) !important; }
+.text-\[\#06B6D4\] { color: var(--lq-accent, #3B82F6) !important; }
+.border-\[\#00E5FF\] { border-color: var(--lq-accent, #3B82F6) !important; }
+.hover\:border-\[\#00E5FF\]:hover { border-color: var(--lq-accent, #3B82F6) !important; }
+.hover\:text-\[\#00E5FF\]:hover { color: var(--lq-accent, #3B82F6) !important; }
+.bg-\[\#00E5FF\]\/10 { background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important; }
+.ring-\[\#00E5FF\] { --tw-ring-color: var(--lq-accent, #3B82F6) !important; }
 
 /* Make active feature accents visible beyond tiny labels. */
 .lq-feature-banner,
@@ -1418,25 +1418,25 @@ button.lq-btn:not(:disabled):active {
 
 
 /* Theme bridge v2: legacy cyan/blue utilities now inherit each feature's palette. */
-.text-\\[\\#22D3EE\\],
-.text-\\[\\#06B6D4\\],
-.text-\\[\\#00D4FF\\],
-.text-\\[\\#38BDF8\\] {
+.text-\[\#22D3EE\],
+.text-\[\#06B6D4\],
+.text-\[\#00D4FF\],
+.text-\[\#38BDF8\] {
   color: var(--lq-accent, #3B82F6) !important;
 }
-.border-\\[\\#06B6D4\\],
-.border-\\[\\#22D3EE\\],
-.border-\\[\\#38BDF8\\] {
+.border-\[\#06B6D4\],
+.border-\[\#22D3EE\],
+.border-\[\#38BDF8\] {
   border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 72%, transparent) !important;
 }
-.bg-\\[\\#00E5FF\\]\\/5,
-.bg-\\[\\#00E5FF\\]\\/10,
-.bg-\\[\\#06B6D4\\]\\/10,
-.bg-\\[\\#22D3EE\\]\\/10 {
+.bg-\[\#00E5FF\]\/5,
+.bg-\[\#00E5FF\]\/10,
+.bg-\[\#06B6D4\]\/10,
+.bg-\[\#22D3EE\]\/10 {
   background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important;
 }
-.shadow-\\[\\#00E5FF\\],
-.shadow-\\[\\#06B6D4\\] {
+.shadow-\[\#00E5FF\],
+.shadow-\[\#06B6D4\] {
   --tw-shadow-color: var(--lq-glow-soft) !important;
 }
 [data-feature-theme] .lq-feature-banner,
