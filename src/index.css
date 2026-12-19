@@ -1514,26 +1514,26 @@ button.lq-btn:not(:disabled):active {
 }
 
 /* Make the existing feature theme drive older hard-coded accent utilities too. */
-:root[data-feature-theme] .text-\\[\\#00E5FF\\],
-:root[data-feature-theme] .text-\\[\\#06B6D4\\],
-:root[data-feature-theme] .text-\\[\\#22D3EE\\],
-:root[data-feature-theme] .text-\\[\\#00D4FF\\],
-:root[data-feature-theme] .text-\\[\\#38BDF8\\] {
+:root[data-feature-theme] .text-\[\#00E5FF\],
+:root[data-feature-theme] .text-\[\#06B6D4\],
+:root[data-feature-theme] .text-\[\#22D3EE\],
+:root[data-feature-theme] .text-\[\#00D4FF\],
+:root[data-feature-theme] .text-\[\#38BDF8\] {
   color: var(--lq-accent-text, var(--lq-accent, #3B82F6)) !important;
 }
-:root[data-feature-theme] .border-\\[\\#00E5FF\\],
-:root[data-feature-theme] .border-\\[\\#06B6D4\\],
-:root[data-feature-theme] .border-\\[\\#22D3EE\\],
-:root[data-feature-theme] .border-\\[\\#38BDF8\\] {
+:root[data-feature-theme] .border-\[\#00E5FF\],
+:root[data-feature-theme] .border-\[\#06B6D4\],
+:root[data-feature-theme] .border-\[\#22D3EE\],
+:root[data-feature-theme] .border-\[\#38BDF8\] {
   border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 68%, transparent) !important;
 }
-:root[data-feature-theme] .bg-\\[\\#00E5FF\\]\\/5,
-:root[data-feature-theme] .bg-\\[\\#00E5FF\\]\\/10,
-:root[data-feature-theme] .bg-\\[\\#06B6D4\\]\\/10,
-:root[data-feature-theme] .bg-\\[\\#22D3EE\\]\\/10 {
+:root[data-feature-theme] .bg-\[\#00E5FF\]\/5,
+:root[data-feature-theme] .bg-\[\#00E5FF\]\/10,
+:root[data-feature-theme] .bg-\[\#06B6D4\]\/10,
+:root[data-feature-theme] .bg-\[\#22D3EE\]\/10 {
   background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important;
 }
-:root[data-feature-theme] .ring-\\[\\#00E5FF\\] {
+:root[data-feature-theme] .ring-\[\#00E5FF\] {
   --tw-ring-color: var(--lq-accent, #3B82F6) !important;
 }
 :root[data-feature-theme] .lq-feature-card:hover,
