@@ -1448,3 +1448,112 @@ button.lq-btn:not(:disabled):active {
 [data-feature-theme] .lq-feature-card::before {
   background: linear-gradient(115deg, color-mix(in srgb, var(--lq-accent, #3B82F6) 14%, transparent), transparent 58%);
 }
+
+
+/* ==========================================================================
+   APP-WIDE VISUAL SYSTEM — dynamic accents, motion and ambient GIF artwork
+   ========================================================================== */
+.lq-app-viewport {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100vh - 84px);
+}
+.lq-app-viewport::before,
+.lq-app-viewport::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(84px);
+  opacity: .15;
+  will-change: transform;
+}
+.lq-app-viewport::before {
+  width: min(48vw, 620px);
+  height: 320px;
+  top: 0;
+  right: -8%;
+  background: radial-gradient(ellipse, var(--lq-accent, #3B82F6), transparent 72%);
+  animation: lqViewportDrift 18s ease-in-out infinite alternate;
+}
+.lq-app-viewport::after {
+  width: min(34vw, 460px);
+  height: 260px;
+  top: 42%;
+  left: -10%;
+  background: radial-gradient(ellipse, var(--lq-accent-secondary, #8B5CF6), transparent 72%);
+  animation: lqViewportDrift 22s ease-in-out infinite alternate-reverse;
+}
+@keyframes lqViewportDrift {
+  from { transform: translate3d(-10px, 8px, 0) scale(.92); }
+  to { transform: translate3d(24px, -18px, 0) scale(1.08); }
+}
+
+/* Reuse the lightweight looping energy GIF as a subtle visual in every feature banner. */
+.lq-feature-banner::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: 0;
+  right: 0;
+  width: min(36%, 300px);
+  height: 100%;
+  opacity: .16;
+  mix-blend-mode: screen;
+  background-image: url('/animations/lifequest-energy-loop.gif');
+  background-repeat: no-repeat;
+  background-position: center right;
+  background-size: cover;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 52%);
+}
+.lq-feature-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Make the existing feature theme drive older hard-coded accent utilities too. */
+:root[data-feature-theme] .text-\\[\\#00E5FF\\],
+:root[data-feature-theme] .text-\\[\\#06B6D4\\],
+:root[data-feature-theme] .text-\\[\\#22D3EE\\],
+:root[data-feature-theme] .text-\\[\\#00D4FF\\],
+:root[data-feature-theme] .text-\\[\\#38BDF8\\] {
+  color: var(--lq-accent-text, var(--lq-accent, #3B82F6)) !important;
+}
+:root[data-feature-theme] .border-\\[\\#00E5FF\\],
+:root[data-feature-theme] .border-\\[\\#06B6D4\\],
+:root[data-feature-theme] .border-\\[\\#22D3EE\\],
+:root[data-feature-theme] .border-\\[\\#38BDF8\\] {
+  border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 68%, transparent) !important;
+}
+:root[data-feature-theme] .bg-\\[\\#00E5FF\\]\\/5,
+:root[data-feature-theme] .bg-\\[\\#00E5FF\\]\\/10,
+:root[data-feature-theme] .bg-\\[\\#06B6D4\\]\\/10,
+:root[data-feature-theme] .bg-\\[\\#22D3EE\\]\\/10 {
+  background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important;
+}
+:root[data-feature-theme] .ring-\\[\\#00E5FF\\] {
+  --tw-ring-color: var(--lq-accent, #3B82F6) !important;
+}
+:root[data-feature-theme] .lq-feature-card:hover,
+:root[data-feature-theme] .lq-card-interactive:hover {
+  border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 55%, #263246) !important;
+  box-shadow: 0 18px 44px -24px rgba(0,0,0,.88), 0 0 26px -14px var(--lq-glow-strong) !important;
+}
+:root[data-feature-theme] .lq-feature-tabbar [aria-selected="true"] {
+  color: #fff !important;
+  filter: drop-shadow(0 0 10px var(--lq-glow-soft));
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-app-viewport::before,
+  .lq-app-viewport::after,
+  .lq-feature-banner::after {
+    animation: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .lq-feature-banner::after { width: 42%; opacity: .10; }
+  .lq-app-viewport::before,
+  .lq-app-viewport::after { filter: blur(60px); opacity: .10; }
+}
