@@ -323,7 +323,7 @@ const MainAppContent: React.FC = () => {
           onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
         />
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
+        <main className="lq-app-viewport flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10" data-feature-theme={activeFeatureTheme.id}>
           <RpgPageTransition routeKey={activeTab}>
             <Suspense fallback={<ViewLoadingFallback />}>{renderCurrentView()}</Suspense>
           </RpgPageTransition>
