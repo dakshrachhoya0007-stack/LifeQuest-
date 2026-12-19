@@ -261,7 +261,7 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   if (activeTab === 'boss-battles' || activeTab === 'dungeons') {
     return 'boss-battles';
   }
-  if (activeTab === 'battle') {
+  if (activeTab === 'battle' || activeTab === 'rivals') {
     return 'battle';
   }
   if (
@@ -275,7 +275,8 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
     activeTab === 'workout-parties' ||
     activeTab === 'friendships' ||
     activeTab === 'guilds' ||
-    activeTab === 'territory-wars'
+    activeTab === 'territory-wars' ||
+    activeTab === 'notifications'
   ) {
     return 'social';
   }
