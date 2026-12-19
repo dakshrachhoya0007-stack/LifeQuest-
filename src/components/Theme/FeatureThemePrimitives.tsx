@@ -57,7 +57,8 @@ export const FeatureBanner: React.FC<FeatureBannerProps> = ({
   return (
     <div
       {...rest}
-      className={`lq-feature-banner rounded-2xl bg-[#131926] p-5 sm:p-6 transition-colors duration-200 ${className}`}
+      className={`lq-feature-banner relative isolate overflow-hidden rounded-2xl bg-[#131926] p-5 sm:p-6 transition-colors duration-200 ${className}`}
+      data-feature-theme={theme.id}
       style={{
         border: `1px solid rgba(${theme.primaryRgb}, 0.28)`,
         backgroundImage: `radial-gradient(ellipse 72% 96% at 6% 0%, rgba(${theme.primaryRgb}, 0.14), transparent 64%), radial-gradient(ellipse 58% 82% at 94% 100%, rgba(${theme.secondaryRgb}, 0.08), transparent 62%)`,
