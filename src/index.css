@@ -1415,3 +1415,36 @@ button.lq-btn:not(:disabled):active {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Theme bridge v2: legacy cyan/blue utilities now inherit each feature's palette. */
+.text-\\[\\#22D3EE\\],
+.text-\\[\\#06B6D4\\],
+.text-\\[\\#00D4FF\\],
+.text-\\[\\#38BDF8\\] {
+  color: var(--lq-accent, #3B82F6) !important;
+}
+.border-\\[\\#06B6D4\\],
+.border-\\[\\#22D3EE\\],
+.border-\\[\\#38BDF8\\] {
+  border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 72%, transparent) !important;
+}
+.bg-\\[\\#00E5FF\\]\\/5,
+.bg-\\[\\#00E5FF\\]\\/10,
+.bg-\\[\\#06B6D4\\]\\/10,
+.bg-\\[\\#22D3EE\\]\\/10 {
+  background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important;
+}
+.shadow-\\[\\#00E5FF\\],
+.shadow-\\[\\#06B6D4\\] {
+  --tw-shadow-color: var(--lq-glow-soft) !important;
+}
+[data-feature-theme] .lq-feature-banner,
+[data-feature-theme] .lq-feature-card,
+[data-feature-theme] .lq-feature-tabbar button[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 34%, #263246);
+}
+[data-feature-theme] .lq-feature-banner::before,
+[data-feature-theme] .lq-feature-card::before {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--lq-accent, #3B82F6) 14%, transparent), transparent 58%);
+}

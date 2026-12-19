@@ -226,9 +226,10 @@ export const DashboardView: React.FC = () => {
       <RpgScrollReveal>
         <section
           aria-label="Recommended Next Action"
-          className="lq-dashboard-action rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 sm:px-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="lq-dashboard-action relative overflow-hidden rounded-2xl bg-[#111A24] border border-[#1C2935] p-5 sm:px-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
-          <div className="flex items-start gap-4 min-w-0">
+          <img src="/animations/lifequest-energy-loop.gif" alt="" aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-full w-56 object-cover opacity-35 mix-blend-screen" />
+          <div className="relative z-10 flex items-start gap-4 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-[#15202B] border border-[#1C2935] flex items-center justify-center shrink-0 text-[#00E5FF]">
               <RecommendedIcon className="w-5 h-5" />
             </div>
@@ -246,7 +247,7 @@ export const DashboardView: React.FC = () => {
           <button
             type="button"
             onClick={recommendedAction.onClick}
-            className={`lq-btn px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`lq-btn relative z-10 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
               recommendedAction.tone === 'gold'
                 ? 'lq-btn-gold'
                 : recommendedAction.tone === 'green'
