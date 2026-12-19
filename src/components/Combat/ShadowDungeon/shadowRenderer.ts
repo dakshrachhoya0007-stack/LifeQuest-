@@ -859,6 +859,12 @@ export function drawShadowFighter(
       ctx.save();
       ctx.translate(fighter.x, fighter.y);
       ctx.scale(fighter.facing * fighter.scale, fighter.scale);
+  // Cinematic boss effects and signature attack charge, rendered without changing combat state.
+  drawBossCinematicState(ctx, fighter);
+  drawBossAttackSignature(ctx, fighter);
+      // Cinematic boss effects and signature attack charge, rendered without changing combat state.
+      drawBossCinematicState(ctx, fighter);
+      drawBossAttackSignature(ctx, fighter);
 
   // Boss signature wind-up effects; purely visual and tied to the existing attack state.
   drawBossAttackSignature(ctx, fighter);
