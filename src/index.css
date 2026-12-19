@@ -1296,3 +1296,122 @@ textarea:focus-visible {
   }
   .lq-premium-view button:not(:disabled):active { transform:none; }
 }
+
+
+/* ==========================================================================
+   LIFEQUEST VISUAL PASS — live feature accents + richer motion
+   Legacy cyan utility classes now follow the active feature theme.
+   ========================================================================== */
+:root {
+  --lq-glow-soft: color-mix(in srgb, var(--lq-accent, #3B82F6) 22%, transparent);
+  --lq-glow-strong: color-mix(in srgb, var(--lq-accent, #3B82F6) 42%, transparent);
+  --lq-surface-glass: color-mix(in srgb, var(--bg-elevated, #131926) 88%, transparent);
+  --lq-motion-spring: cubic-bezier(.2,.85,.25,1);
+}
+
+/* Bridge the older hard-coded cyan accent classes to the live page theme. */
+.text-\\[\\#00E5FF\\] { color: var(--lq-accent, #3B82F6) !important; }
+.text-\\[\\#06B6D4\\] { color: var(--lq-accent, #3B82F6) !important; }
+.border-\\[\\#00E5FF\\] { border-color: var(--lq-accent, #3B82F6) !important; }
+.hover\\:border-\\[\\#00E5FF\\]:hover { border-color: var(--lq-accent, #3B82F6) !important; }
+.hover\\:text-\\[\\#00E5FF\\]:hover { color: var(--lq-accent, #3B82F6) !important; }
+.bg-\\[\\#00E5FF\\]\\/10 { background-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent) !important; }
+.ring-\\[\\#00E5FF\\] { --tw-ring-color: var(--lq-accent, #3B82F6) !important; }
+
+/* Make active feature accents visible beyond tiny labels. */
+.lq-feature-banner,
+.lq-feature-card,
+.lq-dashboard-action,
+.lq-surface,
+.lq-surface-elevated,
+.lq-card,
+.ff-glass-card {
+  transition:
+    border-color 260ms var(--lq-motion-spring),
+    box-shadow 260ms var(--lq-motion-spring),
+    background-color 260ms var(--lq-motion-spring),
+    transform 260ms var(--lq-motion-spring);
+}
+.lq-feature-card:hover,
+.lq-card-interactive:hover,
+.lq-dashboard-action:hover {
+  border-color: color-mix(in srgb, var(--lq-accent, #3B82F6) 48%, #222B3B);
+  box-shadow: 0 18px 44px -24px rgba(0,0,0,.9), 0 0 26px -16px var(--lq-glow-strong);
+  transform: translateY(-2px);
+}
+
+/* Atmospheric animated colour field behind the dashboard — no external GIFs,
+   no network dependency, and no interference with controls. */
+.lq-dashboard-view {
+  position: relative;
+  isolation: isolate;
+}
+.lq-dashboard-view::before,
+.lq-dashboard-view::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: .22;
+  will-change: transform, opacity;
+}
+.lq-dashboard-view::before {
+  width: min(44vw, 560px);
+  height: 280px;
+  top: -72px;
+  right: -8%;
+  background: radial-gradient(ellipse, var(--lq-accent, #3B82F6) 0%, transparent 70%);
+  animation: lqAmbientFloat 12s ease-in-out infinite alternate;
+}
+.lq-dashboard-view::after {
+  width: min(36vw, 440px);
+  height: 240px;
+  top: 38%;
+  left: -10%;
+  background: radial-gradient(ellipse, var(--lq-accent-secondary, #8B5CF6) 0%, transparent 72%);
+  animation: lqAmbientFloat 16s ease-in-out infinite alternate-reverse;
+}
+@keyframes lqAmbientFloat {
+  0% { transform: translate3d(0, 0, 0) scale(.92); opacity: .14; }
+  50% { transform: translate3d(24px, -18px, 0) scale(1.08); opacity: .28; }
+  100% { transform: translate3d(-14px, 16px, 0) scale(1); opacity: .2; }
+}
+
+/* Small motion details make the interface feel alive without becoming noisy. */
+.lq-dashboard-view h1,
+.lq-dashboard-view h2 {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--lq-accent, #3B82F6) 12%, transparent);
+}
+.lq-btn:not(:disabled):hover,
+button.lq-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.lq-btn:not(:disabled):active,
+button.lq-btn:not(:disabled):active {
+  transform: translateY(0) scale(.975);
+}
+.lq-shimmer-bar::after {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent);
+}
+.lq-feature-tabbar button[aria-selected="true"] {
+  filter: drop-shadow(0 0 10px var(--lq-glow-soft));
+}
+
+/* Respect accessibility preferences and low-power devices. */
+@media (prefers-reduced-motion: reduce) {
+  .lq-dashboard-view::before,
+  .lq-dashboard-view::after,
+  .lq-shimmer-bar::after,
+  .lq-aurora-drift,
+  .lq-aurora-drift-slow {
+    animation: none !important;
+  }
+  .lq-feature-card,
+  .lq-card-interactive,
+  .lq-dashboard-action,
+  .lq-btn {
+    transition-duration: 0.01ms !important;
+  }
+}
