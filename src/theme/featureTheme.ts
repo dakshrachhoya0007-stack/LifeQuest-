@@ -238,10 +238,7 @@ export interface FeatureRoutingContext {
 export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeId {
   const { activeTab, progressionSubTab } = ctx;
 
-  if (activeTab === 'vision-training' || activeTab === 'fitness' || activeTab === 'aether-vision') {
-    return 'dashboard';
-  }
-  if (activeTab === 'fitness-intelligence' || activeTab === 'nutrition') {
+  if (activeTab === 'vision-training' || activeTab === 'fitness' || activeTab === 'aether-vision' || activeTab === 'fitness-intelligence' || activeTab === 'nutrition') {
     return 'fitness';
   }
   if (activeTab === 'skill-tree') {
@@ -293,6 +290,7 @@ export function resolveFeatureThemeId(ctx: FeatureRoutingContext): FeatureThemeI
   }
   if (
     activeTab === 'character' ||
+    activeTab === 'customization' ||
     activeTab === 'cards' ||
     activeTab === 'trophies'
   ) {
