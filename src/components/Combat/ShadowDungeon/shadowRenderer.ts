@@ -679,6 +679,92 @@ function drawBossIdentityCrest(
   ctx.restore();
 }
 
+function drawBossCinematicState(ctx: CanvasRenderingContext2D, fighter: FighterEntity): void {
+  if (!fighter.isBoss) return;
+  const color = fighter.phase >= 3 ? '#FF5263' : fighter.eyeHex;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 22;
+
+  // Boss arrival: a vertical rift and expanding floor rings during the existing entrance callout.
+  if (fighter.telegraphTimer > 0 && fighter.hp > 0) {
+    const progress = Math.max(0, Math.min(1, fighter.telegraphTimer / 1.8));
+    const reveal = 1 - progress;
+    const pulse = 0.5 + Math.sin(fighter.animTime * 10) * 0.12;
+    ctx.globalAlpha = Math.min(0.8, progress * 0.72);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 28 + reveal * 44, 7 + reveal * 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha *= pulse;
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(0, -150 - reveal * 36);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -78, 18 + reveal * 12, 58 + reveal * 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const angle = fighter.animTime * 1.4 + i * Math.PI / 3;
+      const radius = 34 + reveal * 28;
+      const x = Math.cos(angle) * radius;
+      const y = -4 + Math.sin(angle) * 8;
+      ctx.fillStyle = color;
+      ctx.fillRect(x - 2, y - 2, 4, 4);
+    }
+  }
+
+  // Phase break: the simulation's invulnerability timer becomes a visible shockwave.
+  if (fighter.phaseTransitionTimer > 0) {
+    const progress = Math.max(0, Math.min(1, fighter.phaseTransitionTimer / 1.25));
+    const radius = 34 + (1 - progress) * 112;
+    ctx.globalAlpha = progress * 0.82;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2 + progress * 2;
+    ctx.beginPath();
+    ctx.ellipse(0, -48, radius, radius * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -54, 24 + (1 - progress) * 38, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = progress * 0.22;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, -48, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Defeat: a short, readable energy collapse around the fallen boss.
+  if (fighter.animState === 'death') {
+    const progress = Math.max(0, Math.min(1, fighter.animTime / 1.15));
+    const fade = 1 - progress;
+    ctx.globalAlpha = fade * 0.72;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5 * fade + 0.5;
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 24 + progress * 74, 7 + progress * 13, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2 + fighter.animTime * 0.55;
+      const distance = 16 + progress * (34 + (i % 3) * 12);
+      const x = Math.cos(angle) * distance;
+      const y = -38 + Math.sin(angle) * distance * 0.7 - progress * (12 + (i % 4) * 7);
+      ctx.globalAlpha = fade * (0.25 + (i % 3) * 0.12);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x + 3, y);
+      ctx.lineTo(x, y + 5);
+      ctx.lineTo(x - 3, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function drawBossAttackSignature(ctx: CanvasRenderingContext2D, fighter: FighterEntity): void {
   const attack = fighter.currentAttack;
   if (!fighter.isBoss || !attack || fighter.animState === 'death') return;
