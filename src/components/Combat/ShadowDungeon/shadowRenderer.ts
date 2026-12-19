@@ -679,6 +679,84 @@ function drawBossIdentityCrest(
   ctx.restore();
 }
 
+function drawBossAttackSignature(ctx: CanvasRenderingContext2D, fighter: FighterEntity): void {
+  const attack = fighter.currentAttack;
+  if (!fighter.isBoss || !attack || fighter.animState === 'death') return;
+
+  const identity = fighter.name.toLowerCase();
+  const isSpecial = attack.kind === 'special';
+  const isHeavy = attack.kind === 'heavy';
+  if (!isSpecial && !isHeavy) return;
+
+  const total = Math.max(0.01, attack.startupSec + attack.activeSec + attack.recoverySec);
+  const progress = Math.min(1, fighter.attackElapsed / total);
+  const charge = Math.sin(Math.min(1, progress * 1.7) * Math.PI);
+  const color = fighter.phase >= 3 ? '#FF5263' : fighter.eyeHex;
+  ctx.save();
+  ctx.globalAlpha = 0.35 + charge * 0.55;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = isSpecial ? 3 : 2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = isSpecial ? 24 : 13;
+
+  if (identity.includes('mal’drak') || identity.includes('mal\'drak') || identity.includes('void beast')) {
+    // Thorn-web charge: branching roots gather around the striking arm.
+    for (let i = 0; i < 5; i++) {
+      const angle = -1.1 + i * 0.55 + fighter.animTime * 0.18;
+      const x = Math.cos(angle) * (24 + charge * 13);
+      const y = -54 + Math.sin(angle) * (22 + charge * 12);
+      ctx.beginPath(); ctx.moveTo(0, -48); ctx.lineTo(x, y);
+      ctx.lineTo(x + Math.cos(angle + 0.7) * 9, y + Math.sin(angle + 0.7) * 9); ctx.stroke();
+    }
+  } else if (identity.includes('ignar') || identity.includes('titan') || identity.includes('vaelgor') || identity.includes('magma')) {
+    // Molten fist: layered heat rings and falling sparks.
+    ctx.beginPath(); ctx.arc(25, -34, 13 + charge * 12, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(25, -34, 6 + charge * 5, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const x = 12 + i * 7;
+      const y = -60 - ((fighter.animTime * 24 + i * 13) % 28);
+      ctx.fillRect(x, y, 2.5, 5);
+    }
+  } else if (identity.includes('thalassos') || identity.includes('koryx') || identity.includes('hydra') || identity.includes('leviathan')) {
+    // Tidal vortex: rotating elliptical currents sweep around the torso.
+    ctx.translate(0, -48);
+    ctx.rotate(fighter.animTime * 1.8);
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 23 + i * 8 + charge * 5, 9 + i * 3, i * 0.5, 0, Math.PI * 1.55);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.arc(Math.cos(i * Math.PI / 2) * 34, Math.sin(i * Math.PI / 2) * 16, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (identity.includes('skar') || identity.includes('aethel') || identity.includes('scarab') || identity.includes('dune')) {
+    // Sand and temporal shards: angular fragments orbit the boss before release.
+    for (let i = 0; i < 7; i++) {
+      const angle = fighter.animTime * 1.4 + (i / 7) * Math.PI * 2;
+      const radius = 25 + charge * 18 + (i % 2) * 8;
+      const x = Math.cos(angle) * radius;
+      const y = -48 + Math.sin(angle) * radius * 0.58;
+      ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 4, y); ctx.closePath(); ctx.fill();
+    }
+  } else {
+    // Eclipse / astral bosses: singularity core with broken orbit rings.
+    ctx.beginPath(); ctx.arc(0, -54, 7 + charge * 12, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, -54, 29 + charge * 9, 12 + charge * 4, fighter.animTime * 0.9, 0.25, Math.PI * 1.72); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -54, 19 + charge * 6, 34 + charge * 7, -fighter.animTime * 0.7, 0.1, Math.PI * 1.65); ctx.stroke();
+  }
+
+  if (isSpecial && fighter.phase >= 2) {
+    ctx.globalAlpha *= 0.65;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -50, 48 + Math.sin(fighter.animTime * 12) * 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawShadowFighter(
   ctx: CanvasRenderingContext2D,
   fighter: FighterEntity,
@@ -695,6 +773,9 @@ export function drawShadowFighter(
       ctx.save();
       ctx.translate(fighter.x, fighter.y);
       ctx.scale(fighter.facing * fighter.scale, fighter.scale);
+
+  // Boss signature wind-up effects; purely visual and tied to the existing attack state.
+  drawBossAttackSignature(ctx, fighter);
       ctx.drawImage(
         spriteAdapter.image,
         f.sx,
