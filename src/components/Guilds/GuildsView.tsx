@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
+import { conciseCopy } from '../../utils/conciseCopy';
 import { GuildDetailsData, ChampionSummary } from '../../types/game';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
 import { extractCustomAvatarUrl } from '../../data/nitroProfileThemes';
@@ -393,13 +394,13 @@ export const GuildsView: React.FC = () => {
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold text-[#00E5FF] mb-1">
-              Player-Founded Brotherhoods · Real Member Progress Only
+              Guilds · Team Progress
             </p>
             <h1 className="text-2xl sm:text-3xl font-black font-['Space_Grotesk'] text-[#F5F7FA]">
               Guilds &amp; Cooperative Raids
             </h1>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
-              Create or join a guild. Progress grows from verified workouts, habits, and raids.
+              Build a guild. Grow through training and raids.
             </p>
           </div>
 
@@ -613,7 +614,7 @@ export const GuildsView: React.FC = () => {
                             </p>
                             {guildDetails.guild.description && (
                               <p className="text-xs text-[#A3AFBF] mt-2 max-w-2xl leading-relaxed">
-                                {guildDetails.guild.description}
+                                {conciseCopy(guildDetails.guild.description, 110)}
                               </p>
                             )}
                           </div>
