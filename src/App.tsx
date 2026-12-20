@@ -5,7 +5,6 @@ import { TopBar } from './components/Navigation/TopBar';
 import { Sidebar } from './components/Navigation/Sidebar';
 import { MobileBottomNav } from './components/Navigation/MobileBottomNav';
 import { CommandMenu } from './components/Navigation/CommandMenu';
-import { WelcomeLanding } from './components/Welcome/WelcomeLanding';
 import { AuthModal } from './components/Auth/AuthModal';
 import { AuthErrorScreen } from './components/Auth/AuthErrorScreen';
 import { DataMigrationModal } from './components/Auth/DataMigrationModal';
