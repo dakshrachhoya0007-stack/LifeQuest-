@@ -11,6 +11,7 @@ import { PlayableHeroId } from '../../types/game';
 import { AtmosphereParticlesCanvas } from '../Dashboard/AtmosphereParticlesCanvas';
 import { RpgScrollReveal } from '../Motion/RpgMotionPrimitives';
 import { useGame } from '../../context/GameContext';
+import { conciseCopy } from '../../utils/conciseCopy';
 import { PREMIUM_BENEFITS_CATALOG } from '../../data/premiumPricingData';
 import { PremiumCounterBanner } from '../Premium/PremiumCounterBanner';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
@@ -392,7 +393,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               </div>
 
               <p className="text-sm text-[#A3AFBF] leading-relaxed">
-                {previewHero.roleSummary}
+                {conciseCopy(previewHero.roleSummary, 105)}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -405,7 +406,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                       <Zap className="w-3.5 h-3.5 text-[#00E5FF]" />
                       {ab.name}
                     </span>
-                    <p className="text-xs text-[#A3AFBF] leading-relaxed">{ab.description}</p>
+                    <p className="text-xs text-[#A3AFBF] leading-relaxed">{conciseCopy(ab.description, 85)}</p>
                   </div>
                 ))}
               </div>

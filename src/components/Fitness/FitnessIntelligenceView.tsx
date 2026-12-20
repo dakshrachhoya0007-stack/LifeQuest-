@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../../context/GameContext';
+import { conciseCopy } from '../../utils/conciseCopy';
 import {
   FITNESS_CATEGORY_LABELS,
   FITNESS_EQUIPMENT_LABELS,
@@ -941,7 +942,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                             {ex.sets} sets × {ex.repsLabel} · Rest {ex.restSeconds}s
                           </span>
                         </div>
-                        <p className="text-xs text-[#A3AFBF] leading-relaxed">{ex.howTo}</p>
+                        <p className="text-xs text-[#A3AFBF] leading-relaxed">{conciseCopy(ex.howTo, 100)}</p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
