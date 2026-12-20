@@ -1722,14 +1722,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setActiveTab = (tab: string) => {
-    if (!isAuthenticated || !user) {
-      if (tab === 'dashboard') {
-        setActiveTabState('dashboard');
-        return;
-      }
-      setShowAuthModal(true, 'register');
-      return;
-    }
     sound.playClick();
 
     // Unified hub routing while keeping Rivals Arena & Hall of Legends cleanly routed
