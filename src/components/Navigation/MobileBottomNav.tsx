@@ -5,7 +5,6 @@ import {
   Menu,
   Scroll,
   Swords,
-  LockKeyhole,
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 
@@ -14,7 +13,7 @@ interface MobileBottomNavProps {
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) => {
-  const { activeTab, setActiveTab, user } = useGame();
+  const { activeTab, setActiveTab } = useGame();
 
   const items = [
     {
@@ -60,13 +59,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
       <div className="max-w-md mx-auto grid grid-cols-5 gap-1">
         {items.map(item => {
           const Icon = item.icon;
-          const isLocked = !user && item.id !== 'dashboard';
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              aria-label={isLocked ? `${item.label}, locked. Sign in to unlock.` : item.label}
               className={`relative min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                 item.isActive
                   ? 'text-[#F8FAFC] bg-[#192233] border border-[#3B82F6]/50'
@@ -83,9 +80,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
                 }`}
               />
               <span className="truncate max-w-full px-1">{item.label}</span>
-              {isLocked && (
-                <LockKeyhole className="absolute top-1 right-2 w-3 h-3 text-[#64748B]" aria-hidden="true" />
-              )}
             </button>
           );
         })}
