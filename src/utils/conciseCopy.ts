@@ -5,5 +5,5 @@ export const conciseCopy = (value: string | null | undefined, maxLength = 110): 
   const firstSentence = normalized.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] || normalized;
   const source = firstSentence.length <= maxLength ? firstSentence : normalized;
   if (source.length <= maxLength) return source;
-  return \`${source.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…\`;
+  return source.slice(0, Math.max(1, maxLength - 1)).trimEnd() + '…';
 };
