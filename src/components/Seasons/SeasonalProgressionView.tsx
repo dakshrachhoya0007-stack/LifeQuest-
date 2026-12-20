@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../context/GameContext';
+import { conciseCopy } from '../../utils/conciseCopy';
 import { FeatureBanner } from '../Theme/FeatureThemePrimitives';
 import { Character2DAvatar } from '../Character/Character2DAvatar';
 import {
@@ -393,7 +394,7 @@ export const SeasonalProgressionView: React.FC = () => {
                 {season.name}
               </h2>
               <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl leading-relaxed">
-                {season.description}
+                {conciseCopy(season.description, 115)}
               </p>
             </div>
           </div>
