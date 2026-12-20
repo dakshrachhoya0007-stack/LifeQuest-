@@ -5,7 +5,6 @@ import { TopBar } from './components/Navigation/TopBar';
 import { Sidebar } from './components/Navigation/Sidebar';
 import { MobileBottomNav } from './components/Navigation/MobileBottomNav';
 import { CommandMenu } from './components/Navigation/CommandMenu';
-import { WelcomeLanding } from './components/Welcome/WelcomeLanding';
 import { AuthModal } from './components/Auth/AuthModal';
 import { AuthErrorScreen } from './components/Auth/AuthErrorScreen';
 import { DataMigrationModal } from './components/Auth/DataMigrationModal';
@@ -176,7 +175,8 @@ const MainAppContent: React.FC = () => {
     );
   }
 
-  // 2. Mandatory Authentication Gate for unauthenticated visitors
+  // 2. Guest app entry: show the real LIFEQUEST command centre immediately.
+  // Feature navigation stays visible as a preview; protected actions open registration.
   if (!isAuthenticated || !user) {
     if (authCallbackError) {
       return (
@@ -192,11 +192,43 @@ const MainAppContent: React.FC = () => {
     }
 
     return (
-      <>
-        <WelcomeLanding
-          onStartJourney={() => setShowAuthModal(true, 'register')}
-          onReturningPlayer={() => setShowAuthModal(true, 'login')}
+      <div className="relative min-h-screen bg-[#050609] text-[#F5F7FA] flex flex-col antialiased">
+        <AetheriaAtmosphericBackdrop
+          primaryRgb={activeFeatureTheme.primaryRgb}
+          secondaryRgb={activeFeatureTheme.secondaryRgb}
         />
+        <TopBar
+          onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+          onOpenCommandMenu={() => setCommandMenuOpen(true)}
+        />
+        <div className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto flex">
+          <Sidebar
+            isOpen={isSidebarOpen}
+            onClose={() => setIsSidebarOpen(false)}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
+          />
+          <main className="lq-app-viewport flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
+            <div className="max-w-[1360px] mx-auto mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#3B82F6]/35 bg-[#111A24]/90 px-4 py-3">
+              <div>
+                <p className="text-sm font-bold text-[#F5F7FA]">Welcome to LIFEQUEST</p>
+                <p className="text-xs text-[#A3AFBF]">Explore the command centre. Sign in to unlock your full journey.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true, 'register')}
+                className="lq-btn lq-btn-primary px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap"
+              >
+                Sign In to Unlock
+              </button>
+            </div>
+            <RpgPageTransition routeKey="dashboard">
+              <DashboardView />
+            </RpgPageTransition>
+          </main>
+        </div>
+        <MobileBottomNav onOpenMenu={() => setIsSidebarOpen(true)} />
+        <CommandMenu isOpen={commandMenuOpen} onClose={() => setCommandMenuOpen(false)} />
         <AuthModal
           isOpen={showAuthModal}
           initialMode={authMode}
@@ -211,7 +243,7 @@ const MainAppContent: React.FC = () => {
             onConfigUpdated={recheckAuthSession}
           />
         )}
-      </>
+      </div>
     );
   }
 

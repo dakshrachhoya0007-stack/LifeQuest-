@@ -28,6 +28,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Palette,
+  LockKeyhole,
 } from 'lucide-react';
 import { LegendTitleBadge } from '../Social/LegendTitleBadge';
 import { LQ_EASE } from '../Motion/RpgMotionPrimitives';
@@ -299,13 +300,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderNavButton = (item: NavItem) => {
     const Icon = item.icon;
     const isActive = isNavItemActive(item.id);
+    const isLocked = !user && item.id !== 'dashboard';
 
     return (
       <button
         key={item.id}
         type="button"
         onClick={() => handleSelect(item.id)}
-        title={collapsed ? item.label : undefined}
+        title={isLocked ? `${item.label} · Sign in to unlock` : collapsed ? item.label : undefined}
+        aria-label={isLocked ? `${item.label}, locked. Sign in to unlock.` : item.label}
         aria-current={isActive ? 'page' : undefined}
         className={`relative w-full flex items-center ${
           collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'
@@ -377,6 +380,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             {item.badge}
           </span>
+        )}
+        {isLocked && (
+          <LockKeyhole
+            aria-hidden="true"
+            className={`relative z-10 w-3.5 h-3.5 shrink-0 text-[#64748B] ${collapsed ? 'absolute top-1 right-1' : ''}`}
+          />
         )}
       </button>
     );
