@@ -134,7 +134,7 @@ export const BuffsView: React.FC = () => {
       <div className="lq-surface p-4 rounded-xl text-xs text-[#A3AFBF] flex items-start gap-2">
         <Info className="w-4 h-4 text-[#00E5FF] shrink-0 mt-0.5" />
         <span>
-          Buffs reward consistent training and recovery habits. Rest habits award Guardian&rsquo;s Recovery (+10% DEF) to promote balanced performance.
+          Rest habits grant Guardian&rsquo;s Recovery (+10% DEF).
         </span>
       </div>
     </div>

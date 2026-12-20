@@ -103,7 +103,7 @@ export const StoreView: React.FC = () => {
               Store &amp; Animation Effects
             </h1>
             <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-2xl">
-              Preview and unlock pure-cosmetic Animation Effects, avatar frames, banners, and combat tonics with Gold.
+              Cosmetic effects, frames, banners, and tonics.
             </p>
           </div>
 
@@ -204,7 +204,7 @@ export const StoreView: React.FC = () => {
                   No items match your current filter
                 </p>
                 <p className="text-xs text-[#A3AFBF]">
-                  Clear your search or switch category tabs to view more items.
+                  Clear search or switch tabs.
                 </p>
               </div>
             ) : (

@@ -729,7 +729,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Realm Operations Overview
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Live database metrics from Supabase. No synthetic or placeholder counts.
+                    Live metrics from Supabase.
                   </p>
                 </div>
                 <button
@@ -945,7 +945,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Feedback &amp; Issue Triage
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Inspect reports from <span className="font-mono text-[#00E5FF]">feedback_submissions</span>, update resolution statuses, and post administrator replies.
+                    Review reports, update status, and post replies.
                   </p>
                 </div>
                 <button
@@ -1306,7 +1306,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Player Directory &amp; Account Inspection
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Read-only progression inspection ({usersTotal} total profiles). Direct XP editing, role escalation, and user deletion are disabled by design.
+                    Read-only inspection ({usersTotal} profiles).
                   </p>
                 </div>
                 <button
@@ -1539,7 +1539,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                           3-Tier Community Tester Access
                         </div>
                         <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
-                          Grant or revoke <span className="font-mono text-[#F5F7FA]">community_tester</span> access for QA directives in Feedback Centre. Admin elevation is disabled here.
+                          Grant or revoke <span className="font-mono text-[#F5F7FA]">community_tester</span> access.
                         </p>
                         <select
                           value={assignedRole}
@@ -1595,7 +1595,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Reports &amp; Platform Analytics
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Real-time SQL aggregations computed directly from Supabase tables.
+                    Live SQL aggregations from Supabase.
                   </p>
                 </div>
                 <button
@@ -1737,7 +1737,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     System Health &amp; Service Diagnostics
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Real connectivity probes, server configuration status, and recent database/runtime errors.
+                    Live connectivity, server status, and recent errors.
                   </p>
                 </div>
                 <button
@@ -1953,7 +1953,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Security &amp; Immutable Audit Logs
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Append-only <span className="font-mono text-[#00E5FF]">superadmin_audit_logs</span> protected by RLS and database immutability triggers.
+                    Append-only <span className="font-mono text-[#00E5FF]">superadmin_audit_logs</span> protected by RLS.
                   </p>
                 </div>
 
@@ -2050,7 +2050,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Founding Member Pre-Registration (₹99)
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Live pre-registrations, historical campaign breakdowns, and single-plan Founding Member configuration (₹99 INR).
+                    Live pre-registrations and Founding Member config (₹99 INR).
                   </p>
                 </div>
 
@@ -2430,7 +2430,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Notify Pre-Registered Cohort
                   </h3>
                   <p className="text-xs text-[#A3AFBF]">
-                    Send a real in-app launch announcement to every user with an active Premium pre-registration.
+                    Send a launch alert to active pre-registrations.
                   </p>
                   <input
                     value={launchTitle}
@@ -2486,7 +2486,7 @@ export const SuperadminCommandCentre: React.FC<SuperadminCommandCentreProps> = (
                     Community Testing Hub Directives
                   </h2>
                   <p className="text-xs text-[#A3AFBF] mt-0.5">
-                    Publish testing instructions and focus areas visible only to verified <span className="font-mono text-[#00E5FF]">community_tester</span> accounts and administrators.
+                    Directives visible only to <span className="font-mono text-[#00E5FF]">community_tester</span> accounts and admins.
                   </p>
                 </div>
                 <button

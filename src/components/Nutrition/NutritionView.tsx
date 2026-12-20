@@ -408,9 +408,7 @@ export const NutritionView: React.FC = () => {
                   Refine Your Daily Nutrition Reference
                 </h2>
                 <p className="text-xs text-[#A3AFBF] mt-0.5 leading-relaxed">
-                  Add only the missing profile details below so we can provide appropriate WHO /
-                  ICMR–NIN 2024 age-group or adult educational guidance. Already saved details are
-                  preserved automatically.
+                  Add the missing details below to tailor WHO / ICMR–NIN 2024 guidance.
                 </p>
               </div>
             </div>
@@ -588,8 +586,7 @@ export const NutritionView: React.FC = () => {
               </h3>
               {dailySummary.foodGroupsToday.length === 0 ? (
                 <p className="text-xs text-[#A3AFBF] leading-relaxed">
-                  Log a meal or analyze a meal photo to see your daily food-group variety (whole
-                  grains, pulses/protein, produce, healthy fats).
+                  Log a meal to track daily food groups.
                 </p>
               ) : (
                 <p className="text-xs text-[#F5F7FA] leading-relaxed">
@@ -598,8 +595,8 @@ export const NutritionView: React.FC = () => {
               )}
               <p className="text-[11px] text-[#A3AFBF] pt-1 leading-relaxed">
                 {dailySummary.imageEstimatedMealsCount > 0
-                  ? `${dailySummary.imageEstimatedMealsCount} meal(s) today use visual image-based estimates.`
-                  : 'Every logged meal automatically adds approximate energy & macro estimates.'}
+                  ? `${dailySummary.imageEstimatedMealsCount} meal(s) estimated from photos.`
+                  : 'Logged meals include rough macro estimates.'}
               </p>
             </div>
 
@@ -749,7 +746,7 @@ export const NutritionView: React.FC = () => {
                 <span>Daily Hydration Tracker</span>
               </h3>
               <p className="text-xs text-[#A3AFBF] mt-0.5">
-                Target 8 glasses of pure water daily to activate your Hydration Buff (+10% quest XP).
+                8 glasses = +10% XP buff.
               </p>
             </div>
 
@@ -855,8 +852,7 @@ export const NutritionView: React.FC = () => {
             <AlertTriangle className="w-4 h-4 text-[#FFB547] shrink-0 mt-0.5" />
             <div>
               <span className="text-[#A3AFBF] leading-relaxed">
-                Meal ideas are informational and are never guaranteed allergen-free. Always check
-                ingredients carefully.
+                Check ingredients for allergens.
               </span>
               {(userAllergies.length > 0 || userIntolerances.length > 0) && (
                 <span className="block mt-1 text-[#FFB547] font-medium">

@@ -41,7 +41,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
             </p>
             <p className="text-[#F5F7FA]">
               {overview.suspension.reason ||
-                'Your account is temporarily restricted from competitive matchmaking and tournaments.'}
+                'Account temporarily restricted from competitive play.'}
             </p>
           </div>
         </div>
@@ -59,7 +59,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
               {overview.battleCoins.toLocaleString()}
             </span>
           </div>
-          <span className="text-[11px] text-[#A3AFBF] mt-1 block">Cosmetic rewards currency</span>
+          <span className="text-[11px] text-[#A3AFBF] mt-1 block">Cosmetics</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-[#111A24] border border-[#1C2935]">
@@ -113,7 +113,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
             </span>
           </div>
           <span className="text-[11px] text-[#A3AFBF] mt-1 block">
-            Verified competitive points
+            Verified points
           </span>
         </div>
       </div>
@@ -140,7 +140,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
               </h3>
               <p className="text-xs text-[#A3AFBF] mt-1">
                 {overview.featuredTournament?.subtitle ||
-                  'Upcoming country tournaments will appear here as scheduled.'}
+                  'No tournaments scheduled yet.'}
               </p>
             </div>
 
@@ -162,7 +162,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
               </div>
             ) : (
               <div className="p-3 rounded-xl bg-[#0B1018] border border-[#1C2935] text-xs text-[#687586]">
-                No verified nation scores logged yet. Be the first to represent your country.
+                No nation scores yet.
               </div>
             )}
           </div>
@@ -225,7 +225,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
                   Guild vs Guild Warfare
                 </h3>
                 <p className="text-xs text-[#A3AFBF] mt-1">
-                  Declare Open, Rival, Territory, or Championship wars and compete for Battle Coins and map sectors.
+                  Win Battle Coins and territory.
                 </p>
               </div>
             )}
@@ -282,7 +282,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
             </div>
 
             <p className="text-xs text-[#A3AFBF]">
-              Separate ladders per queue. All live duels enforce identical challenge rules and camera pose tracking.
+              Ranked camera-verified duels.
             </p>
           </div>
 
@@ -302,11 +302,11 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
         <div className="p-5 rounded-2xl bg-[#111A24] border border-[#1C2935] space-y-3">
           <h4 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA] flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#00E5FF]" />
-            UPCOMING &amp; ACTIVE COMPETITION SCHEDULE
+            SCHEDULE
           </h4>
           {overview.upcomingSchedule.length === 0 ? (
             <p className="text-xs text-[#687586] py-4">
-              No scheduled tournaments or wars on the calendar right now.
+              No scheduled events right now.
             </p>
           ) : (
             <div className="space-y-2">
@@ -335,7 +335,7 @@ export const BattleHomeDashboard: React.FC<BattleHomeDashboardProps> = ({
           </h4>
           {overview.recentArenaMatches.length === 0 ? (
             <p className="text-xs text-[#687586] py-4">
-              No completed Arena battles yet. Queue for 1v1, 2v2, or 4v4 to establish your division rank.
+              No Arena battles completed yet.
             </p>
           ) : (
             <div className="space-y-2">

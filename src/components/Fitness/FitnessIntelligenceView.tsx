@@ -728,7 +728,7 @@ export const FitnessIntelligenceView: React.FC = () => {
       valueText: `${strengthXp} XP`,
       levelLabel: `Lv.${unified?.strengthLevel ?? skillTreeState.attributes.strength.level ?? 1}`,
       pct: skillTreeState.attributes.strength.progressPercent,
-      subtitle: 'Weighted lifts, bodyweight squats, push-ups & resistance training',
+      subtitle: 'Lifts, squats, push-ups',
       accent: 'from-[#FFB547] to-[#FF3CAC]',
       textAccent: 'text-[#FFB547]',
       icon: Dumbbell,
@@ -739,7 +739,7 @@ export const FitnessIntelligenceView: React.FC = () => {
       valueText: `${enduranceXp} XP`,
       levelLabel: `Lv.${unified?.enduranceLevel ?? skillTreeState.attributes.endurance.level ?? 1}`,
       pct: skillTreeState.attributes.endurance.progressPercent,
-      subtitle: 'Cardio pace, stamina intervals, distance & sustained conditioning',
+      subtitle: 'Cardio, stamina, distance',
       accent: 'from-[#00E5FF] to-[#00E5FF]/60',
       textAccent: 'text-[#00E5FF]',
       icon: Wind,
@@ -750,7 +750,7 @@ export const FitnessIntelligenceView: React.FC = () => {
       valueText: `${disciplineXp} XP`,
       levelLabel: `Lv.${unified?.disciplineLevel ?? skillTreeState.attributes.discipline.level ?? 1}`,
       pct: skillTreeState.attributes.discipline.progressPercent,
-      subtitle: 'Completed daily habits, quests & structured follow-through',
+      subtitle: 'Habits & quests',
       accent: 'from-[#FF3CAC] to-[#00E5FF]',
       textAccent: 'text-[#FF3CAC]',
       icon: Target,
@@ -761,7 +761,7 @@ export const FitnessIntelligenceView: React.FC = () => {
       valueText: `${consistencyPct}%`,
       levelLabel: `${Math.max(stats.currentStreak, analytics?.currentStreakDays || 0)}d streak`,
       pct: consistencyPct,
-      subtitle: 'Active training days over the past 30 days & unbroken streaks',
+      subtitle: '30-day active streak',
       accent: 'from-[#A3FF12] to-[#00E5FF]',
       textAccent: 'text-[#A3FF12]',
       icon: Flame,
@@ -1240,8 +1240,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 Additional Skill Tree Attributes &amp; Player XP
               </p>
               <p className="text-[11px] text-[#A3AFBF]">
-                Player Level {stats.level} ({stats.playerXP.toLocaleString()} /{' '}
-                {stats.playerXPNextLevel.toLocaleString()} XP) · Synced across Skill Tree &amp; Profile
+                Lv.{stats.level} ({stats.playerXP.toLocaleString()} / {stats.playerXPNextLevel.toLocaleString()} XP)
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-5 font-mono text-xs tabular-nums">
@@ -1403,7 +1402,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 <div className="py-10 text-center space-y-3">
                   <Activity className="w-7 h-7 text-[#00E5FF] mx-auto" />
                   <p className="text-xs text-[#A3AFBF] max-w-md mx-auto">
-                    Complete your first workout from Today&apos;s Training or Log Custom Workout to see your real timeline chart.
+                    Log your first workout to see your chart.
                   </p>
                 </div>
               ) : (
@@ -1488,7 +1487,7 @@ export const FitnessIntelligenceView: React.FC = () => {
             </div>
             {personalRecords.length === 0 ? (
               <p className="text-xs text-[#A3AFBF]">
-                Your best lifts, rep counts, durations, and streaks will automatically appear here as you log workouts.
+                Best lifts, reps, durations, and streaks appear here.
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1533,7 +1532,7 @@ export const FitnessIntelligenceView: React.FC = () => {
 
             {workouts.length === 0 ? (
               <p className="p-6 text-xs text-[#A3AFBF] text-center">
-                No workouts logged yet. Complete a session in Today&apos;s Training to begin!
+                No workouts logged yet.
               </p>
             ) : (
               <div className="divide-y divide-[#1C2935]">
@@ -1641,7 +1640,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               <div>
                 <p className="font-semibold">{mentorError}</p>
                 <p className="text-[11px] text-[#A3AFBF] mt-0.5">
-                  AI chat responses require a configured server Gemini API key. Workout logging, progress tracking, and deterministic guidance continue working normally.
+                  AI chat needs a server key. Logging and tracking still work.
                 </p>
               </div>
             </div>
@@ -1741,7 +1740,7 @@ export const FitnessIntelligenceView: React.FC = () => {
               {mentorMessages.length === 0 ? (
                 <div className="py-6 text-center space-y-4">
                   <p className="text-sm font-semibold text-[#F5F7FA]">
-                    Ask anything about workouts, exercise form, recovery, or weekly planning.
+                    Ask about workouts, form, recovery, or plans.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto">
                     {QUICK_COACH_PROMPTS.map(prompt => (
@@ -1848,7 +1847,7 @@ export const FitnessIntelligenceView: React.FC = () => {
                 {editingWorkout ? 'Edit Workout Entry' : 'Log Custom Workout'}
               </h3>
               <p className="text-[11px] text-[#A3AFBF]">
-                Automatically updates your Strength, Endurance, Personal Records, and Skill Tree attributes.
+                Updates your stats, PRs, and Skill Tree.
               </p>
             </div>
             <button

@@ -1242,15 +1242,14 @@ export const AetherVisionView: React.FC = () => {
               Aether Vision — Workout &amp; Meal AI
             </h1>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl leading-relaxed">
-              Analyze uploaded workout images/videos, track real movement via camera, or break down
-              meal photographs with transparent nutrient estimates and WHO-aligned guidance.
+              Analyze workouts, track reps live, or scan meals.
             </p>
           </div>
 
           <div className="flex items-center gap-2.5 bg-[#050609] p-3.5 rounded-xl border border-[#A3FF12]/35 text-xs max-w-sm">
             <Shield className="w-4 h-4 text-[#A3FF12] shrink-0" />
             <span className="text-[#A3AFBF]">
-              All earned Player XP and Gold are verified and safely credited to your profile.
+              Verified XP and Gold credited safely.
             </span>
           </div>
         </div>
@@ -1305,7 +1304,7 @@ export const AetherVisionView: React.FC = () => {
                     ))}
                   </select>
                   <p className="text-[11px] text-[#A3AFBF] mt-1.5">
-                    AI Vision checks actual visual evidence and distinguishes similar movements honestly.
+                    Used to guide recognition.
                   </p>
                 </div>
 
@@ -1323,8 +1322,7 @@ export const AetherVisionView: React.FC = () => {
                     Choose a Workout Photo or Video Clip
                   </p>
                   <p className="text-[11px] text-[#A3AFBF] mt-1">
-                    Videos enable repetition cycle checks; single photos assess exercise &amp; form
-                    only (max 16 MB).
+                    Photo or clip · max 16 MB
                   </p>
                 </label>
 
@@ -1391,9 +1389,7 @@ export const AetherVisionView: React.FC = () => {
                     Ready for Movement Analysis
                   </h3>
                   <p className="text-xs text-[#A3AFBF] max-w-md leading-relaxed">
-                    Upload a photo or short workout video on the left. Aether Vision will
-                    distinguish similar exercises, explain confidence, note any counting limitations,
-                    and let you review and correct details before claiming rewards.
+                    Upload media to analyze form and exercise type.
                   </p>
                 </div>
               ) : (
@@ -1860,8 +1856,7 @@ export const AetherVisionView: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
-                    Daily cap: up to 6 rewarded workout sessions per day. Only full range-of-motion
-                    reps verified at high pose confidence count.
+                    Daily cap: 6 rewarded sessions. Only full-range verified reps count.
                   </p>
                 </div>
 
@@ -1930,7 +1925,7 @@ export const AetherVisionView: React.FC = () => {
                     Select a Meal or Snack Photograph
                   </p>
                   <p className="text-[11px] text-[#A3AFBF] mt-1">
-                    Supports home-cooked plates, thalis, bowls, fruits, and snacks (JPG, PNG, WebP).
+                    Supports plates, bowls, fruits, and snacks (JPG, PNG, WebP).
                   </p>
                 </label>
 
@@ -1970,8 +1965,7 @@ export const AetherVisionView: React.FC = () => {
                   Honesty &amp; Educational Nutrition Pledge
                 </p>
                 <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
-                  Photo nutrition estimates show approximate ranges and contributing food groups—not
-                  laboratory measurements. LifeQuest never shames foods or diagnoses deficiencies.
+                  Estimates show approximate ranges and food groups, not lab measurements.
                 </p>
               </div>
             </div>
@@ -1985,9 +1979,7 @@ export const AetherVisionView: React.FC = () => {
                     Meal Nutrition &amp; Education Engine
                   </h3>
                   <p className="text-xs text-[#A3AFBF] max-w-md leading-relaxed">
-                    Upload any meal photo to identify visible foods, estimate approximate macro
-                    &amp; fibre ranges, discover micronutrient contributors, and review before adding
-                    it to your daily nutrition overview.
+                    Upload a meal photo to identify foods and estimate macro ranges.
                   </p>
                 </div>
               ) : (

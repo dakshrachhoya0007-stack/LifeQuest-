@@ -512,7 +512,7 @@ export const MyFeedbackDashboard: React.FC<MyFeedbackDashboardProps> = ({
 
                 {!activeReport.replies || activeReport.replies.length === 0 ? (
                   <p className="text-xs text-[#687586]">
-                    No administrator replies yet. You will receive an in-app alert when our team responds.
+                    No replies yet. You will be notified when we respond.
                   </p>
                 ) : (
                   <div className="space-y-2.5">

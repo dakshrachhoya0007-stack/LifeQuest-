@@ -302,8 +302,7 @@ export const AiMentorView: React.FC = () => {
                 mentorError.toLowerCase().includes('503') ||
                 mentorError.toLowerCase().includes('unavailable')) && (
                 <p className="text-[11px] text-[#A3AFBF]">
-                  Verify that the server AI service is configured and available so Master Eldric can
-                  generate live responses.
+                  Check that the server AI service is available.
                 </p>
               )}
             </div>

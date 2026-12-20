@@ -118,7 +118,7 @@ export const HallOfLegendsView: React.FC = () => {
               HALL OF LEGENDS
             </h1>
             <p className="text-xs sm:text-sm text-[#CBD5E1] mt-1 max-w-2xl">
-              Five one-of-a-kind worldwide honors. Only the very first player in LifeQuest to fulfill each milestone claims it forever—locking it permanently to their profile globally.
+              Five unique global honors. Claimed forever by the first player to reach each milestone.
             </p>
           </div>
 

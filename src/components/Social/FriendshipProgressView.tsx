@@ -70,7 +70,7 @@ export const FriendshipProgressView: React.FC = () => {
           <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
           <p className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">No Mutual Companion Progress Yet</p>
           <p className="text-xs text-[#A3AFBF]">
-            Add friends and complete a Workout Party or Arena battle together to start leveling up your mutual bond.
+            Train or battle with friends to level up your bond.
           </p>
         </div>
       ) : (

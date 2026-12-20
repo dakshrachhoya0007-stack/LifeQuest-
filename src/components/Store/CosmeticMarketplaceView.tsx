@@ -132,7 +132,7 @@ export const CosmeticMarketplaceView: React.FC = () => {
             Cosmetic Marketplace
           </h2>
           <p className="text-xs text-[#A3AFBF] max-w-2xl">
-            Spend earned Gold on profile frames, backgrounds, name effects, badges, UI themes, titles, and collectible card packs.
+            Unlock frames, backgrounds, name effects, badges, themes, titles, and card packs.
           </p>
         </div>
 

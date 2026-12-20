@@ -262,7 +262,7 @@ export const RankedOverviewPanel: React.FC<RankedOverviewPanelProps> = ({
                   </>
                 ) : (
                   <div className="py-5 text-xs text-[#94A3B8]">
-                    Join or create a guild to climb the isolated Guild Ranked ladder through verified Guild Wars.
+                    Join or create a guild to enter Guild Ranked.
                   </div>
                 )}
               </div>
@@ -329,7 +329,7 @@ export const RankedOverviewPanel: React.FC<RankedOverviewPanelProps> = ({
                 </div>
               ) : lbRows.length === 0 ? (
                 <div className="py-8 rounded-xl bg-[#131926] border border-[#222B3B] text-center text-xs text-[#94A3B8]">
-                  No ranked {lbCategory.replace('_', ' ')} competitors found for the {lbScope} filter yet. Complete verified ranked battles to claim a Top 100 spot.
+                  No ranked entries yet for this filter.
                 </div>
               ) : (
                 <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
@@ -419,7 +419,7 @@ export const RankedOverviewPanel: React.FC<RankedOverviewPanelProps> = ({
             <div className="space-y-2 max-h-80 overflow-y-auto">
               {recentTransactions.length === 0 ? (
                 <div className="py-6 text-center text-xs text-[#94A3B8]">
-                  No Battle Point transactions yet. Complete verified ranked Arena duels or Guild Wars to earn Battle Points.
+                  No Battle Point history yet.
                 </div>
               ) : (
                 recentTransactions.map(tx => (

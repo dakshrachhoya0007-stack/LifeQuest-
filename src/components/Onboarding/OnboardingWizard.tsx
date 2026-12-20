@@ -335,7 +335,7 @@ export const OnboardingWizard: React.FC = () => {
                   STEP 1: CHARACTER PROFILE
                 </h2>
                 <p className="text-sm text-[#A3AFBF]">
-                  Choose your public handle, operative name, class archetype, and avatar.
+                  Set your username, name, class, and avatar.
                 </p>
               </div>
 
@@ -457,7 +457,7 @@ export const OnboardingWizard: React.FC = () => {
                   STEP 2: FITNESS PROFILE
                 </h2>
                 <p className="text-sm text-[#A3AFBF]">
-                  Personalize your movement pacing and activity focus. Height and weight are optional.
+                  Set your activity focus. Height and weight are optional.
                 </p>
               </div>
 
@@ -658,7 +658,7 @@ export const OnboardingWizard: React.FC = () => {
               <div className="p-3 rounded-xl bg-[#050609] border border-[#1C2935] text-xs text-[#A3AFBF] flex items-start gap-2">
                 <Heart className="w-4 h-4 text-[#00E5FF] shrink-0 mt-0.5" />
                 <span>
-                  LifeQuest promotes sustainable daily movement and vitality at every pace — never restrictive targets or body-image scoring.
+                  Focuses on steady movement at your pace.
                 </span>
               </div>
             </div>
@@ -672,7 +672,7 @@ export const OnboardingWizard: React.FC = () => {
                   STEP 3: NUTRITION PREFERENCES
                 </h2>
                 <p className="text-sm text-[#A3AFBF]">
-                  Tailor balanced meal ideas and highlight potential allergens safely.
+                  Personalize meal ideas and allergen alerts.
                 </p>
               </div>
 
@@ -842,7 +842,7 @@ export const OnboardingWizard: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/35 text-xs text-[#A3AFBF] flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#FFB547] shrink-0 mt-0.5" />
                 <span>
-                  Allergen Safety Notice: Meal ideas in LifeQuest are general wellness suggestions and are never guaranteed allergen-free. Always verify real ingredients and food labels before eating.
+                  Meal ideas are suggestions only. Always check ingredients for allergens.
                 </span>
               </div>
             </div>
@@ -856,7 +856,7 @@ export const OnboardingWizard: React.FC = () => {
                   STEP 4: SYSTEM PREFERENCES
                 </h2>
                 <p className="text-sm text-[#A3AFBF]">
-                  Configure your daily reset timezone, alerts, sound effects, and leaderboard visibility.
+                  Timezone, alerts, sound, and privacy.
                 </p>
               </div>
 
@@ -913,10 +913,10 @@ export const OnboardingWizard: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(
                     [
-                      { key: 'dailyReminders', title: 'Daily Habit Reminders', desc: 'Gentle nudges for active daily routines' },
-                      { key: 'weeklySummary', title: 'Weekly Progress Digest', desc: 'Recap of workouts, streaks, and XP' },
-                      { key: 'guildUpdates', title: 'Guild & Friend Alerts', desc: 'Companion requests and guild raid progress' },
-                      { key: 'questAlerts', title: 'Quest & Boss Milestones', desc: 'Notifications when rewards are ready to claim' },
+                      { key: 'dailyReminders', title: 'Daily Habits', desc: 'Daily routine reminders' },
+                      { key: 'weeklySummary', title: 'Weekly Digest', desc: 'Workouts, streaks, XP' },
+                      { key: 'guildUpdates', title: 'Guild & Friends', desc: 'Requests and raids' },
+                      { key: 'questAlerts', title: 'Quests & Bosses', desc: 'Reward alerts' },
                     ] as const
                   ).map(item => (
                     <label
@@ -999,7 +999,7 @@ export const OnboardingWizard: React.FC = () => {
                   CONFIRM YOUR PLAYER PROFILE
                 </h2>
                 <p className="text-xs text-[#00E5FF] mt-1">
-                  Review your configuration. Upload a photo or update themes and preferences anytime.
+                  Editable anytime.
                 </p>
               </div>
 

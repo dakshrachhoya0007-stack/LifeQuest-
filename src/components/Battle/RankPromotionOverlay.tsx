@@ -143,7 +143,7 @@ export const RankPromotionOverlay: React.FC<RankPromotionOverlayProps> = ({
             <div className="relative px-3.5 py-2.5 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/40 text-xs text-[#60A5FA] flex items-center gap-2">
               <Shield className="w-4 h-4 shrink-0" />
               <span>
-                Demotion Shield Activated: Protected for your next {promotion.protectionMatches} ranked match(es).
+                Demotion Shield: {promotion.protectionMatches} protected match(es).
               </span>
             </div>
           )}

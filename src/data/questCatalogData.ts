@@ -4,7 +4,7 @@ export const INITIAL_QUESTS: Quest[] = [
   {
     id: 'q-1',
     title: 'Morning Patrol of the Grove',
-    description: 'Complete at least 2 healthy morning habits to strengthen your connection to Aetheria.',
+    description: 'Complete 2 morning habits.',
     type: 'daily',
     category: 'habit',
     progress: 0,
@@ -16,7 +16,7 @@ export const INITIAL_QUESTS: Quest[] = [
   {
     id: 'q-2',
     title: 'Vision Training Trial: Squat Drill',
-    description: 'Perform 10 verified squats using the Vision Training AI motion tracker.',
+    description: 'Do 10 verified squats.',
     type: 'daily',
     category: 'fitness',
     progress: 0,
@@ -28,7 +28,7 @@ export const INITIAL_QUESTS: Quest[] = [
   {
     id: 'q-3',
     title: 'Nourishment of the Wardens',
-    description: 'Log 2 balanced meals with protein and hydration today.',
+    description: 'Log 2 balanced meals today.',
     type: 'daily',
     category: 'nutrition',
     progress: 0,
@@ -40,7 +40,7 @@ export const INITIAL_QUESTS: Quest[] = [
   {
     id: 'q-4',
     title: 'Weekly Endurance Expedition',
-    description: 'Accumulate 120 total minutes of verified physical activity or workout logging this week.',
+    description: 'Log 120 active minutes this week.',
     type: 'weekly',
     category: 'fitness',
     progress: 0,
@@ -52,7 +52,7 @@ export const INITIAL_QUESTS: Quest[] = [
   {
     id: 'q-6',
     title: 'Confront the Void Stalker',
-    description: 'Build your conditioning and engage the boss of Forest of Discipline using bodyweight combat.',
+    description: 'Challenge the Forest of Discipline boss.',
     type: 'special',
     category: 'boss',
     progress: 0,
@@ -67,7 +67,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-1',
     name: 'First Quest',
-    description: 'Complete and claim your very first quest in Aetheria.',
+    description: 'Claim your first quest.',
     category: 'quests',
     icon: 'Scroll',
     progress: 0,
@@ -79,7 +79,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-2',
     name: 'The Consistent',
-    description: 'Maintain a 3-day consecutive healthy habit streak.',
+    description: 'Reach a 3-day streak.',
     category: 'consistency',
     icon: 'Flame',
     progress: 0,
@@ -91,7 +91,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-4',
     name: 'Boss Slayer',
-    description: 'Defeat your first Kingdom boss in turn-based bodyweight combat.',
+    description: 'Defeat your first Kingdom boss.',
     category: 'combat',
     icon: 'Flame',
     progress: 0,
@@ -103,7 +103,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-5',
     name: 'Aether Vision Master',
-    description: 'Complete a workout session verified with camera AI motion tracking.',
+    description: 'Finish 1 camera-verified workout.',
     category: 'consistency',
     icon: 'Camera',
     progress: 0,
@@ -115,7 +115,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-6',
     name: 'Kingdom Explorer',
-    description: 'Unlock and advance through all 5 realms of Aetheria.',
+    description: 'Unlock all 5 realms.',
     category: 'exploration',
     icon: 'Compass',
     progress: 1,
@@ -127,7 +127,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-7',
     name: 'Team Player',
-    description: 'Contribute to a guild quest alongside fellow adventurers.',
+    description: 'Contribute to a guild quest.',
     category: 'multiplayer',
     icon: 'Users',
     progress: 0,

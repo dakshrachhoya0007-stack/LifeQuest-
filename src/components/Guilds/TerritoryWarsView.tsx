@@ -105,7 +105,7 @@ export const TerritoryWarsView: React.FC = () => {
             {territoryWarsState?.campaign.title || 'War for Aetheria'}
           </h2>
           <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
-            Earn guild territory points purely through verified workouts, healthy habits, and cooperative challenges. Choose an Aetheria region and stance on the tactical map.
+            Earn territory points from verified workouts, habits, and guild challenges.
           </p>
         </div>
 
@@ -323,7 +323,7 @@ export const TerritoryWarsView: React.FC = () => {
                   Regional Guild Standings
                 </div>
                 {regionTopGuilds.length === 0 ? (
-                  <p className="text-xs text-[#687586]">No verified guild points scored in this sector yet.</p>
+                  <p className="text-xs text-[#687586]">No points yet.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {regionTopGuilds.map((gs, idx) => (
@@ -354,7 +354,7 @@ export const TerritoryWarsView: React.FC = () => {
               <span>Overall Guild Campaign Standings</span>
             </div>
             {(territoryWarsState?.standings || []).length === 0 ? (
-              <p className="text-xs text-[#687586]">No guilds have scored points yet in this campaign.</p>
+              <p className="text-xs text-[#687586]">No points yet.</p>
             ) : (
               <div className="space-y-2">
                 {territoryWarsState?.standings.map(row => (

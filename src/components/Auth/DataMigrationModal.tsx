@@ -27,7 +27,7 @@ export const DataMigrationModal: React.FC<DataMigrationModalProps> = ({
       const success = await onMigrate();
       if (!success) {
         setError(
-          'Progress transfer could not be completed right now. Please check your connection and try again.'
+          'Transfer failed. Check your connection and try again.'
         );
         setIsMigrating(false);
       } else {
@@ -69,8 +69,7 @@ export const DataMigrationModal: React.FC<DataMigrationModalProps> = ({
             {localSummary || 'Level 1+ Champion with customized progression & habits.'}
           </div>
           <p className="text-[11px] text-[#A3AFBF] leading-relaxed pt-1">
-            Transferring will securely link your bodyweight strength, habits, fitness sessions, and
-            rank to your account so you can continue seamlessly across all your devices.
+            Links your workouts, habits, and rank to your account across devices.
           </p>
         </div>
 

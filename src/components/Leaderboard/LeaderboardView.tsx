@@ -272,7 +272,7 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
         <div className="p-3 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/35 text-xs text-[#00E5FF] flex items-center gap-2">
           <Info className="w-4 h-4 shrink-0 text-[#00E5FF]" />
           <span>
-            Showing verified standings from recorded player activity. Additional cross-realm entries sync automatically as players compete.
+            Showing verified standings. Live entries sync automatically.
           </span>
         </div>
       )}
@@ -735,7 +735,7 @@ export const LeaderboardView: React.FC<{ embedded?: boolean }> = ({ embedded = f
           <div className="divide-y divide-[#1C2935]/60 max-h-56 overflow-y-auto">
             {acceptedFriends.length === 0 ? (
               <p className="text-xs text-[#A3AFBF] text-center py-6">
-                No companions added yet. Visit Discover Players or search on the left!
+                No friends yet. Find players in Discover.
               </p>
             ) : (
               acceptedFriends.map(f => (

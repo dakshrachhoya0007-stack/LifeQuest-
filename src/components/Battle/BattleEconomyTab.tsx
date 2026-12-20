@@ -119,7 +119,7 @@ export const BattleEconomyTab: React.FC<BattleEconomyTabProps> = ({
               Strictly Fair Play · Non-Pay-to-Win
             </p>
             <p className="text-[#A3AFBF]">
-              Battle Coins are earned solely from verified Arena matches, Country Tournaments, and Guild Wars. All unlocks are visual prestige—zero combat or rep multipliers.
+              Earned only from verified battles. All rewards are purely cosmetic.
             </p>
           </div>
         </div>
@@ -273,7 +273,7 @@ export const BattleEconomyTab: React.FC<BattleEconomyTabProps> = ({
         </h4>
         {economy.transactions.length === 0 ? (
           <p className="text-xs text-[#687586]">
-            No Battle Coin transactions recorded yet. Complete verified matches or tournaments to earn coins.
+            No Battle Coin transactions yet.
           </p>
         ) : (
           <div className="space-y-2 max-h-64 overflow-y-auto">

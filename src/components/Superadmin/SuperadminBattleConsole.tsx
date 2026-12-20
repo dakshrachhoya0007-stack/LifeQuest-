@@ -101,7 +101,7 @@ export const SuperadminBattleConsole: React.FC = () => {
             COMPETITIVE BATTLE ADMINISTRATION
           </h2>
           <p className="text-xs text-[#A3AFBF]">
-            Manage Country Tournaments, Guild Wars, Arena rules, suspicious submissions, match disputes, Battle Coins, and competitive bans.
+            Manage tournaments, guild wars, Arena rules, disputes, and bans.
           </p>
         </div>
         <button

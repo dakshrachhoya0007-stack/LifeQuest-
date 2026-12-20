@@ -1467,7 +1467,7 @@ export const VisionTrainingView: React.FC = () => {
                   Choose a Workout Photo or Video Clip
                 </p>
                 <p className="text-[11px] text-[#A3AFBF] mt-1">
-                  Videos verify repetition cycles; photos assess form and posture (max 16 MB).
+                  Videos check reps; photos check form (max 16 MB).
                 </p>
               </label>
 
@@ -2089,8 +2089,7 @@ export const VisionTrainingView: React.FC = () => {
                     </div>
                   )}
                   <p className="text-[11px] text-[#A3AFBF] leading-relaxed">
-                    Strength grows steadily across consistent training days (with light daily
-                    progress caps) so there is never pressure to overtrain in a single day.
+                    Daily progress caps help keep training sustainable.
                   </p>
                 </div>
 
@@ -2113,8 +2112,8 @@ export const VisionTrainingView: React.FC = () => {
                   </h4>
                   <p className="text-[#A3AFBF] leading-relaxed">
                     {minorUser
-                      ? 'Aim for comfortable, moderate sets (around 6–12 reps) with plenty of rest. Stop right away if you feel pain or dizziness — quests and story chapters also reward study, hydration, and rest.'
-                      : 'Move within a pain-free range of motion and pause anytime to rest. Every difficulty tier is optional, and overall progress stays supported through non-exercise habits too.'}
+                      ? 'Keep sets moderate (6–12 reps) with rest. Stop if you feel pain or dizziness.'
+                      : 'Stay pain-free and rest anytime. Non-exercise habits also grant progress.'}
                   </p>
                 </div>
               </div>
@@ -2170,7 +2169,7 @@ export const VisionTrainingView: React.FC = () => {
                   Select a Meal or Snack Photograph
                 </p>
                 <p className="text-[11px] text-[#A3AFBF] mt-1">
-                  Supports home-cooked plates, bowls, fruits, and snacks (JPG, PNG, WebP).
+                  Supports plates, bowls, fruits, and snacks (JPG, PNG, WebP).
                 </p>
               </label>
 
@@ -2212,7 +2211,7 @@ export const VisionTrainingView: React.FC = () => {
                     Meal Photo Scanner
                   </h3>
                   <p className="text-xs text-[#A3AFBF] max-w-sm">
-                    Upload a meal photo to detect ingredients and macro ranges.
+                    Upload a meal photo to estimate macros.
                   </p>
                 </div>
               ) : (
@@ -2400,7 +2399,7 @@ export const VisionTrainingView: React.FC = () => {
                       </span>
                       {foodAnalysis.micronutrients.length === 0 ? (
                         <p className="text-[#A3AFBF]">
-                          Pair with fresh produce or whole grains for wider micronutrient variety.
+                          Add veggies or whole grains for variety.
                         </p>
                       ) : (
                         <ul className="space-y-1.5 text-[#A3AFBF]">

@@ -139,7 +139,7 @@ export const KingdomsScreen: React.FC<{ arenaMode?: boolean }> = ({ arenaMode = 
             <Skull className="w-10 h-10 text-[#F43F5E] mx-auto" />
             <h3 className="font-cinzel font-bold text-[20px] text-[#FDA4AF]">Hero Stamina Depleted</h3>
             <p className="text-[13px] text-[#B8A9D9]">
-              Your hero fell in combat. Log hydration or recover at the camp before striking again.
+              Recover before striking again.
             </p>
             <PrimaryButton onClick={recoverHeroHp}>Restore Hero Energy</PrimaryButton>
           </Card>
@@ -250,7 +250,7 @@ export const KingdomsScreen: React.FC<{ arenaMode?: boolean }> = ({ arenaMode = 
         <div className="p-4 flex items-center justify-between">
           <div>
             <h2 className="font-cinzel font-bold text-[19px] text-[#F5F3FF]">Realm of Aetheria</h2>
-            <p className="text-[12px] text-[#B8A9D9]">Tap any kingdom node to inspect or challenge its Boss</p>
+            <p className="text-[12px] text-[#B8A9D9]">Tap a node to challenge its boss.</p>
           </div>
           <BadgeChip tone="violet">{game.kingdoms.filter(k => k.unlocked).length}/5 Open</BadgeChip>
         </div>

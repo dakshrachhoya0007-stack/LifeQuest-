@@ -196,8 +196,8 @@ export const FeedbackSubmitForm: React.FC<FeedbackSubmitFormProps> = ({
               Ticket {confirmedReport.ticketNumber}
             </h2>
             <p className="text-xs text-[#A3AFBF]">
-              Your {confirmedReport.category} report is saved with status{' '}
-              <span className="font-semibold text-[#FFB547]">{confirmedReport.status}</span>. Moderator replies and status updates appear live in your in-app notifications.
+              Saved as{' '}
+              <span className="font-semibold text-[#FFB547]">{confirmedReport.status}</span>. Updates appear in notifications.
             </p>
           </div>
         </div>

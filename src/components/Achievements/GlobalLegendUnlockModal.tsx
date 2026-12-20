@@ -140,7 +140,7 @@ export const GlobalLegendUnlockModal: React.FC = () => {
             </div>
 
             <p className="legend-reveal-step text-[11px] text-[#A3FF12] mt-4">
-              A permanent Hall of Legends record has etched your name globally. No other player in the world can ever claim this title.
+              This title is now permanently locked to your name worldwide.
             </p>
 
             <div className="legend-reveal-step mt-5 flex flex-col sm:flex-row gap-2.5 w-full">

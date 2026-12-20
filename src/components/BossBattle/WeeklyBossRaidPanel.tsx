@@ -73,7 +73,7 @@ export const WeeklyBossRaidPanel: React.FC = () => {
         const gold = res.rewards?.gold || 0;
         setFeedback({
           type: 'success',
-          text: `Raid honor claimed: +${xp} Player XP and +${gold} Gold credited to your champion profile.`,
+          text: `Claimed +${xp} XP and +${gold} Gold.`,
         });
       } else {
         setFeedback({ type: 'error', text: res.error || 'Could not claim reward.' });
@@ -239,7 +239,7 @@ export const WeeklyBossRaidPanel: React.FC = () => {
                   VICTORY — {event.bossName} Has Fallen!
                 </p>
                 <p className="text-xs text-[#A3AFBF] mt-0.5">
-                  Verified raid contributors can claim Victory Spoils and Top Contributor honors below.
+                  Claim your raid rewards below.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -274,7 +274,7 @@ export const WeeklyBossRaidPanel: React.FC = () => {
                   Weekly Raid Window Concluded
                 </p>
                 <p className="text-xs text-[#A3AFBF] mt-0.5">
-                  This titan endured until the weekly reset. Contributors may still claim Participation Honors.
+                  Contributors can claim participation rewards.
                 </p>
               </div>
               <button
@@ -459,7 +459,7 @@ export const WeeklyBossRaidPanel: React.FC = () => {
 
             {leaderboard.length === 0 ? (
               <div className="py-8 text-center text-xs text-[#A3AFBF]">
-                No verified raid strikes logged yet this week. Complete a workout, habit, or recovery session to claim #1.
+                No raid strikes logged yet this week.
               </div>
             ) : (
               <div className="space-y-2">

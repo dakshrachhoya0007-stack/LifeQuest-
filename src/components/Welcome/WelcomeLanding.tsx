@@ -84,7 +84,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                 LIFEQUEST
               </span>
               <span className="text-[10px] uppercase tracking-[0.18em] text-[#687586] font-semibold whitespace-nowrap mt-1">
-                Performance RPG System
+                Fitness RPG
               </span>
             </div>
           </a>
@@ -199,7 +199,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           <div className="mb-6 flex flex-col items-center gap-3">
             <GoldenWorldTreeEmblem className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-[0_0_22px_rgba(0,229,255,0.35)]" />
             <p className="text-[11px] sm:text-xs font-mono font-semibold uppercase tracking-[0.26em] text-[#00E5FF]">
-              Future Performance Platform · Fitness RPG Engine
+              Fitness RPG
             </p>
           </div>
 
@@ -211,7 +211,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           </h1>
 
           <p className="mt-5 text-base sm:text-lg text-[#A3AFBF] max-w-xl leading-relaxed font-normal">
-            Convert workouts, AI camera reps, and nutrition discipline into live XP, skill progression, and competitive combat.
+            Workouts become XP, skills, and ranked battles.
           </p>
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
@@ -233,7 +233,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           </div>
 
           <p className="mt-6 text-xs text-[#687586] font-mono tracking-wide">
-            5 Operatives · On-Device Vision AI · 100-Floor Combat Trials · Zero Mock Data
+            Vision AI · 100 Floors · Ranked PvP
           </p>
         </div>
       </section>
@@ -253,26 +253,26 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                 REAL EFFORT DRIVES EVERY SYSTEM
               </h2>
               <p className="text-sm sm:text-base text-[#A3AFBF] leading-relaxed">
-                Every verified set, meal log, and daily protocol upgrades your attributes, unlocks skill nodes, and scales combat output.
+                Real effort upgrades stats and skills.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div className="lq-card lq-card-interactive p-4 rounded-xl space-y-1">
                   <Compass className="w-4 h-4 text-[#00E5FF]" />
                   <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
-                    5 Sector Campaigns
+                    5 Campaigns
                   </h3>
                   <p className="text-xs text-[#A3AFBF]">
-                    Advance through five structured tiers powered by daily consistency.
+                    Daily consistency unlocks tiers.
                   </p>
                 </div>
                 <div className="lq-card lq-card-interactive p-4 rounded-xl space-y-1">
                   <Activity className="w-4 h-4 text-[#A3FF12]" />
                   <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
-                    Live Telemetry Loop
+                    Live Tracking
                   </h3>
                   <p className="text-xs text-[#A3AFBF]">
-                    Clear boss sectors, track personal records, and climb global rankings.
+                    Bosses, PRs, and rankings.
                   </p>
                 </div>
               </div>
@@ -318,7 +318,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                 CUSTOMIZABLE ATHLETE PROFILES
               </h2>
               <p className="text-sm sm:text-base text-[#A3AFBF]">
-                Personalize your profile photo, live status, bio, animated banners, name effects, and training archetype while tracking real-world progression.
+                Custom photo, bio, banner, and archetype.
               </p>
             </div>
             <button
@@ -477,7 +477,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                   Vision Training
                 </h3>
                 <p className="text-xs text-[#A3AFBF]">
-                  On-device pose detection counts real reps and awards verified XP.
+                  Live pose rep tracking.
                 </p>
               </div>
             </article>
@@ -500,10 +500,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               </div>
               <div className="p-5 space-y-1.5 flex-1">
                 <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
-                  Habit &amp; Quest Boards
+                  Quests &amp; Habits
                 </h3>
                 <p className="text-xs text-[#A3AFBF]">
-                  Track hydration, sleep, and workouts as structured daily objectives.
+                  Water, sleep, and workouts.
                 </p>
               </div>
             </article>
@@ -521,10 +521,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               </div>
               <div className="p-5 space-y-1.5 flex-1">
                 <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
-                  Dungeon Boss Trials
+                  Boss Trials
                 </h3>
                 <p className="text-xs text-[#A3AFBF]">
-                  Clear 100-floor boss gauntlets scaled directly by your fitness stats.
+                  100 scaled floors.
                 </p>
               </div>
             </article>
@@ -547,7 +547,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                 SIX CORE PERFORMANCE METRICS
               </h2>
               <p className="text-sm sm:text-base text-[#A3AFBF] leading-relaxed">
-                Consistent training levels up all six core attributes without artificial shortcuts.
+                Workouts grow all six stats.
               </p>
 
               <div className="space-y-3 pt-2">
@@ -555,10 +555,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                   <Dumbbell className="w-5 h-5 text-[#00E5FF] shrink-0 mt-0.5" />
                   <div>
                     <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
-                      Bodyweight Combat Output
+                      Combat Power
                     </h3>
                     <p className="text-xs text-[#A3AFBF] mt-1">
-                      Build physical output naturally through verified upper and lower-body training sessions.
+                      Scales with real workouts.
                     </p>
                   </div>
                 </div>
@@ -566,10 +566,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                   <Award className="w-5 h-5 text-[#FF3CAC] shrink-0 mt-0.5" />
                   <div>
                     <h3 className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">
-                      Rankings &amp; Rare Honors
+                      Ranks &amp; Honors
                     </h3>
                     <p className="text-xs text-[#A3AFBF] mt-1">
-                      Earn achievement milestones, Gold Credits, and division promotions as your streaks grow.
+                      Badges, Gold, and tiers.
                     </p>
                   </div>
                 </div>
@@ -591,10 +591,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-[#A3AFBF] leading-relaxed">
-                    {attr.description}
-                  </p>
-                  <p className="text-[11px] text-[#687586] pt-1 border-t border-[#1C2935]">
-                    Trained via: {attr.realLifeSource}
+                    {attr.realLifeSource}
                   </p>
                 </div>
               ))}
@@ -624,20 +621,20 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
             <div className="lq-card lq-card-interactive p-5 rounded-2xl space-y-2">
               <Trophy className="w-5 h-5 text-[#FFB547]" />
               <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
-                Global Leaderboards
+                Leaderboards
               </h3>
               <p className="text-xs text-[#A3AFBF]">
-                Live global, weekly, squad, and friend rankings.
+                Global, weekly, and friend ranks.
               </p>
             </div>
 
             <div className="lq-card lq-card-interactive p-5 rounded-2xl space-y-2">
               <Users className="w-5 h-5 text-[#00E5FF]" />
               <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
-                1v1, 2v2 &amp; 4v4 Arena
+                Arena PvP
               </h3>
               <p className="text-xs text-[#A3AFBF]">
-                Compete in live camera-verified fitness battles and workout parties.
+                1v1, 2v2, and 4v4 duels.
               </p>
             </div>
 
@@ -647,7 +644,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
                 Guild Raids
               </h3>
               <p className="text-xs text-[#A3AFBF]">
-                Join a guild and coordinate strikes against weekly boss targets.
+                Weekly co-op bosses.
               </p>
             </div>
           </div>
@@ -655,10 +652,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
           <div className="lq-card rounded-2xl p-8 sm:p-10 text-center space-y-5">
             <GoldenWorldTreeEmblem className="w-12 h-12 mx-auto" />
             <h3 className="font-['Space_Grotesk'] font-bold text-2xl sm:text-3xl text-[#F5F7FA]">
-              READY TO START YOUR PROTOCOL?
+              READY TO START?
             </h3>
             <p className="text-sm text-[#A3AFBF] max-w-xl mx-auto leading-relaxed">
-              Create your account or sign back in to track workouts, earn XP, and climb the ranks.
+              Sign in to save progress.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
               <button
@@ -694,7 +691,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               RESERVE LIFEQUEST — FOUNDING MEMBER (₹99)
             </h2>
             <p className="text-sm sm:text-base text-[#A3AFBF] leading-relaxed">
-              Reserve Founding Member access at ₹99. Pre-register free today with ₹0 charged until launch.
+              ₹99 at launch · ₹0 today.
             </p>
           </div>
 
@@ -713,7 +710,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-[11px] font-mono">
-                    <span className="text-[#FF3CAC]">Founding Benefit</span>
+                    <span className="text-[#FF3CAC]">Founding</span>
                     <span className="text-[#687586]">·</span>
                     <span className="text-[#A3AFBF]">{item.connectedSystem}</span>
                   </div>
@@ -729,7 +726,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({
       </section>
 
       <footer className="border-t border-[#1C2935] bg-[#0B1018] py-7 px-4 sm:px-6 text-center text-xs text-[#687586]">
-        <p>LIFEQUEST · Future Performance &amp; Fitness RPG Platform.</p>
+        <p>LIFEQUEST</p>
       </footer>
     </div>
   );

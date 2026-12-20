@@ -446,7 +446,7 @@ export const SeasonalProgressionView: React.FC = () => {
         <div className="relative z-10 mt-5 pt-4 border-t border-[#1C2935] flex flex-col md:flex-row md:items-center justify-between gap-3">
           <p className="text-xs text-[#A3AFBF] flex items-center gap-2">
             <Shield className="w-4 h-4 text-[#00E5FF] shrink-0" />
-            Fair-Play Pass: Free &amp; Premium tracks award Cosmetics, Collectible Cards, Titles, and Gold.
+            Fair-Play Pass: cosmetics, cards, titles, and Gold only.
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -506,7 +506,7 @@ export const SeasonalProgressionView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-[#A3AFBF]">
-            Seasonal Battle Pass tracks remain free through Level 35 progression. Reserve your Founding Member status (₹99, ₹0 charged today) for early access and profile recognition.
+            Unlock Premium free at Level 35. Reserve Founding Member (₹99, ₹0 today) for early access.
           </p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
@@ -1213,7 +1213,7 @@ export const SeasonalProgressionView: React.FC = () => {
             </button>
           </div>
           <p className="text-xs text-[#A3AFBF]">
-            All Premium Battle Pass rewards are cosmetics, collectible cards, titles, and Gold—zero competitive pay-to-win stats.
+            Rewards are cosmetic only — no gameplay stats.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {milestones
@@ -1275,7 +1275,7 @@ export const SeasonalProgressionView: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-[#A3AFBF]">
-                Reach <strong className="text-[#F5F7FA]">Normal Battle Pass Level 35</strong> through verified workouts, quests, and dungeon runs to unlock the Elite Cosmetic Track free.
+                Reach <strong className="text-[#F5F7FA]">Level 35</strong> through verified activity to unlock the Elite track free.
               </p>
               <AnimatedProgressBar
                 percentage={Math.min(100, Math.round((playerProgress.currentTier / 35) * 100))}

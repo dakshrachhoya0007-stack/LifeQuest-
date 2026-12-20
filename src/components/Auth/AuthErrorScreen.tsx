@@ -56,9 +56,9 @@ export const AuthErrorScreen: React.FC<AuthErrorScreenProps> = ({
         <div className="p-3.5 mb-6 rounded-xl bg-[#050609] border border-[#1C2935] text-[11px] text-[#A3AFBF] space-y-1.5">
           <div className="font-semibold text-[#00E5FF]">What you can do:</div>
           <ul className="list-disc pl-4 space-y-1">
-            <li>Try signing in with Google again if consent was cancelled or timed out.</li>
-            <li>Ensure cookies and storage are enabled in this browser tab.</li>
-            <li>Sign in with your email and password instead.</li>
+            <li>Retry Google sign-in.</li>
+            <li>Enable cookies and storage.</li>
+            <li>Or sign in with email and password.</li>
           </ul>
         </div>
 

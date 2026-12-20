@@ -116,7 +116,7 @@ export const AnimationEffectsStoreTab: React.FC = () => {
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-widest text-[#00E5FF] font-bold block">
-                Interactive FX Preview
+                Preview
               </span>
               <h2 className="font-['Space_Grotesk'] font-black text-lg text-[#F5F7FA] mt-0.5">
                 {previewEffect.name}
@@ -147,7 +147,7 @@ export const AnimationEffectsStoreTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-[#1C2935]">
             <span className="inline-flex items-center gap-1.5 text-[#A3FF12] font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Cosmetic Only · Zero Gameplay Advantage
+              Cosmetic Only
             </span>
             <span className="font-mono font-bold text-[#FFB547] inline-flex items-center gap-1 tabular-nums">
               <Coins className="w-3.5 h-3.5" />
@@ -161,10 +161,10 @@ export const AnimationEffectsStoreTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-widest text-[#FF3CAC] font-bold block">
-                Compatible Slot Loadout
+                Loadout
               </span>
               <h3 className="font-['Space_Grotesk'] font-bold text-base text-[#F5F7FA]">
-                Equipped Animation Effects ({Object.values(equippedBySlot).filter(Boolean).length}/7)
+                Equipped ({Object.values(equippedBySlot).filter(Boolean).length}/7)
               </h3>
             </div>
             <button

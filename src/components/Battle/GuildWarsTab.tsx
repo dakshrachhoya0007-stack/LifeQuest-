@@ -166,7 +166,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
               : 'Not Currently in a Guild'}
           </h3>
           <p className="text-xs text-[#CBD5E1]">
-            Join or lead a guild under Guilds to declare Open, Guild Clash, Territory, or Seasonal Championship wars.
+            Join a guild to declare wars.
           </p>
         </div>
 
@@ -207,7 +207,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
             </span>
             {guildRanked.topContributors.length === 0 ? (
               <p className="text-xs text-[#94A3B8]">
-                Verified Guild War contributions from guildmates appear here.
+                Guild War contributions appear here.
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -486,7 +486,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
         </h4>
         {activeWars.length === 0 ? (
           <div className="p-6 rounded-2xl bg-[#0D111A] border border-[#222B3B] text-center text-xs text-[#94A3B8]">
-            No active Guild Wars running. Declare a war above to mobilize your guild!
+            No active Guild Wars.
           </div>
         ) : (
           activeWars.map(w => {
@@ -640,7 +640,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
           </h4>
           {seasonalChampionship.length === 0 ? (
             <p className="text-xs text-[#94A3B8]">
-              No seasonal guild championship points recorded yet.
+              No championship points yet.
             </p>
           ) : (
             <div className="space-y-2">
@@ -689,7 +689,7 @@ export const GuildWarsTab: React.FC<GuildWarsTabProps> = ({
       <BattleLiveCameraModal
         isOpen={Boolean(activeContribWar)}
         title={activeContribWar ? `Guild War Effort: ${activeContribWar.title}` : ''}
-        subtitle="Camera-verified reps add real points to your guild war score."
+        subtitle="Reps score points for your guild."
         onClose={() => setActiveContribWar(null)}
         onSubmitVerified={async telemetry => {
           if (!activeContribWar) return;

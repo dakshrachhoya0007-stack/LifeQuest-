@@ -44,7 +44,7 @@ export const DailyQuestReportView: React.FC = () => {
               DAILY QUEST REPORT
             </h2>
             <p className="text-xs sm:text-sm text-[#A3AFBF] mt-1 max-w-2xl">
-              An honest daily progression analysis of yesterday&apos;s efforts, strengths, areas to refine, and a grounded plan for today.
+              Yesterday&apos;s recap and today&apos;s plan.
             </p>
           </div>
 
@@ -92,7 +92,7 @@ export const DailyQuestReportView: React.FC = () => {
             Your Daily Progression Report Awaits
           </h3>
           <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-lg mx-auto mt-2">
-            Review yesterday&apos;s recorded habits, quests, workouts, and meals and prepare focused guidance for today.
+            Get today&apos;s focus from your logs.
           </p>
           <button
             type="button"
@@ -113,7 +113,7 @@ export const DailyQuestReportView: React.FC = () => {
             Evaluating your recorded logs...
           </p>
           <p className="text-xs text-[#A3AFBF]">
-            Analyzing genuine quests, habits, workouts, and nutrition without fabricating progress.
+            Reviewing quests, habits, workouts, and meals.
           </p>
         </div>
       )}

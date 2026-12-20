@@ -139,7 +139,7 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
     return (
       <div className="lq-card rounded-2xl border border-[#1C2935] bg-[#0B1018] p-8 text-center space-y-3">
         <RefreshCw className="w-5 h-5 text-[#00E5FF] animate-spin mx-auto" />
-        <p className="text-xs text-[#A3AFBF]">Verifying Community Tester clearance and loading testing directives...</p>
+        <p className="text-xs text-[#A3AFBF]">Loading testing directives...</p>
       </div>
     );
   }
@@ -178,7 +178,7 @@ export const CommunityTestingHubPanel: React.FC<CommunityTestingHubPanelProps> =
               QA Directives &amp; Early Feature Verification
             </h2>
             <p className="text-xs text-[#A3AFBF] max-w-2xl">
-              Review active test builds published by LIFEQUEST leadership, log verification checkpoints, and send direct bug reports or feature feedback.
+              Review test builds, check off tasks, and report issues.
             </p>
           </div>
 

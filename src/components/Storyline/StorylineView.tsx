@@ -155,7 +155,7 @@ export const StorylineView: React.FC = () => {
                 Reclaim Your Honor
               </h2>
               <p className="text-xs text-[#A3AFBF] mt-0.5">
-                Complete each genuine realm action below to awaken your citadel oath and unlock your starter reward.
+                Complete the steps below to claim your starter reward.
               </p>
             </div>
 
@@ -368,7 +368,7 @@ export const StorylineView: React.FC = () => {
             The Five Corrupted Kingdoms
           </h2>
           <p className="text-xs sm:text-sm text-[#A3AFBF] mt-0.5">
-            Push back the Void corruption across every province to liberate Aetheria and defeat each Void Sovereign.
+            Clear Void corruption in each province to defeat its sovereign.
           </p>
         </div>
 

@@ -248,7 +248,7 @@ export const SettingsView: React.FC = () => {
             SETTINGS &amp; PRIVACY CHARTER
           </h1>
           <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
-            Manage your archetype, preferences, audio feedback, and cross-platform cloud synchronization.
+            Manage preferences, audio, privacy, and cloud sync.
           </p>
         </div>
       </FeatureBanner>
@@ -846,7 +846,7 @@ export const SettingsView: React.FC = () => {
               <PresenceBadge status={myEffectivePresence} showLabel size="md" />
             </div>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              Your live presence syncs across Friends, Guilds, Chat, Arena, and Leaderboards.
+              Syncs across Friends, Guilds, Chat, Arena, and Leaderboards.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {MANUAL_PRESENCE_OPTIONS.map(opt => {
@@ -911,7 +911,7 @@ export const SettingsView: React.FC = () => {
               GUIDED TUTORIAL &amp; HERO OATH
             </h3>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              Replay the interactive 11-step tour anytime without affecting your progression or saved stats.
+              Replay the guided tour anytime without affecting saved stats.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
@@ -933,7 +933,7 @@ export const SettingsView: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-[#F5F7FA] block">RPG Sound Effects</span>
-                <span className="text-[11px] text-[#A3AFBF]">Play sound effects for rep counts, quests, and battle hits</span>
+                <span className="text-[11px] text-[#A3AFBF]">Sounds for reps, quests, and battles</span>
               </div>
               <button
                 type="button"
@@ -956,7 +956,7 @@ export const SettingsView: React.FC = () => {
               AETHER VISION PRIVACY CHARTER
             </h3>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              Camera access is opt-in and active only during workouts. Movement tracking runs on your device—raw video is never stored or uploaded.
+              On-device tracking. Video is never stored.
             </p>
           </div>
 
@@ -988,7 +988,7 @@ export const SettingsView: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              Automatic saving keeps your hero, strength, streaks, workouts, and realm progress synced across devices.
+              Synced across devices.
             </p>
             {lastSavedAt && (
               <div className="text-[11px] text-[#00E5FF]/90 font-mono tabular-nums">
@@ -1029,7 +1029,7 @@ export const SettingsView: React.FC = () => {
               </p>
             ) : (
               <p className="text-xs text-[#A3AFBF] leading-relaxed">
-                Free Founding Member pre-registration is open ({(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} players reserved · ₹99 at launch, ₹0 due today).
+                {(premiumCampaign?.totalRegistered ?? 0).toLocaleString()} reserved · ₹99 at launch.
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -1063,7 +1063,7 @@ export const SettingsView: React.FC = () => {
               FEEDBACK CENTRE &amp; SUPPORT
             </h3>
             <p className="text-xs text-[#A3AFBF] leading-relaxed">
-              Report bugs, submit feature requests, track ticket responses, or upvote suggestions.
+              Report bugs or suggest features.
             </p>
             <div>
               <button
@@ -1131,7 +1131,7 @@ export const SettingsView: React.FC = () => {
             RESET ALL REALM PROGRESS?
           </h3>
           <p className="text-xs text-[#A3AFBF]">
-            This will restore all habits, workouts, and levels to default initial values. This action cannot be reversed.
+            Deletes all progress. Cannot be undone.
           </p>
           <div className="flex justify-center gap-3">
             <button

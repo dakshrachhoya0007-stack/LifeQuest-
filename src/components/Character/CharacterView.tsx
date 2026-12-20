@@ -499,7 +499,7 @@ export const CharacterView: React.FC = () => {
                       Profile Cosmetics &amp; Animation Effects
                     </h3>
                     <p className="text-xs text-[#A3AFBF] mt-0.5">
-                      Profile frames, backgrounds, name effects, badges, and cosmetic animation FX across all 7 slots.
+                      Frames, banners, badges, and FX.
                     </p>
                   </div>
                   <button
@@ -828,7 +828,7 @@ export const CharacterView: React.FC = () => {
                         Competitive Battle Ranks · {rankedData.seasonName}
                       </h3>
                       <p className="text-xs text-[#CBD5E1] mt-0.5">
-                        Match-earned Free Fire–style ranks across isolated Solo, Team, and Guild ladders.
+                        Match-earned ranks across Solo, Team, and Guild ladders.
                       </p>
                     </div>
                     <button

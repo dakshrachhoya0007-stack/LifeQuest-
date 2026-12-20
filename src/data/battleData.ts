@@ -228,7 +228,7 @@ export const GUILD_WAR_FORMAT_PRESETS: Record<
 > = {
   open: {
     label: 'Open Guild War',
-    tagline: 'Public bracket where any active guild can accept the clash.',
+    tagline: 'Open bracket for any active guild.',
     defaultRules: {
       durationHours: 24,
       minEligibleMembers: 1,
@@ -241,7 +241,7 @@ export const GUILD_WAR_FORMAT_PRESETS: Record<
   },
   rival: {
     label: 'Guild Clash',
-    tagline: 'Head-to-head challenge sent to a specific opposing guild.',
+    tagline: 'Direct challenge to another guild.',
     defaultRules: {
       durationHours: 48,
       minEligibleMembers: 1,
@@ -254,7 +254,7 @@ export const GUILD_WAR_FORMAT_PRESETS: Record<
   },
   territory: {
     label: 'Territory War',
-    tagline: 'Contest a sector on the Cybernetic Sector Grid for guild dominance.',
+    tagline: 'Control sectors for your guild.',
     defaultRules: {
       durationHours: 72,
       minEligibleMembers: 2,
@@ -267,7 +267,7 @@ export const GUILD_WAR_FORMAT_PRESETS: Record<
   },
   championship: {
     label: 'Seasonal Championship',
-    tagline: 'High-stakes seasonal bracket across top-performing guilds.',
+    tagline: 'Seasonal bracket for top guilds.',
     defaultRules: {
       durationHours: 120,
       minEligibleMembers: 3,
@@ -285,7 +285,7 @@ export const BATTLE_REWARDS_CATALOG: BattleRewardItemDef[] = [
     id: 'reward_cosmetic_neon_aura',
     category: 'character_cosmetic',
     name: 'Cyan Circuit Combat Suit',
-    description: 'Futuristic carbon-mesh competition outfit strictly for visual prestige.',
+    description: 'Cosmetic competition outfit.',
     rarity: 'Rare',
     costBattleCoins: 120,
     unlockRequirementLabel: 'Earn 1 verified Arena victory',

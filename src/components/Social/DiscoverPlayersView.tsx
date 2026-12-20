@@ -332,7 +332,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
               <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
               <p className="text-sm font-semibold text-[#F5F7FA]">No matching players found</p>
               <p className="text-xs text-[#A3AFBF]">
-                Try another username or clear your class filter to view all public champions.
+                Try another username or clear filters.
               </p>
             </div>
           ) : (
@@ -518,7 +518,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
               <Users className="w-7 h-7 text-[#00E5FF] mx-auto" />
               <p className="text-sm font-semibold text-[#F5F7FA]">No friends added yet</p>
               <p className="text-xs text-[#A3AFBF]">
-                Use Discover Players to find active champions and send a friend request.
+                Find players in Discover to send friend requests.
               </p>
               <button
                 type="button"
@@ -635,7 +635,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
               <Inbox className="w-7 h-7 text-[#00E5FF] mx-auto" />
               <p className="text-sm font-semibold text-[#F5F7FA]">No incoming friend requests</p>
               <p className="text-xs text-[#A3AFBF]">
-                When another player sends you a request, it will appear here.
+                Incoming friend requests will appear here.
               </p>
             </div>
           ) : (
@@ -713,7 +713,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
               <Clock className="w-7 h-7 text-[#00E5FF] mx-auto" />
               <p className="text-sm font-semibold text-[#F5F7FA]">No pending sent requests</p>
               <p className="text-xs text-[#A3AFBF]">
-                Requests you send to other champions appear here until accepted or cancelled.
+                Sent requests stay here until answered.
               </p>
             </div>
           ) : (
@@ -779,7 +779,7 @@ export const DiscoverPlayersView: React.FC<{ embedded?: boolean }> = ({ embedded
               <Ban className="w-7 h-7 text-[#00E5FF] mx-auto" />
               <p className="text-sm font-semibold text-[#F5F7FA]">No blocked users</p>
               <p className="text-xs text-[#A3AFBF]">
-                Players you block cannot send you friend requests, chat whispers, or view your profile.
+                Blocked players cannot message you or view your profile.
               </p>
             </div>
           ) : (

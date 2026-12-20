@@ -383,7 +383,7 @@ export const CollectibleCardsView: React.FC = () => {
                   Transparent Card Packs · Earned Gold Only
                 </h3>
                 <p className="text-xs text-[#A3AFBF]">
-                  Every pack displays exact rarity odds summing to 100%. Duplicate draws grant bonus Gold (Common {DUPLICATE_CARD_GOLD_RATES.Common}g, Rare {DUPLICATE_CARD_GOLD_RATES.Rare}g, Epic {DUPLICATE_CARD_GOLD_RATES.Epic}g, Legendary {DUPLICATE_CARD_GOLD_RATES.Legendary}g, Mythic {DUPLICATE_CARD_GOLD_RATES.Mythic}g).
+                  Exact odds shown per pack. Duplicates grant Gold ({DUPLICATE_CARD_GOLD_RATES.Common} / {DUPLICATE_CARD_GOLD_RATES.Rare} / {DUPLICATE_CARD_GOLD_RATES.Epic} / {DUPLICATE_CARD_GOLD_RATES.Legendary} / {DUPLICATE_CARD_GOLD_RATES.Mythic}g).
                 </p>
               </div>
               <div className="lq-surface border-[#FFB547]/45 rounded-xl px-4 py-2 text-xs font-mono font-bold text-[#FFB547] flex items-center gap-2 shrink-0 tabular-nums">

@@ -123,8 +123,7 @@ export const FitnessView: React.FC = () => {
               Fitness Tracker &amp; Logs
             </h1>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl leading-relaxed">
-              Record daily workouts, walks, gym sets, and calisthenics. Camera-verified sessions in
-              Aether Vision earn maximum Player XP and combat buffs.
+              Log workouts, walks, and sets. Camera-verified sessions earn maximum XP.
             </p>
           </div>
 

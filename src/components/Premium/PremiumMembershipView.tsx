@@ -80,7 +80,7 @@ export const PremiumMembershipView: React.FC = () => {
                 Be here at the beginning<span className="text-[#F6C76B]">.</span>
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-[#B7C1D0] sm:text-base">
-                Claim your place among the first LIFEQUEST members. Reserve now for free; decide about paid activation when we officially launch.
+                Reserve free today. Decide on activation at launch.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -204,7 +204,7 @@ export const PremiumMembershipView: React.FC = () => {
               })}
             </div>
             <p className="mt-5 text-[11px] leading-relaxed text-[#8390A2]">
-              Founding benefits activate with the official Premium launch. Early-access waves and selected future-feature access will be announced to registered members.
+              Benefits activate at launch.
             </p>
           </div>
 
@@ -236,7 +236,7 @@ export const PremiumMembershipView: React.FC = () => {
               ) : (
                 <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-center">
                   <div className="flex items-center justify-center gap-2 text-xs font-bold text-emerald-300"><Clock className="h-4 w-4" /> Payment opens at launch</div>
-                  <p className="mt-1 text-[10px] text-[#AAB5C5]">You will be notified. No card or payment details needed now.</p>
+                  <p className="mt-1 text-[10px] text-[#AAB5C5]">No card needed now.</p>
                 </div>
               )}
               {!isRegistered && (

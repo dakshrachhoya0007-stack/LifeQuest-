@@ -162,7 +162,7 @@ export const AdventurersFeedView: React.FC = () => {
 
         {fitnessSessions.length === 0 ? (
           <p className="text-xs text-[#A3AFBF]">
-            Log a workout in Vision Training first to unlock sharing training reflections with companions.
+            Log a workout first to share a milestone.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -226,7 +226,7 @@ export const AdventurersFeedView: React.FC = () => {
         <div className="lq-surface rounded-2xl p-10 text-center space-y-2">
           <p className="font-['Space_Grotesk'] font-bold text-sm text-[#F5F7FA]">No Activity Posts Yet</p>
           <p className="text-xs text-[#A3AFBF]">
-            Real verified workouts, personal records, level-ups, and achievements from you and your companions will appear here automatically.
+            Workouts, records, and level-ups appear here.
           </p>
         </div>
       ) : (

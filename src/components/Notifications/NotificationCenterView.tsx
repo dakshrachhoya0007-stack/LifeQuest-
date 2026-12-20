@@ -44,33 +44,33 @@ const PREFERENCE_ITEMS: Array<{
 }> = [
   {
     key: 'fitness',
-    label: 'Fitness & Personal Bests',
-    description: 'Verified workout milestones and personal records enshrined in the Museum.',
+    label: 'Fitness & PRs',
+    description: 'Workouts and personal records.',
   },
   {
     key: 'achievement',
-    label: 'Progression, Titles & Badges',
-    description: 'Skill Tree level-ups, unlocked player titles, rare badges, and reputation milestones.',
+    label: 'Titles & Badges',
+    description: 'Level-ups, titles, and badges.',
   },
   {
     key: 'social',
-    label: 'Fellowship & Guilds',
-    description: 'Friend requests, guild invitations, and Battle alerts.',
+    label: 'Social & Guilds',
+    description: 'Requests, invites, and battles.',
   },
   {
     key: 'boss',
-    label: 'Weekly Raid Bosses',
-    description: 'Raid boss breakthroughs, boss defeat alerts, and claimable raid rewards.',
+    label: 'Raid Bosses',
+    description: 'Raid defeats and rewards.',
   },
   {
     key: 'community',
-    label: 'Community Events',
-    description: 'Shared realm milestone unlocks and cooperative event alerts.',
+    label: 'Community',
+    description: 'Shared event milestones.',
   },
   {
     key: 'seasonal',
-    label: 'Seasonal Progression',
-    description: 'Season tier unlocks, seasonal challenge completions, and rollover notices.',
+    label: 'Seasons',
+    description: 'Tier unlocks and season resets.',
   },
 ];
 
@@ -200,7 +200,7 @@ export const NotificationCenterView: React.FC = () => {
               NOTIFICATION CENTER
             </h1>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
-              Follow progression breakthroughs, social invitations, raid updates, and verified fitness records without noise or duplicate clutter.
+              Track progress, invites, raids, and verified fitness records.
             </p>
           </div>
 
@@ -254,7 +254,7 @@ export const NotificationCenterView: React.FC = () => {
                 </div>
                 <p className="text-sm font-semibold text-[#F5F7FA]">No alerts in this category</p>
                 <p className="text-xs text-[#A3AFBF] max-w-md mx-auto">
-                  Complete verified workouts, unlock titles or rare badges, battle Weekly Raid Bosses, or connect with companions to receive meaningful updates here.
+                  Workouts, unlocks, raids, and friend updates appear here.
                 </p>
               </div>
             ) : (
@@ -338,7 +338,7 @@ export const NotificationCenterView: React.FC = () => {
               ALERT PREFERENCES
             </h2>
             <p className="text-xs text-[#A3AFBF] mt-1">
-              Control which events generate notifications across your account.
+              Choose which events trigger alerts.
             </p>
           </div>
 

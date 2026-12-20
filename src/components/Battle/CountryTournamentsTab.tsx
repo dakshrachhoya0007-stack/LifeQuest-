@@ -115,7 +115,7 @@ export const CountryTournamentsTab: React.FC<CountryTournamentsTabProps> = ({
               : 'Select Your National Team'}
           </h3>
           <p className="text-xs text-[#CBD5E1]">
-            All verified tournament fitness sessions contribute directly to your selected nation&apos;s global score.
+            Workouts score points for your country.
           </p>
         </div>
 
@@ -357,7 +357,7 @@ export const CountryTournamentsTab: React.FC<CountryTournamentsTabProps> = ({
                       </div>
                     ) : (
                       <p className="text-xs text-[#94A3B8]">
-                        Join this tournament with your selected country to begin scoring verified points.
+                        Join to score points.
                       </p>
                     )}
                   </div>
@@ -376,7 +376,7 @@ export const CountryTournamentsTab: React.FC<CountryTournamentsTabProps> = ({
         </h4>
         {pastList.length === 0 ? (
           <p className="text-xs text-[#94A3B8]">
-            Completed Country Tournaments and national champions will appear here once concluded.
+            No completed tournaments yet.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -401,7 +401,7 @@ export const CountryTournamentsTab: React.FC<CountryTournamentsTabProps> = ({
       <BattleLiveCameraModal
         isOpen={Boolean(cameraTournament)}
         title={cameraTournament ? `Tournament Session: ${cameraTournament.title}` : ''}
-        subtitle="Complete camera-verified reps to score points for your nation."
+        subtitle="Reps score points for your country."
         onClose={() => setCameraTournament(null)}
         onSubmitVerified={async telemetry => {
           if (!cameraTournament) return;

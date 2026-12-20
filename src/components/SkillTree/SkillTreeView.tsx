@@ -905,7 +905,7 @@ export const SkillTreeView: React.FC = () => {
                   Attribute Balance Radar
                 </h2>
                 <p className="text-[11px] text-[#A3AFBF] mt-0.5">
-                  Proportional attribute levels (1–10 scale) synchronized directly from verified state.
+                  Attribute levels (1–10) from your logs.
                 </p>
               </div>
 
@@ -1346,7 +1346,7 @@ export const SkillTreeView: React.FC = () => {
                   <div className="text-xs text-[#A3AFBF] py-4 text-center space-y-2">
                     <p>No skill XP events recorded yet.</p>
                     <p className="text-[11px] text-[#687586]">
-                      Complete a workout, daily habit, meal log, hydration goal, or verified study session to advance your Skill Constellation.
+                      Log workouts, habits, meals, or study sessions to earn Skill XP.
                     </p>
                   </div>
                 ) : (

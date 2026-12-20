@@ -269,7 +269,7 @@ export const SettingsScreen: React.FC = () => {
         {modal === 'logout' && (
           <div className="space-y-4">
             <p className="text-[13px] text-[#B8A9D9]">
-              Your hero progress will remain saved so you can return anytime.
+              Your progress stays saved.
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <SecondaryButton onClick={() => setModal(null)}>Cancel</SecondaryButton>
@@ -288,7 +288,7 @@ export const SettingsScreen: React.FC = () => {
         {modal === 'delete' && (
           <div className="space-y-4">
             <p className="text-[13px] text-[#FDA4AF]">
-              This clears your local hero save and returns to the Login portal.
+              Clears your local save.
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <SecondaryButton onClick={() => setModal(null)}>Keep Hero</SecondaryButton>

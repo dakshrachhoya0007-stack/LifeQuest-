@@ -200,42 +200,37 @@ export interface PremiumBenefitSpec {
 export const PREMIUM_BENEFITS_CATALOG: PremiumBenefitSpec[] = [
   {
     id: 'ben-founding-status',
-    title: 'Exclusive founding-member status',
-    description:
-      'Lock in permanent Founding Member recognition as one of LIFEQUEST’s earliest champions.',
+    title: 'Founding Member status',
+    description: 'Permanent early supporter recognition.',
     availability: 'upcoming_premium',
-    connectedSystem: 'Founding Member Pass · ₹99',
+    connectedSystem: 'Founding Pass · ₹99',
   },
   {
     id: 'ben-early-access',
-    title: 'Early access benefits',
-    description:
-      'Receive early launch notifications and early access waves before general public rollouts.',
+    title: 'Early access',
+    description: 'First access before public launch.',
     availability: 'upcoming_premium',
-    connectedSystem: 'Launch Wave Priority',
+    connectedSystem: 'Launch Priority',
   },
   {
     id: 'ben-founding-badge',
-    title: 'Special founding-member profile badge',
-    description:
-      'Display an exclusive Founding Member emblem on your character profile and realm listings.',
+    title: 'Founding profile badge',
+    description: 'Exclusive emblem on your profile.',
     availability: 'upcoming_premium',
-    connectedSystem: 'Profile Identity & Cosmetics',
+    connectedSystem: 'Profile Badge',
   },
   {
     id: 'ben-priority-features',
-    title: 'Priority access to selected future features',
-    description:
-      'First entry into upcoming training intelligence expansions, seasonal events, and beta drops.',
+    title: 'Priority new features',
+    description: 'Early entry to betas and events.',
     availability: 'upcoming_premium',
-    connectedSystem: 'AI Coach & Platform Drops',
+    connectedSystem: 'Beta Drops',
   },
   {
     id: 'ben-community-recognition',
-    title: 'Exclusive community recognition',
-    description:
-      'Standing recognition across LIFEQUEST community milestones and founding supporter walls.',
+    title: 'Community recognition',
+    description: 'Featured on the founders wall.',
     availability: 'upcoming_premium',
-    connectedSystem: 'Community Milestones',
+    connectedSystem: 'Community',
   },
 ];

@@ -118,7 +118,7 @@ export const BattleHubView: React.FC = () => {
               BATTLE
             </h1>
             <p className="text-xs sm:text-sm text-[#CBD5E1]">
-              Climb from Bronze III to Grandmaster across isolated Country Battle, Guild War, and 1v1, 2v2, and 4v4 Arena ladders.
+              Climb from Bronze III to Grandmaster across Country Battle, Guild War, and Arena.
             </p>
           </div>
 

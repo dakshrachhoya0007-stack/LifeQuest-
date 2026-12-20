@@ -399,7 +399,7 @@ export const GuildsView: React.FC = () => {
               Guilds &amp; Cooperative Raids
             </h1>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
-              Found a guild or join an active fellowship. Guild XP and challenge progress advance strictly from verified member workouts, habits, and boss victories.
+              Create or join a guild. Progress grows from verified workouts, habits, and raids.
             </p>
           </div>
 
@@ -806,7 +806,7 @@ export const GuildsView: React.FC = () => {
 
                           {guildDetails.challenges.length === 0 ? (
                             <p className="text-xs text-[#A3AFBF]">
-                              No challenges recorded yet. Complete workouts, habits, or boss battles to contribute.
+                              Complete workouts, habits, or boss raids to contribute.
                             </p>
                           ) : (
                             <div className="space-y-3">
@@ -999,7 +999,7 @@ export const GuildsView: React.FC = () => {
                         No Guilds Founded Yet
                       </h2>
                       <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-md mx-auto">
-                        No guilds have been founded yet. Be the first to establish one!
+                        Be the first to found a guild.
                       </p>
                     </div>
                     {unifiedBackendReady && (

@@ -101,7 +101,7 @@ export const PremiumPreRegisterModal: React.FC = () => {
                 </div>
                 <h3 className="font-['Space_Grotesk'] text-xl font-black text-white">Your place is reserved.</h3>
                 <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-[#AAB5C5]">
-                  You are on the LIFEQUEST Founding Member list. We will share launch and activation updates with you.
+                  Reserved. We&apos;ll notify you at launch.
                 </p>
                 <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-xs font-bold text-emerald-300">
                   <ShieldCheck className="h-4 w-4" /> ₹0 paid · No card stored
@@ -148,12 +148,12 @@ export const PremiumPreRegisterModal: React.FC = () => {
 
               <div className="flex items-start gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[.06] p-3.5">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
-                <div><p className="text-xs font-bold text-emerald-200">Free reservation. No payment details.</p><p className="mt-1 text-[11px] leading-relaxed text-[#AAB5C5]">No card, no Razorpay checkout and no Gold deduction today. Pre-register now to lock ₹{FOUNDING_MEMBER_PLAN.priceInr} instead of the standard ₹{STANDARD_PREMIUM_PRICE_INR} launch price. You will choose whether to activate at launch.</p></div>
+                <div><p className="text-xs font-bold text-emerald-200">Free reservation. No card needed.</p><p className="mt-1 text-[11px] leading-relaxed text-[#AAB5C5]">Locks ₹{FOUNDING_MEMBER_PLAN.priceInr} at launch (standard ₹{STANDARD_PREMIUM_PRICE_INR}).</p></div>
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-[#C8D1DE]">
                 <input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#F6C76B]" />
-                <span>I agree to reserve the Founding Member price of <strong className="text-white">₹{FOUNDING_MEMBER_PLAN.priceInr}</strong> instead of the standard ₹{STANDARD_PREMIUM_PRICE_INR} launch price. I understand this is free now and does not automatically charge me at launch.</span>
+                <span>Reserve Founding Member price (<strong className="text-white">₹{FOUNDING_MEMBER_PLAN.priceInr}</strong>). ₹0 today, no auto-charge.</span>
               </label>
 
               {errorMsg && <div role="alert" className="rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-4 py-3 text-xs text-rose-200">{errorMsg}</div>}

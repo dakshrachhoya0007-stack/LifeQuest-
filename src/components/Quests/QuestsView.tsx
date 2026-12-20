@@ -596,7 +596,7 @@ export const QuestsView: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                     Generating Personalized Daily Objectives...
                   </p>
                   <p className="text-xs text-[#A3AFBF]">
-                    Balancing Physical, Intellectual, Discipline, Personal Growth, and Social objectives.
+                    Creating balanced daily objectives.
                   </p>
                 </div>
               )}

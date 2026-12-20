@@ -122,7 +122,7 @@ export const CommunityDecisionsView: React.FC = () => {
               Community Decisions
             </h2>
             <p className="text-xs sm:text-sm text-[#A3AFBF] max-w-2xl mt-1">
-              Vote on upcoming community events, weekly raid boss themes, seasonal rewards, and challenge categories. Published decrees are preserved in the council archive.
+              Vote on events, bosses, rewards, and challenges.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#A3FF12] bg-[#050609]/90 border border-[#A3FF12]/40 rounded-xl px-3.5 py-2.5 shrink-0">

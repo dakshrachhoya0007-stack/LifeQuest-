@@ -88,7 +88,7 @@ export const CommunitySuggestionsView: React.FC<CommunitySuggestionsViewProps> =
             <span>Approved Feature Proposals</span>
           </div>
           <p className="text-xs text-[#A3AFBF] leading-relaxed">
-            Upvote feature ideas approved by the LIFEQUEST team to shape upcoming progression, dungeon, and training updates.
+            Upvote approved ideas for future updates.
           </p>
         </div>
 

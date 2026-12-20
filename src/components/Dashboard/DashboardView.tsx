@@ -94,8 +94,8 @@ export const DashboardView: React.FC = () => {
       return {
         kicker: 'Reward Ready',
         title: `Claim ${claimableQuestsCount} ${claimableQuestsCount === 1 ? 'Quest' : 'Quests'}`,
-        detail: 'Collect XP & Gold.',
-        cta: 'Claim Rewards',
+        detail: '',
+        cta: 'Claim',
         icon: Scroll,
         tone: 'gold' as const,
         onClick: () => {
@@ -108,8 +108,8 @@ export const DashboardView: React.FC = () => {
       return {
         kicker: 'Skill Ready',
         title: `Unlock ${readySkillNodesCount} Skill ${readySkillNodesCount === 1 ? 'Node' : 'Nodes'}`,
-        detail: 'Spend earned Skill Points.',
-        cta: 'Open Skill Tree',
+        detail: '',
+        cta: 'Skill Tree',
         icon: GitBranch,
         tone: 'purple' as const,
         onClick: () => {
@@ -122,19 +122,19 @@ export const DashboardView: React.FC = () => {
     const hasTrainedToday = fitnessSessions.some(s => s.timestamp.startsWith(todayPrefix));
     if (!hasTrainedToday) {
       return {
-        kicker: 'Daily Priority',
+        kicker: 'Daily',
         title: 'Start Today’s Workout',
-        detail: 'Keep your streak alive & earn XP.',
-        cta: 'Start Training',
+        detail: '',
+        cta: 'Train',
         icon: Dumbbell,
         tone: 'green' as const,
         onClick: () => setActiveTab('fitness-intelligence'),
       };
     }
     return {
-      kicker: 'Ready for Combat',
+      kicker: 'Combat',
       title: 'Challenge Dungeon Boss',
-      detail: 'Test your strength in the trials.',
+      detail: '',
       cta: 'Enter Dungeons',
       icon: Swords,
       tone: 'blue' as const,
@@ -398,7 +398,7 @@ export const DashboardView: React.FC = () => {
             <div className="px-5 pb-4 border-t border-[#1C2935]">
               {recentActivity.length === 0 ? (
                 <p className="py-4 text-xs text-[#A3AFBF]">
-                  No activity recorded yet. Complete your first workout or quest.
+                  No activity yet.
                 </p>
               ) : (
                 <div className="divide-y divide-[#1C2935]/60">

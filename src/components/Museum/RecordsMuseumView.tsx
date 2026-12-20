@@ -139,7 +139,7 @@ export const RecordsMuseumView: React.FC = () => {
                   Personal Records Museum
                 </h1>
                 <p className="text-xs sm:text-sm text-[#A3AFBF] mt-1">
-                  Every verified workout milestone, skill breakthrough, boss victory, and Personal Best—preserved chronologically.
+                  Your workout milestones, breakthroughs, and Personal Bests.
                 </p>
               </div>
             </div>
@@ -216,7 +216,7 @@ export const RecordsMuseumView: React.FC = () => {
 
         {personalBests.length === 0 ? (
           <p className="text-xs text-[#A3AFBF] py-4">
-            Complete verified workouts, streak milestones, or raid strikes to enshrine your first Personal Best trophy.
+            Log workouts or milestones to unlock your first trophy.
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

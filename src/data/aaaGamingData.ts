@@ -392,7 +392,7 @@ export const CARD_PACKS_CATALOG: CardPackDef[] = [
   {
     id: 'pack_seasonal_canopy',
     name: 'Seasonal Canopy Pack',
-    description: 'Features 3 cards weighted toward Season 1 & Community Event chronicles with guaranteed Rare+ slot.',
+    description: '3 seasonal cards · guaranteed Rare+.',
     cardCount: 3,
     priceGold: 220,
     guaranteedMinRarity: 'Rare',
@@ -403,7 +403,7 @@ export const CARD_PACKS_CATALOG: CardPackDef[] = [
   {
     id: 'pack_mythic_vanguard',
     name: 'Mythic Vanguard Pack',
-    description: 'Contains 4 cards with elevated Epic, Legendary, and Mythic drop probabilities—earned strictly with Gold.',
+    description: '4 cards · higher Epic–Mythic odds.',
     cardCount: 4,
     priceGold: 380,
     guaranteedMinRarity: 'Epic',
@@ -417,14 +417,14 @@ export const CARD_COLLECTION_ACHIEVEMENTS: CardCollectionAchievementDef[] = [
   {
     id: 'card_ach_5',
     title: 'Novice Chronicler',
-    description: 'Collect 5 unique 2D fantasy cards in your personal binder.',
+    description: 'Collect 5 unique cards.',
     requiredUniqueCards: 5,
     rewardGold: 100,
   },
   {
     id: 'card_ach_12',
     title: 'Archivist of Aetheria',
-    description: 'Collect 12 unique cards across milestones, seasons, and heroes.',
+    description: 'Collect 12 unique cards.',
     requiredUniqueCards: 12,
     rewardGold: 220,
     rewardTitleId: 'title_card_archivist',
@@ -432,14 +432,14 @@ export const CARD_COLLECTION_ACHIEVEMENTS: CardCollectionAchievementDef[] = [
   {
     id: 'card_ach_20',
     title: 'Grand Deck Sovereign',
-    description: 'Collect 20 unique cards and curate your profile showcase.',
+    description: 'Collect 20 unique cards.',
     requiredUniqueCards: 20,
     rewardGold: 420,
   },
   {
     id: 'card_ach_mythic',
     title: 'Mythic Prism Bearer',
-    description: 'Obtain at least 1 Mythic rarity collectible card.',
+    description: 'Own 1 Mythic card.',
     requiredUniqueCards: 1,
     requiredRarity: 'Mythic',
     rewardGold: 320,

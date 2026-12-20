@@ -376,7 +376,7 @@ export const WorkoutPartiesView: React.FC = () => {
                       </h4>
                       {fitnessSessions.length === 0 ? (
                         <p className="text-xs text-[#A3AFBF]">
-                          Complete a workout in Vision Training to submit verified progress here.
+                          Log a workout first to submit progress.
                         </p>
                       ) : (
                         <div className="flex gap-2">

@@ -12,48 +12,48 @@ export const RPG_ATTRIBUTE_META: Array<{
     key: 'strength',
     label: 'Strength',
     shortLabel: 'STR',
-    description: 'Governs unarmed strike force and heavy bodyweight power.',
-    realLifeSource: 'Strength training, pushups, squats & Aether Vision reps',
+    description: 'Strike force and bodyweight power.',
+    realLifeSource: 'Push-ups, squats, lifts',
     accentHex: '#F43F5E',
   },
   {
     key: 'discipline',
     label: 'Discipline',
     shortLabel: 'DIS',
-    description: 'Steadfast willpower that unlocks ancient vows and honor trials.',
-    realLifeSource: 'Daily habit consistency, streaks & claimed quest bounties',
+    description: 'Willpower and daily consistency.',
+    realLifeSource: 'Habits, streaks, quests',
     accentHex: '#F59E0B',
   },
   {
     key: 'intelligence',
     label: 'Intelligence',
     shortLabel: 'INT',
-    description: 'Tactical clarity and arcane perception across corrupted realms.',
-    realLifeSource: 'Mindfulness, study habits & Aether Vision meal/form scans',
+    description: 'Focus and tactical clarity.',
+    realLifeSource: 'Study, focus, vision scans',
     accentHex: '#00E5FF',
   },
   {
     key: 'vitality',
     label: 'Vitality',
     shortLabel: 'VIT',
-    description: 'Enduring life-force built through nourishment and hydration.',
-    realLifeSource: 'Balanced meals logged, hydration glasses & recovery habits',
+    description: 'Energy from fueling and rest.',
+    realLifeSource: 'Meals, water, recovery',
     accentHex: '#A3FF12',
   },
   {
     key: 'agility',
     label: 'Agility',
     shortLabel: 'AGI',
-    description: 'Swift footwork, evade windows and critical leg-work tempo in battle.',
-    realLifeSource: 'Running, walking, cycling, lunges & jumping jacks',
+    description: 'Speed, evade, and leg tempo.',
+    realLifeSource: 'Running, cycling, lunges',
     accentHex: '#00E5FF',
   },
   {
     key: 'resilience',
     label: 'Resilience',
     shortLabel: 'RES',
-    description: 'Unbreakable physical conditioning against Void corruption and boss strikes.',
-    realLifeSource: 'Multi-day streaks, core conditioning & boss victories',
+    description: 'Endurance and defense.',
+    realLifeSource: 'Streaks, core, boss clears',
     accentHex: '#FF3CAC',
   },
 ];
@@ -68,21 +68,21 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
     greatFallOrigin:
       'A disciplined functional athlete built on progressive bodyweight training, controlled tempo reps, and unbreakable daily structure.',
     roleSummary:
-      'Power-focused starter look tailored for calisthenics, push/pull sets, core strength, and heavy performance trials.',
+      'Calisthenics, push/pull sets, and core strength.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Calisthenics & Progressive Strength',
-      handsFocus: 'Controlled Push & Isometric Hold Technique',
-      legsFocus: 'Deep Squat & Athletic Drive Mechanics',
+      conditioningStyle: 'Calisthenics & Strength',
+      handsFocus: 'Push & Isometric Holds',
+      legsFocus: 'Squats & Drive',
     },
     attributeFocus: ['strength', 'resilience', 'discipline'],
     abilities: [
       {
         name: 'Kinetic Power Drive',
-        description: 'Amplifies upper-body and core conditioning output across consecutive strength workouts.',
+        description: 'Boosts upper-body and core output.',
       },
       {
         name: 'Locked-In Form Guard',
-        description: 'Converts daily habit streaks and clean form scores into higher defensive resilience.',
+        description: 'Turns streaks and form into defense.',
       },
     ],
     strengths: [
@@ -104,21 +104,21 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
     greatFallOrigin:
       'An explosive sprint and interval performer who turns fast footwork, plyometrics, and razor-sharp focus into high-output training streaks.',
     roleSummary:
-      'Fast-paced athletic starter preset focused on agility drills, cardio intervals, and high-cadence conditioning.',
+      'Agility drills, sprints, and cardio intervals.',
     bodyweightDisciplines: {
-      conditioningStyle: 'High-Tempo Intervals & Plyo',
-      handsFocus: 'Fast Transition & Shadowbox Tempo',
-      legsFocus: 'Explosive Sprint & Lunge Cadence',
+      conditioningStyle: 'Intervals & Plyo',
+      handsFocus: 'Fast Shadowbox Tempo',
+      legsFocus: 'Sprints & Lunges',
     },
     attributeFocus: ['agility', 'intelligence', 'strength'],
     abilities: [
       {
         name: 'Velocity Interval Burst',
-        description: 'Builds rapid momentum and critical precision during timed conditioning challenges.',
+        description: 'Boosts precision on timed drills.',
       },
       {
         name: 'Rapid Footwork Flow',
-        description: 'Transforms brisk runs, lunges, and daily movement streaks into high evasion tempo.',
+        description: 'Turns runs and lunges into speed.',
       },
     ],
     strengths: [
@@ -140,21 +140,21 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
     greatFallOrigin:
       'A composed movement practitioner combining daily mobility flows, breath control, hydration discipline, and smart nutrition habits.',
     roleSummary:
-      'Precision-focused starter preset excelling in mindfulness, mobility, posture alignment, and consistent daily tracking.',
+      'Mindfulness, mobility, posture, and tracking.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Mobility Flow & Breath Control',
-      handsFocus: 'Balanced Form & Posture Precision',
-      legsFocus: 'Controlled Range & Joint Stability',
+      conditioningStyle: 'Mobility & Breathwork',
+      handsFocus: 'Form & Posture',
+      legsFocus: 'Range & Stability',
     },
     attributeFocus: ['intelligence', 'vitality', 'discipline'],
     abilities: [
       {
         name: 'Precision Form Focus',
-        description: 'Sharpens tactical recovery and boosts workout quality through mindful execution.',
+        description: 'Improves workout quality via focus.',
       },
       {
         name: 'Recovery Equilibrium',
-        description: 'Turns hydration, balanced meals, and mobility sessions into steady stamina.',
+        description: 'Turns hydration and mobility into stamina.',
       },
     ],
     strengths: [
@@ -176,21 +176,21 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
     greatFallOrigin:
       'A relentless distance runner who converts outdoor mileage, steady nutrition, and sustained stamina into daily momentum.',
     roleSummary:
-      'Endurance starter preset crafted for walking, road running, cycling, and steady aerobic progression.',
+      'Walking, running, cycling, and aerobic pace.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Aerobic Endurance & Leg Power',
-      handsFocus: 'Pacing Rhythm & Core Posture',
-      legsFocus: 'Long-Distance Stride & Squat Stamina',
+      conditioningStyle: 'Endurance & Leg Power',
+      handsFocus: 'Pacing & Posture',
+      legsFocus: 'Stride & Squat Stamina',
     },
     attributeFocus: ['agility', 'vitality', 'resilience'],
     abilities: [
       {
         name: 'Pace Lock Surge',
-        description: 'Converts consistent mileage and leg conditioning into sustained late-session drive.',
+        description: 'Sustains output on long sessions.',
       },
       {
         name: 'Trail Endurance',
-        description: 'Links daily step targets, running sessions, and clean nutrition into steady Vitality.',
+        description: 'Turns steps and runs into Vitality.',
       },
     ],
     strengths: [
@@ -212,21 +212,21 @@ export const PLAYABLE_HEROES: PlayableHeroDefinition[] = [
     greatFallOrigin:
       'An all-around calisthenics athlete pairing consistent resistance training with restorative sleep, hydration, and long-term durability.',
     roleSummary:
-      'Well-rounded starter preset focused on steady streaks, recovery discipline, and balanced full-body conditioning.',
+      'Streaks, recovery, and full-body balance.',
     bodyweightDisciplines: {
-      conditioningStyle: 'Full-Body Conditioning & Recovery',
-      handsFocus: 'Steady Brace & Controlled Press',
-      legsFocus: 'Grounded Balance & Functional Stability',
+      conditioningStyle: 'Full-Body & Recovery',
+      handsFocus: 'Bracing & Presses',
+      legsFocus: 'Balance & Stability',
     },
     attributeFocus: ['resilience', 'discipline', 'vitality'],
     abilities: [
       {
         name: 'Anchor Stance',
-        description: 'Channels restorative sleep and consistent streaks into dependable physical resilience.',
+        description: 'Turns sleep and streaks into defense.',
       },
       {
         name: 'Steady Rhythm',
-        description: 'Sustains balanced energy across workouts, hydration targets, and daily check-ins.',
+        description: 'Balances workouts and hydration.',
       },
     ],
     strengths: [

@@ -204,7 +204,7 @@ export const FeedbackCenterView: React.FC = () => {
               FEEDBACK CENTRE
             </h1>
             <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[#A3AFBF]">
-              Report bugs, submit feature ideas, track live resolution updates on your tickets, and vote on upcoming community suggestions.
+              Report bugs, share ideas, and track updates.
             </p>
           </div>
 

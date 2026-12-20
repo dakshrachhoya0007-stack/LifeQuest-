@@ -210,7 +210,7 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
               Supabase Cloud Persistence
             </h2>
             <p className="text-xs text-[#A3AFBF]">
-              Connect your PostgreSQL &amp; Supabase Auth database for cross-device progression
+              Connect Supabase for cloud save and auth.
             </p>
           </div>
         </div>
@@ -357,9 +357,8 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
         ) : (
           <div className="space-y-4">
             <div className="text-xs text-[#A3AFBF] leading-relaxed">
-              Run this SQL script in your Supabase project&apos;s{' '}
-              <span className="text-[#00E5FF] font-semibold">SQL Editor</span> to automatically
-              provision the required tables, Row Level Security policies, and user triggers:
+              Run this in your Supabase{' '}
+              <span className="text-[#00E5FF] font-semibold">SQL Editor</span> to create tables and RLS policies.
             </div>
 
             <div className="relative">

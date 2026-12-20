@@ -389,7 +389,7 @@ export const CommunityEventsView: React.FC = () => {
                 </h2>
                 {communityEventState.topContributors.length === 0 ? (
                   <p className="text-xs text-[#A3AFBF]">
-                    Complete any verified workout, habit, or study session to open the festival chronicle.
+                    Complete a workout, habit, or study session to appear here.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -433,7 +433,7 @@ export const CommunityEventsView: React.FC = () => {
                   </h2>
                   {upcomingEvents.length === 0 ? (
                     <p className="text-xs text-[#A3AFBF]">
-                      Upcoming community schedules will be posted here ahead of the next equinox.
+                      Upcoming events will appear here.
                     </p>
                   ) : (
                     <div className="space-y-2.5">
@@ -463,7 +463,7 @@ export const CommunityEventsView: React.FC = () => {
                   </h2>
                   {eventHistory.length === 0 ? (
                     <p className="text-xs text-[#A3AFBF]">
-                      Completed realm festivals and collective tallies are archived here permanently.
+                      Past events are archived here.
                     </p>
                   ) : (
                     <div className="space-y-2.5">

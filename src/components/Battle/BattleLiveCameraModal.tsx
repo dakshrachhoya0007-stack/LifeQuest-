@@ -385,8 +385,7 @@ export const BattleLiveCameraModal: React.FC<BattleLiveCameraModalProps> = ({
                   Server-Validated Live Pose Scoring
                 </p>
                 <p className="text-xs text-[#A3AFBF]">
-                  Every repetition is validated via live landmark geometry and server telemetry.
-                  No points are awarded without active motion tracking.
+                  Reps are verified live by camera tracking.
                 </p>
                 <button
                   type="button"

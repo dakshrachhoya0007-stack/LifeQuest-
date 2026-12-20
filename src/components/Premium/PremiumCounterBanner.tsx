@@ -105,7 +105,7 @@ export const PremiumCounterBanner: React.FC<PremiumCounterBannerProps> = ({
               )}
             </div>
             <p className="text-xs sm:text-sm text-[#A3AFBF] leading-relaxed">
-              Live verified global count. Pre-register free to lock ₹99 instead of ₹299 at launch—no card or payment today.
+              Pre-register free to lock ₹99 instead of ₹299. No payment today.
             </p>
           </div>
 

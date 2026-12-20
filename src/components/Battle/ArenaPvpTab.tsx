@@ -633,7 +633,7 @@ export const ArenaPvpTab: React.FC<ArenaPvpTabProps> = ({
                   Searching for {arenaState.queueTicket.mode} {arenaState.queueTicket.queueType} players...
                 </p>
                 <p className="text-[#CBD5E1] mt-0.5">
-                  Real opponent queue active ({arenaState.queueTicket.rating} MMR). No bots are injected.
+                  Live queue ({arenaState.queueTicket.rating} MMR). Real players only.
                 </p>
               </div>
               <button
@@ -684,7 +684,7 @@ export const ArenaPvpTab: React.FC<ArenaPvpTabProps> = ({
               <p className="text-xs text-[#94A3B8] py-4 text-center">Loading athletes...</p>
             ) : !arenaState || arenaState.opponents.length === 0 ? (
               <p className="text-xs text-[#94A3B8] py-4 text-center">
-                No matching athletes found. Invite real friends or other active players to challenge directly.
+                No matching players found.
               </p>
             ) : (
               arenaState.opponents.map(op => {
@@ -881,7 +881,7 @@ export const ArenaPvpTab: React.FC<ArenaPvpTabProps> = ({
           {activeLadder && activeLadder.protectionMatchesRemaining > 0 && (
             <div className="p-3 rounded-xl bg-[#131926] border border-[#3B82F6]/35 text-xs text-[#60A5FA] flex items-center gap-2">
               <Users className="w-4 h-4 shrink-0" />
-              Promotion Demotion Shield Active: {activeLadder.protectionMatchesRemaining} protected match(es) remaining.
+              Demotion Shield: {activeLadder.protectionMatchesRemaining} protected match(es) left.
             </div>
           )}
         </div>

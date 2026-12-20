@@ -107,7 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setIsSubmitting(false);
         if (res.success) {
           setSuccessMessage(
-            'Password reset link has been dispatched to your email. Check your inbox to restore access.'
+            'Password reset link sent. Check your email.'
           );
         } else {
           setError(
@@ -153,9 +153,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (res.success) {
           if (res.requiresEmailConfirmation) {
             setSuccessMessage(
-              'Your LIFEQUEST account was created! An email verification link has been sent to ' +
-                email +
-                '. Confirm your email to finalize activation, or log in if confirmation is disabled.'
+              'Account created. Check ' + email + ' to verify your email.'
             );
           } else {
             onSuccessRegister();
@@ -234,10 +232,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </h2>
           <p className="text-xs text-[#A3AFBF] mt-1 max-w-xs mx-auto leading-relaxed">
             {mode === 'login'
-              ? 'Sign in to access your workouts, quests, and telemetry.'
+              ? 'Sign in to continue your progress.'
               : mode === 'register'
-              ? 'Create an account to save workouts, nutrition, and progression.'
-              : 'Enter your email to receive a password recovery link.'}
+              ? 'Create an account to save your progress.'
+              : 'Enter your email for a reset link.'}
           </p>
         </div>
 
@@ -334,7 +332,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {isInIframe && (
               <p className="text-[11px] text-[#00E5FF]/85 text-center leading-snug">
-                Tip: If Google sign-in is blocked in this frame, open the app in a full browser tab.
+                If Google sign-in is blocked here, open a full tab.
               </p>
             )}
 
@@ -466,7 +464,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   className="mt-1 accent-[#00E5FF] rounded"
                 />
                 <label htmlFor="auth-terms" className="text-[11px] text-[#A3AFBF] leading-tight">
-                  I agree to the Terms &amp; Privacy Notice (camera video processed strictly locally on-device).
+                  I agree to the Terms &amp; Privacy Notice.
                 </label>
               </div>
             </div>
