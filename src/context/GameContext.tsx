@@ -1722,14 +1722,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setActiveTab = (tab: string) => {
-    if (!isAuthenticated || !user) {
-      if (tab === 'dashboard') {
-        setActiveTabState('dashboard');
-        return;
-      }
-      setShowAuthModal(true, 'register');
-      return;
-    }
     sound.playClick();
 
     // Unified hub routing while keeping Rivals Arena & Hall of Legends cleanly routed
@@ -1836,6 +1828,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sound.playClick();
     setAuthMode(mode);
     setShowAuthModalState(show);
+  };
+
+  // Reward and save actions should never fail silently for guests.
+  const requireSignInToSave = (): boolean => {
+    if (isAuthenticated && user) return true;
+    setShowAuthModal(true, 'register');
+    return false;
   };
 
   // Cloud Sync & Supabase States
@@ -4072,6 +4071,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!q || !isCompleted || q.claimed) {
       return { success: false, error: 'Quest is not eligible to claim.' };
     }
+    if (!requireSignInToSave()) {
+      return { success: false, error: 'Sign in to save and claim this quest reward.' };
+    }
     if (!unifiedBackendReady && !user?.id) {
       return { success: false, error: 'Unable to connect to realm services right now. Please try again shortly.' };
     }
@@ -4160,6 +4162,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const purchaseShopItem = async (itemId: string): Promise<{ success: boolean; error?: string }> => {
     const item = shopItems.find(i => i.id === itemId);
     if (!item) return { success: false, error: 'Shop item not found.' };
+    if (!requireSignInToSave()) {
+      return { success: false, error: 'Sign in to save purchases to your account.' };
+    }
     if (!unifiedBackendReady) {
       return { success: false, error: 'Unable to connect to realm services right now. Please try again shortly.' };
     }
@@ -4232,8 +4237,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       visionProof?: string;
     }
   ) => {
-    if (!user) {
-      return { success: false, error: 'Please sign in to log a workout.' };
+    if (!requireSignInToSave()) {
+      return { success: false, error: 'Sign in to save your workout and XP.' };
     }
     if (session.verifiedWithAetherVision !== true) {
       return {
@@ -4463,8 +4468,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logMeal = async (
     meal: Omit<Meal, 'id' | 'timestamp'> & { idempotencyKey?: string }
   ) => {
-    if (!user) {
-      return { success: false, error: 'Please sign in to log a meal.' };
+    if (!requireSignInToSave()) {
+      return { success: false, error: 'Sign in to save your nutrition progress.' };
     }
 
     const { idempotencyKey, ...mealPayload } = meal;
@@ -4627,7 +4632,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addWaterGlass = async (): Promise<{ success: boolean; error?: string }> => {
-    if (!user) return { success: false, error: 'Please sign in to log hydration.' };
+    if (!requireSignInToSave()) return { success: false, error: 'Sign in to save your hydration progress.' };
     sound.playClick();
     const tz = user.timezone || getUserTimezone();
     const res = await logWaterGlassServer(user.id, tz);
@@ -4909,6 +4914,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const equipDungeonLoadout = async (params: { weaponId?: string; armorId?: string }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await equipDungeonLoadoutServer({ userId: uid, ...params });
     if (!res.ok || res.data?.success === false) {
@@ -4922,6 +4928,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const startDungeonBattle = async (targetLevel?: number, difficulty?: DungeonDifficultyTier) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     setDungeonLoading(true);
     try {
@@ -5302,6 +5309,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isUnlocked = Boolean(a && (a.unlocked || a.progress >= a.maxProgress));
     if (!a || !isUnlocked || a.claimed) {
       return { success: false, error: 'Achievement is not eligible to claim.' };
+    }
+    if (!requireSignInToSave()) {
+      return { success: false, error: 'Sign in to save and claim this achievement.' };
     }
     if (!unifiedBackendReady && !user?.id) {
       return { success: false, error: 'Unable to connect to realm services right now. Please try again shortly.' };
@@ -8259,6 +8269,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     nodeId: string
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `unlock-skill:${nodeId}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8290,6 +8301,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     nodeId: string
   ): Promise<ConstellationUpgradeResult> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `upgrade-constellation:${nodeId}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8344,6 +8356,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     milestoneId: string
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `claim-skill-milestone:${milestoneId}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8477,6 +8490,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     claimId: string
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `claim-weekly-boss:${claimType}:${claimId}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8530,6 +8544,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const joinRivalsQuickMatch = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await joinRivalryQuickMatchServer({
       userId: uid,
@@ -8548,6 +8563,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const cancelRivalsQuickMatch = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await cancelRivalryQuickMatchServer(uid);
     if (res.ok) {
@@ -8563,6 +8579,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     opponentName: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await challengeFriendRivalServer({
       userId: uid,
@@ -8582,6 +8599,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const respondRivalInvite = async (battleId: string, decision: 'accept' | 'decline') => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await respondRivalInviteServer({ userId: uid, battleId, decision });
     if (res.ok && res.data) {
@@ -8594,6 +8612,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const cancelRivalInvite = async (battleId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await cancelRivalInviteServer({ userId: uid, battleId });
     if (res.ok && res.data) {
@@ -8605,6 +8624,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const confirmRivalReady = async (battleId: string, ready: boolean = true) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await confirmRivalryReadyServer({ userId: uid, battleId, ready });
     if (res.ok && res.data) {
@@ -8624,6 +8644,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clientEventId: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await submitRivalryRepsServer({
       userId: uid,
@@ -8653,6 +8674,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const disconnectRivalBattle = async (battleId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await disconnectRivalryBattleServer({ userId: uid, battleId });
     if (res.ok && res.data) {
@@ -8664,6 +8686,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimRivalBattleReward = async (battleId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `claim-rival-reward:${battleId}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8727,6 +8750,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const blockRivalUser = async (targetUserId: string, unblock: boolean = false) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await blockRivalUserServer({ userId: uid, targetUserId, unblock });
     if (res.ok && res.data) {
@@ -8774,6 +8798,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const sendAiMentorMessage = async (message: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `ai-mentor-msg:${uid}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8804,6 +8829,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const requestMentorWeeklyAnalysis = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `ai-mentor-weekly:${uid}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -8832,6 +8858,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const acceptMentorQuest = async (questId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await acceptMentorQuestServer({ userId: uid, questId });
     if (!res.ok || !res.quest) {
@@ -8888,6 +8915,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimCommunityMilestone = async (milestoneId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimCommunityMilestoneServer({ userId: uid, milestoneId });
     if (res.ok) {
@@ -9012,6 +9040,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const saveFitnessProfile = async (updates: Partial<FitnessProfile>) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await saveFitnessProfileServer({ userId: uid, updates });
     if (res.ok && res.data) {
@@ -9035,6 +9064,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     performedAt?: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const tz = user?.timezone || getUserTimezone();
     const res = await logStructuredWorkoutServer({
@@ -9076,6 +9106,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const tz = user?.timezone || getUserTimezone();
     const res = await editStructuredWorkoutServer({
@@ -9095,6 +9126,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteStructuredWorkout = async (workoutId: string, reason?: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await deleteStructuredWorkoutServer({ userId: uid, workoutId, reason });
     if (res.ok && res.state) {
@@ -9115,6 +9147,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const generateFitnessTrainingPlan = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const tz = user?.timezone || getUserTimezone();
     const res = await generateTrainingPlanServer({ userId: uid, timezone: tz });
@@ -9136,6 +9169,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     newExerciseId?: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await updatePlannedSessionServer({ userId: uid, ...params });
     if (res.ok && res.plan) {
@@ -9148,6 +9182,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const requestMentorWorkoutRecommendation = async (focusHint?: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     setMentorLoading(true);
     setMentorError(null);
@@ -9167,6 +9202,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const requestMentorProgressAnalysis = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     setMentorLoading(true);
     setMentorError(null);
@@ -9186,6 +9222,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const requestMentorDailyGuidance = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     setMentorLoading(true);
     setMentorError(null);
@@ -9251,6 +9288,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     titleId: string | null
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await selectIdentityTitleServer(uid, titleId);
     if (res.ok && res.state) {
@@ -9265,6 +9303,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     badgeIds: string[]
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await featureIdentityBadgesServer(uid, badgeIds);
     if (res.ok && res.state) {
@@ -9279,6 +9318,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     badgeId: string
   ): Promise<{ success: boolean; alreadyClaimedGlobally?: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await claimGlobalRareBadgeServer(uid, badgeId, user.username);
     if (res.ok && res.state) {
@@ -9394,6 +9434,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     prefs: Partial<ServerNotificationPreferences>
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await saveNotificationPreferencesServer(uid, prefs);
     if (res.ok && res.preferences) {
@@ -9408,6 +9449,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     titleId: string | null
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await selectSecondaryIdentityTitleServer(uid, titleId);
     if (res.ok && res.state) {
@@ -9437,6 +9479,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     challengeId: string
   ): Promise<{ success: boolean; seasonXpAwarded?: number; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `schal:${challengeId}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -9463,6 +9506,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     track: 'free' | 'elite' = 'free'
   ): Promise<{ success: boolean; rewardLabel?: string; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const lockKey = `sms:${milestoneId}:${track}`;
     if (claimingLocksRef.current.has(lockKey)) {
@@ -9508,6 +9552,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const unlockSeasonElite = async (): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await unlockSeasonEliteServer(uid);
     if (res.ok && res.data) {
@@ -9521,6 +9566,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const initSeasonPremiumCheckout = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await initSeasonPremiumCheckoutServer(uid);
     if (res.ok) {
@@ -9541,6 +9587,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const confirmSeasonPremiumCheckout = async (orderId: string, paymentReference?: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await confirmSeasonPremiumCheckoutServer(uid, orderId, paymentReference);
     if (res.ok && res.data) {
@@ -9595,6 +9642,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     commentPermission?: FeedCommentPermission;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await shareFeedWorkoutNoteServer({ ...params, userId: uid, username: user.username });
     if (res.ok) {
@@ -9606,6 +9654,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const reactToFeedPost = async (postId: string, emoji: FeedReactionKey) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await reactToFeedPostServer({ userId: uid, username: user.username, postId, emoji });
     if (res.ok && res.post) {
@@ -9619,6 +9668,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const commentOnFeedPost = async (postId: string, body: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await commentOnFeedPostServer({ userId: uid, username: user.username, postId, body });
     if (res.ok && res.post) {
@@ -9632,6 +9682,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteFeedPost = async (postId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await deleteFeedPostServer(uid, postId);
     if (res.ok) {
@@ -9645,6 +9696,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateFeedCommentPermission = async (postId: string, permission: FeedCommentPermission) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await updateFeedCommentPermissionServer({
       userId: uid,
@@ -9682,6 +9734,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     inviteFriendIds?: string[];
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await createWorkoutPartyServer({
       userId: uid,
@@ -9700,6 +9753,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const joinWorkoutPartyByCode = async (roomCode: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await joinWorkoutPartyServer({
       userId: uid,
@@ -9715,6 +9769,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const inviteToWorkoutParty = async (partyId: string, inviteeId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await inviteToWorkoutPartyServer({
       userId: uid,
@@ -9730,6 +9785,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const startWorkoutParty = async (partyId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await startWorkoutPartyServer(uid, partyId);
     if (res.ok && res.party) {
@@ -9741,6 +9797,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const saveWorkoutPartySummary = async (partyId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await saveWorkoutPartySummaryServer(uid, partyId);
     if (res.ok) {
@@ -9752,6 +9809,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const leaveWorkoutParty = async (partyId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await leaveWorkoutPartyServer(uid, partyId);
     if (res.ok) {
@@ -9767,6 +9825,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     params: { durationMinutes?: number; repetitions?: number; verifiedWithAetherVision?: boolean }
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await submitWorkoutPartyProgressServer({
       userId: uid,
@@ -9790,6 +9849,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     kind: 'message' | 'reaction' = 'message'
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await sendWorkoutPartyMessageServer({
       userId: uid,
@@ -9814,6 +9874,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const equipCosmetic = async (cosmeticId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await equipCosmeticServer(uid, cosmeticId);
     if (res.ok && res.state) {
@@ -9826,6 +9887,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const unequipCosmeticSlot = async (slot: CosmeticSlot) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await unequipCosmeticSlotServer(uid, slot);
     if (res.ok && res.state) {
@@ -9837,6 +9899,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimCosmeticMilestone = async (milestoneId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimCosmeticMilestoneServer(uid, milestoneId);
     if (res.ok && res.state) {
@@ -9851,6 +9914,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadout: Partial<PlayerLoadout> & { name: string; context: 'default' | 'competition' }
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await saveLoadoutServer({ userId: uid, loadout });
     if (res.ok && res.state) {
@@ -9863,6 +9927,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const equipLoadout = async (loadoutId: string, applyAs: 'default' | 'competition' = 'default') => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await equipLoadoutServer(uid, loadoutId, applyAs);
     if (res.ok && res.state) {
@@ -9875,6 +9940,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const duplicateLoadout = async (loadoutId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await duplicateLoadoutServer(uid, loadoutId);
     if (res.ok && res.state) {
@@ -9886,6 +9952,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteLoadout = async (loadoutId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await deleteLoadoutServer(uid, loadoutId);
     if (res.ok && res.state) {
@@ -9899,6 +9966,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     humanPatch: Partial<import('../types/game').HumanAvatarConfig>
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
 
     const mergedHuman = resolveHumanAvatarConfig(
@@ -9976,6 +10044,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     itemId: string
   ): Promise<{ success: boolean; error?: string }> => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await unlockModernGearServer(uid, itemId);
     if (res.ok && res.state) {
@@ -9999,6 +10068,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const castCommunityDecisionVote = async (pollId: string, optionIds: string[]) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await castCommunityDecisionVoteServer({ userId: uid, pollId, optionIds });
     if (res.ok && res.poll) {
@@ -10011,6 +10081,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const reportCommunityDecisionPoll = async (pollId: string, reason: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await reportCommunityDecisionPollServer({ userId: uid, pollId, reason });
     return { success: res.ok, error: res.error };
@@ -10026,6 +10097,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updatePinnedTrophies = async (pinnedIds: string[]) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await updatePinnedTrophiesServer(uid, pinnedIds);
     if (res.ok && res.state) {
@@ -10050,6 +10122,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     membersCount: number
   ) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await registerGuildTerritoryWarServer({
       userId: uid,
@@ -10067,6 +10140,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const selectTerritoryMission = async (territoryId: string, stance: TerritoryMissionStance) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await selectTerritoryMissionServer({ userId: uid, territoryId, stance });
     if (res.ok && res.data) {
@@ -10079,6 +10153,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimCommunityChallenge = async (challengeId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimCommunityChallengeServer(uid, challengeId);
     if (res.ok && res.data) {
@@ -10130,6 +10205,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const openCardPack = async (packId: string, currency: 'gold' = 'gold') => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await openCardPackServer({ userId: uid, packId, currency });
     if (res.ok && res.state) {
@@ -10149,6 +10225,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setFavoriteCards = async (cardIds: string[]) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await setFavoriteCardsServer(uid, cardIds);
     if (res.ok && res.state) {
@@ -10161,6 +10238,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimCardAchievement = async (achievementId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimCardAchievementServer(uid, achievementId);
     if (res.ok && res.state) {
@@ -10185,6 +10263,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleMarketplaceWishlist = async (itemId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await toggleMarketplaceWishlistServer(uid, itemId);
     if (res.ok && res.state) {
@@ -10196,6 +10275,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const purchaseMarketplaceItem = async (itemId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await purchaseMarketplaceItemServer(uid, itemId);
     if (res.ok && res.state) {
@@ -10230,6 +10310,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const purchaseAnimationEffect = async (effectId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await purchaseAnimationEffectServer({ userId: uid, effectId });
     if (res.ok && res.state) {
@@ -10243,6 +10324,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const equipAnimationEffect = async (slot: AnimationEffectSlot, effectId: string | null) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await equipAnimationEffectServer({ userId: uid, slot, effectId });
     if (res.ok && res.state) {
@@ -10268,6 +10350,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     mimeType: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await uploadProfileAvatarServer({
       userId: uid,
@@ -10291,6 +10374,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const removeProfileAvatar = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await removeProfileAvatarServer(uid);
     if (!res.ok) {
@@ -10317,6 +10401,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimCollectionMilestone = async (milestoneId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimCollectionMilestoneServer(uid, milestoneId);
     if (res.ok && res.state) {
@@ -10339,6 +10424,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimFriendshipCoopMission = async (friendId: string, missionId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimFriendshipCoopMissionServer(uid, friendId, missionId);
     if (res.ok && res.record) {
@@ -10359,6 +10445,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const unlockPrestigeTier = async () => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await unlockPrestigeTierServer(uid, stats.level);
     if (res.ok && res.state) {
@@ -10374,6 +10461,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimPrestigeChallenge = async (challengeId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimPrestigeChallengeServer(uid, challengeId);
     if (res.ok && res.state) {
@@ -10394,6 +10482,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateSeasonalRecapVisibility = async (visibility: SeasonalStatVisibility) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await updateSeasonalRecapVisibilityServer(uid, visibility);
     if (res.ok && res.recap) {
@@ -10405,6 +10494,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const claimRankedDivisionReward = async (division: RankedDivisionName) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await claimRankedDivisionRewardServer(uid, division);
     if (res.ok) {
@@ -10430,6 +10520,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     mode: CompetitiveRivalMode;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await createTournamentServer({ ...params, userId: uid, username: user.username });
     if (res.ok && res.tournaments) {
@@ -10442,6 +10533,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const joinTournament = async (tournamentId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await joinTournamentServer({ userId: uid, tournamentId, username: user.username });
     if (res.ok && res.tournaments) {
@@ -10468,6 +10560,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     emoji: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await sendSpectatorCheerServer({
       userId: uid,
@@ -10485,6 +10578,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleFollowCompetitor = async (targetUserId: string) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await toggleFollowCompetitorServer(uid, targetUserId);
     if (res.ok && res.followedCompetitorIds) {
@@ -10500,6 +10594,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     note?: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if ((!uid || !user) && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid || !user) return { success: false, error: 'Authentication required.' };
     const res = await giveEndorsementServer({
       userId: uid,
@@ -10521,6 +10616,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     reason: string;
   }) => {
     const uid = activeSessionUserIdRef.current || user?.id;
+    if (!uid && !requireSignInToSave()) return { success: false, error: 'Sign in to save progress and claim rewards.' };
     if (!uid) return { success: false, error: 'Authentication required.' };
     const res = await reportEndorsementAbuseServer({ userId: uid, ...params });
     return { success: res.ok, error: res.error };
